@@ -1,0 +1,174 @@
+.fm-deck {
+  --brass: #d4bf88;
+  container-type: inline-size;
+  margin-top: 5px;
+  padding: 5px 6px 6px;
+  pointer-events: auto;
+  border: 1px solid #66635a;
+  border-bottom-color: #171714;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(110deg, #fff8db08 0 1px, transparent 1px 4px),
+    linear-gradient(#3e3d36, #282823 13%, #23241f 84%, #32322b);
+  box-shadow: inset 0 0 0 2px #141510, inset 0 -4px 0 #191a16, 0 5px 13px #09100c80;
+  color: var(--brass);
+  font: 10px var(--mono);
+}
+
+.fm-panel {
+  display: grid;
+  grid-template-columns: minmax(41px, 21%) minmax(0, 1fr) minmax(41px, 21%);
+  align-items: center;
+  gap: 3px;
+}
+
+.fm-deck button { font: inherit; color: inherit; cursor: pointer; }
+.fm-deck button:focus-visible { outline-offset: 1px; }
+.fm-dial {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  justify-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  touch-action: manipulation;
+}
+.fm-dial-label { display: flex; align-items: center; gap: 2px; font: 8px/1 var(--mono); }
+.fm-dial-label kbd { padding: 0; background: none; color: #e9d8a6; font: inherit; opacity: .7; }
+.fm-dial i {
+  position: relative;
+  display: block;
+  width: clamp(26px, 16cqi, 46px);
+  aspect-ratio: 1;
+  border: 2px solid #817c68;
+  border-top-color: #e1d7bd;
+  border-bottom-color: #524e41;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#211f1d 0deg 5deg, #3c382f 5deg 8deg);
+  box-shadow: 0 3px 4px #10100dcf, inset 0 0 0 1px #201e19;
+  transform: rotate(var(--dial-angle, 0deg));
+  transition: transform .22s ease-out;
+}
+.fm-dial i::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #aca48b73;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 24% 18%, #9a9286 0, #53514b 22%, #302f2c 63%, #535249 100%);
+}
+.fm-dial i::after {
+  content: '';
+  position: absolute;
+  inset: 3px 45% auto;
+  height: 33%;
+  border-radius: 2px;
+  background: #dacda6;
+  box-shadow: 0 1px 2px #120f0b;
+}
+.fm-power { --dial-angle: -113deg; }
+.fm-power[aria-pressed='true'] { --dial-angle: -51deg; }
+.fm-dial:hover i { border-top-color: #fff3d3; }
+.fm-dial:active i { box-shadow: 0 1px 2px #10100dbb, inset 0 0 0 1px #201e19; }
+
+.fm-center { display: grid; gap: 3px; min-width: 0; }
+.fm-cassette {
+  min-width: 0;
+  min-height: 24px;
+  padding: 2px 1px;
+  border: 1px solid #635e4f;
+  border-radius: 2px;
+  background: linear-gradient(#867d65 0 6%, #141510 9% 31%, #252520 56%, #13140f 100%);
+  box-shadow: inset 0 -2px 0 #080906, 0 2px 0 #1b1b15;
+  touch-action: manipulation;
+}
+.fm-cassette span { white-space: nowrap; font: 650 8px var(--mono); letter-spacing: .07em; }
+.fm-cassette[aria-pressed='true'] { color: #f9d17e; border-color: #958052; }
+
+.fm-display {
+  min-width: 0;
+  padding: 2px 3px 3px;
+  text-align: center;
+  background: linear-gradient(#11160f, #111712 54%, #171c14);
+  border: 1px solid #655d43;
+  border-top-color: #a38b53;
+  border-radius: 2px;
+  color: #e3c37d;
+  text-shadow: 0 0 8px #eba82d66;
+}
+.fm-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.fm-readout strong { font-size: clamp(12px, 7.2cqi, 20px); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.fm-unit { font-size: 7px; }
+.fm-deck[data-source='tape'] .fm-unit { display: none; }
+#fm-station { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 9px/1.4 var(--mono); }
+.fm-deck[data-state='off'] .fm-display { color: #a99e75; text-shadow: none; }
+
+.fm-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 5px;
+  padding: 2px 3px;
+  border-top: 1px solid #8b784a;
+  border-radius: 2px;
+  background: #1a1b16;
+}
+.fm-presets button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 27px;
+  padding: 1px 0;
+  border: 1px solid #565043;
+  border-radius: 2px;
+  background: linear-gradient(#423f34, #292821 61%, #161711);
+  box-shadow: 0 1px #100f0c;
+  touch-action: manipulation;
+}
+.fm-presets button span { font-size: 9px; line-height: 1; }
+.fm-presets button small { font-size: 8px; color: #c1ab78; line-height: 1; }
+.fm-presets button[aria-pressed='true'], .fm-presets button:hover, .fm-cassette:hover { border-color: #b49b62; color: #ffe2a0; }
+.fm-presets button[aria-pressed='true'] { box-shadow: inset 0 -2px #96733c; }
+.fm-presets button[aria-pressed='true'] small { color: inherit; }
+
+@container (min-width: 188px) {
+  .fm-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@container (max-width: 180px) {
+  .fm-unit { display: none; }
+  .fm-readout { gap: 2px; }
+  #fm-station { font-size: 8px; }
+  .fm-cassette span { font-size: 7px; letter-spacing: 0; }
+}
+@container (max-width: 137px) {
+  #fm-band { display: none; }
+}
+@media (pointer: coarse) {
+  .fm-dial-label kbd { display: none; }
+  .fm-panel { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 2px; }
+  .fm-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fm-cassette, .fm-presets button { min-height: 44px; }
+  .fm-presets button span { font-size: 10px; }
+  .fm-presets button small { font-size: 9px; }
+}
+@media (pointer: coarse) and (max-height: 560px) and (min-width: 541px) {
+  .fm-presets { display: none; }
+  .fm-cassette { min-height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-dial i { transition: none; }
+}

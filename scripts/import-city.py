@@ -1,0 +1,382 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["osmium>=4.3", "shapely>=2.1", "numpy>=2", "pillow>=11"]
+# ///
+"""Build the offline citywide map from a Serbia OSM PBF, OSM relation 1677007 and GLO-30 tiles."""
+
+import argparse
+import base64
+import gzip
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import osmium
+from PIL import Image, ImageDraw
+from shapely import box, get_parts, prepare, transform, wkb
+from shapely.geometry import LineString, Point
+from shapely.ops import polygonize, unary_union
+from navigation_data import extract_navigation
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LANDMARKS = {way_id: site['id']
+             for site in json.loads((ROOT/'src/landmark-sites.json').read_text())
+             for way_id in site['buildingIds']}
+TILE = 1536
+STEP = 48
+LON, LAT, EAST, NORTH = 20.458, 44.8175, 78830, 111130
+WIDTHS = {
+    'motorway': 15, 'motorway_link': 6.5, 'trunk': 12, 'trunk_link': 6,
+    'primary': 10, 'primary_link': 5.8, 'secondary': 8.6, 'secondary_link': 5.4,
+    'tertiary': 7.4, 'tertiary_link': 4.8, 'residential': 5.8, 'unclassified': 5.6,
+    'living_street': 4.7, 'service': 3.5, 'track': 3.1, 'pedestrian': 4.2,
+    'footway': 1.55, 'cycleway': 1.75, 'path': 1.35, 'steps': 1.65,
+}
+MAJOR = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
+PATHS = {'pedestrian', 'footway', 'cycleway', 'path', 'steps'}
+# Map labels and approximate search points. The game snaps each to a mapped road.
+DESTINATIONS = [
+    ('Stari Grad', 44.81691, 20.46009),
+    ('Novi Beograd', 44.81983, 20.41544),
+    ('Zemun', 44.84412, 20.40965),
+    ('Vračar', 44.79992, 20.47048),
+    ('Savski Venac', 44.80598, 20.44365),
+    ('Palilula', 44.81291, 20.47578),
+    ('Zvezdara', 44.79649, 20.51373),
+    ('Voždovac', 44.77292, 20.47494),
+    ('Rakovica', 44.74143, 20.42483),
+    ('Čukarica', 44.77800, 20.41680),
+    ('Surčin', 44.79459, 20.28041),
+    ('Obrenovac', 44.65549, 20.19713),
+    ('Barajevo', 44.57851, 20.41798),
+    ('Grocka', 44.67273, 20.71628),
+    ('Sopot', 44.52234, 20.57415),
+    ('Mladenovac', 44.43836, 20.69616),
+    ('Lazarevac', 44.38668, 20.25567),
+    ('Nikola Tesla Airport', 44.82111, 20.30402),
+    ('Avala', 44.69491, 20.51712),
+    ('Ada Ciganlija', 44.78882, 20.41302),
+    ('Borča', 44.87147, 20.45668),
+]
+CYRILLIC = dict(zip(
+    'АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ',
+    ['A','B','V','G','D','Đ','E','Ž','Z','I','J','K','L','Lj','M','N','Nj','O','P','R','S','T','Ć','U','F','H','C','Č','Dž','Š'],
+))
+CYRILLIC.update({key.lower(): value.lower() for key, value in list(CYRILLIC.items())})
+TRANSLITERATE = str.maketrans(CYRILLIC)
+
+
+def xy(lon, lat):
+    return (lon - LON) * EAST, (LAT - lat) * NORTH
+
+
+def plain(data, file):
+    file.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+
+
+def load_boundary(path):
+    elements = json.loads(path.read_text())['elements']
+    relation = next(el for el in elements if el['type'] == 'relation' and el['id'] == 1677007)
+    nodes = {el['id']: xy(el['lon'], el['lat']) for el in elements if el['type'] == 'node'}
+    ways = {el['id']: el for el in elements if el['type'] == 'way'}
+
+    def assemble(role):
+        lines = [LineString([nodes[node] for node in ways[member['ref']]['nodes']])
+                 for member in relation['members'] if member['type'] == 'way' and member['role'] == role]
+        return unary_union(list(polygonize(lines)))
+
+    boundary = assemble('outer').difference(assemble('inner')).simplify(12, preserve_topology=True)
+    if not 3.0e9 < boundary.area < 3.6e9:
+        raise ValueError(f'Incomplete City of Belgrade boundary ({boundary.area / 1e6:.1f} km²)')
+    return boundary
+
+
+class Elevation:
+    def __init__(self, paths, origin):
+        self.origin = origin
+        self.grids = []
+        for path in paths:
+            with Image.open(path) as image:
+                sx, sy, _ = image.tag_v2[33550]
+                _, _, _, west, north, _ = image.tag_v2[33922]
+                grid = np.asarray(image, dtype=np.float32)
+            # Soften roof/vegetation spikes before sampling street-scale grades.
+            padded = np.pad(grid, 1, mode='edge')
+            smoothed = sum(padded[dy:dy+grid.shape[0], dx:dx+grid.shape[1]]
+                           for dy in range(3) for dx in range(3)) / 9
+            self.grids.append((west, north, sx, sy, smoothed))
+
+    def sample(self, x, z):
+        x, z = np.broadcast_arrays(x, z)
+        lon, lat = LON + x / EAST, LAT - z / NORTH
+        result = np.full(x.shape, np.nan)
+        # Include the outer half-pixel of each geographic raster.
+        for west, north, sx, sy, grid in self.grids:
+            u, v = (lon - west) / sx, (north - lat) / sy
+            h, w = grid.shape
+            valid = (u >= -0.04) & (u <= w + 0.04) & (v >= -0.04) & (v <= h + 0.04)
+            u, v = np.clip(u[valid] - .5, 0, w - 1.00001), np.clip(v[valid] - .5, 0, h - 1.00001)
+            i, j = u.astype(int), v.astype(int)
+            fu, fv = u-i, v-j
+            result[valid] = ((grid[j,i]*(1-fu) + grid[j,i+1]*fu)*(1-fv) +
+                             (grid[j+1,i]*(1-fu) + grid[j+1,i+1]*fu)*fv)
+        if np.isnan(result).any():
+            raise ValueError('DEM does not cover the full map tiles')
+        return result - self.origin
+
+
+def slices(bounds):
+    west, north, east, south = bounds
+    for z in range(math.floor(north / TILE), math.floor(south / TILE) + 1):
+        for x in range(math.floor(west / TILE), math.floor(east / TILE) + 1):
+            yield x, z
+
+
+def half_meter(coords):
+    return [[round(x*2), round(z*2)] for x, z in coords]
+
+
+def number(value, default=0):
+    try:
+        return float(value.split()[0])
+    except (ValueError, AttributeError, IndexError):
+        return default
+
+
+def name(tags):
+    label = tags.get('name:sr-Latn') or tags.get('name') or tags.get('ref') or ''
+    return label.translate(TRANSLITERATE)
+
+
+def polygons(geometry):
+    for part in get_parts(geometry):
+        if part.geom_type == 'Polygon' and not part.is_empty:
+            yield part
+
+
+def outline(polygon):
+    return [half_meter(list(ring.coords)[:-1]) for ring in [polygon.exterior, *polygon.interiors]]
+
+
+def roof_height(tags, area):
+    height = number(tags.get('height'))
+    levels = number(tags.get('building:levels'))
+    kind = tags.get('building')
+    if height <= 0:
+        if levels > 0:
+            height = levels * 3.0 + .9
+        elif kind in {'garage', 'garages', 'shed', 'roof', 'kiosk', 'service'}:
+            height = 3
+        elif kind in {'industrial', 'warehouse', 'retail', 'commercial'}:
+            height = 7 if area < 900 else 10
+        else:
+            height = 5.6 if area < 210 else 8.6 if area < 460 else 14
+    return min(160, round(height, 1))
+
+
+def import_map(pbf, boundary, terrain, core):
+    playable = boundary.buffer(125)
+    tiles = {}
+    for i, j in slices(playable.bounds):
+        rect = box(i*TILE, j*TILE, (i+1)*TILE, (j+1)*TILE)
+        if playable.intersects(rect):
+            tiles[i, j] = dict(roads=[], buildings=[], parks=[], water=[], trees=[])
+    prepare(playable)
+    west, north, east, south = playable.bounds
+    def in_box(loc):
+        x, z = xy(loc.lon, loc.lat)
+        return west <= x <= east and north <= z <= south
+    def in_extent(coords):
+        return (min(p[0] for p in coords) <= east and max(p[0] for p in coords) >= west
+                and min(p[1] for p in coords) <= south and max(p[1] for p in coords) >= north)
+
+    overview = {key: [] for key in ('roads', 'water', 'parks')}
+    totals = defaultdict(int)
+    parked_ids = {b['id'] for b in core['buildings']}
+    for tag in tiles:
+        tiles[tag]['inside'] = playable.covers(box(tag[0]*TILE, tag[1]*TILE, (tag[0]+1)*TILE, (tag[1]+1)*TILE))
+    rel_filter = osmium.filter.TagFilter(('natural','water'), ('natural','wood'), ('waterway','riverbank'),
+                                         ('landuse','forest'), ('leisure','park'))
+    source = osmium.FileProcessor(str(pbf)).with_locations().with_areas(rel_filter)
+    factory = osmium.geom.WKBFactory()
+    for obj in source:
+        tags = obj.tags
+        if obj.is_node():
+            if tags.get('natural') == 'tree' and obj.location.valid() and in_box(obj.location):
+                x, z = xy(obj.location.lon, obj.location.lat)
+                tile = tiles.get((math.floor(x/TILE), math.floor(z/TILE)))
+                if tile is not None and playable.covers(Point(x,z)):
+                    tile['trees'].append([round(x),round(z)])
+            continue
+
+        if obj.is_area():
+            water = tags.get('natural') == 'water' or tags.get('waterway') == 'riverbank'
+            park = tags.get('leisure') == 'park' or tags.get('natural') == 'wood' or tags.get('landuse') == 'forest'
+            if not (water or park):
+                continue
+            if not any(in_box(n.location) for ring in obj.outer_rings() for n in ring if n.location.valid()):
+                continue
+            try:
+                shape = transform(wkb.loads(factory.create_multipolygon(obj), hex=True), xy, interleaved=False)
+            except (RuntimeError, ValueError):
+                continue
+            if not shape.is_valid:
+                shape = shape.buffer(0)
+            if not playable.intersects(shape):
+                continue
+            field = 'water' if water else 'parks'
+            if shape.area > 8500:
+                overview[field].extend(p.exterior.coords[:] for p in polygons(shape.simplify(13)))
+            for key in slices(shape.bounds):
+                if key in tiles:
+                    i,j = key
+                    part = shape.intersection(box(i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE)).simplify(1.4, preserve_topology=True)
+                    tiles[key][field].extend(outline(p) for p in polygons(part) if p.area > 8)
+            continue
+
+        if not obj.is_way():
+            continue
+        highway = tags.get('highway')
+        landmark = LANDMARKS.get(obj.id)
+        building = tags.get('building') or (landmark and tags.get('building:part'))
+        road = highway in WIDTHS and tags.get('area') != 'yes' and tags.get('tunnel') in (None,'no')
+        building = building and building != 'no' and obj.id not in parked_ids and tags.get('location') != 'underground'
+        if not (road or building):
+            continue
+        nodes = [n.location for n in obj.nodes if n.location.valid()]
+        if len(nodes) != len(obj.nodes) or len(nodes) < 2:
+            continue
+        coords = [xy(n.lon,n.lat) for n in nodes]
+        if not in_extent(coords):
+            continue
+
+        if building and obj.is_closed() and len(coords) > 3:
+            shape = LineString(coords)
+            if playable.intersects(shape):
+                center = shape.centroid
+                owner = (math.floor(center.x/TILE),math.floor(center.y/TILE))
+                if owner in tiles:
+                    ring = half_meter(shape.simplify(.38).coords[:-1])
+                    if len(set(map(tuple,ring))) >= 3:
+                        area = abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(ring, ring[1:]+ring[:1]))) / 8
+                        if area > 3:
+                            modern = tags.get('building') in {'apartments','industrial','warehouse','office','retail','commercial'}
+                            pitched = tags.get('roof:shape') in {'gabled','hipped','pyramidal'} or (
+                                not modern and 24 < area < 330 and len(ring) == 4 and tags.get('roof:shape') != 'flat')
+                            entry = [roof_height(tags,area), int(modern)+2*int(pitched), ring]
+                            if landmark:
+                                entry.append(landmark)
+                            tiles[owner]['buildings'].append(entry)
+                            totals['buildings'] += 1
+
+        if not road:
+            continue
+        if tags.get('oneway') == '-1':
+            coords.reverse()
+        geometry = LineString(coords)
+        if not playable.intersects(geometry):
+            continue
+        width = max(WIDTHS[highway], min(21, number(tags.get('width')) or number(tags.get('lanes')) * 2.9))
+        mode = 1 if highway in PATHS else 2 if highway == 'track' or tags.get('surface') in {
+            'unpaved','gravel','ground','dirt','compacted','grass','fine_gravel'} else 0
+        label = name(tags)
+        layer = int(number(tags.get('layer')))
+        bridge = tags.get('bridge') not in (None,'no') and geometry.length > 1
+        level = None
+        if bridge:
+            ends = [float(terrain.sample(*coords[0])),float(terrain.sample(*coords[-1]))]
+            level = ends
+            totals['bridges'] += 1
+        if highway in MAJOR:
+            overview['roads'].append((highway, geometry.simplify(12).coords[:]))
+        for key in slices(geometry.bounds):
+            if key not in tiles:
+                continue
+            i,j = key
+            part = geometry.intersection(box(i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE))
+            for line in get_parts(part):
+                if line.geom_type != 'LineString' or line.length < .15:
+                    continue
+                points = half_meter(line.coords)
+                if len(set(map(tuple,points))) < 2:
+                    continue
+                heights = []
+                if level:
+                    for p in line.coords:
+                        t = geometry.project(Point(p), normalized=True)
+                        heights.append(round(level[0]+(level[1]-level[0])*t, 2))
+                tiles[key]['roads'].append([round(width,1), mode, label, layer, points, heights])
+                totals['roadMeters'] += round(line.length)
+        totals['roads'] += 1
+    return tiles, overview, totals
+
+
+def draw_overview(path, boundary, bounds, overview):
+    west, east, north, south = bounds
+    w = 1040
+    scale = (w-36) / (east-west)
+    h = round((south-north)*scale) + 36
+    resolution = 3
+    image = Image.new('RGB',(w*resolution,h*resolution),'#1a2726')
+    draw = ImageDraw.Draw(image)
+    def pixels(points):
+        return [((18+(x-west)*scale)*resolution, (18+(z-north)*scale)*resolution) for x,z in points]
+    for part in polygons(boundary):
+        draw.polygon(pixels(part.exterior.coords), fill='#2d3a31', outline='#829181')
+    for field,color in [('parks','#3d5540'),('water','#244554')]:
+        for points in overview[field]:
+            draw.polygon(pixels(points),fill=color)
+    for highway,color,stroke in [('tertiary','#47574a',1),('secondary','#637161',1),('primary','#8c9070',1),
+                                  ('trunk','#9d9c78',2),('motorway','#b7aa7d',2)]:
+        for kind,points in overview['roads']:
+            if kind == highway:
+                draw.line(pixels(points),fill=color,width=stroke*resolution)
+    image.save(path,quality=88)
+    return [w,h,18,scale]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('pbf',type=Path)
+    parser.add_argument('boundary',type=Path)
+    parser.add_argument('dem',type=Path,nargs='*')
+    parser.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
+    args = parser.parse_args()
+    directory = ROOT/'public/data/city'
+    directory.mkdir(exist_ok=True)
+    if not args.navigation_only and not args.dem:
+        parser.error('provide the GLO-30 tiles or use --navigation-only')
+    boundary = load_boundary(args.boundary)
+    roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
+    for kind, data in [('roads', roads), ('search', search)]:
+        output = directory/f'navigation-{kind}.json.gz'
+        output.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),
+                                         compresslevel=6,mtime=0))
+    print(f"Navigation · {len(roads['ways'])} road ways · {len(roads['turns'])} turn rules · {len(search['addresses'])} addresses",flush=True)
+    if args.navigation_only:
+        return
+    core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
+    origin = json.loads((ROOT/'public/data/elevation.json').read_text())['originMeters']
+    terrain = Elevation(args.dem,origin)
+    tiles, overview, totals = import_map(args.pbf,boundary,terrain,core)
+    west,north,east,south = boundary.bounds
+    bounds = [math.floor(west),math.ceil(east),math.floor(north),math.ceil(south)]
+    map_scale = draw_overview(directory/'overview.webp',boundary,bounds,overview)
+    axis = np.arange(0,TILE+1,STEP)
+    for (i,j),tile in tiles.items():
+        height = terrain.sample(i*TILE+axis[None,:], j*TILE+axis[:,None])
+        tile['height'] = base64.b64encode(np.rint(height*10).astype('<i2').tobytes()).decode()
+        plain(tile,directory/f'{i}_{j}.json')
+    locations = [[label,*map(round,xy(lon,lat))] for label,lat,lon in DESTINATIONS]
+    manifest = dict(tileSize=TILE, step=STEP, bounds=bounds, coverage=[outline(p) for p in polygons(boundary.buffer(125).simplify(18))],
+                    tiles=[f'{i}_{j}' for i,j in tiles], locations=locations, mapScale=map_scale,
+                    areaKm2=round(boundary.area/1e6), **totals)
+    plain(manifest,directory/'manifest.json')
+    print(f"{len(tiles)} tiles · {manifest['areaKm2']} km² · {dict(totals)}",flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,537 @@
+{
+  "started": "2026-11-27T12:22:04.713Z",
+  "ended": "2026-11-27T12:23:39.863Z",
+  "seconds": 95.15350075,
+  "peak": 100,
+  "agents": 98,
+  "browsers": 2,
+  "allActive": true,
+  "maxCrowd": 98,
+  "sockets": {
+    "unexpected": 0,
+    "reconnects": 98
+  },
+  "samples": [
+    {
+      "time": "2026-11-27T12:22:04.713Z",
+      "phase": "spread",
+      "active": 100,
+      "bots": 98,
+      "tiles": 17,
+      "nearUsce": 0,
+      "drivers": 0,
+      "tick": 449,
+      "tickMs": {
+        "n": 449,
+        "mean": 0.333,
+        "p95": 0.667,
+        "max": 14.49
+      },
+      "rssMb": 279,
+      "payloadSent": 836247,
+      "payloadReceived": 15080,
+      "droppedSnapshots": 0,
+      "reconnects": 0,
+      "browserTelemetry": [
+        {
+          "fps": 57.77,
+          "frameMs": {
+            "n": 337,
+            "mean": 17.31,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 216.6
+          },
+          "correctionMeters": {
+            "n": 0
+          },
+          "rttMs": {
+            "n": 4,
+            "mean": 61.75,
+            "p50": 5.3,
+            "p95": 5.5,
+            "max": 231
+          },
+          "role": "foot",
+          "resumes": 0
+        },
+        {
+          "fps": 58.8,
+          "frameMs": {
+            "n": 98,
+            "mean": 17.01,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 49.9
+          },
+          "correctionMeters": {
+            "n": 0
+          },
+          "rttMs": {
+            "n": 2,
+            "mean": 34.35,
+            "p50": 4.9,
+            "p95": 4.9,
+            "max": 63.8
+          },
+          "role": "foot",
+          "resumes": 0
+        }
+      ],
+      "rttMs": {
+        "n": 0
+      },
+      "socketCloses": 0
+    },
+    {
+      "time": "2026-11-27T12:22:36.626Z",
+      "phase": "crowded",
+      "active": 100,
+      "bots": 98,
+      "tiles": 1,
+      "nearUsce": 98,
+      "drivers": 0,
+      "tick": 1406,
+      "tickMs": {
+        "n": 1406,
+        "mean": 1.387,
+        "p95": 3.328,
+        "max": 14.49
+      },
+      "rssMb": 346,
+      "payloadSent": 41785135,
+      "payloadReceived": 6524994,
+      "droppedSnapshots": 0,
+      "reconnects": 0,
+      "browserTelemetry": [
+        {
+          "fps": 59.05,
+          "frameMs": {
+            "n": 2227,
+            "mean": 16.94,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 366.6
+          },
+          "correctionMeters": {
+            "n": 0
+          },
+          "rttMs": {
+            "n": 25,
+            "mean": 14.62,
+            "p50": 5.6,
+            "p95": 6,
+            "max": 231
+          },
+          "role": "foot",
+          "resumes": 0
+        },
+        {
+          "fps": 58.72,
+          "frameMs": {
+            "n": 1971,
+            "mean": 17.03,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 466.6
+          },
+          "correctionMeters": {
+            "n": 0
+          },
+          "rttMs": {
+            "n": 23,
+            "mean": 8.36,
+            "p50": 5.2,
+            "p95": 7.8,
+            "max": 63.8
+          },
+          "role": "foot",
+          "resumes": 0
+        }
+      ],
+      "rttMs": {
+        "n": 490,
+        "mean": 1,
+        "p50": 0.85,
+        "p95": 1.87,
+        "max": 2.04
+      },
+      "socketCloses": 0
+    },
+    {
+      "time": "2026-11-27T12:23:04.759Z",
+      "phase": "crowded",
+      "active": 100,
+      "bots": 98,
+      "tiles": 1,
+      "nearUsce": 98,
+      "drivers": 3,
+      "tick": 2250,
+      "tickMs": {
+        "n": 2250,
+        "mean": 1.634,
+        "p95": 4.207,
+        "max": 14.49
+      },
+      "rssMb": 361,
+      "payloadSent": 138189531,
+      "payloadReceived": 12458040,
+      "droppedSnapshots": 0,
+      "reconnects": 0,
+      "browserTelemetry": [
+        {
+          "fps": 59.59,
+          "frameMs": {
+            "n": 3315,
+            "mean": 16.78,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 366.6
+          },
+          "correctionMeters": {
+            "n": 8,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.15,
+            "max": 0.15
+          },
+          "rttMs": {
+            "n": 44,
+            "mean": 13.79,
+            "p50": 5.9,
+            "p95": 19.2,
+            "max": 231
+          },
+          "role": "foot",
+          "resumes": 0
+        },
+        {
+          "fps": 59.3,
+          "frameMs": {
+            "n": 3058,
+            "mean": 16.86,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 466.6
+          },
+          "correctionMeters": {
+            "n": 20,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "rttMs": {
+            "n": 41,
+            "mean": 11.28,
+            "p50": 7.8,
+            "p95": 19.4,
+            "max": 63.8
+          },
+          "role": "foot",
+          "resumes": 0
+        }
+      ],
+      "rttMs": {
+        "n": 882,
+        "mean": 0.92,
+        "p50": 0.77,
+        "p95": 1.79,
+        "max": 2.04
+      },
+      "socketCloses": 0
+    },
+    {
+      "time": "2026-11-27T12:23:12.279Z",
+      "phase": "reconnect",
+      "active": 100,
+      "bots": 98,
+      "tiles": 1,
+      "nearUsce": 98,
+      "drivers": 3,
+      "tick": 2475,
+      "tickMs": {
+        "n": 2475,
+        "mean": 1.671,
+        "p95": 4.246,
+        "max": 14.49
+      },
+      "rssMb": 365,
+      "payloadSent": 163559454,
+      "payloadReceived": 14034314,
+      "droppedSnapshots": 0,
+      "reconnects": 98,
+      "browserTelemetry": [
+        {
+          "fps": 59.57,
+          "frameMs": {
+            "n": 3166,
+            "mean": 16.79,
+            "p50": 16.7,
+            "p95": 16.7,
+            "max": 366.6
+          },
+          "correctionMeters": {
+            "n": 8,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.15,
+            "max": 0.15
+          },
+          "rttMs": {
+            "n": 49,
+            "mean": 13.59,
+            "p50": 9,
+            "p95": 19.2,
+            "max": 231
+          },
+          "role": "foot",
+          "resumes": 0
+        },
+        {
+          "fps": 59.39,
+          "frameMs": {
+            "n": 3509,
+            "mean": 16.84,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 466.6
+          },
+          "correctionMeters": {
+            "n": 20,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.09,
+            "max": 0.09
+          },
+          "rttMs": {
+            "n": 46,
+            "mean": 12.2,
+            "p50": 11.9,
+            "p95": 19.7,
+            "max": 63.8
+          },
+          "role": "foot",
+          "resumes": 0
+        }
+      ],
+      "rttMs": {
+        "n": 980,
+        "mean": 0.93,
+        "p50": 0.74,
+        "p95": 1.82,
+        "max": 4.04
+      },
+      "socketCloses": 0
+    },
+    {
+      "time": "2026-11-27T12:23:39.859Z",
+      "phase": "reconnect",
+      "active": 100,
+      "bots": 98,
+      "tiles": 1,
+      "nearUsce": 98,
+      "drivers": 4,
+      "tick": 3303,
+      "tickMs": {
+        "n": 3303,
+        "mean": 1.804,
+        "p95": 4.527,
+        "max": 14.49
+      },
+      "rssMb": 369,
+      "payloadSent": 258049047,
+      "payloadReceived": 19922817,
+      "droppedSnapshots": 0,
+      "reconnects": 98,
+      "browserTelemetry": [
+        {
+          "fps": 59.98,
+          "frameMs": {
+            "n": 3020,
+            "mean": 16.67,
+            "p50": 16.7,
+            "p95": 16.7,
+            "max": 33.3
+          },
+          "correctionMeters": {
+            "n": 25,
+            "mean": 0.08,
+            "p50": 0.09,
+            "p95": 0.15,
+            "max": 0.15
+          },
+          "rttMs": {
+            "n": 67,
+            "mean": 13.52,
+            "p50": 9.7,
+            "p95": 20.9,
+            "max": 231
+          },
+          "role": "foot",
+          "resumes": 0
+        },
+        {
+          "fps": 59.95,
+          "frameMs": {
+            "n": 3362,
+            "mean": 16.68,
+            "p50": 16.7,
+            "p95": 16.8,
+            "max": 33.4
+          },
+          "correctionMeters": {
+            "n": 60,
+            "mean": 0.09,
+            "p50": 0.09,
+            "p95": 0.09,
+            "max": 0.15
+          },
+          "rttMs": {
+            "n": 64,
+            "mean": 14.13,
+            "p50": 14.7,
+            "p95": 23.5,
+            "max": 63.8
+          },
+          "role": "foot",
+          "resumes": 0
+        }
+      ],
+      "rttMs": {
+        "n": 1372,
+        "mean": 0.9,
+        "p50": 0.74,
+        "p95": 1.71,
+        "max": 4.04
+      },
+      "socketCloses": 0
+    }
+  ],
+  "serverSamples": [
+    [
+      300,
+      {
+        "n": 300,
+        "mean": 0.232,
+        "p95": 0.43,
+        "max": 0.653
+      }
+    ],
+    [
+      600,
+      {
+        "n": 600,
+        "mean": 0.714,
+        "p95": 2.848,
+        "max": 14.49
+      }
+    ],
+    [
+      900,
+      {
+        "n": 900,
+        "mean": 1.086,
+        "p95": 3.087,
+        "max": 14.49
+      }
+    ],
+    [
+      1200,
+      {
+        "n": 1200,
+        "mean": 1.279,
+        "p95": 3.166,
+        "max": 14.49
+      }
+    ],
+    [
+      1500,
+      {
+        "n": 1500,
+        "mean": 1.432,
+        "p95": 3.576,
+        "max": 14.49
+      }
+    ],
+    [
+      1800,
+      {
+        "n": 1800,
+        "mean": 1.53,
+        "p95": 3.745,
+        "max": 14.49
+      }
+    ],
+    [
+      2100,
+      {
+        "n": 2100,
+        "mean": 1.604,
+        "p95": 4.037,
+        "max": 14.49
+      }
+    ],
+    [
+      2400,
+      {
+        "n": 2400,
+        "mean": 1.662,
+        "p95": 4.242,
+        "max": 14.49
+      }
+    ],
+    [
+      2700,
+      {
+        "n": 2700,
+        "mean": 1.714,
+        "p95": 4.307,
+        "max": 14.49
+      }
+    ],
+    [
+      3000,
+      {
+        "n": 3000,
+        "mean": 1.762,
+        "p95": 4.419,
+        "max": 14.49
+      }
+    ],
+    [
+      3300,
+      {
+        "n": 3300,
+        "mean": 1.804,
+        "p95": 4.53,
+        "max": 14.49
+      }
+    ]
+  ],
+  "payload": {
+    "bytesSent": 258462408,
+    "bytesReceived": 19929996,
+    "meanOutboundMbps": 21.730143901195355,
+    "inputCount": 276765,
+    "droppedSnapshots": 0
+  },
+  "moved": 98,
+  "distanceKm": 14.424072079899053,
+  "testSchedulerLateMs": {
+    "n": 2828,
+    "mean": 0.49,
+    "p50": 0.2,
+    "p95": 1.75,
+    "max": 35.4
+  },
+  "rttMs": {
+    "n": 1372,
+    "mean": 0.9,
+    "p50": 0.74,
+    "p95": 1.71,
+    "max": 4.04
+  },
+  "lastTick": 3303,
+  "failures": []
+}

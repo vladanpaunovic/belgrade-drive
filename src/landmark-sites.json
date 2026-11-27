@@ -1,0 +1,102 @@
+[
+  {
+    "id": "sava",
+    "name": "Hram Svetog Save",
+    "area": "Vračar",
+    "point": [
+      881,
+      2162
+    ],
+    "start": [
+      813,
+      2057
+    ],
+    "visit": [
+      817,
+      2169
+    ],
+    "inscription": "Храм Светог Саве",
+    "detail": "From the Vračar plateau you can see the copper domes and white marble of the Temple of Saint Sava.",
+    "buildingIds": [
+      89808919
+    ],
+    "viewHeight": 34,
+    "approach": "Head across the Vračar plateau to the viewpoint in front of the temple."
+  },
+  {
+    "id": "gardos",
+    "name": "Kula Gardoš",
+    "area": "Zemun",
+    "point": [
+      -3805,
+      -3424.5
+    ],
+    "start": [
+      -3848,
+      -3448
+    ],
+    "visit": [
+      -3794,
+      -3421
+    ],
+    "inscription": "Кула Гардош",
+    "detail": "Climb up from Grobljanska to Zemun’s brick Millennium Tower, built in 1896.",
+    "buildingIds": [
+      403091486
+    ],
+    "viewHeight": 17,
+    "approach": "Walk through the gap on the Grobljanska side of the fortress walls."
+  },
+  {
+    "id": "genex",
+    "name": "Geneks kula",
+    "area": "Novi Beograd",
+    "point": [
+      -4181,
+      -313
+    ],
+    "start": [
+      -4321,
+      -261
+    ],
+    "visit": [
+      -4225,
+      -328
+    ],
+    "inscription": "Западна капија Београда",
+    "detail": "In Blok 33, a two-storey bridge joins the concrete towers of Mihajlo Mitrović’s Western City Gate.",
+    "buildingIds": [
+      108096435,
+      236016370,
+      722738378,
+      809281974,
+      809281976
+    ],
+    "viewHeight": 55,
+    "approach": "Cross Blok 33 to the footpath beside the twin towers."
+  },
+  {
+    "id": "avala",
+    "name": "Avalski toranj",
+    "area": "Avala",
+    "point": [
+      4449.4,
+      13482.5
+    ],
+    "start": [
+      4338,
+      13612
+    ],
+    "visit": [
+      4398,
+      13509
+    ],
+    "inscription": "Авалски торањ",
+    "detail": "Follow the summit path to the 205-metre broadcast tower and its three concrete legs.",
+    "buildingIds": [
+      656543148
+    ],
+    "viewHeight": 91,
+    "approach": "Take the summit footpath up to the clearing below the tower."
+  }
+]

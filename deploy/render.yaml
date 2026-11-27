@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: belgrade-drive-city
+    runtime: node
+    region: frankfurt
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run multiplayer
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CITY_ORIGINS
+        sync: false
+      - key: CITY_METRICS_TOKEN
+        generateValue: true

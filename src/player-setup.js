@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import { makePlayerAvatar } from './player-avatars.js';
+import { playerCharacters, playerName, playerProfileKey, readPlayerProfile, validCharacter } from './player-identity.js';
+
+function createPreview(canvas, assets) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(canvas.width, canvas.height, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.16;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(28, canvas.width / canvas.height, .1, 12);
+  scene.add(new THREE.HemisphereLight('#e9ece2', '#785948', 2));
+  const key = new THREE.DirectionalLight('#ffe4c3', 2.6);
+  key.position.set(-3, 3, 4);
+  const rim = new THREE.DirectionalLight('#bae5e2', 1.3);
+  rim.position.set(1.7, 2.3, -2);
+  scene.add(key, rim);
+  const avatars = new Map();
+  return {
+    render(id) {
+      if (!avatars.has(id)) avatars.set(id, makePlayerAvatar(scene, assets, id, true));
+      for (const [key, { pedestrian }] of avatars) pedestrian.visible = key === id;
+      camera.position.set(.67, 1.52, id === 'caci' ? 3.12 : 2.74);
+      camera.lookAt(0, 1.16, 0);
+      renderer.setClearColor(new THREE.Color(playerCharacters[id].accent).multiplyScalar(.18));
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      renderer.dispose();
+    },
+  };
+}
+
+export function createPlayerSetup(assets) {
+  const dialog = document.getElementById('player-setup');
+  const form = document.getElementById('player-setup-form');
+  const name = document.getElementById('player-name');
+  const choices = document.getElementById('player-characters');
+  const submit = document.getElementById('save-player-setup');
+  const close = document.getElementById('close-player-setup');
+  const status = document.getElementById('player-setup-status');
+  const canvas = document.getElementById('player-preview');
+  let profile;
+  try { profile = readPlayerProfile(localStorage) ?? readPlayerProfile(sessionStorage); } catch { /* Use the in-memory profile. */ }
+  let firstRun;
+  let preview;
+
+  for (const [id, option] of Object.entries(playerCharacters)) {
+    const card = document.createElement('label');
+    card.className = 'player-choice';
+    card.style.setProperty('--character-accent', option.accent);
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'character';
+    radio.value = id;
+    const copy = document.createElement('span');
+    const heading = document.createElement('strong');
+    heading.textContent = option.label;
+    const description = document.createElement('span');
+    description.textContent = option.description;
+    copy.append(heading, description);
+    card.append(radio, copy);
+    choices.append(card);
+  }
+
+  function show(editing, shared = false) {
+    name.value = profile?.name ?? '';
+    form.elements.character.value = profile?.character ?? 'miki';
+    close.hidden = !editing;
+    submit.textContent = editing ? 'Save and restart' : 'Enter Belgrade';
+    status.textContent = shared ? 'Rejoin your friends with your new character.' :
+      editing ? 'Keep your saved progress and start a fresh drive as this character.' : '';
+    canvas.hidden = false;
+    dialog.showModal();
+    try {
+      preview ??= createPreview(canvas, assets);
+      preview.render(form.elements.character.value);
+    } catch {
+      canvas.hidden = true;
+    }
+  }
+
+  choices.addEventListener('change', () => preview?.render(form.elements.character.value));
+  name.addEventListener('input', () => name.setCustomValidity(''));
+  dialog.addEventListener('close', () => {
+    preview?.dispose();
+    preview = undefined;
+  });
+  dialog.addEventListener('cancel', event => { if (firstRun) event.preventDefault(); });
+  close.addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const clean = playerName(name.value);
+    if (!clean) {
+      name.setCustomValidity('Enter a name with at least one letter or number.');
+      name.reportValidity();
+      return;
+    }
+    const character = form.elements.character.value;
+    if (!validCharacter(character)) return;
+    const next = { name: clean, character };
+    const changed = !profile || clean !== profile.name || character !== profile.character;
+    try {
+      localStorage.setItem(playerProfileKey, JSON.stringify(next));
+    } catch {
+      try { sessionStorage.setItem(playerProfileKey, JSON.stringify(next)); } catch {
+        if (!firstRun && changed) {
+          status.textContent = 'Allow site storage in your browser to switch characters.';
+          return;
+        }
+      }
+    }
+    profile = next;
+    dialog.close();
+    if (firstRun) {
+      const resolve = firstRun;
+      firstRun = undefined;
+      resolve(profile);
+    } else if (changed) location.reload();
+  });
+
+  return {
+    get open() { return dialog.open; },
+    choose() {
+      if (profile) return Promise.resolve(profile);
+      return new Promise(resolve => {
+        firstRun = resolve;
+        show(false);
+      });
+    },
+    edit(shared) { show(true, shared); },
+  };
+}

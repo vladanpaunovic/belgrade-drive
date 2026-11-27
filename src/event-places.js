@@ -1,0 +1,16 @@
+export const eventPlaces = {
+  banatska: { name: 'Banatska · Zemun', point: [-6256, -4062], road: 'Banatska' },
+  gagarina: { name: 'Jurija Gagarina · Novi Beograd', point: [-5022, 1806], road: 'Jurija Gagarina' },
+  surcinska: { name: 'Surčinska · Novi Beograd', point: [-9664, 1813], road: 'Surčinska' },
+  vojvodjanska: { name: 'Vojvođanska · Novi Beograd', point: [-7212, 1530], road: 'Vojvođanska' },
+  pirandelova: { name: 'Pirandelova · Zvezdara', point: [6093, 4157], road: 'Bulevar kralja Aleksandra' },
+  hercla: { name: 'Teodora Hercla · Zemun', point: [-4359, -2655], road: 'Teodora Hercla' },
+  marije: { name: 'Kraljice Marije · Palilula', point: [1541, 1153], road: 'Kraljice Marije' },
+  karadjordjeva: { name: 'Karađorđeva · Savski Venac', point: [-652, 48], road: 'Karađorđeva' },
+  zemunski: { name: 'Zemunski put · Novi Beograd', point: [-1265, 720], road: 'Zemunski put' },
+  ustanicka: { name: 'Ustanička · Voždovac', point: [4185, 4021], road: 'Ustanička' },
+  artget: { name: 'Galerija Artget · Trg Republike 5', point: [184, 192] },
+  podroom: { name: 'Galerija Podroom · Trg Republike 5', point: [184, 192] },
+  gallery: { name: 'Likovna galerija · Knez Mihailova 6', point: [155, 199] },
+  cinema: { name: 'Dvorana Kulturnog centra · Kolarčeva 6', point: [197, 221] },
+};

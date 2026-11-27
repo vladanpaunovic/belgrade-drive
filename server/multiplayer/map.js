@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs';
+import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
+import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
+
+const root = new URL('../../public/data/', import.meta.url);
+const read = file => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
+const decode = points => points.map(([x,z]) => [x / 2,z / 2]);
+const meters = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const [clamp, sin, cos] = [(x,a,b)=>Math.max(a,Math.min(b,x)), Math.sin, Math.cos];
+
+function index(size) {
+  const cells = new Map();
+  return {
+    add(object, points, margin = 0) {
+      const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
+      const left = Math.floor((Math.min(...xs)-margin)/size), right = Math.floor((Math.max(...xs)+margin)/size);
+      const top = Math.floor((Math.min(...zs)-margin)/size), bottom = Math.floor((Math.max(...zs)+margin)/size);
+      for (let x = left; x <= right; x++) for (let z = top; z <= bottom; z++) {
+        const key = `${x},${z}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(object);
+      }
+    },
+    at(x,z) { return cells.get(`${Math.floor(x/size)},${Math.floor(z/size)}`) ?? []; },
+  };
+}
+
+function addRoads(roads, points, width, name, bridge, foot = false) {
+  for (let i = 1; i < points.length; i++) {
+    const [x,z] = points[i-1], [bX,bZ] = points[i];
+    const length = Math.hypot(bX-x,bZ-z);
+    if (length < .2) continue;
+    const dx = (bX-x)/length, dz = (bZ-z)/length;
+    roads.add({ x,z,dx,dz,length,width,name,bridge,foot }, [points[i-1],points[i]], 130);
+  }
+}
+
+function buildTile(raw) {
+  const solids = index(32), roads = index(160), water = index(120);
+  for (const [, , points] of raw.buildings) {
+    const ring = decode(points);
+    solids.add(polygonCollider(ring), ring, 4);
+  }
+  for (const shape of raw.water) {
+    const rings = shape.map(decode);
+    water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>
+      Math.max(gap, signedDistance(x,z,ring) * (i ? -1 : 1)), -Infinity) }, rings[0], 3);
+  }
+  for (const [width,mode,name,,points,heights] of raw.roads) {
+    if (mode === 0 || mode === 1) addRoads(roads, decode(points), width, name, heights.length > 0, mode !== 0);
+  }
+  return { solids, roads, water, inside:raw.inside };
+}
+
+export const roadDistance = (road,x,z) => {
+  const along = clamp((x-road.x)*road.dx+(z-road.z)*road.dz,0,road.length);
+  return Math.hypot(x-road.x-road.dx*along,z-road.z-road.dz*along);
+};
+
+export function createCityCollision() {
+  const center = read('stari-grad.json');
+  const manifest = read('city/manifest.json');
+  const central = staticColliders(center);
+  const trees = index(32);
+  for (const point of center.trees) trees.add(circleCollider('tree', ...point, .22), [point], 3);
+  const tiles = new Map();
+  const listed = new Set(manifest.tiles);
+  const size = manifest.tileSize;
+  const boundary = manifest.coverage.map(shape => shape.map(decode));
+  const boundaryCollider = { kind:'street', distance:()=>-.1 };
+  const keyAt = (x,z) => `${Math.floor(x/size)}_${Math.floor(z/size)}`;
+  function tile(x,z) {
+    const key = keyAt(x,z);
+    if (!listed.has(key)) return;
+    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`)));
+    return tiles.get(key);
+  }
+  const [west,east,north,south] = center.bounds;
+  const inCenter = (x,z) => x >= west && x <= east && z >= north && z <= south;
+  const roadsAt = (x,z) => tile(x,z)?.roads.at(x,z) ?? [];
+
+  function collide(x,z,radius) {
+    const current = tile(x,z);
+    if (!current) return boundaryCollider;
+    const found = central(x,z,radius) ?? trees.at(x,z).find(collider=>collider.overlaps(x,z,radius));
+    if (found) return found;
+    if (inCenter(x,z)) return;
+    if (!current.inside && !boundary.some(([outer,...holes]) => signedDistance(x,z,outer) <= 0 &&
+      holes.every(ring=>signedDistance(x,z,ring) >= 0))) return boundaryCollider;
+    if (current.water.at(x,z).length && roadsAt(x,z).some(road=>road.bridge &&
+      roadDistance(road,x,z) + radius <= road.width/2 + .15)) return;
+    const solid = current.solids.at(x,z).find(shape=>shape.distance(x,z)<radius);
+    return solid ?? current.water.at(x,z).find(shape=>shape.distance(x,z)<-.05);
+  }
+
+  function spawnNear(x,z,onFoot,occupied,maxGap = 75) {
+    const options = [];
+    const roads = new Set(roadsAt(x,z));
+    if (maxGap>80) {
+      for(let dx=-maxGap;dx<=maxGap;dx+=75) for(let dz=-maxGap;dz<=maxGap;dz+=75) {
+        for(const road of roadsAt(x+dx,z+dz)) roads.add(road);
+      }
+    }
+    const offsets=[0,1.5,-1.5,3,-3,5,-5,7,-7,10,-10,13,-13,20,-20,28,-28,37,-37,49,-49,63,-63,78,-78];
+    for (const road of roads) {
+      if (road.bridge || (!onFoot && (road.foot || road.width < 4.6 || road.width > 14))) continue;
+      const margin = onFoot ? 1 : 1.9;
+      if (road.length < margin*2) continue;
+      const base = clamp((x-road.x)*road.dx+(z-road.z)*road.dz,margin,road.length-margin);
+      for (const ahead of offsets) {
+        const t = clamp(base+ahead,margin,road.length-margin);
+        for (const side of [-1,1]) {
+          const offset = side * (road.foot ? 0 : onFoot ? road.width/2+.85 : road.width/2-.98);
+          const point = { x:road.x+road.dx*t+road.dz*offset, z:road.z+road.dz*t-road.dx*offset,
+            heading:Math.atan2(road.dx*side,road.dz*side) };
+          const distance = Math.hypot(x-point.x,z-point.z);
+          if (distance <= maxGap) options.push({ point, distance:distance + (onFoot && road.foot ? -4 : 0) });
+        }
+      }
+    }
+    options.sort((a,b)=>a.distance-b.distance);
+    return options.find(({point})=>canPlace(point,onFoot,occupied))?.point;
+  }
+
+  function canPlace(point,onFoot,occupied) {
+    const radius = onFoot ? .45 : .83;
+    const probes = onFoot ? [0] : [-1.15,0,1.15];
+    return probes.every(offset=>{
+      const x=point.x+sin(point.heading)*offset, z=point.z+cos(point.heading)*offset;
+      return !collide(x,z,radius) && !occupied(x,z,radius);
+    });
+  }
+  return { collide, spawnNear, canPlace, roadsAt, manifest, center,
+    prewarm(x,z) {
+      for (const dx of [-330,0,330]) for (const dz of [-330,0,330]) tile(x+dx,z+dz);
+    },
+  };
+}
+
+export function bodyCollider(body, width, length) {
+  const rotation = { get y() { return body.heading; } };
+  return vehicleCollider('vehicle', { position: body, rotation }, width, length);
+}
+export { meters };

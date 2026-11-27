@@ -1,0 +1,414 @@
+Belgrade Drive — map, elevation and architecture credits
+
+Map data © OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+The Stari Grad extract is licensed under the ODbL 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Citywide map tiles, overview, address search and routing graph — © OpenStreetMap contributors, ODbL 1.0.
+Serbia extract distributed by Geofabrik: https://download.geofabrik.de/europe/serbia.html
+City of Belgrade boundary: https://www.openstreetmap.org/relation/1677007
+The local tiles clip and simplify mapped roads, footprints, parks and waterways. Modeled heights and bridge grades use available tags and the elevation grid.
+
+Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+Source: https://registry.opendata.aws/copernicus-dem/
+Licence: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
+The local grid is cropped, smoothed and rebased around Vase Čarapića.
+The citywide tiles use the same elevation datum and cover the N44 E019, N44 E020 and N45 E020 Copernicus GLO-30 tiles.
+
+The landmark photo JPEGs are resized and rendered as cropped façade projections:
+- National Museum of Serbia (DSC04612), Simon Legner (simon04), CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:National_Museum_of_Serbia_(DSC04612).jpg
+- Narodno pozorište u Beogradu 2022, Imeao, CC0 1.0.
+  https://commons.wikimedia.org/wiki/File:Narodno_pozori%C5%A1te_u_Beogradu_2022.jpg
+- Kapetan-Mišino zdanje (Rektorat Univerziteta u Beogradu), Tamaris003, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Kapetan-Mi%C5%A1ino_zdanje_(Rektorat_Univerziteta_u_Beogradu).jpg
+
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Additional facade textures are generated for the game.
+Loading screen artwork was generated for Belgrade Drive.
+The Dorćol family photograph in A Photo for Žika is a fictional image generated for Belgrade Drive.
+Paving, roof and vegetation materials and the HDRI and sky are from Poly Haven (CC0).
+https://polyhaven.com/license
+- Concrete Pavement (color and normal): https://polyhaven.com/a/concrete_pavement
+- Grey Plaster 02 (color and normal): https://polyhaven.com/a/grey_plaster_02
+- Cobblestone Square (color and normal): https://polyhaven.com/a/cobblestone_square
+
+Sourced 3D models (CC BY 4.0)
+- Yugo Koral 55 by 3DDomino. Doors and hatch closed, geometry optimized, paint and cabin glass separated, and the original steering wheel isolated to animate it with the front wheels. The game adds faded red paint, dull steel wheels, body wear and an original roof rack.
+  https://sketchfab.com/3d-models/yugo-koral-55-a4214417f87f4c8abe1c01cb330717cd
+- Volkswagen Golf 6 by giuffridamassimino. Split into paint, glass, trim and lamp materials, with new wheel pivots. Optimized and scaled for traffic.
+  https://sketchfab.com/3d-models/volkswagen-golf-6-76e320fdd10f4df2a755a51a8c0cc4fd
+- Volkswagen Polo by mak3r. Removed the rally accessories, revised the materials and width, and added game plates.
+  https://sketchfab.com/3d-models/volkswagen-polo-666485ffbfdf4c03a2a05627eddbe89c
+- Volkswagen Passat by I3D (I3D99). Optimized, tinted, scaled, and fitted with rolling wheels and game plates.
+  https://sketchfab.com/3d-models/volkswagen-passat-480c0793f02b43d78b0d0c4a0eb6acb6
+- Audi A4 B5.5 Avant by Tomaso (Tomasoo). Optimized, tinted, scaled, and fitted with rolling wheels and game plates.
+  https://sketchfab.com/3d-models/audi-a4-b55-avant-2f6aea1435bd4ad093146c019c8e0fb6
+- Opel Astra GTC by Comrade1280. Removed the display plane, optimized the mesh, and added rolling wheels, tinting and game plates.
+  https://sketchfab.com/3d-models/opel-astra-gtc-2012-d76ad5a0495443eda24a9052565ef9a8
+- Skoda Octavia RS Combi by vershinin.nvkz. Reassembled body geometry, duplicated missing wheel parts, optimized the mesh and added game plates.
+  https://sketchfab.com/3d-models/skoda-octavia-rs-852ea89f86e647998b11b7eb9cac6f8a
+- VW Tiguan 2021 by Hyap (source5525). Optimized, tinted, scaled, and fitted with rolling wheels and game plates.
+  https://sketchfab.com/3d-models/vw-tiguan-2021-0a11d748fd8f4b3f9bc879aed8d6d208
+- Golf R32 by nickbroad. Previously used traffic model, retained as a local asset.
+  https://sketchfab.com/3d-models/golf-r32-8171332b39be45e896a7fdf3c3e66354
+- 1995 Fiat Punto GT by lionsharp. Optimized and scaled; the baked floor shadow was removed.
+  https://sketchfab.com/3d-models/free-1995-fiat-punto-gt-48db6facb4b64e99b60f36b8c01185e1
+- Chukur fountain monument, Belgrade by Mihailo Alic (ultrahome). Optimized and placed along Dobračina.
+  https://sketchfab.com/3d-models/chukur-fountain-monument-belgrade-962dd84d73c74ba8be5c92a5527ef1de
+- Kula Gardosh Zemun by Ilya.Shevelev. Drone photogrammetry. The game crops the surrounding buildings and scales and aligns the tower with OSM way 403091486.
+  https://sketchfab.com/3d-models/kula-gardosh-zemun-d168c78fe67b494cb21b832401f668de
+
+License: https://creativecommons.org/licenses/by/4.0/
+Models obtained through Objaverse: https://huggingface.co/datasets/allenai/objaverse
+
+Fleet weights draw on Polovni automobili and CUBE's surveys of first registrations of used imports in Serbia.
+https://www.polovniautomobili.com/auto-vesti/aktuelno/8087/stabilnije-trziste-veca-prodaja-dobra-godina-za-polovnjake-u-srbiji
+https://www.polovniautomobili.com/auto-vesti/aktuelno/8173/stabilna-prodaja-polovnjaka-cene-u-blagom-padu
+
+Passenger car plates are drawn for the game using generated registrations. Layout references: Serbian vehicle registration regulation, Article 27 and drawings 1a–1b, and Lalpino's photograph of a Belgrade plate.
+https://pravno-informacioni-sistem.rs/SlGlasnikPortal/reg/viewAct/e6f59227-94fd-423d-880c-39c7ba16ce9d
+https://commons.wikimedia.org/wiki/File:BG281TBrear.png
+
+City landmark reconstructions and references
+- Hram Svetog Save exterior. Dimensions and façade reference from the Temple of Saint Sava.
+  https://hramsvetogsave.rs/arhitektura-i-gradnja-hrama/
+- Geneks kula exterior. Plans and elevations from Serbia’s housing agency and the Student City competition programme.
+  https://www.stanovanje.gov.rs/doc/energetska-efikasnost/Publikacije/Videti%20energiju.pdf
+  https://studentski-grad.konkurs.rs/downloads/PROGRAMME%20-%20COMPETITION%20FOR%20STUDENT%20CITY%20COMPLEX..pdf
+- Avalski toranj exterior. Concrete shaft, tripod, observation decks and antenna from structural and architectural references.
+  https://dgks.grf.bg.ac.rs/Download/Zbornik/Kongres_2010.pdf
+  https://www.sosbrutalism.org/cms/19580215
+- Zemun Fortress surviving walls follow OpenStreetMap way 537834774.
+  https://www.openstreetmap.org/way/537834774
+
+Street frontage photographs (CC BY-SA 4.0)
+- Narodni muzej u Beogradu iz Vasine ulice by Forzicija. Cropped and rectified for the Vase Čarapića elevation.
+  https://commons.wikimedia.org/wiki/File:Narodni_muzej_u_Beogradu_iz_Vasine_ulice.jpg
+- Mural, ugao Vasine i Zmaj Jovine, Beograd by BuhaM. Cropped and rectified for the street-corner façade.
+  https://commons.wikimedia.org/wiki/File:Mural,_ugao_Vasine_i_Zmaj_Jovine,_Beograd.jpg
+
+Street furniture and vegetation (Poly Haven, CC0 1.0)
+Optimized models. The two distant-tree textures were baked from Tree Small 02.
+- https://polyhaven.com/a/street_lamp_01
+- https://polyhaven.com/a/painted_wooden_bench
+- https://polyhaven.com/a/outdoor_table_chair_set_01
+- https://polyhaven.com/a/metal_trash_can
+- https://polyhaven.com/a/planter_box_01
+- https://polyhaven.com/a/water_manhole_cover
+- https://polyhaven.com/a/tree_small_02
+
+Characters (Vinish.Dev, CC BY 4.0)
+Man with Backpack, Woman in Denim Jacket, and Older Man in Cardigan by Vinish.Dev.
+Geometry and textures compressed for the browser. Idle, Walk and Run clips retained.
+https://vinish.dev/free-3d-models/casual-people
+
+Belgrade city public transport data
+Publisher: City Administration of the City of Belgrade – Secretariat for Public Transport.
+Official GTFS version 34, downloaded 2026-11-26 from the Serbian Open Data Portal:
+https://data.gov.rs/sr/datasets/gradski-javni-prevoz-u-beogradu-gtfs/
+https://data.gov.rs/s/resources/gradski-javni-prevoz-u-beogradu-gtfs/20261105-115729/bgprev-belgrade-rs-3-.zip
+Serbian Open Data License: https://data.gov.rs/sl/terms/
+The game uses this feed for scheduled departures and to identify vehicle types, line numbers and destinations in GPS reports.
+The five-section tram is an original model based on the profile of Belgrade's Bozankaya trams.
+https://www.beograd.rs/lat/beoinfo-vesti/a109167/Gradonacelnik-Sapic-Od-sutra-u-saobracaju-prvi-od-ukupno-25-modernih-tramvaja-koje-je-kupio-Grad-Beograd.html
+
+City events uses dates, locations and listing titles from the Belgrade Public Transport Secretariat and the Cultural Centre of Belgrade. The game links to the original listings. The jobs and diversion routes are fictional.
+https://www.bgprevoz.rs/linije/aktuelne-izmene
+https://www.kcb.org.rs/aktuelno/
+https://www.kcb.org.rs/o-centru/prostor/
+
+City Bus by Vinish.Dev, CC BY 4.0. Geometry and textures compressed, game-created destination displays overlaid.
+https://vinish.dev/free-3d-models/buses
+
+Weather conditions by Open-Meteo, refreshed in the running game and used to drive the rendered environment.
+https://open-meteo.com/
+Open-Meteo free API terms (non-commercial): https://open-meteo.com/en/terms
+Solar position approximation: https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+
+City sound recordings (CC0 1.0). Edited into short, normalized loops and one-shots for the game.
+- Car_door_SFX by looneybits (door latch and close): https://opengameart.org/content/cardoorsfx
+- Car Sound Effects Pack by GGBotNet (passing engines and tire scrub): https://opengameart.org/content/car-sound-effects-pack-low-quality
+- Yugo 55 rad motora.webm by Milicevic01 (recorded 1,100 cc Yugo 55 motor): https://commons.wikimedia.org/wiki/File:Yugo_55_rad_motora.webm
+  The two engine loops in audio/yugo are trimmed, filtered, normalized and crossfaded adaptations, licensed under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+- Fantozzi's Footsteps, submitted by qubodup (hard ground and soft ground): https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- Rain on Window Loop by alxl: https://opengameart.org/content/rain-on-window-loop
+- Rain in the Gutter Loop by Ogrebane: https://opengameart.org/content/rain-gutter-loop
+- wind1 by Luke.RUSTLTD: https://opengameart.org/content/wind1
+- Ambient Bird Sounds by isaiah658: https://opengameart.org/content/ambient-bird-sounds
+- Cafe ambiance by Marble Toast: https://commons.wikimedia.org/wiki/File:Cafe_ambiance.ogg
+
+Additional photographed frontages
+All photographs were cropped, perspective-corrected, lightly color-balanced and packed in the Stari Grad frontage texture.
+- Vasina street 7-9, Belgrade by Jorge Láscar, CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Vasina_street_7-9,_Belgrade.jpg
+  https://creativecommons.org/licenses/by/2.0/
+- Studentski trg (2, 7, 11 and 21) and Uzun Mirkova 1 by Александр Сигачёв, CC0 1.0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_2_-_2025-03.jpg
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_7_-_2025-03.jpg
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_11_-_2025-03.jpg
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_21.jpg
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Uzun_Mirkova_street_1_-_2025-03.jpg
+
+Air traffic: adsb.lol and its contributors, ODbL 1.0. Positions are projected to the game grid and estimated between recent reports.
+https://www.adsb.lol/docs/open-data/api
+https://opendatacommons.org/licenses/odbl/1-0/
+Nikola Tesla Airport reference point: SMATSA eAIP, LYBE AD 2.2.
+https://smatsa.rs/
+
+Radio stations play directly from their broadcasters' live feeds.
+Naxi Radio: https://www.naxi.rs/live
+PLAY Radio: https://www.playradio.rs/
+Radio S1: https://www.radios.rs/
+Radio S3: https://www.radios.rs/radio/16/radio-s3
+Radio Pink: https://pinkradio.rs/
+Radio Lola: https://player.radiolola.rs/
+
+Stari Grad survey photographs
+The photos were cropped, perspective-corrected, color-balanced and assembled into the stari-grad-survey WebP atlases. Each adapted photo is available under the license listed with its original.
+- Beogradska sinagoga.jpg — Matija. CC BY-SA 2.5.
+  https://commons.wikimedia.org/wiki/File:Beogradska_sinagoga.jpg · https://creativecommons.org/licenses/by-sa/2.5
+- Musée ethnographique de Belgrade.jpg — Original uploader was en:User:BoskoM at en.wikipedia Own work. Public domain.
+  https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_ethnographique_de_Belgrade.jpg
+- DPutnikovic pedagmuzej.JPG — Dusanbasic at Serbian Wikipedia. Public domain.
+  https://commons.wikimedia.org/wiki/File:DPutnikovic_pedagmuzej.JPG
+- Konak knjeginje Ljubice 2.JPG — Original uploader was Goldfinger at sr.wikipedia. CC BY-SA 3.0 rs.
+  https://commons.wikimedia.org/wiki/File:Konak_knjeginje_Ljubice_2.JPG · https://creativecommons.org/licenses/by-sa/3.0/rs/deed.en
+- Кућа Николе Предића 2012-09-16 10-38-53.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B5_%D0%9F%D1%80%D0%B5%D0%B4%D0%B8%D1%9B%D0%B0_2012-09-16_10-38-53.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Dom omladine Beograd.jpg — Yerpo. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Dom_omladine_Beograd.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Zgrada Jakova Čelebonovića 7.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_Jakova_%C4%8Celebonovi%C4%87a_7.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- TC Rajićeva 01.jpg — Зорица Јовичић. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:TC_Raji%C4%87eva_01.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- BBA zgrada.jpg — Nnedovic. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:BBA_zgrada.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Свјетлопис зграде француског велепосланства у Биограду.jpg — Andrija12345678. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B2%D1%98%D0%B5%D1%82%D0%BB%D0%BE%D0%BF%D0%B8%D1%81_%D0%B7%D0%B3%D1%80%D0%B0%D0%B4%D0%B5_%D1%84%D1%80%D0%B0%D0%BD%D1%86%D1%83%D1%81%D0%BA%D0%BE%D0%B3_%D0%B2%D0%B5%D0%BB%D0%B5%D0%BF%D0%BE%D1%81%D0%BB%D0%B0%D0%BD%D1%81%D1%82%D0%B2%D0%B0_%D1%83_%D0%91%D0%B8%D0%BE%D0%B3%D1%80%D0%B0%D0%B4%D1%83.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Zgrada biblioteka i muzeja grada Beograda 04.jpg — Nikolina Šepić. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_biblioteka_i_muzeja_grada_Beograda_04.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Кућа породице Миловановић 2012-09-25 09-36-44.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%BF%D0%BE%D1%80%D0%BE%D0%B4%D0%B8%D1%86%D0%B5_%D0%9C%D0%B8%D0%BB%D0%BE%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%9B_2012-09-25_09-36-44.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Зграда Аеро клуба.jpg — Dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%97%D0%B3%D1%80%D0%B0%D0%B4%D0%B0_%D0%90%D0%B5%D1%80%D0%BE_%D0%BA%D0%BB%D1%83%D0%B1%D0%B0.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Зграда Велике школе, Господар Јевремова 22.JPG — Stolica. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%97%D0%B3%D1%80%D0%B0%D0%B4%D0%B0_%D0%92%D0%B5%D0%BB%D0%B8%D0%BA%D0%B5_%D1%88%D0%BA%D0%BE%D0%BB%D0%B5,_%D0%93%D0%BE%D1%81%D0%BF%D0%BE%D0%B4%D0%B0%D1%80_%D0%88%D0%B5%D0%B2%D1%80%D0%B5%D0%BC%D0%BE%D0%B2%D0%B0_22.JPG · https://creativecommons.org/licenses/by-sa/3.0
+- 52 Кућа Јована Скерлића, угао Змај Јовине 31 и Господар Јевремове 42.JPG — Stolica. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:52_%D0%9A%D1%83%D1%9B%D0%B0_%D0%88%D0%BE%D0%B2%D0%B0%D0%BD%D0%B0_%D0%A1%D0%BA%D0%B5%D1%80%D0%BB%D0%B8%D1%9B%D0%B0,_%D1%83%D0%B3%D0%B0%D0%BE_%D0%97%D0%BC%D0%B0%D1%98_%D0%88%D0%BE%D0%B2%D0%B8%D0%BD%D0%B5_31_%D0%B8_%D0%93%D0%BE%D1%81%D0%BF%D0%BE%D0%B4%D0%B0%D1%80_%D0%88%D0%B5%D0%B2%D1%80%D0%B5%D0%BC%D0%BE%D0%B2%D0%B5_42.JPG · https://creativecommons.org/licenses/by-sa/3.0
+- Кућа издавача и књижара Геце Кона, Кнез Михаилова 12.JPG — Stolica. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%B8%D0%B7%D0%B4%D0%B0%D0%B2%D0%B0%D1%87%D0%B0_%D0%B8_%D0%BA%D1%9A%D0%B8%D0%B6%D0%B0%D1%80%D0%B0_%D0%93%D0%B5%D1%86%D0%B5_%D0%9A%D0%BE%D0%BD%D0%B0,_%D0%9A%D0%BD%D0%B5%D0%B7_%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB%D0%BE%D0%B2%D0%B0_12.JPG · https://creativecommons.org/licenses/by-sa/3.0
+- Zgrada PRIZAD-a (Tanjug).jpg — Sinobador. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_PRIZAD-a_(Tanjug).jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kuća Bete i Riste Vukanovića 3.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_Bete_i_Riste_Vukanovi%C4%87a_3.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kuća Stevana Kaćanskog 4.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_Stevana_Ka%C4%87anskog_4.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kafana Grcka kraljica, Knez Mihailova 51.jpg — BuhaM. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Kafana_Grcka_kraljica,_Knez_Mihailova_51.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- "Reuniona" Palace.IMG 0399.jpg — Intermedichbo. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:%22Reuniona%22_Palace.IMG_0399.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Hempro Building IMG 4248.jpg — Intermedichbo -Dr Milorad Dimić. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Hempro_Building_IMG_4248.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Republic Square in Belgrade.jpg — AndrejBGD. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Republic_Square_in_Belgrade.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Zgrada Prvog dunavskog parobrodarskog društva u Beogradu - 01.jpg — Srđan Popović. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_Prvog_dunavskog_parobrodarskog_dru%C5%A1tva_u_Beogradu_-_01.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Dobračina 3.jpg — Algoritam1. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Dobra%C4%8Dina_3.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Galerija Lucida 07.jpg — Nikolina Šepić. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Galerija_Lucida_07.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Zmaj Jovina 10.jpg — Pino. CC BY-SA 2.0.
+  https://commons.wikimedia.org/wiki/File:Zmaj_Jovina_10.jpg · https://creativecommons.org/licenses/by-sa/2.0
+- Биоскоп „Балкан“ 2012-09-17 17-37-14.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%BE%D1%81%D0%BA%D0%BE%D0%BF_%E2%80%9E%D0%91%D0%B0%D0%BB%D0%BA%D0%B0%D0%BD%E2%80%9C_2012-09-17_17-37-14.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Робни магазин 2012-09-25 09-41-19.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%A0%D0%BE%D0%B1%D0%BD%D0%B8_%D0%BC%D0%B0%D0%B3%D0%B0%D0%B7%D0%B8%D0%BD_2012-09-25_09-41-19.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Кућа Николе Пашића.jpg — Dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B5_%D0%9F%D0%B0%D1%88%D0%B8%D1%9B%D0%B0.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kућа Андре Ђорђевића, Змај Јовина 33а.JPG — Stolica. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:K%D1%83%D1%9B%D0%B0_%D0%90%D0%BD%D0%B4%D1%80%D0%B5_%D0%82%D0%BE%D1%80%D1%92%D0%B5%D0%B2%D0%B8%D1%9B%D0%B0,_%D0%97%D0%BC%D0%B0%D1%98_%D0%88%D0%BE%D0%B2%D0%B8%D0%BD%D0%B0_33%D0%B0.JPG · https://creativecommons.org/licenses/by-sa/3.0
+- Hôtel Majestic à Belgrade.jpg — Sinobador. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Majestic_%C3%A0_Belgrade.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kuća Stevana Mokranjca 1.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_Stevana_Mokranjca_1.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Beograd Kuca Milorada Pavlovica Kralja Petra 11-13.JPG — Nemezis. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Beograd_Kuca_Milorada_Pavlovica_Kralja_Petra_11-13.JPG · https://creativecommons.org/licenses/by-sa/3.0
+- Zgrada trgovca Stamenkovića 1.jpg — Djordje Stakić. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_trgovca_Stamenkovi%C4%87a_1.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kuća trgovca Crvenčanina 3.jpg — Djordje Stakić. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_trgovca_Crven%C4%8Danina_3.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Zgrada Klasne lutrije 01.jpg — Андријана. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_Klasne_lutrije_01.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Makedonska street, Belgrade, Serbia, 2019. 17.jpg — Draganapopovic. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Makedonska_street,_Belgrade,_Serbia,_2019._17.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Kuća knjižara Marka Markovića - 01.jpg — Srđan Popović. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_knji%C5%BEara_Marka_Markovi%C4%87a_-_01.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Kuća slikara Đorđa Krstića - 02.jpg — Srđan Popović. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_slikara_%C4%90or%C4%91a_Krsti%C4%87a_-_02.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Muzička škola Mokranjac Beograd.jpg — Nikolina Šepić. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Muzi%C4%8Dka_%C5%A1kola_Mokranjac_Beograd.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Embassy of North Macedonia in Serbia.jpg — Vano111ru. CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Embassy_of_North_Macedonia_in_Serbia.jpg · https://creativecommons.org/licenses/by/4.0
+- Beograd - Zgrada Kolarčevog narodnog univerziteta - 2025-03.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Zgrada_Kolar%C4%8Devog_narodnog_univerziteta_-_2025-03.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Cafe kod znaka pitanja.png — Orjen. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Cafe_kod_znaka_pitanja.png · http://creativecommons.org/licenses/by-sa/3.0/
+- Turbe šeih Mustafe1.jpg — Goldfinger at Serbian Wikipedia. Public domain.
+  https://commons.wikimedia.org/wiki/File:Turbe_%C5%A1eih_Mustafe1.jpg
+- Зграда Јосифа Шојата 2012-09-10 17-48-49.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%97%D0%B3%D1%80%D0%B0%D0%B4%D0%B0_%D0%88%D0%BE%D1%81%D0%B8%D1%84%D0%B0_%D0%A8%D0%BE%D1%98%D0%B0%D1%82%D0%B0_2012-09-10_17-48-49.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Кућа Миладина Пећинара 2012-09-13 17-33-40.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%9C%D0%B8%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD%D0%B0_%D0%9F%D0%B5%D1%9B%D0%B8%D0%BD%D0%B0%D1%80%D0%B0_2012-09-13_17-33-40.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Кућа Милана А- Павловића 2012-09-16 10-40-02.jpg — dejandanailov. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D1%9B%D0%B0_%D0%9C%D0%B8%D0%BB%D0%B0%D0%BD%D0%B0_%D0%90-_%D0%9F%D0%B0%D0%B2%D0%BB%D0%BE%D0%B2%D0%B8%D1%9B%D0%B0_2012-09-16_10-40-02.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Kuća Dimitrija Živadinovića 6.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_Dimitrija_%C5%BDivadinovi%C4%87a_6.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Zgrada Penzionog fonda Beočinske fabrike cementa u Beogradu 2.jpg — Dungodung. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_Penzionog_fonda_Beo%C4%8Dinske_fabrike_cementa_u_Beogradu_2.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Stara kuća na Varoš kapiji 3.jpg — Djordje Stakić. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Stara_ku%C4%87a_na_Varo%C5%A1_kapiji_3.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Makedonska street, Belgrade, Serbia, 2019. 15.jpg — Draganapopovic. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Makedonska_street,_Belgrade,_Serbia,_2019._15.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Угоститељско-туристичка школа.jpg — Nikola Smolenski. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:%D0%A3%D0%B3%D0%BE%D1%81%D1%82%D0%B8%D1%82%D0%B5%D1%99%D1%81%D0%BA%D0%BE-%D1%82%D1%83%D1%80%D0%B8%D1%81%D1%82%D0%B8%D1%87%D0%BA%D0%B0_%D1%88%D0%BA%D0%BE%D0%BB%D0%B0.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Beograd - Faculty of Philosophy - 2025-03 - p3.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Faculty_of_Philosophy_-_2025-03_-_p3.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+
+Makedonska street plaque and adjacent plaster — scanned textured geometry
+“Street Sign Belgrade” by luciad. Creative Commons Attribution 4.0.
+https://sketchfab.com/3d-models/street-sign-belgrade-5f1f55db39474fe892cf8189ee4cac73
+https://creativecommons.org/licenses/by/4.0/
+Original geometry retrieved from the Objaverse archive. Reoriented, scaled and compressed for this game.
+The plaque reads Makedonska in Serbian Cyrillic. Its mounting position on the mapped street is approximate.
+
+Animated people — Microsoft Rocketbox Avatar Library
+Copyright (c) 2020 Microsoft. MIT license.
+https://github.com/microsoft/Microsoft-Rocketbox
+Female Adult 03 and 14, Male Adult 01, 06, 07 and 14, and the corresponding idle, walk and run animations.
+Rigged character meshes, color and normal textures adapted for browser playback.
+Miki uses the Male Adult 14 rig with custom face and body sculpting, a retouched skin and stubble texture, animated facial bones, recolored clothes, and a modeled toothpick.
+The mission cast uses modified Male Adult 03, 07, 08 and 14 and Female Adult 05 and 09 avatars with Rocketbox idle animation. Faces, hair, glasses, and costumes are adapted caricatures. Face textures incorporate details from the original portraits below.
+See models/people/Microsoft-Rocketbox-LICENSE.txt for the full license.
+
+Mission portraits, scenes and dialogue
+Original illustrated caricatures generated with OpenAI ImageGen using the following public appearances as visual references. Mission dialogue and scenarios are fictional. The source photographs and broadcasts are referenced here.
+
+Miki and Milica's Studentski trg chapter uses the Serbian National Assembly's published results of the parliamentary election of 25 October 2026 as background. The characters' conversations and the pedestrian crossing survey are fictional.
+https://www.parlament.gov.rs/narodna-skupstina-/narodna-skupstina-u-brojkama/narodna-skupstina-u-brojkama.1737.html
+
+Playable Ćaci and Student — fictional characters with adapted Rocketbox rigs and original props and dialogue.
+Ćaci uses Male Adult 10 with a recoloured black tracksuit, gloves, and a custom hood and balaclava. Clothing references from the Pionirski park coverage below.
+https://nova.rs/vesti/hronika/ljudi-sa-fantomkama-pored-zandarmerije-u-pionirskom-parku-kako-zakon-gleda-na-to/
+Student uses Female Adult 07 with an original canvas courier bag and plenum notebook.
+The Ćaci role uses the documented origin of the nickname and the public demands of the Pionirski park anti-blockade camp. The Student role draws on the movement’s faculty plenums, demands for documents and accountability, and local outreach.
+https://www.degruyterbrill.com/document/doi/10.1515/9783111553498/pdf?licenseType=open-access
+https://www.rts.rs/lat/vesti/drustvo/5670365/milos-pavlovic-psionirski-park.html
+https://vratikonjuglavu.blokade.org/en/
+https://vratikonjuglavu.blokade.org/en/zahtevi/
+
+Dragan J. Vučićević — Informer TV appearance and front-page breakdown
+https://www.youtube.com/watch?v=Q-UWxUvPV70
+https://informer.rs/politika/vesti/622478/video-totalni-hit-na-instagramu-vucicevic-objasnio-kako-se-cita-naslovna-strana-informera-koja-je-podigla-veliku-frku
+
+Ana Brnabić — National Assembly portrait and remarks on e-government at the Bloomberg New Economy Forum, covered by RTS
+https://www.parlament.gov.rs/ANA_BRNABI%25C4%2586.1190.891.html
+https://www.rts.rs/lat/vesti/ekonomija/5020071/.html?print=true
+
+Aleksandar Vučić — National Assembly portrait and televised Serbia 2027 presentation, covered by RTS
+https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici.30.891.html
+https://www.rts.rs/vesti/politika/mobile/5350467/aleksandar-vucic-expo-2027-skok-u-buducnost.html
+
+Nebojša Bakarec — National Assembly portrait and his account of using a laptop in Assembly speeches
+https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici.1073.891.html
+https://bakarec.com/2026/08/29/izvestaj-narodnog-poslanika-i-gradskog-odbornika-29-8-2026/
+
+Milenko Jovanov — National Assembly portrait and Assembly debate transcript, 2 August 2022
+https://www.parlament.gov.rs/MILENKO_JOVANOV.1029.891.html
+https://www.parlament.gov.rs/upload/archive/files/lat/doc/stenografske_beleske/2.%20avgust%202022.%20LAT.pdf
+
+Vjerica Radeta — National Assembly portrait and amendments debate, 8 June 2018
+https://www.parlament.gov.rs/narodna-skupstina-/sastav/narodni-poslanici.118.891.html
+https://www.parlament.gov.rs/upload/archive/files/lat/doc/stenografske_beleske/8.%20jun%202018.%20lat.pdf
+
+Vojislav Šešelj — Beta’s Belgrade Book Fair photo and the Serbian Radical Party’s 2016 press conference transcript
+https://beta.rs/content/192704-radikali-i-ove-godine-imaju-stand-na-beogradskom-sajmu-knjiga
+https://www.srpskaradikalnastranka.org.rs/?action=news&category=konferencije-za-medije&id=konferencija-za-novinare-03-11-2016&view=lat
+
+Akademski park ground planting — Poly Haven, CC0
+Shrub 03 and Shrub 01 by Rico Cilliers. Foliage cards rendered from the 3D models.
+https://polyhaven.com/a/shrub_03
+https://polyhaven.com/a/shrub_01
+
+Kalemegdan fortress expansion
+OpenStreetMap contributors, ODbL. Fortifications and gates modeled over mapped locations.
+Interpretive architectural references: https://www.beogradskatvrdjava.co.rs/gmap/spoljna-stambol-kapija/?lang=en
+Masonry color and normals: Defense Wall by Poly Haven, CC0.
+https://polyhaven.com/a/defense_wall
+
+Old Town shopfronts — public/textures/landmarks/old-town-shopfronts.webp
+Perspective-corrected crops. Each tile is shared under the license listed for its original.
+- Knez Mihailova 48, “Gradjanska kuca, Knez Mihailova 48.jpg” — BuhaM, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Gradjanska_kuca,_Knez_Mihailova_48.jpg · https://creativecommons.org/licenses/by-sa/4.0/
+- Knez Mihailova 50, “Zaduzbina Kiki, Knez Mihailova 50.jpg” — BuhaM, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zaduzbina_Kiki,_Knez_Mihailova_50.jpg · https://creativecommons.org/licenses/by-sa/4.0/
+- Knez Mihailova 42, “Zepter Museum Facade.jpg” — Boubloub, CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zepter_Museum_Facade.jpg · https://creativecommons.org/licenses/by-sa/4.0/
+- Kralja Petra 6, “Belgrade, Kralja Petra Street, Kafana Znak Pitanja.jpg” — CLI, CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Belgrade,_Kralja_Petra_Street,_Kafana_Znak_Pitanja.jpg · https://creativecommons.org/licenses/by-sa/3.0/
+
+Storefront names and addresses use published listings linked in src/storefronts.json.
+Sign designs are modeled for the game. Storefront anchors follow OpenStreetMap building outlines.
+
+Yugo Koral 55 instruments — original canvas artwork based on a photographed instrument cluster.
+Reference: https://www.oldtimer-shop.eu/en/zastava-yugo-instruments-cluster-tacho-speedometer-lot2-electrical-and-ignition
+Warning lamps: Zastava's Yugo 45/55 service manual, electrical diagram and instrument specifications. https://id.scribd.com/doc/50144333/Yugo-45-55-Servisno-Uputstvo
+Intermittent charging and instrument wiring behavior: firsthand reports on Zastava Forum. https://zafc.forumsr.com/t3827-lampice-kako-ih-povezati and https://zafc.forumsr.com/t5682-problem-kod-lampica-na-instrument-tabli
+
+Courier route façades — textures/landmarks/courier-route-frontages.webp
+Photographs cropped and perspective corrected onto the matching OpenStreetMap wall. Each tile retains its source license.
+- Vasina street 7-9, Belgrade.jpg — Jorge Láscar from Melbourne, Australia. CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Vasina_street_7-9,_Belgrade.jpg · https://creativecommons.org/licenses/by/2.0
+- Zgrada Klasne lutrije 01.jpg — Андријана. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Zgrada_Klasne_lutrije_01.jpg · https://creativecommons.org/licenses/by-sa/4.0
+- Beograd - Student square 2 - 2025-03.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_2_-_2025-03.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Beograd - Faculty of Philology, University of Belgrade - 2025-03 - p2.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Faculty_of_Philology,_University_of_Belgrade_-_2025-03_-_p2.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Коларчев народни универзитет, предња фасада.jpg — Sinobador. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%BB%D0%B0%D1%80%D1%87%D0%B5%D0%B2_%D0%BD%D0%B0%D1%80%D0%BE%D0%B4%D0%BD%D0%B8_%D1%83%D0%BD%D0%B8%D0%B2%D0%B5%D1%80%D0%B7%D0%B8%D1%82%D0%B5%D1%82,_%D0%BF%D1%80%D0%B5%D0%B4%D1%9A%D0%B0_%D1%84%D0%B0%D1%81%D0%B0%D0%B4%D0%B0.jpg · https://creativecommons.org/licenses/by-sa/3.0
+- Beograd - Student square 7 - 2025-03.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_7_-_2025-03.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Square Nine Hotel Belgrade.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Square_Nine_Hotel_Belgrade.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Beograd - Student square 11 - 2025-03.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Student_square_11_-_2025-03.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Beograd - Etnographic Museum in Belgrade - 2025-03 - p2.jpg — Александр Сигачёв. CC0.
+  https://commons.wikimedia.org/wiki/File:Beograd_-_Etnographic_Museum_in_Belgrade_-_2025-03_-_p2.jpg · http://creativecommons.org/publicdomain/zero/1.0/deed.en
+- Belgrade Town Hall Building.jpg — Sinobador. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Belgrade_Town_Hall_Building.jpg · https://creativecommons.org/licenses/by-sa/3.0
+
+Courtyard Marriott — Vase Čarapića 2–4
+Modeled over the OpenStreetMap footprint. The glass curtain wall and gold cladding use project photographs as references.
+https://www.promat.com/en/construction/your-project/reference-cases/courtyard-marriott-belgrade-hotel/
+https://www.marriott.com/en-us/hotels/begcy-courtyard-belgrade-city-center/photos/
+
+Serbian dialogue — audio/voices
+Original game lines performed by synthetic characters created with OmniVoice. Mission dialogue uses voice designs written for the game.
+OmniVoice by k2-fsa, Apache-2.0. https://github.com/k2-fsa/OmniVoice
+MLX renderer by ailuntx. https://github.com/ailuntx/OmniVoice-MLX
+Quantized weights by mlx-community. https://huggingface.co/mlx-community/OmniVoice-8bit
+
+Linden foliage — textures/linden-branch.webp
+Original foliage texture generated with OpenAI's built-in ImageGen and used on layered, wind-animated branch meshes.
+Prompt: Use case: photorealistic-natural. Asset type: transparent foliage texture for clustered planes on mature deciduous street trees in a realistic Belgrade driving game. A single broad, dense, irregular hanging linden branch crown cluster with hundreds of individual fresh mid-green heart-shaped leaves, several tiny gaps, and some slender connected brown twigs. Very fine leaves toward the edges, several overlapping lobes of different sizes and depths toward the center. Front-facing orthographic photograph, no perspective distortion, diffuse neutral overcast daylight with modest self-shadows, realistic muted midsummer Central European greens. It should fill the square canvas with narrow clear padding on all sides. Preserve clean intermediate alpha around fine leaf edges. Isolated foliage on true transparent background. No trunk, ground, background, sky, multiple separate objects, text, or graphic styling.
+
+Serbian classics garage
+- Zastava 750, Zastava 101 and Yugo Florida: original game meshes, upholstery, instrument details and skins.
+- Proportion reference for the Fića: Zavodi Crvena Zastava, Zastava 750–750M workshop manual (1970), https://www.ficofan.com/assets/zastava_750-750m_uputstvo_za_reviziju_ix_1970.pdf
+- Catalog reference for the 101 and Florida: Zastava Automobili technical service manual for Yugo Koral, Skala and Florida, https://pdfcoffee.com/zastava-uputstvo-pdf-free.html
+- The three new engine mixes adapt the same Yugo Koral engine recording credited above. Vehicle handling is authored for the game.

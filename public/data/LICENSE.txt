@@ -1,0 +1,5 @@
+Stari Grad map extract and City of Belgrade tiles © OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+The map data in stari-grad.json and city/ is licensed under the Open Data Commons Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
