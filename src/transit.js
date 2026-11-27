@@ -3,27 +3,11 @@ import { loadModel } from './asset-models.js';
 import { belgradeTime, latitude, longitude } from './city-time.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { buildTram, makeTransitVehicle, transitSign } from './transit-models.js';
+import { createScheduledFleet, daySeconds, scheduledPose, serviceDates } from './transit-schedule.js';
 
-const daySeconds = 86400;
 const maxFixAge = 90_000;
 const types = [0, 3, 11];
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
-
-function serviceDates(data, clock) {
-  const active = (day, weekday) => {
-    const services = new Set();
-    for (const [id, calendar] of Object.entries(data.services)) {
-      if (day >= calendar.start && day <= calendar.end && calendar.days[weekday]) services.add(id);
-    }
-    for (const [id, date, kind] of data.exceptions) {
-      if (day !== date) continue;
-      if (kind === 1) services.add(id);
-      else services.delete(id);
-    }
-    return services;
-  };
-  return [active(clock.date, clock.weekday), active(clock.yesterday, (clock.weekday + 6) % 7)];
-}
 
 function scheduledDepartures(data, player, clock, dates) {
   if (clock.date < data.start || clock.date > data.end) return 'Timetable out of date';
@@ -93,6 +77,8 @@ export function createTransit(scene, terrain, status) {
   let timetable;
   let timetableDates;
   let timetableDate;
+  let scheduledFleet;
+  let displayMode;
   let fleetLimit = window.innerWidth < 650 ? 7 : 13;
   const maxDistance = 470;
   const caption = status.querySelector('strong');
@@ -104,6 +90,20 @@ export function createTransit(scene, terrain, status) {
     if (!response.ok) throw new Error('Timetable unavailable');
     return response.json();
   }).then(data => { timetable = data; }).catch(() => {});
+  void fetch(`${import.meta.env.BASE_URL}data/transit-fleet.json.gz`).then(response => {
+    if (!response.ok || !response.body) throw new Error('Scheduled fleet unavailable');
+    if (response.headers.get('content-encoding') === 'gzip') return response.json();
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  }).then(data => { scheduledFleet = createScheduledFleet(data); }).catch(() => {});
+
+  function timetableClock(now) {
+    const clock = belgradeTime(now);
+    if (clock.date !== timetableDate) {
+      timetableDate = clock.date;
+      timetableDates = serviceDates(timetable, clock);
+    }
+    return clock;
+  }
 
   let busRetryAt = 0;
   function prepareModel(type) {
@@ -126,14 +126,14 @@ export function createTransit(scene, terrain, status) {
       const response = await fetch(`${import.meta.env.BASE_URL}api/transit`, { signal: AbortSignal.timeout(9000) });
       if (!response.ok) throw new Error('Vehicle feed unavailable');
       const snapshot = await response.json();
-      state = snapshot.state;
-      observedAt = snapshot.observedAt;
       const updated = new Map();
-      for (const report of snapshot.vehicles) {
+      for (const report of snapshot.state === 'unconfigured' ? [] : snapshot.vehicles) {
         if (!types.includes(report.type)) continue;
         const prior = fixes.get(report.id);
         updated.set(report.id, prior && prior.timestamp >= report.timestamp ? prior : worldFix(report, prior));
       }
+      state = snapshot.state;
+      observedAt = snapshot.observedAt;
       fixes = updated;
       selectAt = 0;
       labelAt = 0;
@@ -147,11 +147,26 @@ export function createTransit(scene, terrain, status) {
 
   function selectVehicles(now, player) {
     selectAt = now + 250;
-    const nearby = [];
-    for (const fix of fixes.values()) {
-      if (now - fix.timestamp >= maxFixAge) continue;
-      const distance = Math.hypot(fix.x - player.x, fix.z - player.z);
-      if (distance <= maxDistance) nearby.push({ fix, distance });
+    const fresh = (state === 'live' || state === 'last-fix') && observedAt && now - observedAt < maxFixAge;
+    let nearby = [];
+    let mode = null;
+    if (fresh) {
+      for (const fix of fixes.values()) {
+        if (now - fix.timestamp >= maxFixAge) continue;
+        const distance = Math.hypot(fix.x - player.x, fix.z - player.z);
+        if (distance <= maxDistance) nearby.push({ fix, distance });
+      }
+      mode = state;
+    } else if (scheduledFleet && timetable) {
+      const clock = timetableClock(now);
+      if (clock.date >= timetable.start && clock.yesterday <= timetable.end) {
+        mode = 'scheduled';
+        nearby = scheduledFleet(clock, timetableDates, now, player, maxDistance);
+      }
+    }
+    if (mode !== displayMode) {
+      displayMode = mode;
+      labelAt = 0;
     }
     nearby.sort((a, b) => a.distance - b.distance);
     nearbyCounts = types.map(type => nearby.filter(({ fix }) => fix.type === type).length);
@@ -185,6 +200,10 @@ export function createTransit(scene, terrain, status) {
         entry.destination = fix.destination;
         entry.marker.line = fix.line;
       }
+      if (fix.shape) {
+        entry.fix = fix;
+        continue;
+      }
       const { position, rotation } = entry.body;
       const dx = fix.x - position.x;
       const dz = fix.z - position.z;
@@ -205,17 +224,14 @@ export function createTransit(scene, terrain, status) {
     labelAt = now + 2000;
     const summary = nearbyCounts.flatMap((count, i) => count
       ? [`${count} ${['tram', 'bus', 'trolleybus'][i]}${count === 1 ? '' : i === 0 ? 's' : 'es'}`] : []).join(' · ');
-    const fresh = (state === 'live' || state === 'last-fix') && observedAt && now - observedAt < maxFixAge;
-    caption.textContent = fresh ? state === 'live' ? 'Live transit' : 'Last GPS reports' : 'Public transport';
-    details.textContent = fresh ? summary ? `${summary} nearby` : 'No tracked vehicles nearby'
+    caption.textContent = { live: 'Live transit', 'last-fix': 'Last GPS reports', scheduled: 'Scheduled transit' }[displayMode]
+      ?? 'Public transport';
+    details.textContent = displayMode ? summary ? `${summary} nearby` : 'No vehicles nearby'
       : availability[state] ?? availability.stale;
-    status.title = fresh ? 'Vehicle positions from the configured GTFS Realtime feed' : '';
+    status.title = displayMode === 'scheduled' ? 'Vehicles simulated from Belgrade’s published routes and timetable'
+      : displayMode ? 'Vehicle positions from the configured GTFS Realtime feed' : '';
     if (!timetable) return;
-    const clock = belgradeTime(now);
-    if (clock.date !== timetableDate) {
-      timetableDate = clock.date;
-      timetableDates = serviceDates(timetable, clock);
-    }
+    const clock = timetableClock(now);
     planned.textContent = scheduledDepartures(timetable, player, clock, timetableDates);
     planned.hidden = !planned.textContent;
   }
@@ -238,12 +254,21 @@ export function createTransit(scene, terrain, status) {
           body.visible = false;
           continue;
         }
-        const progress = clamp((now - entry.startedAt) / entry.duration, 0, 1);
-        const t = entry.duration <= 850 ? smoothstep(progress, 0, 1) : progress;
-        const turn = Math.atan2(Math.sin(fix.yaw - from.yaw), Math.cos(fix.yaw - from.yaw));
-        const x = lerp(from.x, fix.x, t);
-        const z = lerp(from.z, fix.z, t);
-        const yaw = from.yaw + turn * t;
+        let pose;
+        if (fix.shape) {
+          pose = scheduledPose(fix, fix.elapsed + (now - fix.timestamp) / 1000);
+          if (!pose) {
+            body.visible = false;
+            continue;
+          }
+        } else {
+          const progress = clamp((now - entry.startedAt) / entry.duration, 0, 1);
+          const t = entry.duration <= 850 ? smoothstep(progress, 0, 1) : progress;
+          const turn = Math.atan2(Math.sin(fix.yaw - from.yaw), Math.cos(fix.yaw - from.yaw));
+          pose = { x: lerp(from.x, fix.x, t), z: lerp(from.z, fix.z, t), yaw: from.yaw + turn * t,
+            speed: now - fix.timestamp < 25_000 ? fix.speed : 0 };
+        }
+        const { x, z, yaw, speed } = pose;
         terrain.place(body, x, z, yaw, entry.type === 0 ? 9 : 2.8);
         body.visible = true;
         // Keep a correction from trapping the player inside a newly reported vehicle.
@@ -251,7 +276,7 @@ export function createTransit(scene, terrain, status) {
         marker.x = x;
         marker.z = z;
         marker.yaw = yaw;
-        marker.speed = now - fix.timestamp < 25_000 ? fix.speed : 0;
+        marker.speed = speed;
         markers.push(marker);
       }
     },

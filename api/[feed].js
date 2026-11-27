@@ -25,7 +25,7 @@ export default async function handler(request,response) {
       if (!result.ok) return response.status(result.status).json({error:'City feed unavailable'});
       return response.status(200).json(await result.json());
     }
-    if (feed==='transit') return response.status(200).json({state:'unconfigured',observedAt:null,nextRefreshAt:Date.now()+60_000});
+    if (feed==='transit') return response.status(200).json({state:'unconfigured',observedAt:null,vehicles:[],nextRefreshAt:Date.now()+60_000});
     if (feed==='weather-bulletin') return response.status(200).json(await bulletin.refresh());
     return await handlers[feed](request,response,()=>response.status(404).json({error:'Unknown feed'}));
   } catch {

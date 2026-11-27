@@ -125,11 +125,11 @@ https://vinish.dev/free-3d-models/casual-people
 
 Belgrade city public transport data
 Publisher: City Administration of the City of Belgrade – Secretariat for Public Transport.
-Official GTFS version 34, downloaded 2026-11-26 from the Serbian Open Data Portal:
+Official GTFS version 34, downloaded 2026-11-27 from the Serbian Open Data Portal:
 https://data.gov.rs/sr/datasets/gradski-javni-prevoz-u-beogradu-gtfs/
 https://data.gov.rs/s/resources/gradski-javni-prevoz-u-beogradu-gtfs/20261105-115729/bgprev-belgrade-rs-3-.zip
 Serbian Open Data License: https://data.gov.rs/sl/terms/
-The game uses this feed for scheduled departures and to identify vehicle types, line numbers and destinations in GPS reports.
+The game uses this feed to simulate scheduled vehicles, show planned departures, and identify vehicle types, line numbers and destinations in GPS reports.
 The five-section tram is an original model based on the profile of Belgrade's Bozankaya trams.
 https://www.beograd.rs/lat/beoinfo-vesti/a109167/Gradonacelnik-Sapic-Od-sutra-u-saobracaju-prvi-od-ukupno-25-modernih-tramvaja-koje-je-kupio-Grad-Beograd.html
 
