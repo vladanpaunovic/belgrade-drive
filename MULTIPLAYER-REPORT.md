@@ -1,5 +1,7 @@
 # Belgrade Drive multiplayer validation
 
+This report records the original multiplayer rollout. See the [README](README.md) for the current free-roam features.
+
 ## Run it
 
 From the project directory, run `npm ci`, then run `npm run multiplayer` and `npm run dev` in separate terminals. Open `http://127.0.0.1:5173/` in two browsers or independent tabs. The game joins the shared city after setup. Use **Together → Invite a friend** to meet in the same place.

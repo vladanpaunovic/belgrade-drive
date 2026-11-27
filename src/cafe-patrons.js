@@ -79,6 +79,7 @@ function seatPatron(group, table, seatIndex, asset, seed, tableSeed, smoker) {
   // The mesh hangs below the hip joint. Set the hip above the seat slats, then pose feet against the pavement.
   pedestrian.position.copy(seatPoint);
   pedestrian.position.y += (.115 - thighHeight) * scale;
+  const seatedPosition = pedestrian.position.clone();
   const ankles = (table.y + .105 * scale - pedestrian.position.y) / scale;
 
   const side = seatIndex === 0 ? 1 : -1;
@@ -167,7 +168,19 @@ function seatPatron(group, table, seatIndex, asset, seed, tableSeed, smoker) {
       smoke.emit(puffPoint, pedestrian.rotation.y, exhale);
     }
   }
-  return { pedestrian, update };
+  return { ...actor, update,
+    stand() {
+      pedestrian.position.y = table.y;
+      cup.visible = false;
+      if (cigarette) cigarette.visible = false;
+    },
+    sit() {
+      pedestrian.position.copy(seatedPosition);
+      pedestrian.rotation.set(0, table.yaw + seat.yaw, 0);
+      cup.visible = true;
+      if (cigarette) cigarette.visible = true;
+    },
+  };
 }
 
 export function createCafePatrons(scene, tables, assets) {
@@ -202,8 +215,9 @@ export function createCafePatrons(scene, tables, assets) {
     const next = venues.map(venue => {
       const { table } = venue;
       const gap = Math.hypot(position.x - table.x, position.z - table.z);
-      return { venue, gap, priority: gap - (venue.group?.parent ? 6 : 0) };
-    }).filter(({ gap }) => gap < 71).sort((a, b) => a.priority - b.priority)
+      const fighting = venue.patrons?.some(patron => patron.fighting);
+      return { venue, gap, fighting, priority: fighting ? -Infinity : gap - (venue.group?.parent ? 6 : 0) };
+    }).filter(({ gap, fighting }) => fighting || gap < 71).sort((a, b) => a.priority - b.priority)
       .slice(0, budget).map(({ venue }) => venue);
     for (const venue of active) {
       if (!next.includes(venue)) venue.group.removeFromParent();
@@ -227,7 +241,9 @@ export function createCafePatrons(scene, tables, assets) {
         const near = Math.hypot(position.x - venue.table.x, position.z - venue.table.z) < 31;
         if (!near && time < venue.nextPose) continue;
         venue.nextPose = time + .12;
-        for (const patron of venue.patrons) patron.update(time, smoke, venue.patrons.length > 1, near);
+        for (const patron of venue.patrons) {
+          if (!patron.fighting) patron.update(time, smoke, venue.patrons.some(other => other !== patron && !other.fighting), near);
+        }
       }
       smoke.update(dt, wind);
     },

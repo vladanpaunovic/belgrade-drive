@@ -13,9 +13,9 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
   trafficEnabled, listen=true, socketPath='/city-ws' }={}) {
   const port = env.PORT===undefined ? 8787 : Number(env.PORT);
   const host = env.HOST || (env.NODE_ENV==='production' ? '0.0.0.0' : '127.0.0.1');
-  const allowed = new Set((env.CITY_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173').split(',')
+  const allowed = new Set((env.CITY_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173,http://localhost:4173').split(',')
     .map(value=>value.trim()).filter(Boolean));
-  const city = createSharedCity({ clock,bulletin,map,capacity,trafficEnabled });
+  const city = createSharedCity({ clock,map,capacity,trafficEnabled });
   const feeds=[flightMiddleware,cityEventsMiddleware,politicsMiddleware,createTransitMiddleware(env)];
   const http = createServer(async (req,res)=>{
     const path=req.url?.split('?')[0];

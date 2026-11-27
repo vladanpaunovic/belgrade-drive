@@ -203,7 +203,7 @@ export function createCityRenderer(renderer, wetness) {
     wetness,
   };
   const geometry = new THREE.PlaneGeometry(2, 2);
-  const material = (fragmentShader, defines) => new THREE.ShaderMaterial({
+  const material = (fragmentShader, defines = {}) => new THREE.ShaderMaterial({
     uniforms, vertexShader: fullscreen, fragmentShader, defines,
     depthTest: false, depthWrite: false,
   });

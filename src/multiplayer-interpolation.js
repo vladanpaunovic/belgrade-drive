@@ -1,0 +1,62 @@
+import { angleDelta } from './driving.js';
+import { motionStep } from './multiplayer-motion.js';
+
+const tickMs = motionStep * 1000;
+const playbackDelay = { nearby: 100, passenger: 165, distant: 540 };
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const mix = (from, to, fraction) => from + (to - from) * fraction;
+
+export function createSnapshotClock() {
+  let offset;
+  return {
+    observe(tick, receivedAt) {
+      const sample = receivedAt - tick * tickMs;
+      // A late packet should move the clock slowly, not move every actor at once.
+      offset = offset === undefined ? sample : offset + clamp((sample - offset) * .025, -1, 1);
+    },
+    tickAt(now, tier = 'nearby') {
+      return (now - offset - playbackDelay[tier]) / tickMs;
+    },
+    reset() { offset = undefined; },
+  };
+}
+
+export function appendMovement(entity, tick, row) {
+  const samples = entity.samples ??= [];
+  if (samples.length && tick <= samples.at(-1).tick) return;
+  entity.next = row;
+  samples.push({ tick, row });
+  if (samples.length > 24) samples.shift();
+}
+
+export function sampleMovement(entity, targetTick, dt) {
+  const samples = entity.samples;
+  const latest = samples.at(-1).tick;
+  let tick = entity.renderTick;
+  if (tick === undefined || targetTick - tick > 30) {
+    tick = targetTick;
+  } else {
+    const step = dt / motionStep;
+    // Change the playback rate gradually when an entity moves between update tiers.
+    const rate = clamp(1 + (targetTick - tick - step) * .12, .5, 1.5);
+    tick += step * rate;
+  }
+  entity.renderTick = tick = Math.min(tick, latest);
+
+  while (samples.length > 2 && samples[1].tick <= tick) samples.shift();
+  const [before, after = before] = samples;
+  const fraction = after === before ? 0 : clamp((tick - before.tick) / (after.tick - before.tick), 0, 1);
+  const [, x, z, heading, speed] = before.row;
+  const [, nextX, nextZ, nextHeading, nextSpeed] = after.row;
+  return [mix(x, nextX, fraction), mix(z, nextZ, fraction),
+    heading + angleDelta(nextHeading, heading) * fraction, mix(speed, nextSpeed, fraction)];
+}
+
+export function samplePredictedMotion(previous, current, elapsed, bias) {
+  const fraction = clamp(elapsed / motionStep, 0, 1);
+  return {
+    x: mix(previous.x, current.x, fraction) + bias.x,
+    z: mix(previous.z, current.z, fraction) + bias.z,
+    heading: previous.heading + angleDelta(current.heading, previous.heading) * fraction + bias.heading,
+  };
+}

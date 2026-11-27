@@ -13,7 +13,6 @@
       <div id="world" tabindex="-1"></div>
       <div class="vignette"></div>
 
-      <button id="cash-balance" class="cash-balance" type="button" aria-haspopup="dialog" title="Open wallet">400 RSD</button>
       <div class="game-tools">
         <button id="fullscreen" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-keyshortcuts="V" title="Enter fullscreen (V)">
           <span class="fullscreen-glyph" aria-hidden="true"></span><span id="fullscreen-label">Fullscreen</span>
@@ -39,36 +38,15 @@
             </div>
             <nav class="phone-apps" aria-label="City apps">
               <button id="phone-map" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Map</button>
-              <button id="phone-boiler" type="button"><span class="app-icon app-boiler" aria-hidden="true">Ž</span><span>Žika’s story</span></button>
-              <button id="open-satire" type="button" aria-haspopup="dialog"><span class="app-icon app-missions" aria-hidden="true"></span>Missions</button>
               <button id="open-events" type="button" aria-haspopup="dialog"><span class="app-icon app-events" aria-hidden="true"></span>City events</button>
               <button id="open-player-setup" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Character</button>
-              <button id="phone-neighborhood" type="button">
-                <span class="app-icon app-neighborhood" aria-hidden="true"></span><span lang="sr-Latn">Komšiluk</span>
-              </button>
               <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Together</button>
               <button id="phone-share-location" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Share location</button>
-              <button id="open-wallet" type="button" aria-haspopup="dialog"><span class="app-icon app-wallet" aria-hidden="true"></span>Wallet</button>
             </nav>
           </div>
           <canvas class="phone-glass" id="phone-glass" width="300" height="520" aria-hidden="true"></canvas>
         </div>
         <button id="close-phone" class="phone-home" type="button" autofocus>Put away</button>
-      </dialog>
-
-      <dialog id="wallet-board" class="city-map wallet-board" aria-labelledby="wallet-heading">
-        <header>
-          <h2 id="wallet-heading">Wallet</h2>
-          <output id="wallet-balance" aria-label="Cash balance">400 RSD</output>
-          <button id="close-wallet" type="button" aria-label="Close wallet">×</button>
-        </header>
-        <div class="city-map-views" role="group" aria-label="Wallet sections">
-          <button id="wallet-jobs" type="button" aria-pressed="true">Earn cash</button>
-          <button id="wallet-activity" type="button" aria-pressed="false">Earnings &amp; spending</button>
-        </div>
-        <p id="wallet-hint"></p>
-        <ul id="wallet-list"></ul>
-        <p id="wallet-message" role="status"></p>
       </dialog>
 
       <div id="mp-labels" aria-hidden="true"></div>
@@ -99,7 +77,6 @@
             <p id="mp-count"></p>
             <div class="mp-actions">
               <button id="mp-invite" class="mp-primary" type="button">Invite a friend</button>
-              <button id="mp-missions" type="button">Find a mission</button>
             </div>
           </div>
           <div class="mp-activity">
@@ -112,14 +89,6 @@
             </div>
             <button id="mp-swap" type="button" hidden>Request seat swap</button>
           </div>
-          <section class="mp-activity" aria-labelledby="mp-courier-title">
-            <h3 id="mp-courier-title">Dorćol → Zemun</h3>
-            <p id="mp-job-status"></p>
-            <div class="mp-actions">
-              <button id="mp-job-route" type="button">Route to pickup</button>
-              <button id="mp-job-start" type="button">Start courier job</button>
-            </div>
-          </section>
           <section class="mp-activity" aria-labelledby="mp-meet-title">
             <h3 id="mp-meet-title">Ušće car meet</h3>
             <p id="mp-meet-status"></p>
@@ -141,7 +110,6 @@
           <section class="mp-activity" aria-labelledby="mp-bulletin-title">
             <h3 id="mp-bulletin-title">City bulletin</h3>
             <div id="mp-bulletin"></div>
-            <button id="mp-rain" type="button" hidden>Take the rain pickup</button>
           </section>
         </section>
         <section id="mp-sharing" hidden aria-label="Share location">
@@ -188,40 +156,6 @@
         </div>
       </dialog>
 
-      <dialog id="satire-board" class="city-map satire-board" aria-labelledby="satire-heading">
-        <header>
-          <div><h2 id="satire-heading">Missions</h2><p id="satire-progress"></p></div>
-          <button id="close-satire" type="button" aria-label="Close missions">×</button>
-        </header>
-        <section id="shared-mission-board" hidden aria-label="Shared missions">
-          <div class="city-map-views">
-            <button type="button" data-mission="photo">A photo for Žika</button>
-            <button type="button" data-mission="komsiluk">Two seats by the aisle</button>
-            <button type="button" data-mission="park">Akademski park walk</button>
-          </div>
-          <h3>Join a mission in progress</h3>
-          <p id="shared-mission-status" role="status"></p>
-          <div id="shared-mission-runs" class="city-map-views" aria-label="Join a mission in progress"></div>
-        </section>
-        <p class="satire-note">Fictional stories inspired by public appearances.</p>
-        <div class="satire-board-grid">
-          <div id="satire-roster" aria-label="Choose a mission"></div>
-          <div class="satire-profile">
-            <img id="satire-cover" alt="" width="720" height="480" />
-            <div class="satire-profile-copy">
-              <p id="satire-area"></p>
-              <h3 id="satire-selected-title" lang="sr-Latn"></h3>
-              <p id="satire-summary"></p>
-              <div class="satire-profile-actions">
-                <button id="satire-start" type="button">Start mission</button>
-                <a id="satire-reference" target="_blank" rel="noopener noreferrer">See the inspiration ↗</a>
-              </div>
-              <p id="satire-board-status" role="status"></p>
-            </div>
-          </div>
-        </div>
-      </dialog>
-
       <dialog id="city-events" class="city-map events-board" aria-labelledby="city-events-heading">
         <header>
           <h2 id="city-events-heading">City events</h2>
@@ -239,68 +173,26 @@
             <h3 id="event-title"></h3>
             <p id="event-dates"></p>
             <a id="event-source" target="_blank" rel="noopener">Official source</a>
-            <div class="event-job">
-              <strong>What you can do</strong>
-              <p id="event-instruction"></p>
-              <button id="event-start" type="button">Start job</button>
-              <p id="event-error" role="status"></p>
-            </div>
+            <button id="event-route" type="button">Set route</button>
+            <p id="event-error" role="status"></p>
           </section>
         </div>
-      </dialog>
-
-      <dialog id="boiler-tickets" aria-labelledby="ticket-departure">
-        <p class="ticket-stub">MEĐUNARODNI POLASCI</p>
-        <h2 id="ticket-departure">Beograd <span aria-hidden="true">→</span> Beč</h2>
-        <p class="ticket-peron">Blok 42 · Peron 6</p>
-        <dl><div><dt>Putnik</dt><dd>Žika</dd><dt>Sedište</dt><dd>17 <small>prozor</small></dd></div>
-            <div><dt>Putnik</dt><dd>Lena</dd><dt>Sedište</dt><dd>18 <small>prolaz</small></dd></div></dl>
-        <button id="boiler-read" type="button">Look back at the Yugo</button>
-      </dialog>
-      <aside id="boiler-subtitle" class="street-subtitle" role="status" hidden><b></b><span lang="sr-Latn"></span></aside>
-      <dialog id="courier-photo" class="city-map courier-photo" aria-labelledby="courier-photo-title">
-        <header>
-          <h2 id="courier-photo-title">Dorćol, 1998</h2>
-          <button id="courier-close-photo" type="button" aria-label="Close photo">×</button>
-        </header>
-        <figure class="courier-print">
-          <img id="courier-photo-image" alt="Miki’s father at the wheel of the red Yugo while Žika pushes from behind" width="960" height="640" />
-          <blockquote id="courier-photo-note" lang="sr-Latn" hidden>
-            <p>Radi. Samo ga ne gasi.</p><cite>Rade</cite>
-          </blockquote>
-        </figure>
-        <button id="courier-flip-photo" type="button" aria-pressed="false">Turn over</button>
       </dialog>
 
       <div id="waypoint" class="waypoint" hidden aria-hidden="true"><span></span><b></b></div>
       <div id="player-pin" class="player-pin" hidden aria-hidden="true"></div>
 
       <aside id="notice" class="notice" role="status" hidden></aside>
+      <aside id="player-remark" class="street-subtitle" role="status" hidden><b></b><span lang="sr-Latn"></span></aside>
       <output id="sky-caption" class="sky-caption" hidden></output>
       <div class="lower-hud">
         <div class="navigation-stack">
           <div class="objective-stack">
-            <section id="boiler-objective" class="mission" aria-label="Žika’s story" hidden>
-              <div class="mission-top"><span>Ugasi bojler</span><span id="boiler-chapter"></span></div>
-              <h2 id="boiler-title"></h2><p id="boiler-detail"></p>
-              <div class="mission-actions">
-                <button id="boiler-act" class="park-walk" type="button" hidden></button>
-              </div>
-            </section>
-            <section id="main-objective" class="mission" aria-label="Current objective">
+            <section id="main-objective" class="mission" aria-label="Free roam status">
               <div aria-live="polite">
-                <div class="mission-top"><span id="mission-type">Shared city</span><span id="progress"></span></div>
+                <div class="mission-top">Shared city</div>
                 <h2 id="destination">On foot</h2>
                 <p id="instruction">Approach a parked car to take a seat.</p>
-              </div>
-              <p id="shared-mission-line" class="satire-dialogue" lang="sr-Latn" hidden></p>
-              <div class="mission-actions">
-                <button id="courier-open-photo" class="park-walk" type="button" aria-haspopup="dialog" hidden>Look at photo</button>
-                <button id="shared-missions-open" class="park-walk" type="button" hidden>Missions</button>
-                <button id="shared-mission-action" class="park-walk" type="button" hidden></button>
-                <button id="shared-mission-alternative" class="park-walk" type="button" hidden></button>
-                <button id="shared-mission-route" class="park-walk" type="button" hidden>Set route</button>
-                <button id="shared-mission-leave" class="park-walk" type="button" hidden>Leave mission</button>
               </div>
             </section>
           </div>
@@ -371,6 +263,8 @@
             <span id="run-help" hidden><kbd>SHIFT</kbd> Run</span>
             <span><kbd>E</kbd> <span id="interact-label">Exit car</span></span>
             <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Look at player</span></button>
+            <button type="button" data-key="KeyH" aria-keyshortcuts="H"><kbd>H</kbd> Talk</button>
+            <button type="button" data-key="KeyJ" aria-keyshortcuts="J"><kbd>J</kbd> Fight</button>
             <button id="camera" type="button"><kbd>C</kbd> Camera</button>
           </div>
           <div class="credits">
@@ -392,6 +286,8 @@
             <button type="button" data-key="KeyE" aria-label="Enter or exit the car">Car</button>
             <button id="brake-touch" type="button" data-key="Space" aria-label="Handbrake">Brake</button>
             <button id="street-action-touch" type="button" data-key="KeyG" aria-label="Look at player">Player</button>
+            <button type="button" data-key="KeyH">Talk</button>
+            <button type="button" data-key="KeyJ">Fight</button>
           </div>
         </div>
       </div>

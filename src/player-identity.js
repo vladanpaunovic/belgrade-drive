@@ -3,15 +3,15 @@ import { garage } from './vehicles.js';
 export const playerCharacters = {
   miki: {
     label: 'Komšija', asset: 'player', accent: '#bda377',
-    description: 'Earn your living driving around Belgrade. See how your faith in Vučić changes once you take jobs for his circle.',
+    description: 'A blunt Dorćol local who trusts Vučić and has a strong opinion about everything on his street.',
   },
   caci: {
     label: 'Ćaci', asset: 'caci', accent: '#a77870',
-    description: 'Play a Pionirski park regular who wants exams back. See who sticks around to work after the cameras leave.',
+    description: 'A paid SNS loyalist who counts every dinar and takes a slight against the party personally.',
   },
   student: {
     label: 'Student', asset: 'student', accent: '#86b7a3',
-    description: 'Play a university organiser and help turn neighbours’ complaints into a list of crossings to check on foot.',
+    description: 'A thoughtful, centre-left student organiser who listens carefully and asks for the receipts.',
   },
 };
 

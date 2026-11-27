@@ -66,9 +66,11 @@ export function addSidewalkTraffic(scene, paths, sources, terrain, ground, block
       return { route, nearest, priority: retained ? -100 : nearest.distance - bias };
     }).filter(({ nearest }) => nearest.distance < 93)
       .sort((a, b) => a.priority - b.priority);
-    const selected = new Map();
+    const selected = new Map(walkers.filter(actor => actor.fighting).map(actor => [actor.route, actor.walk]));
     let crossings = 0;
     for (const { route, nearest } of candidates) {
+      if (selected.size === walkerCount) break;
+      if (selected.has(route)) continue;
       if (route.crossing && crossings >= (walkerCount < 6 ? 2 : 3)) continue;
       const walk = occupied.get(route)?.walk ?? startFootRoute(route, nearest, (x, z, radius) =>
         blocked(x, z, radius) || Math.hypot(x - player.x, z - player.z) < 3.0 ||
@@ -76,7 +78,6 @@ export function addSidewalkTraffic(scene, paths, sources, terrain, ground, block
       if (!walk) continue;
       selected.set(route, walk);
       crossings += Number(Boolean(route.crossing));
-      if (selected.size === walkerCount) break;
     }
     for (const actor of walkers) {
       if (selected.has(actor.route)) {
@@ -128,7 +129,7 @@ export function addSidewalkTraffic(scene, paths, sources, terrain, ground, block
     let closeCall;
     for (const actor of walkers) {
       const { pedestrian, animate, pose, route, walk } = actor;
-      if (!route) continue;
+      if (!route || actor.fighting) continue;
       if (!actor.reaction && walk.phase !== 'crossing') {
         actor.reaction = yieldToCar(pedestrian.position, car, carSpeed, time);
         if (actor.reaction && !closeCall) closeCall = actor;
@@ -209,7 +210,7 @@ export function addSidewalkTraffic(scene, paths, sources, terrain, ground, block
       let nearest;
       let distance = limit;
       for (const actor of walkers) {
-        if (!actor.route || actor.reaction || actor.walk.phase === 'crossing') continue;
+        if (!actor.route || actor.fighting || actor.reaction || actor.walk.phase === 'crossing') continue;
         const point = actor.pedestrian.position;
         const gap = Math.hypot(position.x - point.x, position.z - point.z);
         if (gap >= distance || !visible(position, point)) continue;

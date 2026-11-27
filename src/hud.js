@@ -1,28 +1,19 @@
 import { routeColor } from './navigation.js';
 
 export const ui = Object.fromEntries([
-  'world', 'map', 'street', 'waypoint', 'player-pin', 'mission-type', 'progress', 'city-sound',
+  'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
   'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'yugo-warnings',
   'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'flight-mode', 'flight-status', 'flight-look',
   'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup',
   'fullscreen', 'fullscreen-label', 'fullscreen-feedback', 'fullscreen-tab',
-  'cash-balance', 'open-wallet', 'wallet-board', 'wallet-balance', 'close-wallet',
-  'wallet-jobs', 'wallet-activity', 'wallet-hint', 'wallet-list', 'wallet-message',
-  'phone-neighborhood',
   'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch',
-  'courier-photo', 'courier-photo-note', 'courier-photo-image', 'courier-open-photo', 'courier-flip-photo', 'courier-close-photo',
   'street-action', 'street-action-label', 'street-action-touch',
   'district-name', 'city-map', 'open-city-map', 'close-city-map', 'city-overview',
   'address-form', 'address-query', 'address-submit', 'address-results', 'address-status',
   'gps-guide', 'gps-maneuver', 'gps-remaining', 'gps-destination', 'gps-cancel',
   'city-navigate', 'map-selection', 'city-destination', 'city-map-status', 'landmark-progress', 'map-central', 'map-whole', 'city-landmarks',
   'open-events', 'city-events', 'close-events', 'event-traffic', 'event-culture', 'event-feed-status',
-  'event-list', 'event-info', 'event-place', 'event-title', 'event-dates', 'event-source',
-  'event-instruction', 'event-start', 'event-error',
-  'open-satire', 'close-satire', 'satire-board', 'satire-roster', 'satire-progress', 'satire-board-status',
-  'satire-cover', 'satire-area', 'satire-selected-title', 'satire-summary', 'satire-reference', 'satire-start',
-  'main-objective',
-  'shared-missions-open', 'shared-mission-action', 'shared-mission-alternative', 'shared-mission-route', 'shared-mission-leave',
+  'event-list', 'event-info', 'event-place', 'event-title', 'event-dates', 'event-source', 'event-route', 'event-error',
 ].map(id => [id, document.getElementById(id)]));
 
 const ink = '#1e2925';
@@ -77,7 +68,7 @@ export function buildMinimap(map, drawCity) {
   const ctx = ui.map.getContext('2d');
   const width = ui.map.width;
   const height = ui.map.height;
-  return (x, z, heading, route, target, transit, events = [], gps, friends = []) => {
+  return (x, z, heading, target, transit, events = [], gps, friends = []) => {
     const focus = gps ? undefined : target;
     const anchor = focus ? [(focus[0] - x) * 0.19, (focus[1] - z) * 0.19] : [0, 0];
     const zoom = focus ? Math.min(
@@ -103,17 +94,6 @@ export function buildMinimap(map, drawCity) {
     ctx.scale(zoom, zoom);
     ctx.translate(-x, -z);
 
-    if (!gps && target && route?.length) {
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      trace(ctx, route);
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = '#282519';
-      ctx.stroke();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = gold;
-      ctx.stroke();
-    }
     if (target) {
       ctx.save();
       ctx.translate(...target);

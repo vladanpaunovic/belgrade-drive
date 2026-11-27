@@ -108,7 +108,7 @@ export function createPhone({ ui, pedestrian, pose, animate, onOpen }) {
 
   ui['open-phone'].addEventListener('click', show);
   ui['close-phone'].addEventListener('click', () => dialog.close());
-  for (const id of ['open-satire', 'open-events', 'open-player-setup']) {
+  for (const id of ['open-events', 'open-player-setup']) {
     ui[id].addEventListener('click', () => dialog.close(), { capture: true });
   }
   ui['phone-map'].addEventListener('click', () => {

@@ -139,9 +139,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   font: 500 11px/1.35 system-ui, sans-serif;
   letter-spacing: .025em;
 }
-#progress { color: #e4d6c4; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#progress:empty { display: none; }
-#progress::before { content: '·'; margin-inline-end: 9px; }
 .mission h2 {
   position: relative;
   margin-top: 2px;
@@ -331,7 +328,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 }
 .controls > span[hidden] { display: none; }
 .controls button { padding: 0; border: 0; background: transparent; cursor: pointer; }
-.controls button:hover { color: var(--gold); }
+.controls button:hover:not(:disabled) { color: var(--gold); }
+[data-key="KeyJ"]:disabled { opacity: .5; cursor: default; }
 kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: #3d4a41; border-radius: 2px; }
 .credits { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; margin-left: auto; }
 .attribution {
@@ -531,7 +529,6 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .touch-drive, .touch-actions { display: grid; grid-template-columns: repeat(3, 44px); gap: 5px; }
   .touch-drive button:first-child { grid-column: 2; }
   .touch-drive button:nth-child(2) { grid-column: 1; }
-  #street-action-touch { grid-column: span 2; }
   .touch-controls button {
     height: 44px;
     padding: 0;
@@ -733,13 +730,8 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 #event-title { margin: 6px 0; font: 800 27px/1.06 var(--title); }
 #event-dates, .event-info a { color: var(--secondary); font: 11px/1.35 var(--mono); }
 .event-info a { display: inline-block; margin-top: 7px; color: var(--mint); }
-.event-job { border-top: 1px solid var(--stroke); padding-top: 9px; margin-top: 12px; }
-.event-job strong { color: var(--gold); font: 11px var(--mono); }
-#event-instruction { margin: 4px 0 9px; color: var(--secondary); font-size: 13px; }
-#event-start { border-color: #d7a563; background: var(--gold); color: #241c14; }
-#event-start:disabled { color: var(--secondary); border-color: var(--stroke); background: #2b3630; cursor: default; }
+#event-route { display: block; margin-top: 12px; }
 #event-error:not(:empty) { margin-top: 8px; font: 11px var(--mono); color: var(--gold); }
-#leave-event { margin-inline-start: 4px; color: var(--secondary); }
 @media (max-width: 540px) {
   .events-board-grid { grid-template-columns: 1fr; gap: 7px; }
   #event-list { max-height: 26vh; }

@@ -9,17 +9,13 @@ import { setupCityMap } from './city-map.js';
 import { createNavigation } from './navigation.js';
 import { createCafePatrons } from './cafe-patrons.js';
 import { createMultiplayer } from './multiplayer.js';
-import { deliveryMission } from './shared-missions.js';
 import { createCityRenderer } from './city-renderer.js';
 import { setupCityEvents } from './city-events.js';
 import { cityManifest, createCityWorld } from './city-world.js';
 import { placeCityScans } from './city-scans.js';
 import { vehicleCollider } from './collision-shapes.js';
-import { createBoilerStory } from './boiler-story.js';
-import { createCourierPhoto } from './courier-story.js';
 import { angleDelta, damp, resetDriving } from './driving.js';
-import { dinars, jobPay, localWallet } from './economy.js';
-import { setupEconomyPanel } from './economy-panel.js';
+import { localWallet } from './economy.js';
 import { photoSheets } from './frontages.js';
 import { createFlights } from './flights.js';
 import { buildFortress } from './fortress.js';
@@ -27,18 +23,22 @@ import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
+import { knockdownTime, meleeCooldown, meleeTarget } from './melee.js';
+import { poseMelee } from './melee-poses.js';
 import { neighborhoodFootTraffic } from './neighborhood-sites.js';
+import { createNpcMelee } from './npc-melee.js';
 import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
+import { getPlayerRemark, playerRemarks } from './player-remarks.js';
 import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
 import { spawn, initialHeading } from './route.js';
-import { createSatireMissions } from './satire-missions.js';
 import { dressStreets } from './street-dressing.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
 import { vehicleSpecs } from './vehicles.js';
+import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
 import { createWorldAudio } from './world-audio.js';
 import { createYugoInstruments } from './yugo-instruments.js';
@@ -50,7 +50,7 @@ const settings = {
 const keyMap = {
   ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD',
 };
-const actions = new Set(['KeyE', 'KeyF', 'KeyG', 'KeyC', 'KeyV']);
+const actions = new Set(['KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyC', 'KeyV']);
 const heldKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
 const clamp = THREE.MathUtils.clamp;
 
@@ -185,7 +185,10 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { pedestrian, animate, pose, face } = makePlayerAvatar(scene, people, profile.character, true);
   pedestrian.name = profile.name;
+  let multiplayer;
   const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
+  const meleeBlocked = (x, z, radius) => worldBlocked(x, z, radius) || scenery.blocked(x, z, radius) ||
+    multiplayer?.collidesWithCar(x, z, radius);
   const playerPosition = () => (state.driving ? car : pedestrian).position;
   function crossingHasTraffic(crossing) {
     return multiplayer?.movingCars.some(({ car, speed, spec }) => crossingThreat(crossing,
@@ -196,16 +199,48 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const sidewalk = addSidewalkTraffic(scene, [...scenery.sidewalks, ...neighborhoodFootTraffic], [
     [people.walker, 'Komšinica'], [people.neighbor, 'Komšija'],
     [people.commuter, 'Komšinica'], [people.local, 'Komšija'],
-  ], terrain, walkGround, (x, z, radius) => worldBlocked(x, z, radius) || scenery.blocked(x, z, radius) ||
-    multiplayer?.collidesWithCar(x, z, radius), crossingHasTraffic);
+  ], terrain, walkGround, meleeBlocked, crossingHasTraffic);
   const cafePatrons = createCafePatrons(scene, scenery.cafes, [people.local, people.walker, people.neighbor, people.commuter, people.rade]);
   const sound = createWorldAudio({
     button: ui['city-sound'], car, traffic: () => multiplayer.movingCars, transit, sidewalk, cafePatrons, cityWorld, groundLevel,
     onSpeech: radio.setDialogue,
   });
   const avatar = { pedestrian, animate, pose };
+  const fightButtons = document.querySelectorAll('[data-key="KeyJ"]');
+  let fightEffect;
+  let nextPunch = 0;
+  const isDown = now => multiplayer.own?.down ||
+    (fightEffect?.kind === 'down' && now - fightEffect.at < knockdownTime);
+  function takeHit(down, now) {
+    if (fightEffect?.kind === 'down' && now - fightEffect.at < knockdownTime && !down) return;
+    fightEffect = { kind: down ? 'down' : 'hit', at: now };
+    sound.scuffle();
+    if (down) notice('Knocked down. Getting back up…');
+  }
+  const npcMelee = createNpcMelee({ sidewalk, cafes: cafePatrons, blocked: meleeBlocked, ground: walkGround, onHit: takeHit });
+  const subtitle = document.getElementById('player-remark');
+  const notebook = pedestrian.getObjectByName('Plenum notebook');
+  let remarkIndex = 0;
+  let remarkUntil = 0;
+  let speakingLocally = false;
+  const remarks = playerRemarks[profile.character];
+  const remarkStyle = { miki: 'skeptical', caci: 'annoyed', student: 'softened' }[profile.character];
+  sound.preloadSpeech(remarks.map((_, index) => getPlayerRemark(profile.character, index).clip));
+
+  function playRemark(character, index, name, origin, mouth) {
+    if (document.hidden || performance.now() < remarkUntil) return false;
+    const line = getPlayerRemark(character, index);
+    if (!line) return false;
+    const seconds = voiceDurations[line.clip] ?? line.text.length / 15;
+    subtitle.firstElementChild.textContent = name;
+    subtitle.lastElementChild.textContent = line.text;
+    subtitle.hidden = false;
+    remarkUntil = performance.now() + (seconds + .35) * 1000;
+    speakingLocally = Boolean(mouth);
+    sound.speak(line.clip, 'player-remark', mouth, origin);
+    return true;
+  }
   let driverCar, driver;
-  const photo = createCourierPhoto(ui);
   const drawMinimap = buildMinimap(map, cityWorld.drawMini);
   const visits = landmarkVisits();
   const namedRoads = map.roads.filter(road => road.name);
@@ -244,7 +279,6 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
   };
   const state = { driving: false, speed: 0 };
-  let multiplayer;
   let footSpeed = 0;
   const updateInstruments = createYugoInstruments(ui['instrument-cluster'], ui.speed, ui['yugo-warnings']);
   const warningLights = createYugoWarningLights();
@@ -291,18 +325,6 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     ui.notice.hidden = false;
     lastNotice = time;
   }
-  function award(label, amount, key) {
-    void wallet.earn(label, amount, key).then(result => {
-      if (!result.error) notice(`You earned ${dinars(amount)} for ${label}.`);
-    }, () => notice('Your payout couldn’t be saved.'));
-  }
-  const firstPayout = (amount, key) => wallet.paid(key) ? 'You’ve already earned this payout.'
-    : `Earn ${dinars(amount)} the first time you finish.`;
-  ui['phone-neighborhood'].addEventListener('click', () => {
-    ui.phone.close();
-    if (!multiplayer.startMission('komsiluk')) notice('Wait until you reconnect to start this story.');
-  });
-
   let renderWidth, renderHeight;
   function resize() {
     const { clientWidth: width, clientHeight: height } = ui.world;
@@ -334,6 +356,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   function setMode(driving, useDoor = false) {
     if (skyTrack) setSkyTrack();
     state.driving = driving;
+    for (const button of fightButtons) button.disabled = driving;
+    if (driving) pedestrian.rotation.x = 0;
     car.visible = driving;
     radio.setInCar(driving);
     if (useDoor) sound.door();
@@ -359,30 +383,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     return { x: origin.position.x, z: origin.position.z, heading: origin.rotation.y };
   }, manifest.locations);
   const cityMap = setupCityMap(manifest, playerPosition, visits.visited, navigation, () => multiplayer.density);
-  const satire = createSatireMissions({
-    profile,
-    startShared: key => multiplayer.startMission(key),
-    payoff: episode => firstPayout(jobPay.satire, `satire:${episode.id}`),
-    elements: {
-      board: ui['satire-board'], roster: ui['satire-roster'], progress: ui['satire-progress'],
-      open: ui['open-satire'], close: ui['close-satire'], boardStatus: ui['satire-board-status'],
-      cover: ui['satire-cover'], area: ui['satire-area'], selectedTitle: ui['satire-selected-title'], reference: ui['satire-reference'],
-      summary: ui['satire-summary'], launch: ui['satire-start'],
-    },
-  });
-  ui['shared-missions-open'].addEventListener('click', satire.openBoard);
-
-  const events = setupCityEvents(event => {
-    if (!multiplayer.startMission(`event:${event.id}`)) throw new Error('Wait until you reconnect to take this job.');
-  }, event => firstPayout(jobPay[event.kind], `event:${event.id}`));
-
-  const economy = setupEconomyPanel({
-    ui, wallet,
-    working: () => Boolean(multiplayer?.own?.mission && !multiplayer.own.mission.done),
-    startJob(job) {
-      if (!multiplayer.startMission(deliveryMission(job))) throw new Error('Wait until you reconnect to take this delivery.');
-    },
-  });
+  const events = setupCityEvents(place => navigation.start(place));
 
   function facePlayer(target) {
     const player = state.driving ? car : pedestrian;
@@ -399,7 +400,25 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
 
   function handleAction(code) {
     if (worldPaused()) return;
-    if (code === 'KeyE' && !boiler.act()) multiplayer.seat();
+    const now = performance.now();
+    if (code === 'KeyE' && !isDown(now)) multiplayer.seat();
+    if (code === 'KeyJ') {
+      if (state.driving || isDown(now) || now < nextPunch) return;
+      const heading = view.yaw + Math.PI;
+      const origin = pedestrian.position;
+      const target = meleeTarget(origin, heading,
+        [...multiplayer.meleeTargets(now), ...npcMelee.targets(now)], meleeBlocked);
+      fightEffect = { kind: 'swing', at: now, heading: target
+        ? Math.atan2(target.position.x - origin.x, target.position.z - origin.z) : heading };
+      nextPunch = now + meleeCooldown;
+      multiplayer.punch(target?.id, fightEffect.heading);
+      if (target?.actor && npcMelee.hit(target.actor, now)) sound.scuffle();
+    }
+    if (code === 'KeyH' && playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
+      multiplayer.sayRemark(remarkIndex);
+      pose.emote?.(remarkStyle, (remarkUntil - performance.now()) / 1000);
+      remarkIndex = (remarkIndex + 1) % remarks.length;
+    }
     if (code === 'KeyG') {
       const target = multiplayer.nearbyPlayer(playerPosition());
       if (target) facePlayer(target);
@@ -418,11 +437,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
-  const boiler = createBoilerStory({ scene, people, ground: walkGround, profile, world: document.getElementById('game'),
-    sound, network: () => multiplayer, navigation, notice,
-  });
-  const worldPaused = () => !multiplayer?.ready || boiler.ticketsOpen || playerSetup.open ||
-    multiplayer.open || cityMap.open || satire.open || events.open || economy.open || photo.open || phone.open;
+  const worldPaused = () => !multiplayer?.ready || playerSetup.open ||
+    multiplayer.open || cityMap.open || events.open || phone.open;
   const { pressed, clear } = setupInput(handleAction, () => {
     if (skyTrack) setSkyTrack();
   }, worldPaused);
@@ -445,19 +461,17 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     playerSetup.edit();
   });
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround,
-    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,sound,
-    onMissionComplete(mission,run) {
-      if (mission.id==='photo') photo.save();
-      if (mission.episode) satire.record(mission.episode.id);
-      if (mission.event) events.record(mission.event);
-      if (mission.pay) award(mission.title,mission.pay,mission.repeatable?`shared:${run}`:mission.payout);
+    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
+    onRemark: playRemark,
+    onPunch(hit, landed, down, at) {
+      if (hit) takeHit(down, at);
+      else if (landed) sound.scuffle();
     },
     async arrive(own, stillJoining) {
       await cityWorld.prepare(own.x,own.z);
       if (!stillJoining()) return;
       cityWorld.enter(own.x,own.z);
       navigation.clear();
-      boiler.suspend();
       tripDistance = 0;
       lastMap = lastStreet = -1;
       setMode(own.role !== 'foot');
@@ -486,22 +500,12 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     const { x, z } = player.position;
     navigation.update(time, state.driving, player.position);
     if (state.driving) updateInstruments(state.speed, tripDistance, handbrake, lightsAhead, warning);
-    const sharedJob=multiplayer.jobGuide();
-    ui['shared-missions-open'].hidden=!multiplayer.ready || boiler.active;
-    ui['shared-mission-route'].hidden=!sharedJob?.shared || !sharedJob.point || boiler.active;
-    ui['shared-mission-leave'].hidden=!sharedJob?.shared || boiler.active;
-    for (const [id,label] of [['shared-mission-action',sharedJob?.shared && sharedJob.action],
-      ['shared-mission-alternative',sharedJob?.alternative]]) {
-      ui[id].hidden=!label || boiler.active;
-      if (label && ui[id].textContent!==label) ui[id].textContent=label;
-    }
-    const interaction = boiler.action ?? sharedJob?.action ?? (state.driving ? 'Exit car' : 'Take a seat');
-    const progress = sharedJob?.progress ?? '';
-    if (ui.progress.textContent !== progress) ui.progress.textContent = progress;
+    const activity = multiplayer.activityGuide();
+    const interaction = state.driving ? 'Exit car' : 'Take a seat';
     const role = multiplayer.role;
-    const title = sharedJob?.title ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
+    const title = activity?.title ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
-    const detail = sharedJob?.detail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
+    const detail = activity?.detail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
     if (!ui.notice.hidden && time - lastNotice > 4.5) ui.notice.hidden = true;
@@ -513,11 +517,10 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       }
     }
 
-    const sharedPoint = sharedJob?.point;
-    const goal = boiler.active ? boiler.goal : sharedPoint && [sharedPoint.x, sharedPoint.z];
+    const point = activity?.point;
     if (time - lastMap >= 0.065) {
-      const target = goal && Math.hypot(x-goal[0],z-goal[1]) < 650 ? goal : undefined;
-      if (!flights.draw()) drawMinimap(x, z, player.rotation.y, sharedJob?.path,
+      const target = point && Math.hypot(x - point.x, z - point.z) < 650 ? [point.x, point.z] : undefined;
+      if (!flights.draw()) drawMinimap(x, z, player.rotation.y,
         target, transit.markers, events.markers, navigation.minimap, multiplayer.miniPlayers());
       lastMap = time;
     }
@@ -545,17 +548,10 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
         project(landmark.element, landmark.x, landmark.y, landmark.z);
       } else landmark.element.hidden = true;
     }
-    if (boiler.active) {
-      if (goal && Math.hypot(x - goal[0], z - goal[1]) < 150) {
-        project(ui.waypoint, goal[0], walkGround(...goal) + 2, goal[1]);
-        ui.waypoint.lastElementChild.textContent = boiler.action ?? Math.round(Math.hypot(x - goal[0], z - goal[1])) + ' m';
-      } else ui.waypoint.hidden = true;
-    } else if (!sharedPoint || Math.hypot(x - sharedPoint.x, z - sharedPoint.z) > 125) ui.waypoint.hidden = true;
-    else {
-      project(ui.waypoint, sharedPoint.x, walkGround(sharedPoint.x, sharedPoint.z) + 2, sharedPoint.z);
-      if (!ui.waypoint.hidden) ui.waypoint.lastElementChild.textContent = sharedJob.action
-        ? `E · ${sharedJob.action}` : sharedPoint.name;
-    }
+    if (point && Math.hypot(x - point.x, z - point.z) <= 125) {
+      project(ui.waypoint, point.x, walkGround(point.x, point.z) + 2, point.z);
+      ui.waypoint.lastElementChild.textContent = point.name;
+    } else ui.waypoint.hidden = true;
   }
 
   function updateCamera(player, dt) {
@@ -653,12 +649,16 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   function updateOnlinePlayer(dt,now,paused) {
+    const down = multiplayer.own?.down;
+    if (down && (fightEffect?.kind !== 'down' || now - fightEffect.at >= knockdownTime)) {
+      fightEffect = { kind: 'down', at: now - knockdownTime + down };
+    }
     const throttle=axis('KeyW','KeyS');
     const steering=axis('KeyA','KeyD');
     const speed=Math.max(1,Math.hypot(throttle,steering));
     const right=-steering;
     const yaw=view.yaw;
-    multiplayer.update(dt,now,paused ? [0,0,0,0,0] : [
+    multiplayer.update(dt,now,paused || isDown(now) ? [0,0,0,0,0] : [
       throttle,steering,Number(pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight')),
       (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
       (-right*Math.sin(yaw)-throttle*Math.cos(yaw))/speed,
@@ -678,6 +678,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       const name=vehicleSpecs(net.model).name;
       if (carName.textContent!==name) carName.textContent=name;
       Object.assign(state,net.drive);
+      if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
       const axle=vehicleSpecs(net.model).wheelbase/2;
       terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll);
       selectDriverCar(net.vehicle);
@@ -707,8 +708,17 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
 
     const player = state.driving ? car : pedestrian;
+    if (!subtitle.hidden && now >= remarkUntil) subtitle.hidden = true;
+    const speakingOnFoot = speakingLocally && !subtitle.hidden && !state.driving && footSpeed < .18 && !paused;
+    if (notebook) notebook.visible = speakingOnFoot;
+    if (speakingOnFoot && profile.character === 'student') {
+      pose.reach('right', -.14, 1.18, .19, .85);
+      pose.reach('left', .16, 1.15, .22, .65);
+    } else if (speakingOnFoot && profile.character === 'caci') {
+      pose.reach('right', -.43, 1.34, .30, .7);
+      pose.nod(-.14);
+    }
     phone.update(dt, state.driving);
-    boiler.update(dt,player.position,state.driving,state.speed,paused || document.hidden);
     const warning = warningLights.update(dt, { driving: state.driving, paused, revs: state.revs, handbrake,
       serviced: wallet.owns('service') }, () => {});
     cityWorld.update(player.position.x, player.position.z);
@@ -719,6 +729,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     scenery.updateTrees(camera.position, time, weather.acoustics.windX, weather.acoustics.windZ);
     cafePatrons.update(time, dt, player.position, weather.acoustics);
     sidewalk.update(time, dt, player.position, car, state.driving && !paused ? state.speed : 0);
+    npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now));
+    if (!state.driving) poseMelee(avatar, fightEffect, now);
     const darkness = weather.render(dt, camera, follow);
     sound.update({
       position: player.position, yaw: view.yaw, driving: state.driving, speed: state.speed,
