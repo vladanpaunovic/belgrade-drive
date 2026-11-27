@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { bodyCollider, createCityCollision, meters, roadDistance } from './map.js';
 import { createActivities } from './activities.js';
+import { createSharedMissions } from './missions.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { initialHeading, spawn } from '../../src/route.js';
@@ -23,7 +24,7 @@ function summary(values) {
     p95:q(ordered[Math.floor((ordered.length-1)*.95)],1000), max:q(ordered.at(-1),1000) };
 }
 
-export function createSharedCity({ capacity = 100, clock = Date.now, map = createCityCollision(), bulletin, trafficEnabled = true } = {}) {
+export function createSharedCity({ capacity = 100, clock = Date.now, map = createCityCollision(), bulletin, trafficEnabled = true, readEvents } = {}) {
   const players = new Map();
   const traffic=trafficEnabled?createTraffic(map):{cars:[],update(){}};
   const vehicles = new Map(traffic.cars.map(car=>[car.id,car]));
@@ -34,6 +35,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   const stats = { received:0, sent:0, snapshots:0, peak:0, joins:0, reconnects:0, disconnects:0, droppedSnapshots:0 };
   const buckets = new Map();
   const activities=createActivities({players,vehicles,send,fail,clock,bulletin});
+  const missions=createSharedMissions({players,vehicles,map,clock,send,fail,readEvents,bulletin});
   let id = 1;
   let step = 0;
 
@@ -78,7 +80,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function occupied(x,z,radius,except) {
-    if (carCollision(x,z,radius)) return true;
+    if (carCollision(x,z,radius,except)) return true;
     for (const player of players.values()) {
       if (player !== except && !player.car && Math.hypot(player.x-x,player.z-z)<radius+.42) return true;
     }
@@ -105,14 +107,16 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     return car;
   }
 
-  function callCar(player) {
+  function callCar(player, requestedModel) {
     if (player.car) return fail(player.ws,'Step out before calling your car.');
     const car = vehicles.get(player.ownedCar);
     if (car?.driver || car?.passenger) return fail(player.ws,'Someone is using your car.');
-    if (car && meters(car,player)<9) return fail(player.ws,'Your car is already nearby.');
-    const location = map.spawnNear(player.x,player.z,false,(...args)=>occupied(...args),45);
+    const model=garage.includes(requestedModel)?requestedModel:player.model;
+    if (car && car.model===model && meters(car,player)<9) return fail(player.ws,'Your car is already nearby.');
+    const location = map.spawnNear(player.x,player.z,false,(x,z,r)=>occupied(x,z,r,car),45);
     if (!location) return fail(player.ws,'Walk closer to a clear curb.');
     if (car) vehicles.delete(car.id);
+    player.model=model;
     const newCar = createCar(player,location);
     send(player.ws,{t:'notice',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
   }
@@ -124,6 +128,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     player.inputs.length = 0;
     player.receivedSeq = player.seq;
     ws.player = player;
+    missions.sendDefinition(player);
     send(ws,{ t:'welcome', id:player.id, resume:player.secret, own:own(player), names:roster(), capacity });
     stats.peak = Math.max(stats.peak,[...players.values()].filter(p=>p.ws).length);
   }
@@ -274,8 +279,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const car=vehicles.get(player.car);
     const body=car??player;
     return { x:q(body.x,1000),z:q(body.z,1000),h:q(body.heading,10000),car:player.car,owned:player.ownedCar,
-      role:player.role,model:car?.model??player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
-      drive: car ? packDrive(car.dynamics) : null,job:activities.status(player),...activities.extras(player) };
+      role:player.role,model:car?.model??player.model,garageModel:player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
+      drive: car ? packDrive(car.dynamics) : null,job:activities.status(player),...activities.extras(player),mission:missions.status(player) };
   }
 
   function receive(ws,raw) {
@@ -301,14 +306,15 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       if (player.lastActions.size>45) player.lastActions.clear();
       player.lastActions.set(message.t,clock());
       if (message.t==='seat') seat(player,message);
-      else if (message.t==='car') callCar(player);
+      else if (message.t==='car') callCar(player,message.model);
       else if (message.t==='invite') issueInvite(player);
       else if (message.t==='invite-revoke') revokeInvite(player);
-      else activities.handle(player,message);
+      else if (!missions.handle(player,message)) activities.handle(player,message);
     }
   }
 
   function release(player) {
+    missions.leave(player);
     activities.release(player);
     const car=vehicles.get(player.car);
     if (car) car[player.role]=0;
@@ -356,6 +362,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       }
     }
     activities.tick();
+    missions.tick();
     if (step%2===0) dashboards();
     const duration=performance.now()-began;
     ticks.push(duration);

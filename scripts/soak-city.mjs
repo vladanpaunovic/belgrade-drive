@@ -189,6 +189,9 @@ function drive(bot,clock) {
 async function openBrowser(index) {
   const page=await browser.newPage({viewport:{width:1056,height:675}});
   page.on('pageerror',error=>failures.push(`Browser ${index} ${error.message}`));
+  await page.addInitScript(name=>{
+    localStorage.setItem('belgrade-drive.player-profile',JSON.stringify({name,character:'miki'}));
+  },`Browser ${index+1}`);
   await page.route(/\/src\/main\.js(?:\?|$)/,async route=>{
     const response=await route.fetch(), original=await response.text();
     const body=original.replace("  window.addEventListener('resize', resize);",
@@ -198,15 +201,14 @@ async function openBrowser(index) {
   });
   await page.goto(browserUrl);
   await page.locator('#loading').waitFor({state:'hidden',timeout:60_000});
-  await joinBrowser(page,index);
+  await page.waitForFunction(()=>window.soakClient?.multiplayer.ready,undefined,{timeout:25_000});
   return page;
 }
 
 async function joinBrowser(page,index) {
   await page.locator('#open-phone').click();
-  await page.getByRole('button',{name:'Together',exact:true}).click();
-  await page.getByLabel('Nickname').fill(`Browser ${index+1}`);
-  await page.getByLabel('Serbian classics').selectOption(index?'stojadin':'florida');
+  await page.getByRole('button',{name:'Online',exact:true}).click();
+  await page.locator('#mp-model').selectOption(index?'stojadin':'florida');
   await page.getByLabel('Starting neighbourhood').selectOption(index||phase!=='spread'?'Ušće':'Dorćol');
   await page.getByRole('button',{name:'Join shared Belgrade'}).click();
   await page.waitForFunction(()=>window.soakClient.multiplayer.ready,undefined,{timeout:25_000});
@@ -283,8 +285,8 @@ try {
       }
       for(const [i,page] of pages.entries()) {
         await page.locator('#open-phone').click();
-        await page.getByRole('button',{name:'Together',exact:true}).click();
-        await page.getByRole('button',{name:'Return to solo',exact:true}).click();
+        await page.getByRole('button',{name:'Online',exact:true}).click();
+        await page.getByRole('button',{name:'Play solo',exact:true}).click();
         await joinBrowser(page,i);
       }
       assert.equal((await status()).active,target);

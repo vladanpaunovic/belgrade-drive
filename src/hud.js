@@ -27,6 +27,7 @@ export const ui = Object.fromEntries([
   'satire-cover', 'satire-area', 'satire-selected-title', 'satire-summary', 'satire-reference', 'satire-start',
   'main-objective', 'satire-objective', 'satire-title', 'satire-speaker', 'satire-hint',
   'satire-detail', 'satire-dialogue', 'satire-act', 'satire-leave',
+  'shared-missions-open', 'shared-mission-action', 'shared-mission-alternative', 'shared-mission-route', 'shared-mission-leave',
 ].map(id => [id, document.getElementById(id)]));
 
 const ink = '#1e2925';

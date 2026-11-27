@@ -6,6 +6,12 @@ An original browser driving game set in Belgrade. Explore the city in a worn Zas
 
 ```sh
 npm ci
+npm run multiplayer
+```
+
+In a second terminal, start the game.
+
+```sh
 npm run dev
 ```
 
@@ -50,14 +56,15 @@ uv run --no-project --python 3.12 \
   node scripts/render-serbian-dialogue.mjs python /tmp/belgrade-omnivoice
 ```
 
-## Belgrade Together
+## Belgrade online
 
 1. Run `npm ci`. Start `npm run multiplayer` and `npm run dev` in separate terminals. The local server listens on port 8787 and Vite proxies the city socket. No accounts or keys are required.
-2. Open the game in two browser tabs or profiles. On **Phone → Together**, pick a nickname, a starting neighbourhood, and a classic. Solo play is the default. Use **Return to solo** to leave the city.
-3. Walk up to a parked player car and press **E**. The owner can drive. A friend can take the passenger seat. In **Together**, both people can select **Swap seats** within 20 seconds to exchange roles in a stopped car.
-4. Use **Phone → Share location → Copy link** to invite a friend. The 30-minute link points to your current location when the friend joins. If you go offline, the friend can confirm the original meeting point. Use **Revoke invite** to invalidate the link. Invitees arrive on foot and can use **Call my car** when they reach a clear curb.
-5. Drive a crew to **Gospodar Jovanova 49** and start the Dorćol courier job while parked together. The passenger takes the thermos from Vera on foot, then navigates to **Kej oslobođenja 11** in Zemun and handles the handoff. The driver gets the crew and parcel to the quay.
-6. At **Ušće**, step out to inspect nearby cars, or start the three-checkpoint run as a driver. Other drivers can join during the countdown. Finish to unlock steel blue paint. Meet a friend on foot at **Masarikov trg** in Zemun and order two coffees. The **City bulletin** shows transit notices and verified weather, with a pickup job during heavy rain.
+2. Open the game in two browser tabs or profiles. Enter your name and pick a character. Both players enter the city automatically and start near Republic Square. **Phone → Online → Play solo** switches that tab to solo.
+3. Open **Missions** beside the minimap. Pick a story or join a group already on the job. Everyone sees the same objective, anyone in position can do the next step, and everyone on the job earns its payout. Wallet deliveries and current City events also support groups.
+4. Walk up to a parked player car and press **E**. The owner can drive and a friend can ride. Both can select **Swap seats** in **Online** within 20 seconds to exchange roles in a stopped car. Use the garage picker there to call any of the four classics to a clear curb.
+5. To meet a friend across town, use **Phone → Share location → Copy link**. The 30-minute link points to your current location when they join. If you go offline, they can confirm the original meeting point. Use **Revoke invite** to invalidate the link.
+6. Drive a crew to **Gospodar Jovanova 49** and start the Dorćol courier job while parked together. The passenger takes the thermos from Vera on foot, then navigates to **Kej oslobođenja 11** in Zemun and handles the handoff.
+7. At **Ušće**, step out to inspect nearby cars, or start the three-checkpoint run as a driver. Finish to unlock steel blue paint. Meet a friend at **Masarikov trg** in Zemun and order two coffees. The **City bulletin** lists live conditions and offers a pickup job during heavy rain.
 
 For two devices on the same network, start Vite with `npm run dev -- --host 0.0.0.0`. Add `http://YOUR-LAN-IP:5173` to the server's `CITY_ORIGINS` and open that address on both devices. The Vite proxy still connects to the server over loopback.
 
@@ -68,7 +75,7 @@ The four classics are available on every join. The Fića, Stojadin and Florida a
 ### Public deployment
 
 - Vercel runs the game and the experimental shared city at `/api/ws` in Frankfurt. A connection can last up to five minutes. A reconnect can land on a new instance, where players may need to rejoin and create new invitations. The 100-player test covers the standalone server. [Vercel WebSocket limits](https://vercel.com/docs/functions/websockets#handle-disconnections-and-reconnects)
-- Join through **Phone → Together**. Nearby players appear as purple dots on the minimap. Press **G** to look at a nearby player.
+- Nearby players appear on the street and as purple dots on the minimap. Press **G** to look at a nearby player.
 - [Render blueprint](deploy/render.yaml) defines one persistent Node web service in Frankfurt. The Starter instance is paid. Obtain approval before applying it. Use `deploy/render.yaml` as the Blueprint path. Set `CITY_ORIGINS` to the comma-separated public frontend origins. The server listens on Render’s `PORT` and exposes `/health`. Keep one instance for the single in-memory city.
 - To use a separate city host, set `VITE_CITY_WS_URL` to its WebSocket URL and `CITY_FEED_ORIGIN` to its HTTPS origin in the Vercel project. Transit credentials belong on the city server.
 - Keep `CITY_METRICS_TOKEN` private. `/metrics` requires the bearer token outside localhost. Vercel serves the frontend. The Frankfurt process owns the city.

@@ -24,7 +24,7 @@ function completedCases(key) {
   return new Set();
 }
 
-export function createSatireMissions({ scene, pedestrian, pose, profile, student, car, state, ground, sound, blocked, enter, faceConversation, silenceStreet, onLeave, onComplete, payoff, elements }) {
+export function createSatireMissions({ scene, pedestrian, pose, profile, student, car, state, ground, sound, blocked, enter, faceConversation, silenceStreet, onLeave, onComplete, payoff, shared, startShared, elements }) {
   const { board, roster, progress, boardStatus, close, open, cover, area, selectedTitle, summary, reference, launch,
     hud, title, speaker, objective, detail, dialogue, action, leave, regular, world } = elements;
   const roleLines = characterLines[profile.character];
@@ -104,12 +104,13 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
     roster.append(button);
   }
 
-  open.addEventListener('click', () => {
+  function openBoard() {
     for (const id of completedCases(progressKey)) done.add(id);
     boardStatus.textContent = '';
     renderBoard();
     board.showModal();
-  });
+  }
+  open.addEventListener('click',openBoard);
   launch.addEventListener('click',()=>void start(selected));
   close.addEventListener('click', () => board.close());
   board.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
@@ -149,7 +150,13 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
   }
 
   async function start(episode) {
-    if (busy || locked(episode)) return;
+    if (busy) return;
+    if (shared()) {
+      if (startShared(episode.id)) board.close();
+      else boardStatus.textContent='Wait until you reconnect to start a shared mission.';
+      return;
+    }
+    if (locked(episode)) return;
     busy = true;
     const chapter = phase();
     const stagesWithSpeech = episode.stages.map((stage, index) => {
@@ -280,14 +287,18 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
     run.index++;
     run.stageStart = run.elapsed;
     if (!current()) {
-      for (const id of completedCases(progressKey)) done.add(id);
       const chapterWasLocked = locked(studentChapter);
-      done.add(run.episode.id);
+      record(run.episode.id);
       run.studentChapterUnlocked = chapterWasLocked && !locked(studentChapter);
-      try { localStorage.setItem(progressKey, JSON.stringify([...done])); } catch { /* Session progress remains available. */ }
       if (run.episode !== studentChapter) onComplete(run.episode);
     }
     refresh();
+  }
+
+  function record(id) {
+    for (const known of completedCases(progressKey)) done.add(known);
+    done.add(id);
+    try { localStorage.setItem(progressKey, JSON.stringify([...done])); } catch { /* Session progress remains available. */ }
   }
 
   function windowOpen() {
@@ -425,7 +436,7 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
     get path() { const stage=current(); return stage?.via && [...stage.via,stage.point]; },
     get drivingStage() { return ['drive','stop'].includes(current()?.kind); },
     get interaction() { return inReach()?.label; },
-    clear, act, update,
+    clear, act, update, record, openBoard,
     poseCarry() {
       if (run?.crate) {
         pose.reach('left',.18,1.16,.43,1);

@@ -25,13 +25,13 @@ function index(size) {
   };
 }
 
-function addRoads(roads, points, width, name, bridge, foot = false) {
+function addRoads(roads, points, width, name, bridge, foot = false, layer = 0) {
   for (let i = 1; i < points.length; i++) {
     const [x,z] = points[i-1], [bX,bZ] = points[i];
     const length = Math.hypot(bX-x,bZ-z);
     if (length < .2) continue;
     const dx = (bX-x)/length, dz = (bZ-z)/length;
-    roads.add({ x,z,dx,dz,length,width,name,bridge,foot }, [points[i-1],points[i]], 130);
+    roads.add({ x,z,dx,dz,length,width,name,bridge,foot,layer,a:points[i-1],b:points[i] }, [points[i-1],points[i]], 130);
   }
 }
 
@@ -46,8 +46,8 @@ function buildTile(raw) {
     water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>
       Math.max(gap, signedDistance(x,z,ring) * (i ? -1 : 1)), -Infinity) }, rings[0], 3);
   }
-  for (const [width,mode,name,,points,heights] of raw.roads) {
-    if (mode === 0 || mode === 1) addRoads(roads, decode(points), width, name, heights.length > 0, mode !== 0);
+  for (const [width,mode,name,layer,points,heights] of raw.roads) {
+    if (mode === 0 || mode === 1) addRoads(roads, decode(points), width, name, heights.length > 0, mode !== 0, layer);
   }
   return { solids, roads, water, inside:raw.inside };
 }
@@ -131,6 +131,16 @@ export function createCityCollision() {
     });
   }
   return { collide, spawnNear, canPlace, roadsAt, manifest, center,
+    dispatchRoads(x,z) {
+      const segments=new Map();
+      for (let dx=-480;dx<=480;dx+=160) for (let dz=-480;dz<=480;dz+=160) {
+        for (const road of roadsAt(x+dx,z+dz)) {
+          if (road.foot || road.bridge) continue;
+          segments.set(`${road.a}:${road.b}`,road);
+        }
+      }
+      return [...segments.values()].map(road=>({...road,mode:0}));
+    },
     prewarm(x,z) {
       for (const dx of [-330,0,330]) for (const dz of [-330,0,330]) tile(x+dx,z+dz);
     },

@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
   };
   return {
     server: { proxy: wsProxy },
-    preview: { proxy: wsProxy },
+    preview: { proxy: { ...wsProxy, '/api/ws': { ...wsProxy['/city-ws'], rewrite: () => '/city-ws' } } },
     plugins: [{
       name: 'belgrade-live-feeds',
       configureServer: useCityFeeds,

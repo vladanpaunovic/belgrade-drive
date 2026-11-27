@@ -7,5 +7,5 @@ export const checkpointRun = [
   { x:-1890.88,z:376.21,name:'Milentija Popovića',area:'Novi Beograd',street:'Milentija Popovića' },
 ];
 export const zemunCafe = { x:-3346.15,z:-3031.86,name:'Coffee at Masarikov trg',area:'Zemun',street:'Masarikov trg' };
-export const rainStop = { x:172,z:47,name:'Museum canopy',area:'Stari Grad',street:'Vase Čarapića' };
+export const rainStop = { x:167,z:52,name:'Museum canopy',area:'Stari Grad',street:'Vase Čarapića' };
 export const meetPaint = '#607b87';

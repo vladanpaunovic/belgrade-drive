@@ -180,12 +180,18 @@ export function createCourierStory({ scene, people, pedestrian, pose, profile, w
     mesh.rotation.y += Math.PI * progress;
   }
 
+  function savePrint() {
+    gotPrint=savedPrint=true;
+    try { localStorage.setItem(printKey, '1'); } catch { /* Keep the print for this session. */ }
+  }
+
   return {
     get speaking() { return Boolean(exchange); },
     get quiet() { return exchange?.key === 'stay'; },
     get photoOpen() { return dialog.open; },
     get action() { return choice?.label; },
     get hasStayed() { return stayed; },
+    savePrint,
     canDeliver(player) { return within(player, actors.zika.pedestrian, 3); },
     handoff(time) {
       transfer = { actor: actors.zika, start: time, taking: false };
@@ -197,8 +203,7 @@ export function createCourierStory({ scene, people, pedestrian, pose, profile, w
       const { key, actor } = choice;
       choice = undefined;
       if (key === 'print') {
-        gotPrint = savedPrint = true;
-        try { localStorage.setItem(printKey, '1'); } catch { /* Keep the print in this session. */ }
+        savePrint();
         transfer = { actor, start: time, taking: true };
       } else stayed = true;
       speak(key, time, actor, key === 'stay' ? .65 : .44);

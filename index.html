@@ -45,7 +45,7 @@
               <button id="phone-neighborhood" type="button" aria-pressed="false" title="Track Two seats by the aisle">
                 <span class="app-icon app-neighborhood" aria-hidden="true"></span><span lang="sr-Latn">Komšiluk</span><small></small>
               </button>
-              <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Together</button>
+              <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Online</button>
               <button id="phone-share-location" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Share location</button>
               <button id="open-wallet" type="button" aria-haspopup="dialog"><span class="app-icon app-wallet" aria-hidden="true"></span>Wallet</button>
             </nav>
@@ -74,7 +74,7 @@
       <div id="mp-labels" aria-hidden="true"></div>
       <p id="mp-network" class="mp-network" hidden></p>
       <dialog id="multiplayer" class="city-map multiplayer" aria-labelledby="mp-title">
-        <header><h2 id="mp-title">Belgrade Together</h2><button id="close-multiplayer" type="button" aria-label="Close multiplayer">×</button></header>
+        <header><h2 id="mp-title">Belgrade online</h2><button id="close-multiplayer" type="button" aria-label="Close multiplayer">×</button></header>
         <form id="mp-join">
           <label for="mp-name">Nickname</label>
           <input id="mp-name" name="nickname" maxlength="22" required autocomplete="off" placeholder="Your name on the street">
@@ -96,6 +96,8 @@
           <p id="mp-count"></p>
           <p>Walk to a parked car and press <kbd>E</kbd> to take a seat. Stop before getting out.</p>
           <div class="mp-actions">
+            <label for="mp-garage">Your car</label>
+            <select id="mp-garage"></select>
             <button id="mp-car-call" type="button">Call my car</button>
             <button id="mp-swap" type="button">Swap seats</button>
           </div>
@@ -130,8 +132,8 @@
             <div id="mp-bulletin"></div>
             <button id="mp-rain" type="button" hidden>Take the rain pickup</button>
           </section>
-          <button id="mp-leave" type="button">Return to solo</button>
         </section>
+        <button id="mp-leave" type="button">Play solo</button>
         <section id="mp-sharing" hidden aria-label="Share location">
           <p>Send this link to meet friends where you are in Belgrade. If you go offline, they can still meet at the original spot until the link expires.</p>
           <label for="mp-link">Invite link</label>
@@ -181,6 +183,14 @@
           <div><h2 id="satire-heading">Missions</h2><p id="satire-progress"></p></div>
           <button id="close-satire" type="button" aria-label="Close missions">×</button>
         </header>
+        <section id="shared-mission-board" hidden aria-label="Shared missions">
+          <div class="city-map-views">
+            <button type="button" data-mission="photo">A photo for Žika</button>
+            <button type="button" data-mission="komsiluk">Two seats by the aisle</button>
+            <button type="button" data-mission="park">Akademski park walk</button>
+          </div>
+          <div id="shared-mission-runs" class="city-map-views" aria-label="Join a mission in progress"></div>
+        </section>
         <p class="satire-note">Fictional stories inspired by public appearances.</p>
         <div class="satire-board-grid">
           <div id="satire-roster" aria-label="Choose a mission"></div>
@@ -296,6 +306,7 @@
                 <h2 id="destination">Studentski trg</h2>
                 <p id="instruction">Take the photo toward Kalemegdan. Follow the route past the National Theatre to Studentski trg.</p>
               </div>
+              <p id="shared-mission-line" class="satire-dialogue" lang="sr-Latn" hidden></p>
               <p id="courier-hint" class="courier-hint" hidden>Want a copy for yourself? Find Vera by the park gate.</p>
               <div class="mission-actions">
                 <button id="deliver-parcel" class="park-walk" type="button" hidden>Hand over photo</button>
@@ -307,6 +318,11 @@
                 <button id="park-walk" class="park-walk" type="button" hidden>Park walk</button>
                 <button id="courier-open-photo" class="park-walk" type="button" aria-haspopup="dialog" hidden>Look at photo</button>
                 <button id="leave-event" class="park-walk" type="button" hidden>Leave job</button>
+                <button id="shared-missions-open" class="park-walk" type="button" hidden>Missions</button>
+                <button id="shared-mission-action" class="park-walk" type="button" hidden></button>
+                <button id="shared-mission-alternative" class="park-walk" type="button" hidden></button>
+                <button id="shared-mission-route" class="park-walk" type="button" hidden>Set route</button>
+                <button id="shared-mission-leave" class="park-walk" type="button" hidden>Leave mission</button>
               </div>
             </section>
             <section id="satire-objective" class="mission satire-objective" aria-label="Mission objective" hidden>

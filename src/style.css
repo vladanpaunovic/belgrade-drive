@@ -179,7 +179,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   pointer-events: auto;
 }
 .park-walk:hover { border-color: var(--gold); color: var(--gold); }
-:is(#deliver-parcel, #courier-action, #event-action, #satire-act) { border-color: #ffc16ba3; color: var(--gold); }
+:is(#deliver-parcel, #courier-action, #event-action, #satire-act, #shared-mission-action) { border-color: #ffc16ba3; color: var(--gold); }
 
 @media (max-width: 850px), (max-height: 650px) {
   .objective-stack {

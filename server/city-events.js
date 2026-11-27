@@ -138,12 +138,7 @@ export function currentCityEvents(events, now = Date.now()) {
     .map(event => ({ ...event, playable: event.start <= date }));
 }
 
-export async function cityEventsMiddleware(request, response, next) {
-  if (request.url?.split('?')[0] !== '/api/city-events') return next();
-  if (request.method !== 'GET') {
-    response.writeHead(405, { Allow: 'GET' }).end();
-    return;
-  }
+export async function cityEventsSnapshot() {
   if (!pending && Date.now() >= nextRefreshAt) {
     nextRefreshAt = Date.now() + refreshMs;
     pending = Promise.all(Object.entries(sources).map(([kind, source]) => refreshSource(kind, source)))
@@ -159,6 +154,16 @@ export async function cityEventsMiddleware(request, response, next) {
     statuses[kind] = !recent ? 'offline' : snapshot.failed ? 'cached' : 'live';
     if (recent) events.push(...currentCityEvents(snapshot.events, now).slice(0, 12));
   }
+  return { events, statuses, nextRefreshAt };
+}
+
+export async function cityEventsMiddleware(request, response, next) {
+  if (request.url?.split('?')[0] !== '/api/city-events') return next();
+  if (request.method !== 'GET') {
+    response.writeHead(405, { Allow: 'GET' }).end();
+    return;
+  }
+  const snapshot = await cityEventsSnapshot();
   response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  response.end(JSON.stringify({ events, statuses, nextRefreshAt }));
+  response.end(JSON.stringify(snapshot));
 }

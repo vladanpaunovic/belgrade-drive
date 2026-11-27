@@ -8,6 +8,7 @@ import { setupCityMap } from './city-map.js';
 import { createNavigation } from './navigation.js';
 import { createCafePatrons } from './cafe-patrons.js';
 import { createMultiplayer } from './multiplayer.js';
+import { deliveryMission } from './shared-missions.js';
 import { createCityRenderer } from './city-renderer.js';
 import { setupCityEvents } from './city-events.js';
 import { cityManifest, createCityWorld } from './city-world.js';
@@ -383,7 +384,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   ui['phone-neighborhood'].addEventListener('click', () => {
     if (multiplayer?.active) {
       ui.phone.close();
-      notice('Komšiluk is a solo story. Open Together for shared activities.');
+      if (!multiplayer.startMission('komsiluk')) notice('Wait until you reconnect to start this story.');
       return;
     }
     boiler.suspend();
@@ -582,9 +583,10 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const satire = createSatireMissions({
     scene, pedestrian, pose, profile, student: people.commuter, car, state, ground: walkGround, sound,
     silenceStreet: character.cancel,
+    shared: () => multiplayer?.active,
+    startShared: key => multiplayer.startMission(key),
     blocked: (x,z,radius) => worldBlocked(x,z,radius) || scenery.blocked(x,z,radius),
     async enter(episode) {
-      if (multiplayer.active) throw new Error('Return to solo play to start this mission.');
       boiler.suspend();
       const [x,z] = episode.start;
       await cityWorld.prepare(x,z);
@@ -616,6 +618,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       action: ui['satire-act'], leave: ui['satire-leave'], regular: ui['main-objective'], world: ui.world,
     },
   });
+  ui['shared-missions-open'].addEventListener('click',satire.openBoard);
 
   function clearEvent() {
     if (!liveEvent) return;
@@ -687,7 +690,10 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   const events = setupCityEvents(async (event, place) => {
-    if (multiplayer.active) throw new Error('Use Together for shared activities.');
+    if (multiplayer.active) {
+      if (!multiplayer.startMission(`event:${event.id}`)) throw new Error('Wait until you reconnect to take this job.');
+      return;
+    }
     const { point } = place;
     await cityWorld.prepare(...point);
     let start;
@@ -722,11 +728,14 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
 
   const economy = setupEconomyPanel({
     ui, wallet,
-    working: () => Boolean(eventStage()),
+    working: () => Boolean(eventStage() || (multiplayer?.own?.mission && !multiplayer.own.mission.done)),
     shopAvailable: () => !multiplayer?.active && Math.abs(state.speed) < .65 && Math.hypot(state.kickX, state.kickZ) < .65 &&
       (state.driving || Math.hypot(pedestrian.position.x - car.position.x, pedestrian.position.z - car.position.z) < 3.6),
     async startJob(job) {
-      if (multiplayer?.active) throw new Error('Open Together for shared deliveries.');
+      if (multiplayer?.active) {
+        if (!multiplayer.startMission(deliveryMission(job))) throw new Error('Wait until you reconnect to take this delivery.');
+        return;
+      }
       const { place, parcel, road } = job;
       await cityWorld.prepare(...spawn);
       beginDispatch({ ...job, kind: 'delivery' }, place, [
@@ -938,7 +947,13 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   } });
   ui['open-player-setup'].addEventListener('click', () => playerSetup.edit(multiplayer.active));
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround,
-    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
+    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,sound,
+    onMissionComplete(mission,run) {
+      if (mission.id==='photo') story.savePrint();
+      if (mission.episode) satire.record(mission.episode.id);
+      if (mission.event) events.record(mission.event);
+      if (mission.pay) award(mission.title,mission.pay,mission.repeatable?`shared:${run}`:mission.payout);
+    },
     async arrive(own, stillJoining) {
       await cityWorld.prepare(own.x,own.z);
       if (!stillJoining()) return;
@@ -1110,10 +1125,20 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
     ui['unpin-neighborhood'].hidden = !trackingNeighborhood || Boolean(neighborhood.action);
     const sharedJob=multiplayer.jobGuide();
+    ui['shared-missions-open'].hidden=!multiplayer.ready || boiler.active;
+    ui['shared-mission-route'].hidden=!sharedJob?.shared || !sharedJob.point || boiler.active;
+    ui['shared-mission-leave'].hidden=!sharedJob?.shared || boiler.active;
+    for (const [id,label] of [['shared-mission-action',sharedJob?.shared && sharedJob.action],
+      ['shared-mission-alternative',sharedJob?.alternative]]) {
+      ui[id].hidden=!label || boiler.active;
+      if (label && ui[id].textContent!==label) ui[id].textContent=label;
+    }
     const interaction = boiler.action ?? (multiplayer.active ? sharedJob?.action ?? (state.driving ? 'Exit car' : 'Take a seat') : action ?? (state.driving ? 'Exit car' : satire.interaction ??
       (deliverable ? 'Hand over photo' : story.action ?? neighborhood.action ?? 'Enter car')));
     if (multiplayer.active) {
-      ui['mission-type'].textContent='Belgrade Together';
+      const progress=sharedJob?.progress??'';
+      if(ui.progress.textContent!==progress) ui.progress.textContent=progress;
+      if(ui['mission-type'].textContent!=='Belgrade online') ui['mission-type'].textContent='Belgrade online';
       const title=sharedJob?.title??(multiplayer.role==='passenger'?'Passenger':multiplayer.role==='driver'?'Driver':'On foot');
       if (ui.destination.textContent!==title) ui.destination.textContent=title;
       const details=sharedJob?.detail??(multiplayer.role==='foot'?'Approach a parked car and press E.':'Stop the car before stepping out.');
@@ -1143,7 +1168,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       satire.active ? satire.target : trackingNeighborhood ? neighborhood.goal : destination;
     if (time - lastMap >= 0.065) {
       const target = goal && Math.hypot(x-goal[0],z-goal[1]) < 650 ? goal : undefined;
-      const route = satire.active ? satire.path : trackingNeighborhood ? neighborhood.chapter.path : stage?.path ?? stop?.path;
+      const route = multiplayer.active ? sharedJob?.path : satire.active ? satire.path : trackingNeighborhood ? neighborhood.chapter.path : stage?.path ?? stop?.path;
       if (!flights.draw()) drawMinimap(x, z, player.rotation.y, route,
         target, transit.markers, events.markers, navigation.minimap, multiplayer.miniPlayers());
       lastMap = time;
