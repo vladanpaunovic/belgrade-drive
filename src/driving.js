@@ -1,10 +1,9 @@
 const wheelbase = 2.15;
-const topSpeed = 28.5;
 const axle = wheelbase / 2;
 const collisionAxle = 0.94;
 const halfWidth = 0.81;
 const reverseSpeed = 5.5;
-const gears = [7.5, 13, 20, topSpeed];
+const gears = [7.5, 13, 20, 28.5];
 const pullByGear = [8.2, 6, 4.2, 3.1];
 const impactSurfaces = {
   building: { rebound: .12, drag: .26 },
@@ -13,12 +12,24 @@ const impactSurfaces = {
   transit: { rebound: .07, drag: .23 },
   street: { rebound: .16, drag: .37 },
 };
-const defaultDrive = { wheelbase, collisionAxle, halfWidth, reverseSpeed, gears, pullByGear, probes: [collisionAxle, -collisionAxle, 0] };
+const roadHandling = {
+  steeringLock: .69, steeringRate: 14, powerUndersteer: 0, cornerSlip: .009, liftOff: 0,
+  lean: 1, suspensionRate: 12, brake: 8.8, redline: 6300, shiftTime: .22,
+  torquePeakRpm: 3400, throttleRate: 6, tireGrip: 8.5, engineBrake: .78, aeroDrag: .00065,
+};
+const defaultDrive = { ...roadHandling, wheelbase, collisionAxle, halfWidth, reverseSpeed, gears, pullByGear,
+  reverseGearLimit: reverseSpeed * 1.38, reversePull: 5.7,
+  probes: [collisionAxle, -collisionAxle, 0] };
 
-export function driveProfile(wheelbase, width, length, gears, pullByGear) {
-  const collisionAxle=length*.27;
-  return { wheelbase, collisionAxle, halfWidth:width*.52, reverseSpeed:5, gears, pullByGear,
-    probes:[collisionAxle,-collisionAxle,0] };
+export function driveProfile(wheelbase, width, length, { ratios, reverseRatio, firstGearKph, firstGearPull, ...handling }) {
+  const halfWidth = width * .52;
+  const collisionAxle = length / 2 - halfWidth;
+  // These speeds describe gearing at redline. Top speed emerges from wheel pull and road load.
+  const gears = ratios.map(ratio => firstGearKph / 3.6 * ratios[0] / ratio);
+  const pullByGear = ratios.map(ratio => firstGearPull * ratio / ratios[0]);
+  return { ...roadHandling, wheelbase, collisionAxle, halfWidth, reverseSpeed: 5, gears, pullByGear,
+    reverseGearLimit: gears[0] * ratios[0] / reverseRatio, reversePull: firstGearPull * reverseRatio / ratios[0],
+    probes: [collisionAxle, -collisionAxle, 0], ...handling };
 }
 
 export function damp(current, target, rate, dt) {
@@ -33,6 +44,8 @@ export function angleDelta(target, current) {
 function approach(value, target, step) {
   return value + Math.max(-step, Math.min(step, target - value));
 }
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function vehicleContact(colliderAt, x, z, heading, { probes, halfWidth }) {
   const sin = Math.sin(heading), cos = Math.cos(heading);
@@ -98,40 +111,90 @@ function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRat
 export function resetDriving(state) {
   Object.assign(state, {
     speed: 0, steer: 0, slip: 0, pitch: 0, roll: 0, travel: 0, lift: 0,
-    gear: 0, revs: 900, shift: 0, kickX: 0, kickZ: 0, spin: 0,
+    gear: 0, revs: 900, shift: 0, pedal: 0, engineLoad: 0, directionHold: 0, brakeLights: 0,
+    kickX: 0, kickZ: 0, spin: 0,
     collisionPitch: 0, collisionRoll: 0, cameraJolt: 0, contacts: new Set(),
   });
 }
 
-function updateGear(state, accelerating, dt, { gears, reverseSpeed }) {
-  const speed = Math.abs(state.speed);
-  const gear = state.gear;
-  if (state.speed < 0) state.gear = 0;
-  else if (gear < gears.length - 1 && speed > gears[gear] * .96) state.gear++;
-  else if (gear > 0 && speed < gears[gear - 1] * .75) state.gear--;
-  state.shift = gear !== state.gear && state.speed > 0 ? .17 : Math.max(0, state.shift - dt);
-  const redline = state.speed < 0 ? reverseSpeed : gears[state.gear];
-  const target = Math.max(900, Math.min(6300, 500 + speed / redline * 5600 + (accelerating ? 340 : 0)));
-  state.revs = damp(state.revs, target, state.shift ? 16 : 8, dt);
+function torqueAt(revs, { torquePeakRpm, redline }) {
+  return clamp(1 - 1.65 * ((revs - torquePeakRpm) / redline) ** 2, .46, 1);
 }
 
-export function driveYugo(state, pose, { throttle, steering, handbrake, grip, brakeStrength = 1, profile = defaultDrive }, colliderAt, dt) {
+function updateGear(state, forward, roadLoad, grip, dt, profile) {
+  const { gears, pullByGear, reverseGearLimit, redline, shiftTime } = profile;
+  const speed = Math.abs(state.speed);
+  const gear = state.gear;
+  const upshiftAt = forward ? .73 + .23 * state.pedal : .99;
+  const downshiftAt = .52 + state.pedal * .20;
+  state.shift = Math.max(0, state.shift - dt);
+  if (state.speed <= .05) {
+    state.gear = state.shift = 0;
+  } else if (!state.shift) {
+    if (gear < gears.length - 1 && speed > gears[gear] * upshiftAt) {
+      const nextRevs = redline * speed / gears[gear + 1];
+      const nextPull = pullByGear[gear + 1] * torqueAt(nextRevs, profile) * state.pedal * grip;
+      if (!forward || nextPull > roadLoad) state.gear++;
+    } else if (gear > 0 && speed < gears[gear - 1] * downshiftAt) state.gear--;
+    if (gear !== state.gear) state.shift = shiftTime;
+  }
+  const gearLimit = state.speed < 0 ? reverseGearLimit : gears[state.gear];
+  const launch = 900 + state.pedal * 1250 * Math.max(0, 1 - speed / 3.4);
+  const target = clamp(Math.max(launch, redline * speed / gearLimit), 900, redline);
+  state.revs = damp(state.revs, target, state.shift ? 19 : state.pedal > .15 ? 10 : 6, dt);
+}
+
+export function driveVehicle(state, pose, { throttle, steering, handbrake, inputReceived = true, grip = 1, grade = 0, brakeStrength = 1, profile = defaultDrive }, colliderAt, dt) {
   const { wheelbase, collisionAxle, halfWidth, gears, pullByGear, reverseSpeed } = profile;
   const speed = state.speed;
-  const switching = throttle * speed < -.22;
+  const direction = Math.sign(throttle);
+  // An opposing press stays a brake until the player releases it.
+  if (direction * speed < -.05) state.directionHold = direction;
+  else if (inputReceived && direction !== state.directionHold) state.directionHold = 0;
+  const serviceBrake = state.directionHold !== 0;
   const sliding = handbrake && Math.abs(speed) > 4;
-  const stop = handbrake || switching;
-  const target = throttle * (throttle > 0 ? gears.at(-1) : reverseSpeed);
-  const brakeForce = switching ? 19 * brakeStrength : sliding && steering ? 7 : 13;
-  const driveForce = throttle > 0 ? pullByGear[state.gear] * (state.shift ? .35 : 1) : 5.2;
-  const coastingDrag = .72 + Math.abs(speed) * .085;
-  const pull = stop ? brakeForce * grip : throttle ? driveForce * grip : coastingDrag;
-  state.speed = approach(speed, stop ? 0 : target, pull * dt);
-
-  const steerLimit = .69 / (1 + (Math.abs(state.speed) / 9) ** 1.75);
-  state.steer = damp(state.steer, steering * steerLimit, steering ? 14 : 12, dt);
-  const yawRate = state.speed * Math.tan(state.steer) / wheelbase * (sliding ? 1.37 : .55 + grip * .45);
-  const drift = Math.min(.53, Math.abs(yawRate) * Math.abs(speed) * (sliding ? .055 : .009 / grip));
+  const braking = handbrake || serviceBrake;
+  const demand = braking ? 0 : Math.abs(throttle);
+  state.pedal = demand ? damp(state.pedal, demand, profile.throttleRate, dt) : damp(state.pedal, 0, 17, dt);
+  const pace = Math.abs(speed);
+  const steerLimit = profile.steeringLock / (1 + (pace / 9.5) ** 1.72);
+  state.steer = damp(state.steer, steering * steerLimit, steering ? profile.steeringRate : profile.steeringRate * 6 / 7, dt);
+  const wheelCurvature = Math.tan(state.steer) / wheelbase;
+  const tireDemand = pace ** 2 * Math.abs(wheelCurvature) / (profile.tireGrip * grip);
+  const longitudinalGrip = grip / Math.hypot(1, tireDemand * .60);
+  const clutch = state.shift ? .12 + .88 * (1 - state.shift / profile.shiftTime) ** 2 : 1;
+  const rpm = state.revs / profile.redline;
+  const torque = torqueAt(state.revs, profile);
+  const driveForce = direction < 0 ? profile.reversePull : pullByGear[state.gear];
+  const drag = .18 + profile.aeroDrag * pace ** 2;
+  const forwardLimit = gears[state.gear];
+  const gearLimit = throttle < 0 ? reverseSpeed : forwardLimit;
+  const limiter = clamp((gearLimit - pace) / (gearLimit * (throttle < 0 ? .055 : .03)), 0, 1);
+  const coupledSpeed = speed < 0 ? profile.reverseGearLimit : forwardLimit;
+  const engineDrag = profile.engineBrake * rpm * (gears[0] / coupledSpeed) ** .6 * clutch;
+  // Downhill, the wheels can drive the engine past redline, increasing engine braking.
+  const overrunDrag = engineDrag * Math.max(0, speed / forwardLimit - 1) * 12;
+  const slopeForce = -9.81 * clamp(grade, -.22, .22);
+  if (braking) {
+    const force = serviceBrake ? profile.brake * brakeStrength : sliding && steering ? 5.4 : 7.2;
+    state.speed = approach(speed, 0, Math.max(0, force * longitudinalGrip + drag - slopeForce * Math.sign(speed)) * dt);
+  } else if (demand) {
+    const pull = driveForce * state.pedal * clutch * torque * longitudinalGrip * limiter;
+    const nextPace = Math.max(0, pace + (pull - drag - overrunDrag + slopeForce * direction) * dt);
+    state.speed = direction * (direction < 0 ? Math.min(nextPace, Math.max(pace, reverseSpeed)) : nextPace);
+  } else {
+    // Static rolling resistance holds a stopped car during keyboard hill starts.
+    state.speed = pace < .12 ? 0 : Math.sign(speed) * Math.max(0,
+      pace + (slopeForce * Math.sign(speed) - drag - engineDrag - overrunDrag) * dt);
+  }
+  state.engineLoad = demand ? state.pedal * clutch : clamp(-pace / 13, -1, 0) * clutch;
+  state.brakeLights = Number(serviceBrake);
+  const push = profile.powerUndersteer * Math.max(0, state.engineLoad) * Math.min(1, pace / 13);
+  const lift = !demand && speed > 0 ? profile.liftOff * Math.min(1, pace / 13) : 0;
+  const lateralLoad = tireDemand / (1 + .55 * Number(sliding));
+  const steeringGrip = (1 - push) / Math.hypot(1, lateralLoad * .74);
+  const yawRate = state.speed * wheelCurvature * (sliding ? 1.38 : 1) * steeringGrip;
+  const drift = Math.min(.54, pace * Math.abs(yawRate) * (sliding ? .081 : (profile.cornerSlip + lift) / grip));
   const aimVelocity = -Math.sign(yawRate) * drift;
   const priorSlip = state.slip;
   state.slip = damp(state.slip, aimVelocity, sliding ? 6 : 8 * grip, dt);
@@ -193,14 +256,14 @@ export function driveYugo(state, pose, { throttle, steering, handbrake, grip, br
   state.kickZ *= reboundDecay;
   state.spin *= Math.exp(-dt * 7.5);
   state.cameraJolt *= reboundDecay;
-  if ((!throttle || stop) && Math.abs(state.speed) < .05) state.speed = 0;
-  updateGear(state, !stop && throttle !== 0, dt, profile);
+  if (!demand && Math.abs(state.speed) < .05) state.speed = 0;
+  updateGear(state, throttle > 0 && demand > 0, drag - slopeForce, longitudinalGrip, dt, profile);
   const acceleration = dt > 0 ? (state.speed - speed) / dt : 0;
-  const pitch = Math.max(-.045, Math.min(.085, -acceleration * .0048));
-  const roll = Math.max(-.095, Math.min(.095, yawRate * state.speed * .0085));
-  state.pitch = damp(state.pitch, pitch + state.collisionPitch, 13, dt);
-  state.roll = damp(state.roll, roll + state.collisionRoll, 12, dt);
+  const pitch = Math.max(-.045, Math.min(.085, -acceleration * .0048 * profile.lean));
+  const roll = Math.max(-.095, Math.min(.095, yawRate * state.speed * .0085)) * profile.lean;
+  state.pitch = damp(state.pitch, pitch + state.collisionPitch, profile.suspensionRate + 1, dt);
+  state.roll = damp(state.roll, roll + state.collisionRoll, profile.suspensionRate, dt);
   state.collisionPitch *= reboundDecay;
   state.collisionRoll *= reboundDecay;
-  return { x, z, heading, axle:profile===defaultDrive ? axle : wheelbase/2, brakeLights: stop, impacts };
+  return { x, z, heading, axle:profile===defaultDrive ? axle : wheelbase/2, brakeLights: braking, impacts };
 }

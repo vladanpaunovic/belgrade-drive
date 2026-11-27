@@ -2,11 +2,11 @@ import { routeColor } from './navigation.js';
 
 export const ui = Object.fromEntries([
   'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
-  'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'yugo-warnings',
+  'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'drive-gear', 'drive-hint', 'yugo-warnings',
   'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'flight-mode', 'flight-status', 'flight-look',
   'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup',
   'fullscreen', 'fullscreen-label', 'fullscreen-feedback', 'fullscreen-tab',
-  'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch',
+  'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch', 'reverse-touch',
   'street-action', 'street-action-label', 'street-action-touch',
   'district-name', 'city-map', 'open-city-map', 'close-city-map', 'city-overview',
   'address-form', 'address-query', 'address-submit', 'address-results', 'address-status',

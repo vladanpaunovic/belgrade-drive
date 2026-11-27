@@ -62,6 +62,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function point(player) { return vehicles.get(player.car) ?? player; }
+  const gradeAtCar = car => q(map.gradeAt?.(car.x,car.z,car.heading) ?? 0,1000);
 
   const streetBlocked = (x,z,r) => map.collide(x,z,r) || carCollision(x,z,r);
 
@@ -164,6 +165,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const model = player.model;
     const spec = vehicleSpecs(model);
     const car = { ...location, id:id++, owner:player.id, model, driver:0, passenger:0, dynamics:makeDriveState() };
+    car.grade = gradeAtCar(car);
     car.collider = bodyCollider(car,spec.width,spec.length);
     car.collider.velocity = () => {
       const { speed,kickX,kickZ } = car.dynamics;
@@ -192,6 +194,16 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     player.model=model;
     const newCar = createCar(player,location);
     send(player.ws,{t:'notice',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
+  }
+
+  function honk(player) {
+    const car = vehicles.get(player.car);
+    if (car?.driver !== player.id) return;
+    for (const listener of players.values()) {
+      if (listener !== player && listener.ws && meters(car, point(listener)) < 55) {
+        send(listener.ws, { t:'horn', model:car.model, x:car.x, z:car.z, inside:listener.car===car.id });
+      }
+    }
   }
 
   function welcome(player,ws,meeting) {
@@ -360,7 +372,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const now=clock();
     return { x:q(body.x,1000),z:q(body.z,1000),h:q(body.heading,10000),car:player.car,owned:player.ownedCar,
       role:player.role,model:car?.model??player.model,garageModel:player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
-      drive: car ? packDrive(car.dynamics) : null,...activities.extras(player),
+      drive: car ? packDrive(car.dynamics) : null,grade: car?.grade || undefined,...activities.extras(player),
       down:downRemaining(player,now),stagger:player.staggerUntil>now || undefined,
       kick:player.kickX || player.kickZ ? [q(player.kickX,1000),q(player.kickZ,1000)] : undefined,
       police:player.police && (player.police.warned ? 'warning' : 'responding') };
@@ -389,11 +401,13 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       ws.close(1000,'Left city');
     } else if (typeof message.t==='string' && message.t.length<32) {
       player.lastActions ??= new Map();
-      if (clock()-(player.lastActions.get(message.t)??-Infinity)<(message.t==='seat'?50:180)) return;
+      const cooldown = message.t==='seat' ? 50 : message.t==='horn' ? 350 : 180;
+      if (clock()-(player.lastActions.get(message.t)??-Infinity)<cooldown) return;
       if (player.lastActions.size>45) player.lastActions.clear();
       player.lastActions.set(message.t,clock());
       if (message.t==='seat') seat(player,message);
       else if (message.t==='car') callCar(player,message.model);
+      else if (message.t==='horn') honk(player);
       else if (message.t==='invite') issueInvite(player);
       else if (message.t==='invite-revoke') revokeInvite(player);
       else if (message.t==='remark') sayRemark(player,message.index);
@@ -438,17 +452,20 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     rebuild();
     traffic.update((x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car),[...players.values()]);
     for (const p of players.values()) {
-      const command=p.inputs.shift()??idleInput;
-      if (command!==idleInput) {
+      const command=p.inputs.shift();
+      if (command) {
         p.seq=command[0];
         p.guardAim=command[6];
         p.guardUntil=p.guardAim===undefined ? 0 : now+180;
       }
       if (p.role==='driver') {
         const car=vehicles.get(p.car);
-        simulateDrive(car,car.dynamics,command,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive);
+        car.grade = gradeAtCar(car);
+        // An empty queue while connected does not mean the driver released the brake.
+        const input = p.ws ? command : idleInput;
+        simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
-        simulateWalk(p,command,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now));
+        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now));
       }
       if (p.police) {
         const wasWarned=p.police.warned;
@@ -472,7 +489,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       if (now>=(target.downUntil??0)) landPunch(attacker,target,now,counter);
     }
     for (const car of vehicles.values()) {
-      if (car.owner && !car.driver && (car.dynamics.speed || Math.hypot(car.dynamics.kickX,car.dynamics.kickZ)>.03)) {
+      if (car.owner && !car.driver && (car.dynamics.speed || car.dynamics.brakeLights ||
+        Math.hypot(car.dynamics.kickX,car.dynamics.kickZ)>.03)) {
         simulateDrive(car,car.dynamics,idleInput,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive);
       }
     }
@@ -524,8 +542,13 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         if (guarding) row.push(true);
         return row;
       };
-      const encodeCar=( [, car])=>[car.id,q(car.x,10),q(car.z,10),q(car.heading),q(car.dynamics.speed,10),car.model,
-        car.driver,car.passenger,car.owner,players.get(car.owner)?.paint?meetPaint:null];
+      const encodeCar=( [, car])=>{
+        const { steer, brakeLights, pitch, roll } = car.dynamics;
+        const row = [car.id,q(car.x,10),q(car.z,10),q(car.heading),q(car.dynamics.speed,10),car.model,
+          car.driver,car.passenger,car.owner,players.get(car.owner)?.paint?meetPaint:null];
+        if (car.owner) row.push([q(steer,1000),brakeLights,q(pitch,1000),q(roll,1000)]);
+        return row;
+      };
       nearPolice.sort(([a,first],[b,second])=>(a===p.id?-1:meters(anchor,first))-(b===p.id?-1:meters(anchor,second)));
       const officers=nearPolice.length ? nearPolice.slice(0,6).map(([pid,officer])=>
         [pid,q(officer.x,10),q(officer.z,10),q(officer.heading),officer.speed,officer.warned]) : undefined;

@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/ws.js": {
-      "includeFiles": "public/data/{stari-grad.json,city/**}",
+      "includeFiles": "public/data/{stari-grad.json,elevation.json,city/**}",
       "maxDuration": 300
     }
   },

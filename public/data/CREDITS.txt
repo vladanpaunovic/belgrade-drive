@@ -56,6 +56,8 @@ https://polyhaven.com/license
 Sourced 3D models (CC BY 4.0)
 - Yugo Koral 55 by 3DDomino. Doors and hatch closed, geometry optimized, paint and cabin glass separated, and the original steering wheel isolated to animate it with the front wheels. The game adds faded red paint, dull steel wheels, body wear and an original roof rack.
   https://sketchfab.com/3d-models/yugo-koral-55-a4214417f87f4c8abe1c01cb330717cd
+- Zastava 101 Stojadin by Tomislav Tomljenović. Converted from USDZ, scaled and optimized. Adapted paint and glazing and separated the wheels, rear brake lenses and steering wheel for animation.
+  https://sketchfab.com/3d-models/zastava-101-stojadin-52c885cfc52a4ac1acb14f84a3feacfa
 - Volkswagen Golf 6 by giuffridamassimino. Split into paint, glass, trim and lamp materials, with new wheel pivots. Optimized and scaled for traffic.
   https://sketchfab.com/3d-models/volkswagen-golf-6-76e320fdd10f4df2a755a51a8c0cc4fd
 - Volkswagen Polo by mak3r. Removed the rally accessories, revised the materials and width, and added game plates.
@@ -424,9 +426,19 @@ Original foliage texture generated with OpenAI's built-in ImageGen and used on l
 Prompt: Use case: photorealistic-natural. Asset type: transparent foliage texture for clustered planes on mature deciduous street trees in a realistic Belgrade driving game. A single broad, dense, irregular hanging linden branch crown cluster with hundreds of individual fresh mid-green heart-shaped leaves, several tiny gaps, and some slender connected brown twigs. Very fine leaves toward the edges, several overlapping lobes of different sizes and depths toward the center. Front-facing orthographic photograph, no perspective distortion, diffuse neutral overcast daylight with modest self-shadows, realistic muted midsummer Central European greens. It should fill the square canvas with narrow clear padding on all sides. Preserve clean intermediate alpha around fine leaf edges. Isolated foliage on true transparent background. No trunk, ground, background, sky, multiple separate objects, text, or graphic styling.
 
 Serbian classics garage
-- Zastava 750, Zastava 101 and Yugo Florida: original game meshes, upholstery, instrument details and skins.
+- Automotive weathering — textures/old-car-weathering.webp. Original grayscale texture generated with OpenAI's built-in ImageGen and projected onto the four garage cars to vary paint, road film and material roughness.
+  Prompt: Use case: photorealistic-natural. Asset type: a seamless grayscale material detail texture for automotive weathering in a 3D game. Generate a square edge-to-edge, orthographic macro scan of an aged car's paint and road film, normalized around middle gray. Entire image is surface texture. Use neutral grayscale only, with mottled, irregular clearcoat oxidation, fine low-contrast hairline scratches, tiny pits and occasional darker dust specks. Stagger the marks in size and direction, favor subtle mid-frequency detail, lots of quiet space, and keep edges tileable. Flat, even diffuse lighting, no directional gradients or shadows. No pieces of a car, no parts, seams, panels, edges, text, rust colors, large paint flakes, droplets, or obvious repeating marks. This image will drive the mask for worn paint, trim, and glass.
+- Fica - Zastava 750 by Vido89, CC BY 3.0. Converted from Blender, scaled and optimized. Adapted materials, rigged the wheels and brake lenses, and added the missing steering wheel.
+  https://blendswap.com/blend/8299 | https://creativecommons.org/licenses/by/3.0/
+- The Yugo Florida body and the dashboard HUD and radio for each classic are original game assets.
 - Proportion reference for the Fića: Zavodi Crvena Zastava, Zastava 750–750M workshop manual (1970), https://www.ficofan.com/assets/zastava_750-750m_uputstvo_za_reviziju_ix_1970.pdf
 - Catalog reference for the 101 and Florida: Zastava Automobili technical service manual for Yugo Koral, Skala and Florida, https://pdfcoffee.com/zastava-uputstvo-pdf-free.html
+- Body references: period Zastava 750 and 101 brochures archived by Autoarkiv, https://www.autoarkiv.dk/CAR%20BROCHURES/BROCHURES/EUROPE/YUGOSLAVIA/ZASTAVA/
+- Florida body references: Giorgetto Giugiaro design archive, https://www.giorgettofabriziogiugiaro.it/projects/vehicles/florida and Z. Patera's photographs at Retroautomuzeum, https://auta5p.eu/muzea/retro_auto_muzeum_2021/retroam_098b.jpg
+- Florida 1.4 first-series front and rear reference photographs by KGC626, Wikimedia Commons, CC BY-SA 4.0. Used as visual references for the original model.
+  https://commons.wikimedia.org/wiki/File:Yugo_Florida_1.4_(first_series)_F.jpg
+  https://commons.wikimedia.org/wiki/File:Yugo_Florida_1.4_(first_series)_R.jpg
+  https://creativecommons.org/licenses/by-sa/4.0/
 - The three new engine mixes adapt the same Yugo Koral engine recording credited above. Vehicle handling is authored for the game.
 
 Ugasi bojler — original fictional story, dialogue, props and ticket artwork created for Belgrade Drive. The campaign reuses the previously credited pedestrian and bus models. Its 29 Serbian lines use the project's synthetic OmniVoice cast. The station is placed on the mapped forecourt at Blok 42; the departure, tickets and platform are fictional. Station reference: https://www.bas.rs/sr/o-nama/kontakt

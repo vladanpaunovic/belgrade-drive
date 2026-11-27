@@ -1,21 +1,25 @@
-import { angleDelta, damp, driveYugo, resetDriving } from './driving.js';
+import { angleDelta, damp, driveVehicle, resetDriving } from './driving.js';
 import { stepMeleePush } from './melee.js';
 
 export const motionStep = 1 / 30;
 export const idleInput = [0, 0, 0, 0, 0, 0];
-const driveFields = ['speed', 'steer', 'slip', 'pitch', 'roll', 'gear', 'revs', 'shift', 'kickX', 'kickZ', 'spin', 'collisionPitch', 'collisionRoll'];
+const driveFields = ['speed', 'steer', 'slip', 'pitch', 'roll', 'gear', 'revs', 'shift', 'kickX', 'kickZ', 'spin',
+  'collisionPitch', 'collisionRoll', 'pedal', 'engineLoad', 'directionHold', 'brakeLights'];
 export const packDrive = state => driveFields.map(field => +state[field].toFixed(4));
 
 export function makeDriveState(values) {
   const state = {};
   resetDriving(state);
-  if (values) driveFields.forEach((field, i) => { state[field] = values[i]; });
+  if (values) driveFields.forEach((field, i) => {
+    if (Number.isFinite(values[i])) state[field] = values[i];
+  });
   return state;
 }
 
-export function simulateDrive(body, state, command, collide, profile) {
-  const [, throttle, steering, brake] = command;
-  const next = driveYugo(state, body, { throttle, steering, handbrake: Boolean(brake), grip: 1, profile }, collide, motionStep);
+export function simulateDrive(body, state, command, collide, profile, grade = 0) {
+  const [, throttle, steering, brake] = command ?? idleInput;
+  const next = driveVehicle(state, body,
+    { throttle, steering, handbrake: Boolean(brake), inputReceived: Boolean(command), grade, profile }, collide, motionStep);
   Object.assign(body, { x: next.x, z: next.z, heading: angleDelta(next.heading, 0) });
   return next;
 }

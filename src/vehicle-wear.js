@@ -8,7 +8,8 @@ const trim = 2;
 function surfaceRole(material) {
   const name = material.name.toLowerCase();
   if (Number.isInteger(material.userData.vehicleSurface)) return material.userData.vehicleSurface;
-  if (/lamp|headlight|taillight|light cover|indicator|license|plate|brake|color167180|color23830|color25536/.test(name)) return;
+  if (/lamp|headlight|taillight|light cover|indicator|license|plate|brake|paint_gloss_orange|color167180|color23830|color25536/.test(name)) return;
+  if (/window rubber|bumper chrome|wheel cover|steel_polished|chrome_rough/.test(name)) return trim;
   if (/cabin glazing|gt_windows|window|windshield|glass/.test(name)) return glass;
   if (/bodypaint|paint|gt_body|livery_city|frontbumper/.test(name)) return paint;
   if (/plastic|trim|rubber|tire|tyre|tread|sidewall|gt_black|gt_rim|steel wheel/.test(name)) return trim;
@@ -55,6 +56,21 @@ const declarations = `
   uniform float vehicleRain;
   uniform float vehicleSnow;
   uniform float wearRole;
+  #ifdef VEHICLE_WEAR_IMAGE
+    uniform sampler2D vehicleWearImage;
+    float scanWear(vec3 point, vec3 samplePoint) {
+      vec3 axis = abs(cross(dFdx(point), dFdy(point)));
+      axis /= max(.00000001, axis.x + axis.y + axis.z);
+      axis = pow(axis, vec3(3.0));
+      axis /= max(.0001, axis.x + axis.y + axis.z);
+      vec3 p = samplePoint * 1.18;
+      float sampleValue = dot(axis, vec3(
+        texture2D(vehicleWearImage, p.zy).r,
+        texture2D(vehicleWearImage, p.xz + vec2(.31,.67)).r,
+        texture2D(vehicleWearImage, p.xy + vec2(.64,.23)).r));
+      return clamp((sampleValue - .522) * 5.0 + .5, 0.0, 1.0);
+    }
+  #endif
   float wearHash(vec3 p) {
     p = fract(p * vec3(.1031, .1030, .0973));
     p += dot(p, p.yxz + 33.33);
@@ -83,6 +99,12 @@ const finish = `
   float droplets = 0.0;
   float grain = wearNoise(grainPoint * 38.0);
   float blotch = wearNoise(grainPoint * vec3(5.1, 4.8, 4.1));
+  float scanDetail = .5;
+  #ifdef VEHICLE_WEAR_IMAGE
+    scanDetail = scanWear(carPoint, grainPoint);
+    grain = mix(grain, scanDetail, .58);
+    blotch = mix(blotch, scanDetail, .22);
+  #endif
   float streak = wearNoise(grainPoint * vec3(8.0, 1.65, 7.4));
   float broad = wearNoise(grainPoint * 1.9);
   float outward = abs(carPoint.x) / wearShape.x;
@@ -109,6 +131,9 @@ const finish = `
     float scratches = smoothstep(.81, .91, wearNoise(grainPoint * vec3(9.0, 131.0, 21.0)))
       * smoothstep(.4,.76,streak);
     scratches *= (.35 * up + .65 * smoothstep(.62,.99,outward)) * age;
+    #ifdef VEHICLE_WEAR_IMAGE
+      scratches *= .48 + .52 * max(lower, up);
+    #endif
     float flaked = smoothstep(.49,.68, broad * .55 + blotch * .33 + pits * .12);
     chalk = age * (.1 + up * .68) * (.30 + .45 * flaked + .25 * broad);
     float peeling = up * wearProfile.w * smoothstep(.56,.66,broad * .37 + blotch * .4 + pits * .23);
@@ -119,6 +144,7 @@ const finish = `
     vec3 rustTint = mix(vec3(.044,.016,.008), vec3(.215,.071,.028), grain * .81 + blotch * .19);
     diffuseColor.rgb = mix(diffuseColor.rgb, rustTint, clamp(bare, 0.0, .97));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.47,.413,.35), scratches * .57);
+    diffuseColor.rgb *= 1.0 + (scanDetail - .5) * age * (.24 + .36 * up);
     dirt = (roadDirt * (.10 + .61 * lower) * (.21 + .58 * streak + .21 * grain)
       + vehicleRain * spray * (.22 + grain * .33) * (.32 + .68 * roadDirt)) * (1.0 - .49 * bare);
     float dustSpots = smoothstep(.72,.84,grain * .72 + blotch * .28);
@@ -150,12 +176,14 @@ const finish = `
   diffuseColor.rgb += droplets;
 `;
 
-function wearMaterial(original, role, profile, shape, weather) {
+function wearMaterial(original, role, profile, shape, weather, texture) {
   const material = original.clone();
   material.userData.vehicleSurface = role;
   if (role === paint && material.isMeshPhysicalMaterial) material.clearcoat *= 1 - .83 * profile.x;
-  material.customProgramCacheKey = () => 'aged-vehicle';
+  material.customProgramCacheKey = () => texture ? 'textured-aged-vehicle' : 'aged-vehicle';
+  if (texture) material.defines.VEHICLE_WEAR_IMAGE = 1;
   material.onBeforeCompile = shader => {
+    if (texture) shader.uniforms.vehicleWearImage = { value: texture };
     Object.assign(shader.uniforms, {
       wearProfile: { value: profile }, wearShape: { value: shape }, wearRole: { value: role },
       vehicleRain: weather.wetness, vehicleSnow: weather.snow,
@@ -169,6 +197,7 @@ function wearMaterial(original, role, profile, shape, weather) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float matting = clamp(chalk * .91 + dirt * .72 + bare * .64, 0.0, .95);
         roughnessFactor = mix(roughnessFactor, .88, matting);
+        roughnessFactor = clamp(roughnessFactor + (scanDetail - .5) * age * .34, .05, 1.0);
         roughnessFactor = mix(roughnessFactor, wearRole < 1.5 ? .24 + dirt * .26 : .55, rain * .72);
       `)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -178,7 +207,7 @@ function wearMaterial(original, role, profile, shape, weather) {
   return material;
 }
 
-export function finishVehicle(car, spec, { age, dirt, seed, hero = false }, weather) {
+export function finishVehicle(car, spec, { age, dirt, seed, hero = false, texture }, weather) {
   const profile = new THREE.Vector4(age, dirt, seed, Number(hero));
   const shape = new THREE.Vector4(spec.width / 2, spec.height, spec.length / 2, spec.wheelbase / 2);
   const materials = new Map();
@@ -192,7 +221,7 @@ export function finishVehicle(car, spec, { age, dirt, seed, hero = false }, weat
     node.geometry = placeWearSamples(node, inverse);
     const updated = originals.map((material, i) => {
       if (roles[i] === undefined || !material.isMeshStandardMaterial) return material;
-      if (!materials.has(material)) materials.set(material, wearMaterial(material, roles[i], profile, shape, weather));
+      if (!materials.has(material)) materials.set(material, wearMaterial(material, roles[i], profile, shape, weather, texture));
       return materials.get(material);
     });
     node.material = Array.isArray(node.material) ? updated : updated[0];

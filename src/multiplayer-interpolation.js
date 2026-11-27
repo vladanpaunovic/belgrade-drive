@@ -47,6 +47,14 @@ export function sampleMovement(entity, targetTick, dt) {
   while (samples.length > 2 && samples[1].tick <= tick) samples.shift();
   const [before, after = before] = samples;
   const fraction = after === before ? 0 : clamp((tick - before.tick) / (after.tick - before.tick), 0, 1);
+  const drive = before.row[10] ?? after.row[10];
+  if (drive) {
+    const nextDrive = after.row[10] ?? drive;
+    entity.renderDrive = [
+      mix(drive[0], nextDrive[0], fraction), fraction < 1 ? drive[1] : nextDrive[1],
+      mix(drive[2], nextDrive[2], fraction), mix(drive[3], nextDrive[3], fraction),
+    ];
+  }
   const [, x, z, heading, speed] = before.row;
   const [, nextX, nextZ, nextHeading, nextSpeed] = after.row;
   return [mix(x, nextX, fraction), mix(z, nextZ, fraction),

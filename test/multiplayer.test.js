@@ -356,6 +356,64 @@ test('a driver impact moves the same parked player car for both observers', () =
   assert.deepEqual(state(b).cars.find(row=>row[0]===parked.own.owned),stalledCar);
 });
 
+test('the city publishes grade and holds the brake across input gaps until release', () => {
+  const map = {
+    manifest:{locations:[]}, prewarm(){}, roadsAt(){return [];}, collide(){}, canPlace(){return true;},
+    spawnNear(x,z,foot){return {x:foot ? 0 : 2,z:0,heading:0};},
+    gradeAt(){return .081;},
+  };
+  const {setup,send,tick}=simulation(100,map);
+  const {ws,result}=setup('Driver');
+  const car=result.own.owned;
+  assert.equal(send(ws,{t:'seat',car}).own.grade,.081);
+  for (let i=1;i<=40;i++) {
+    send(ws,{t:'input',input:[i,1,0,0,0,0]});
+    tick();
+  }
+  for (let i=41;i<=100;i++) {
+    if (i % 3 !== 0) send(ws,{t:'input',input:[i,-1,0,0,0,0]});
+    tick();
+  }
+  const snapshot=ws.messages.at(-1);
+  assert.equal(snapshot.own.grade,.081);
+  assert.equal(snapshot.own.drive[0],0);
+  assert.equal(snapshot.cars.find(row=>row[0]===car)[10][1],1);
+  send(ws,{t:'input',input:[101,0,0,0,0,0]});
+  tick();
+  for (let i=102;i<=112;i++) {
+    send(ws,{t:'input',input:[i,-1,0,0,0,0]});
+    tick();
+  }
+  assert.ok(ws.messages.at(-1).own.drive[0]<-.5);
+  assert.equal(ws.messages.at(-1).cars.find(row=>row[0]===car)[10][1],0);
+});
+
+test('only the driver can sound the parked car’s horn and only nearby players receive it', () => {
+  const {setup,send,tick}=simulation();
+  const {ws:driver,result}=setup('Driver',{model:'stojadin'});
+  const {ws:nearby}=setup('Nearby');
+  const {ws:distant}=setup('Distant',{district:'Ušće'});
+  Object.assign(driver.player,{x:result.own.x,z:result.own.z});
+  const seat=send(driver,{t:'seat',car:result.own.owned}).own;
+  Object.assign(nearby.player,{x:seat.x+2,z:seat.z});
+  const horns = ws => ws.messages.filter(message => message.t === 'horn');
+
+  send(nearby,{t:'horn'});
+  assert.equal(horns(driver).length,0);
+  send(driver,{t:'horn',model:'florida'});
+  send(driver,{t:'horn'});
+  assert.equal(horns(nearby).length,1);
+  assert.equal(horns(nearby)[0].model,'stojadin');
+  assert.equal(horns(nearby)[0].inside,false);
+  assert.equal(horns(distant).length,0);
+  assert.equal(horns(driver).length,0);
+
+  send(nearby,{t:'seat',car:seat.car});
+  tick(350);
+  send(driver,{t:'horn'});
+  assert.equal(horns(nearby).at(-1).inside,true);
+});
+
 test('many arrivals at a busy meeting point get distinct walkable locations', () => {
   const {setup,send}=simulation();
   const {ws}=setup('Voja',{district:'Ušće'});

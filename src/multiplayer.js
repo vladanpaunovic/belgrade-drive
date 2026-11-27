@@ -1,5 +1,6 @@
 import { sourcedCar } from './asset-models.js';
-import { buildClassicCar, classicPaint } from './classic-cars.js';
+import { buildGarageCar } from './garage-car.js';
+import { createCarPreview } from './car-preview.js';
 import { addSerbianPlates, trafficRegistration } from './license-plates.js';
 import { makePedestrian } from './actors.js';
 import { makePlayerAvatar } from './player-avatars.js';
@@ -36,7 +37,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, onHorn, vehicleWeather }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -53,6 +54,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const snapshotClock = createSnapshotClock();
   const labels = get('mp-labels');
   const garageSelect=get('mp-garage');
+  const refreshCarPreview = createCarPreview({
+    dialog, select: garageSelect, mount: get('mp-garage-preview'), assets, getPaint: () => own?.paint,
+  });
   let invite = new URL(location.href).searchParams.get('invite') ?? undefined;
   let inviteOffline=false;
   const sharing = get('mp-sharing');
@@ -61,7 +65,6 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const district = get('mp-district');
   district.hidden = get('mp-district-label').hidden = invite!==undefined;
   const preferred = saved('belgrade-city-car');
-  for (const model of garage) garageSelect.add(new Option(vehicleSpecs(model).name, model));
   garageSelect.value = garage.includes(preferred) ? preferred : profile.carModel;
   const riderAssets = [assets.walker,assets.neighbor,assets.local,assets.commuter,assets.rade];
   const telemetry = { frames:0,frameMs:[],corrections:[],rtt:[],bytes:0,reconnects:0 };
@@ -102,6 +105,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     member.hidden=!online || shareMode;
     sharing.hidden=!online || !shareMode;
     get('mp-call-tools').hidden=own?.role!=='foot';
+    refreshCarPreview();
     get('mp-count').textContent=`${size} ${size===1?'player':'players'} in Belgrade`;
   }
   function sendRaw(value) {
@@ -115,6 +119,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   function showDialog() {
     pauseInput();
     if (!dialog.open) dialog.showModal();
+    refreshCarPreview();
   }
   function setInviteLink(url='') {
     get('mp-link').value=url;
@@ -338,6 +343,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         const actor=people.get(message.id)?.actor;
         onRemark(message.character,message.index,message.name,actor?.pedestrian.position);
       }
+      else if (message.t==='horn' && online) onHorn(message);
       else if (message.t==='notice') {
         if (!dialog.open) notice(message.message);
         else report(message.message);
@@ -489,7 +495,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
 
   function simulate(command) {
-    if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive);
+    if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive,own.grade);
     if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6]);
   }
 
@@ -498,9 +504,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     if (next.garageModel && next.garageModel!==own?.garageModel) {
       saved('belgrade-city-car',next.garageModel);
       garageSelect.value=next.garageModel;
+      refreshCarPreview();
     }
     const oldActivity = own?.run;
     const oldReward = own?.reward;
+    const oldPaint = own?.paint;
     const swapped=hard || own?.role!==next.role || own?.car!==next.car;
     own=next;
     predicted=fromOwn(own);
@@ -531,15 +539,15 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         bias.x=bias.z=bias.heading=0;
       }
     }
-    if (swapped || oldReward !== next.reward || oldActivity?.leg !== next.run?.leg ||
+    if (swapped || oldReward !== next.reward || oldPaint !== next.paint || oldActivity?.leg !== next.run?.leg ||
       oldActivity?.ready !== next.run?.ready || oldActivity?.done !== next.run?.done ||
       oldActivity?.starts !== next.run?.starts) renderStatus();
   }
 
   function carVisual(row) {
     const model=row[5];
-    const color=row[9] ?? (model==='yugo'?'#8c483d':classicPaint(model));
-    const entry=garage.includes(model) && model!=='yugo'?buildClassicCar(model,color):
+    const color=row[9] ?? undefined;
+    const entry=garage.includes(model) ? buildGarageCar(assets,model,color,vehicleWeather) :
       sourcedCar(assets[model],model,color??fleetVariants[(-row[0]-1)%fleetVariants.length][1]);
     addSerbianPlates(entry.car,trafficRegistration(row[0]+700));
     entry.car.visible=false;
@@ -648,11 +656,18 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         ? [visualPose.x,visualPose.z,visualPose.heading,driving?.speed??0]
         : sampleMovement(entity,isRide?passengerTick:entity.distant?distantTick:nearbyTick,dt);
       entity.speed=speed;
-      terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,isDriver?driving.pitch:0,isDriver?driving.roll:0);
+      const localDrive=isDriver ? driving : null;
+      const [steer,brakes,pitch,roll]=entity.renderDrive ?? [0,0,0,0];
+      terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,localDrive?.pitch??pitch,localDrive?.roll??roll);
       entity.visual.car.visible=true;
+      entity.visual.setBraking(Boolean(localDrive?.brakeLights??brakes));
       if (Math.abs(speed)>.1) movingCars.push({id:carId,car:entity.visual.car,speed:Math.abs(speed),spec:entity.spec});
       for (const wheel of entity.visual.wheels) {
-        wheel.rotation.x+=speed*dt/.275;
+        wheel.rotation.x+=speed*dt/(entity.visual.wheelRadius??.275);
+        if (wheel.name.startsWith('wheel-front-')) {
+          wheel.rotation.order='YXZ';
+          wheel.rotation.y=localDrive?.steer??steer;
+        }
       }
     }
     for (const entity of police.values()) {
@@ -693,7 +708,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
   }
 
-  function update(dt,now,controls) {
+  function update(dt,now,readControls) {
     if (!joined || !own) return;
     telemetry.frames++;
     if (lastFrame!==undefined) collect(telemetry.frameMs,now-lastFrame);
@@ -703,7 +718,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         elapsed+=dt;
         while (elapsed>=motionStep) {
           elapsed-=motionStep;
-          const command=[++seq,...controls];
+          const command=[++seq,...readControls()];
           if (!send({t:'input',input:command})) break;
           if (pending.length < 90) pending.push(command);
           previousMotion={...predicted};
@@ -761,6 +776,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       return false;
     },
     get movingCars() { return movingCars; },
+    honk: () => own?.role === 'driver' && send({t:'horn'}),
     seat() { send({t:'seat'}); },
     punch(target,heading,left) { send({t:'punch',target,heading,left}); },
     *meleeTargets(now) {
@@ -779,7 +795,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     get role() { return own?.role; },
     get own() { return own; },
     get density() { return far; },
-    get enginePosition() { return cars.get(own?.owned)?.visual.car.position; },
+    get engineCar() { return cars.get(own?.owned)?.visual.car; },
     get markers() { return {cars,people,far}; },
     telemetry,
   };

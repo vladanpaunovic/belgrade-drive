@@ -109,6 +109,7 @@
   white-space: nowrap;
 }
 .fm-readout strong { font-size: clamp(12px, 7.2cqi, 20px); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.fm-scale { display: none; }
 .fm-unit { font-size: 7px; }
 .fm-deck[data-source='tape'] .fm-unit { display: none; }
 #fm-station { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 9px/1.4 var(--mono); }
@@ -143,6 +144,71 @@
 .fm-presets button[aria-pressed='true'], .fm-presets button:hover, .fm-cassette:hover { border-color: #b49b62; color: #ffe2a0; }
 .fm-presets button[aria-pressed='true'] { box-shadow: inset 0 -2px #96733c; }
 .fm-presets button[aria-pressed='true'] small { color: inherit; }
+
+.fm-deck [hidden] { display: none; }
+.fm-deck[data-vehicle='fica'] {
+  --brass: #e3dac0;
+  background: linear-gradient(#ded6bc, #716e61 12%, #33352e 18% 83%, #9f9580 89%, #c5baa2);
+  border-color: #c9bfa5;
+  border-radius: 8px;
+  box-shadow: 0 5px 13px #09100c80, inset 0 0 0 2px #3d392f;
+}
+.fm-deck:is([data-vehicle='fica'], [data-vehicle='stojadin'])[data-source='fm'] .fm-readout {
+  display: none;
+}
+.fm-deck:is([data-vehicle='fica'], [data-vehicle='stojadin'])[data-source='fm'] .fm-scale {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  height: 26px;
+  padding-top: 2px;
+  font: 9px/1 var(--mono);
+  background: repeating-linear-gradient(90deg, #d0bd8799 0 1px, transparent 1px 6.25%) left bottom / 100% 7px no-repeat;
+}
+.fm-scale::after {
+  content: '';
+  position: absolute;
+  inset: 11px auto 0 var(--tuning-position, 0%);
+  width: 2px;
+  transform: translateX(-50%);
+  background: #ed7449;
+}
+.fm-deck[data-vehicle='fica'] .fm-display { background: #20241b; border-color: #8b8069; }
+.fm-deck[data-vehicle='stojadin'] {
+  --brass: #e0bf90;
+  background: repeating-linear-gradient(2deg, #0003 0 1px, transparent 2px 5px), linear-gradient(#794d2d, #4b3021 70%, #654026);
+  border-color: #ae8564;
+  box-shadow: inset 0 0 0 2px #211713, 0 5px 13px #09100c80;
+}
+.fm-deck[data-vehicle='stojadin'] .fm-display { grid-row: 1; }
+.fm-deck[data-vehicle='stojadin'] .fm-presets button {
+  background: linear-gradient(#6b6960, #43433a 18%, #22241e 84%, #636056);
+  border-color: #777267;
+}
+.fm-deck[data-vehicle='florida'] {
+  --brass: #b4c9be;
+  background: linear-gradient(#3d4443, #202728 17% 84%, #2c3535);
+  border-color: #637274;
+  box-shadow: inset 0 0 0 2px #141b1c, 0 5px 13px #09100c80;
+}
+.fm-deck[data-vehicle='florida'] :is(.fm-display, .fm-presets) { background: #101d19; border-color: #506965; }
+.fm-deck[data-vehicle='florida'] .fm-display { color: #ade0bd; text-shadow: 0 0 7px #93db9773; }
+.fm-deck[data-vehicle='florida'][data-state='off'] .fm-display { color: #8da69a; text-shadow: none; }
+.fm-deck[data-vehicle='florida'] .fm-dial i {
+  border-radius: 3px;
+  border-color: #717d78;
+  aspect-ratio: 1.45;
+  background: linear-gradient(#4d5453, #1b2321 80%, #3c4845);
+  transform: none;
+}
+.fm-deck[data-vehicle='florida'] .fm-dial i::before { display: none; }
+.fm-deck[data-vehicle='florida'] .fm-dial i::after { inset: 44% 25% auto; height: 2px; background: #a5b8ad; }
+.fm-deck[data-vehicle='florida'] .fm-power[aria-pressed='true'] i::after { background: #9ce0b1; }
+.fm-deck[data-vehicle='florida'] .fm-presets button {
+  border-color: #566763;
+  background: linear-gradient(#3c4644, #1f2926 65%, #15201d);
+}
+.fm-deck[data-vehicle='florida'] .fm-presets button small { color: #a3bcae; }
 
 @container (min-width: 188px) {
   .fm-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }

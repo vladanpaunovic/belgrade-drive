@@ -1,9 +1,10 @@
+import { createVehicleEngine } from './vehicle-engine.js';
+import { playCarHorn } from './car-horns.js';
+
 const audioRoot = `${import.meta.env.BASE_URL}audio/`;
-const yugoIdle = 'yugo/idle';
-const yugoEngineBay = 'yugo/engine-bay';
 const stepSurfaces = ['paving', 'grass'];
 const assetNames = [
-  'door-open', 'door-close', yugoIdle, yugoEngineBay, 'traffic', 'rain', 'rain-glass', 'wind', 'birds', 'chatter',
+  'door-open', 'door-close', 'traffic', 'rain', 'rain-glass', 'wind', 'birds', 'chatter',
   ...stepSurfaces.flatMap(surface => ['l1', 'l2', 'r1', 'r2'].map(variant => `${surface}-${variant}`)),
 ];
 const muteKey = 'belgrade-city-sound';
@@ -26,7 +27,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   let master;
   let exterior;
   let exteriorGain;
-  let engineFilter;
+  let engine;
   let nextMix = 0;
   let footTravel = 0;
   let footIndex = 0;
@@ -40,8 +41,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   function fetchClip(name) {
     if (!files.has(name)) {
       const path = name.includes('/') ? name : `city/${name}`;
-      const extension = name.startsWith('yugo/') ? '.wav' : '.mp3';
-      files.set(name, fetch(audioRoot + path + extension)
+      files.set(name, fetch(audioRoot + path + '.mp3')
         .then(response => response.ok ? response.arrayBuffer() : undefined)
         .catch(() => undefined));
     }
@@ -82,11 +82,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
       exteriorGain = context.createGain();
       exteriorGain.gain.value = .34;
       exterior.connect(exteriorGain).connect(master);
-      engineFilter = context.createBiquadFilter();
-      engineFilter.type = 'lowpass';
-      engineFilter.frequency.value = 1080;
-      engineFilter.Q.value = .42;
-      engineFilter.connect(master);
+      engine = createVehicleEngine(context, master);
       for (const name of assetNames) void prepareClip(name);
       applyMaster();
     }
@@ -109,7 +105,6 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   applyMaster();
   void fetchClip('door-open');
   void fetchClip('door-close');
-  void fetchClip(yugoIdle);
 
   function makeVoice(buffer, output, gain, pan, rate, loop = false) {
     const source = context.createBufferSource();
@@ -282,31 +277,24 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     voice.source.playbackRate.setTargetAtTime(rate, now, .12);
   }
 
-  function mixYugoEngine({ position, driving, throttle, revs, shift, engineProfile, engineOrigin }, panFrom, attenuation, now) {
+  function mixEngine({ position, driving, engineLoad, revs, shift, engineModel, engineOrigin }, panFrom, attenuation) {
     const dx = engineOrigin ? engineOrigin.x - position.x : 0;
     const dz = engineOrigin ? engineOrigin.z - position.z : 0;
     const distance = engineOrigin ? Math.hypot(dx, dz) : Infinity;
-    const load = driving ? clamp(throttle, 0, 1) : 0;
-    const rpm = driving ? revs : 900;
-    const revProgress = clamp((rpm - 900) / 5200, 0, 1);
-    const rate = engineProfile[0] * (1 + 2.22 * revProgress);
-    const power = shift > 0 ? .76 : 1;
-    const presence = driving ? .46 + .3 * load : .5 * Math.max(0, 1 - distance / 16) ** 2;
-    const volume = presence * power * attenuation;
-    const bay = driving ? clamp(revProgress * .39 + load * .56, 0, .92) : .86;
-    const pan = driving ? 0 : panFrom(dx, dz, distance);
-    const cutoff = engineProfile[1] * (driving ? 1080 + 2650 * load + 780 * revProgress : 3700);
-    engineFilter.frequency.setTargetAtTime(cutoff, now, .09);
-    layer(loops, yugoIdle, yugoIdle, volume * (1 - bay), pan, rate, engineFilter);
-    layer(loops, yugoEngineBay, yugoEngineBay, volume * bay, pan, rate, engineFilter);
+    const load = driving ? engineLoad : 0;
+    const presence = driving ? .54 + .27 * Math.max(0, load) : .5 * Math.max(0, 1 - distance / 16) ** 2;
+    engine.mix(engineModel, {
+      rpm: driving ? revs || 900 : 900, load, gain: presence * attenuation,
+      pan: driving ? 0 : panFrom(dx, dz, distance), exterior: !driving, shift: driving ? shift : 0,
+    });
   }
 
-  function update({ position, yaw, driving, speed, throttle, revs, shift, slip, weather, paused, quiet, engineProfile = [1,1], engineOrigin = car.position }) {
+  function update({ position, yaw, driving, speed, engineLoad = 0, revs, shift = 0, slip, weather, paused, quiet, engineModel = 'yugo', engineOrigin = car.position }) {
     if (!context || context.state !== 'running' || document.hidden) return;
     const now = context.currentTime;
     for (const request of speech.values()) updateSpeechPose(request, now);
     if (now < nextMix) return;
-    nextMix = now + .065;
+    nextMix = now + .05;
     const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
     const panFrom = (dx, dz, distance) => clamp((dx * rightX + dz * rightZ) / Math.max(3, distance), -.9, .9);
     const dialogue = speech.get('dialogue');
@@ -329,8 +317,8 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     const wind = Math.hypot(weather.windX, weather.windZ);
     const inPark = cityWorld.isPark(position.x, position.z);
     const velocity = Math.abs(speed);
-    mixYugoEngine({ position, driving, throttle, revs, shift, engineProfile, engineOrigin }, panFrom, attenuation, now);
-    const scrub = Math.min(.24, Math.abs(slip) * velocity * .06);
+    mixEngine({ position, driving, engineLoad, revs, shift, engineModel, engineOrigin }, panFrom, attenuation);
+    const scrub = Math.min(.24, Math.max(0, Math.abs(slip) - .06) * velocity * .07);
     layer(loops, 'tires', 'traffic', driving ? scrub * attenuation : 0,
       clamp(slip, -.25, .25), 1.55 + Math.min(.4, velocity * .03), master);
     layer(loops, 'rain', 'rain', rain * .54 * attenuation, 0, 1, exterior);
@@ -422,13 +410,10 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
       tone(at, pitch * rate, decay, level * .63, 'triangle', pitch * .46);
       collisionNoise(at, noise * rate, decay, level, -side * .55, rate);
     },
-    horn() {
-      if (!unlock()) return;
-      const now = context.currentTime + .007;
-      for (const [delay, length] of [[0, .14], [.205, .28]]) {
-        tone(now + delay, 344, length, .053, 'triangle', 333);
-        tone(now + delay, 425, length, .024, 'sawtooth', 418);
-      }
+    horn(model = 'yugo', perspective) {
+      if (muted || document.hidden) return;
+      if (perspective ? context?.state !== 'running' : !unlock()) return;
+      playCarHorn(context, master, model, perspective);
     },
     knock() {
       if (context?.state !== 'running') return;

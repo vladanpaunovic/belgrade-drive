@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { createCarPreview } from './car-preview.js';
 import { makePlayerAvatar } from './player-avatars.js';
 import { playerCharacters, playerName, playerProfileKey, readPlayerProfile, validCharacter } from './player-identity.js';
-import { garage, vehicleSpecs } from './vehicles.js';
+import { garage } from './vehicles.js';
 
 function createPreview(canvas, assets) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -52,7 +53,7 @@ export function createPlayerSetup(assets) {
   let firstRun;
   let preview;
 
-  for (const model of garage) car.add(new Option(vehicleSpecs(model).name, model));
+  const refreshCarPreview = createCarPreview({ dialog, select: car, mount: document.getElementById('starter-car-preview'), assets });
 
   for (const [id, option] of Object.entries(playerCharacters)) {
     const card = document.createElement('label');
@@ -84,6 +85,7 @@ export function createPlayerSetup(assets) {
       'Your name and character are visible to other players.';
     canvas.hidden = false;
     dialog.showModal();
+    refreshCarPreview();
     try {
       preview ??= createPreview(canvas, assets);
       preview.render(form.elements.character.value);

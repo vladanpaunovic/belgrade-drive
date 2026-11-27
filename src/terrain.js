@@ -1,24 +1,11 @@
 import * as THREE from 'three';
+import { elevationGrid } from './elevation.js';
 
 const VEHICLE_Y_OFFSET = 0.075;
-const blend = THREE.MathUtils.lerp;
-const clamp = THREE.MathUtils.clamp;
 
 export function createTerrain(data) {
-  const { west, north, step, columns, rows, values } = data;
-
-  function height(x, z) {
-    const u = clamp((x - west) / step, 0, columns - 1);
-    const v = clamp((z - north) / step, 0, rows - 1);
-    const col = Math.min(columns - 2, Math.floor(u));
-    const row = Math.min(rows - 2, Math.floor(v));
-    const i = row * columns + col;
-    return blend(
-      blend(values[i], values[i + 1], u - col),
-      blend(values[i + columns], values[i + columns + 1], u - col),
-      v - row,
-    );
-  }
+  const { west, north, step, columns, rows } = data;
+  const height = elevationGrid(data);
 
   function mesh(texture, normal, bounds = [west, west + (columns - 1) * step, north, north + (rows - 1) * step]) {
     const [left, right, top, bottom] = bounds;

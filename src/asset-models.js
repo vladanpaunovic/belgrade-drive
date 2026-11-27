@@ -7,6 +7,8 @@ import { vehicleSpecs } from './vehicles.js';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = {
   yugo: 'yugo-koral-55.glb',
+  fica: 'zastava-750-fica.glb',
+  stojadin: 'zastava-101-stojadin.glb',
   golf6: 'traffic/golf-vi.glb',
   polo: 'traffic/polo-v.glb',
   passat: 'traffic/passat-b5.glb',
@@ -46,9 +48,15 @@ const paintNames = {
   yugo: 'Paint_Metallic_White',
   punto: 'gt_body',
 };
+const importedClassics = {
+  fica: { driverSeat: [.27, -.095, -.05], wheelRadius: .271 },
+  stojadin: { driverSeat: [.336, -.105, .13], wheelRadius: .284 },
+};
 // Mounts measured on each car after its in-game scale and ride height are applied.
 const plateMounts = {
   yugo: [[.665, -1.651], [.492, 1.751]],
+  fica: [[.671, -1.514], [.365, 1.613]],
+  stojadin: [[.503, -1.887], [.463, 1.871]],
   golf6: [[.644, -2.101], [.540, 2.105]],
   polo: [[.605, -1.969], [.578, 1.963]],
   passat: [[.902, -2.258], [.476, 2.337]],
@@ -74,12 +82,21 @@ export async function loadActor(file) {
 }
 
 export async function loadSourceModels(onProgress) {
-  const track = countCompletedLoads(Object.keys(files).length, onProgress);
-  const entries = await Promise.all(Object.entries(files).map(async ([type, file]) => {
+  const track = countCompletedLoads(Object.keys(files).length + 1, onProgress);
+  const jobs = Object.entries(files).map(async ([type, file]) => {
     const gltf = await loadGLTF(file);
     return track([type, file.startsWith('people/') ? { scene: gltf.scene, clips: gltf.animations, gait: gaitSpeeds[type] } : gltf.scene]);
-  }));
-  return Object.fromEntries(entries);
+  });
+  const vehicleWear = new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/old-car-weathering.webp`).then(texture => {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    return texture;
+  }).catch(error => {
+    console.warn('Car weathering texture unavailable', error);
+    return null;
+  });
+  jobs.push(vehicleWear.then(texture => track(['carWearTexture', texture])));
+  return Object.fromEntries(await Promise.all(jobs));
 }
 
 function groundModel(model, { width, length, height } = {}) {
@@ -100,9 +117,11 @@ export function sourcedCar(source, type, color) {
   const spec = vehicleSpecs(type);
   const model = source.clone();
   const hero = type === 'yugo';
+  const importedClassic = importedClassics[type];
   car.name = spec.name;
   car.userData.vehicle = type;
   car.userData.plateMounts = plateMounts[type];
+  if (importedClassic) car.userData.driverSeat = importedClassic.driverSeat;
   const changed = new Map();
   const wheels = [];
   const brakes = new Set();
@@ -120,33 +139,41 @@ export function sourcedCar(source, type, color) {
     }
     const tinted = materials.map(original => {
       const paint = original.name === (paintNames[type] ?? 'BodyPaint');
-      const brake = hero && ['color167180', 'color23830', 'color25536'].includes(original.name);
-      if (!paint && !brake) return original;
+      const brake = original.name === 'BrakeLamp' ||
+        (hero && ['color167180', 'color23830', 'color25536'].includes(original.name));
+      const glass = original.name === 'Cabin glazing';
+      if (!paint && !brake && !glass) return original;
       if (!changed.has(original)) {
         const material = original.clone();
         if (paint) {
           material.color.set(color);
-          material.roughness = Math.max(hero ? 0.64 : 0.34, material.roughness);
-          material.metalness = Math.min(hero ? 0.18 : 0.47, material.metalness);
+          material.roughness = Math.max(hero ? 0.44 : 0.34, material.roughness);
+          material.metalness = hero ? 0.23 : Math.min(0.47, material.metalness);
         }
         if (brake) {
           material.emissive.set('#ff2a18');
           material.emissiveIntensity = 0.06;
           brakes.add(material);
         }
+        if (glass) {
+          material.roughness = 0.34;
+          material.envMapIntensity = 0.38;
+        }
         changed.set(original, material);
       }
       return changed.get(original);
     });
+    if (materials.every(material => material.name === 'Cabin glazing')) node.castShadow = false;
     node.material = Array.isArray(node.material) ? tinted : tinted[0];
   });
 
-  const holder = hero ? model : groundModel(model, { ...spec, width: spec.visualWidth ?? spec.width });
-  holder.position.y += 0.087;
+  const holder = hero || importedClassic ? model : groundModel(model, { ...spec, width: spec.visualWidth ?? spec.width });
+  if (!importedClassic) holder.position.y += 0.087;
   car.add(holder);
   return {
     car,
     wheels,
+    wheelRadius: importedClassic?.wheelRadius,
     setBraking(active) {
       for (const material of brakes) material.emissiveIntensity = active ? 1.75 : 0.06;
     },

@@ -2,6 +2,7 @@ import { furnitureFootprints } from '../../src/street-fixtures.js';
 import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
 import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
+import { cityHeight, cityRaster, elevationGrid } from '../../src/elevation.js';
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
 
 const root = new URL('../../public/data/', import.meta.url);
@@ -27,18 +28,25 @@ function index(size) {
   };
 }
 
-function addRoads(roads, points, width, name, bridge, foot = false, layer = 0) {
+function addRoads(roads, bridges, points, width, name, heights, foot, layer) {
   for (let i = 1; i < points.length; i++) {
     const [x,z] = points[i-1], [bX,bZ] = points[i];
     const length = Math.hypot(bX-x,bZ-z);
     if (length < .2) continue;
     const dx = (bX-x)/length, dz = (bZ-z)/length;
-    roads.add({ x,z,dx,dz,length,width,name,bridge,foot,layer,a:points[i-1],b:points[i] }, [points[i-1],points[i]], 130);
+    const ends = [points[i-1],points[i]];
+    const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,a:ends[0],b:ends[1] };
+    roads.add(road,ends,130);
+    if (road.bridge && !foot) {
+      road.grade = (heights[i] - heights[i - 1]) / length;
+      bridges.add(road,ends,width/2+1);
+    }
   }
 }
 
-function buildTile(raw, left, top, size) {
-  const solids = index(32), roads = index(160), water = index(120);
+function buildTile(raw, left, top, size, step) {
+  const solids = index(32), roads = index(160), water = index(120), bridges = index(48);
+  const height = cityRaster(raw.height,step,size,left,top);
   const furniture = index(32);
   for (const feature of raw.street ?? []) for (const ring of furnitureFootprints(feature)) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
@@ -54,9 +62,9 @@ function buildTile(raw, left, top, size) {
       Math.max(gap, signedDistance(x,z,ring) * (i ? -1 : 1)), -Infinity) }, rings[0], 3);
   }
   for (const [width,mode,name,layer,points,heights] of raw.roads) {
-    if (mode === 0 || mode === 1) addRoads(roads, decode(points), width, name, heights.length > 0, mode !== 0, layer);
+    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer);
   }
-  return { furniture, solids, roads, water, inside:raw.inside };
+  return { furniture, solids, roads, bridges, water, height, inside:raw.inside };
 }
 
 export const roadDistance = (road,x,z) => {
@@ -66,6 +74,7 @@ export const roadDistance = (road,x,z) => {
 
 export function createCityCollision() {
   const center = read('stari-grad.json');
+  const centerHeight = elevationGrid(read('elevation.json'));
   const manifest = read('city/manifest.json');
   const central = staticColliders(center);
   const trees = index(32);
@@ -79,12 +88,28 @@ export function createCityCollision() {
   function tile(x,z) {
     const key = keyAt(x,z);
     if (!listed.has(key)) return;
-    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`),Math.floor(x/size)*size,Math.floor(z/size)*size,size));
+    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`),Math.floor(x/size)*size,Math.floor(z/size)*size,size,manifest.step));
     return tiles.get(key);
   }
   const [west,east,north,south] = center.bounds;
   const inCenter = (x,z) => x >= west && x <= east && z >= north && z <= south;
   const roadsAt = (x,z) => tile(x,z)?.roads.at(x,z) ?? [];
+  const heightAt = (x,z) => cityHeight(centerHeight,tile(x,z)?.height,center.bounds,x,z);
+
+  function gradeAt(x,z,heading) {
+    const dx = sin(heading), dz = cos(heading);
+    let bridge, nearest = Infinity;
+    for (const road of tile(x,z)?.bridges.at(x,z) ?? []) {
+      const gap = roadDistance(road,x,z);
+      if (gap <= road.width/2+.22 && gap < nearest) {
+        bridge = road;
+        nearest = gap;
+      }
+    }
+    if (bridge) return bridge.grade * (bridge.dx * dx + bridge.dz * dz);
+    const span = 2.5;
+    return (heightAt(x+dx*span,z+dz*span) - heightAt(x-dx*span,z-dz*span)) / (2*span);
+  }
 
   function collide(x,z,radius) {
     const current = tile(x,z);
@@ -147,7 +172,7 @@ export function createCityCollision() {
       return !collide(x,z,radius) && !occupied(x,z,radius);
     });
   }
-  return { collide, spawnNear, canPlace, roadsAt, manifest, center,
+  return { collide, spawnNear, canPlace, roadsAt, gradeAt, manifest, center,
     dispatchRoads(x,z) {
       const segments=new Map();
       for (let dx=-480;dx<=480;dx+=160) for (let dz=-480;dz<=480;dz+=160) {

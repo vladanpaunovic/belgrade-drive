@@ -14,10 +14,10 @@ export function createCarDriver(car, { pedestrian, animate, pose }) {
   const rightPedal = classic ? .27 : .394;
   const wheel = car.getObjectByName('steering-wheel');
   const wheelCentre = car.worldToLocal(wheel.getWorldPosition(new Vector3()));
-  const wheelRest = classic ? wheel.quaternion.clone() : new Quaternion();
+  const wheelRest = wheel.quaternion.clone();
   const wheelTurn = new Quaternion();
-  const wheelAxis = classic ? new Vector3(0, 0, 1).applyQuaternion(wheelRest) :
-    new Vector3().fromArray(wheel.userData.axis).normalize();
+  const wheelAxis = wheel.userData.axis ? new Vector3().fromArray(wheel.userData.axis).normalize() :
+    new Vector3(0, 0, 1).applyQuaternion(wheelRest);
   const up = new Vector3(0, 1, 0).addScaledVector(wheelAxis, -wheelAxis.y).normalize();
   const bag = pedestrian.getObjectByName('Courier bag');
   const target = new Vector3();
@@ -41,7 +41,7 @@ export function createCarDriver(car, { pedestrian, animate, pose }) {
     }
   }
 
-  function update(dt, state, throttle, passenger = false) {
+  function update(dt, state, passenger = false) {
     car.getWorldQuaternion(pedestrian.quaternion);
     pedestrian.position.copy(seat);
     if (passenger) pedestrian.position.x *= -1;
@@ -80,11 +80,12 @@ export function createCarDriver(car, { pedestrian, animate, pose }) {
       pose.grip(side, target.x, target.y, target.z, grip);
     }
 
-    pedal = damp(pedal, throttle, 10, dt);
+    pedal = damp(pedal, state.brakeLights ? -1 : state.pedal, 10, dt);
     target.set(seat.x + .086, leftPedal, .374).sub(seat).divideScalar(scale);
     pose.placeFoot('left', target.x, target.y, target.z, .11);
-    target.set(seat.x - .079, rightPedal - pedal * .021, .377 + pedal * .029).sub(seat).divideScalar(scale);
-    pose.placeFoot('right', target.x, target.y, target.z, .18 - pedal * .10);
+    const press = Math.abs(pedal);
+    target.set(seat.x - .079 - Math.min(0, pedal) * .061, rightPedal - press * .021, .377 + press * .029).sub(seat).divideScalar(scale);
+    pose.placeFoot('right', target.x, target.y, target.z, .18 - press * .10);
   }
 
   return { mount, update };

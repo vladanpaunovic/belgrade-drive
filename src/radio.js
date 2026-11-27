@@ -9,6 +9,12 @@ const fm = [
   { id: 'lola', name: 'Radio Lola', preset: 'Lola', mhz: 101.4, format: 'Traditional and starogradska folk', url: 'https://streaming.tdiradio.com/radiolola.mp3' },
 ];
 const defaultFm = fm.find(item => item.id === 'naxi');
+const radioNames = {
+  fica: 'Fića analog accessory radio',
+  stojadin: 'Stojadin analog cassette radio',
+  yugo: 'Koral cassette radio',
+  florida: 'Florida electronic cassette radio',
+};
 const tape = { id: 'local', name: 'Midnight Cruiser', url: `${import.meta.env.BASE_URL}audio/midnight-cruiser.mp3` };
 const drivingKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -41,6 +47,8 @@ export function createRadio() {
   let enabled = readSetting('belgrade-radio') === 'on';
   let state = enabled ? 'ready' : 'off';
   let inCar = true;
+  let model = 'yugo';
+  let returnToTape = false;
   let dialogue = false;
   let tapePosition = 0;
   let playback;
@@ -64,6 +72,10 @@ export function createRadio() {
   const controls = [power, tune, cassette, ...presetButtons];
   const canOperate = () => inCar && !document.getElementById('game').inert && !document.querySelector('dialog[open]');
   const volume = () => dialogue ? .13 : .38;
+  const showFrequency = mhz => {
+    frequency.textContent = mhz.toFixed(1);
+    deck.style.setProperty('--tuning-position', `${Math.min(100, Math.max(0, (mhz - 88) / 16 * 100))}%`);
+  };
 
   function sync() {
     const isTape = station === tape;
@@ -76,7 +88,8 @@ export function createRadio() {
       button.setAttribute('aria-pressed', String(enabled && station === fm[index]));
     }
     band.textContent = isTape ? '' : 'FM';
-    frequency.textContent = state === 'off' ? '--.-' : isTape ? 'TAPE' : station.mhz.toFixed(1);
+    showFrequency(lastFm.mhz);
+    if (state === 'off' || isTape) frequency.textContent = state === 'off' ? '--.-' : 'TAPE';
     const label = ({
       off: 'Radio off', ready: station.name, tuning: isTape ? 'Loading tape…' : 'Tuning…',
       connecting: isTape ? 'Loading tape…' : 'Seeking signal…', playing: station.name,
@@ -122,10 +135,10 @@ export function createRadio() {
       function slide(now) {
         if (playback !== active || active.swept) return;
         const fraction = Math.min(1, (now - start) / duration);
-        frequency.textContent = (fromMhz + (active.station.mhz - fromMhz) * fraction).toFixed(1);
+        showFrequency(fromMhz + (active.station.mhz - fromMhz) * fraction);
         if (fraction < 1) active.frame = requestAnimationFrame(slide);
       }
-      frequency.textContent = fromMhz.toFixed(1);
+      showFrequency(fromMhz);
       active.frame = requestAnimationFrame(slide);
     }
     active.lockTimer = setTimeout(() => {
@@ -167,7 +180,9 @@ export function createRadio() {
   }
 
   function select(next, direction = 0) {
+    if (model === 'fica' && next === tape) return;
     if (!canOperate() || (station === next && ['tuning', 'connecting', 'playing'].includes(state))) return;
+    returnToTape = false;
     const currentMhz = enabled && station.mhz ? Number(frequency.textContent) || station.mhz : undefined;
     stop('ready');
     station = next;
@@ -213,6 +228,22 @@ export function createRadio() {
   }
   sync();
   return {
+    setVehicle(next) {
+      model = next;
+      const analogOnly = model === 'fica';
+      deck.dataset.vehicle = model;
+      deck.setAttribute('aria-label', radioNames[model]);
+      cassette.hidden = presets.hidden = analogOnly;
+      if (analogOnly && station === tape) {
+        returnToTape = true;
+        station = lastFm;
+      } else if (!analogOnly && returnToTape) {
+        returnToTape = false;
+        station = tape;
+      } else return;
+      stop(enabled ? 'ready' : 'off');
+      if (navigator.userActivation?.isActive !== false) start();
+    },
     setDialogue(playing) {
       dialogue = playing;
       if (state === 'playing') audio.volume = volume();

@@ -85,6 +85,7 @@
             <div id="mp-call-tools">
               <label for="mp-garage">Car to call to the curb</label>
               <select id="mp-garage"></select>
+              <div id="mp-garage-preview"></div>
               <button id="mp-car-call" type="button">Call my car</button>
             </div>
             <button id="mp-swap" type="button" hidden>Request seat swap</button>
@@ -226,13 +227,17 @@
 
         <aside class="vehicle" aria-label="Vehicle status">
           <div id="dashboard" class="dashboard">
+            <div class="drive-readout">
+              <span><output id="speed" aria-label="Speed in kilometers per hour" aria-live="off">00</output> km/h</span>
+              <output id="drive-gear" aria-label="Selected gear" aria-live="off">Gear 1</output>
+              <p id="drive-hint" role="status"></p>
+            </div>
             <div class="instrument-housing">
               <canvas id="instrument-cluster" width="704" height="332" aria-hidden="true"></canvas>
               <p class="car-name">YUGO KORAL 55</p>
-              <output id="speed" class="visually-hidden" aria-label="Speed in kilometers per hour" aria-live="off">00</output>
               <output id="yugo-warnings" class="visually-hidden" aria-label="Dashboard warning lights" aria-live="off"></output>
             </div>
-            <section id="yugo-radio" class="fm-deck" aria-label="Yugo FM radio" data-state="off">
+            <section id="yugo-radio" class="fm-deck" aria-label="Car radio" data-state="off">
               <div class="fm-panel">
                 <button id="radio" class="fm-dial fm-power" type="button" aria-label="Radio power" aria-pressed="false" aria-keyshortcuts="M" title="Radio power (M)">
                   <span class="fm-dial-label" aria-hidden="true">POWER <kbd>M</kbd></span><i aria-hidden="true"></i>
@@ -242,6 +247,7 @@
                     <span aria-hidden="true">CASSETTE</span>
                   </button>
                   <div class="fm-display" aria-hidden="true">
+                    <div class="fm-scale"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span></div>
                     <span class="fm-readout"><span id="fm-band">FM</span><strong id="fm-frequency">--.-</strong><span class="fm-unit">MHz</span></span>
                     <span id="fm-station">Radio off</span>
                   </div>
@@ -260,14 +266,15 @@
         <footer class="footer">
           <div class="controls" aria-label="Keyboard controls">
             <span><kbd>WASD</kbd> <span id="motion-label">Drive</span></span>
-            <span id="brake-help"><kbd>SPACE</kbd> Handbrake</span>
+            <span id="brake-help"><kbd>S</kbd> Brake <kbd>SPACE</kbd> Handbrake</span>
             <span id="run-help" hidden><kbd>SHIFT</kbd> Run</span>
             <span><kbd>E</kbd> <span id="interact-label">Exit car</span></span>
             <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Look at player</span></button>
-            <button type="button" data-key="KeyH" aria-keyshortcuts="H"><kbd>H</kbd> Talk</button>
+            <button type="button" data-key="KeyH" data-talk aria-keyshortcuts="H"><kbd>H</kbd> Talk</button>
             <button type="button" data-key="KeyJ" aria-keyshortcuts="J"><kbd>J</kbd> Fight</button>
             <button type="button" data-key="KeyK" aria-keyshortcuts="K" aria-label="Hold K to guard"><kbd>K</kbd> Guard</button>
             <button id="camera" type="button"><kbd>C</kbd> Camera</button>
+            <button data-key="KeyH" data-horn aria-keyshortcuts="H" type="button" hidden><kbd>H</kbd> Horn</button>
           </div>
           <div class="credits">
             <button id="city-sound" class="attribution city-sound" type="button" aria-pressed="true">City sound on</button>
@@ -280,7 +287,7 @@
           <div class="touch-drive">
             <button type="button" data-key="KeyW" aria-label="Forward">↑</button>
             <button type="button" data-key="KeyA" aria-label="Left">←</button>
-            <button type="button" data-key="KeyS" aria-label="Reverse">↓</button>
+            <button id="reverse-touch" type="button" data-key="KeyS" aria-label="Move back">↓</button>
             <button type="button" data-key="KeyD" aria-label="Right">→</button>
           </div>
           <div class="touch-actions">
@@ -288,7 +295,8 @@
             <button type="button" data-key="KeyE" aria-label="Enter or exit the car">Car</button>
             <button id="brake-touch" type="button" data-key="Space" aria-label="Handbrake">Brake</button>
             <button id="street-action-touch" type="button" data-key="KeyG" aria-label="Look at player">Player</button>
-            <button type="button" data-key="KeyH">Talk</button>
+            <button type="button" data-key="KeyH" data-talk>Talk</button>
+            <button data-key="KeyH" data-horn type="button" aria-label="Sound the horn" hidden>Horn</button>
             <button type="button" data-key="KeyJ">Fight</button>
             <button type="button" data-key="KeyK" aria-label="Hold to guard">Guard</button>
           </div>
@@ -308,16 +316,35 @@
             <label for="player-name">Your name</label>
             <input id="player-name" name="player-name" maxlength="22" autocomplete="off" placeholder="Name on the street" required autofocus />
             <fieldset id="player-characters"><legend>Character</legend></fieldset>
-            <div id="starter-car-choice" hidden>
-              <label for="starter-car">Starter car</label>
-              <select id="starter-car" name="starter-car"></select>
-            </div>
+          </div>
+          <div id="starter-car-choice" hidden>
+            <label for="starter-car">Starter car</label>
+            <select id="starter-car" name="starter-car"></select>
+            <div id="starter-car-preview"></div>
+          </div>
+          <div class="player-setup-footer">
             <p id="player-setup-status" role="status"></p>
             <button id="save-player-setup" type="submit">Enter Belgrade</button>
           </div>
         </div>
       </form>
     </dialog>
+
+    <template id="garage-preview-template">
+      <div class="garage-preview">
+        <canvas class="garage-stage" width="704" height="300" role="img" aria-label="Car preview"></canvas>
+        <p class="garage-visual-status" hidden>3D preview unavailable.</p>
+        <div class="garage-preview-actions">
+          <button class="garage-angle" type="button">Show rear</button>
+          <button class="garage-listen" type="button" aria-pressed="false">Hear engine</button>
+        </div>
+        <div class="garage-details" aria-live="polite" aria-atomic="true">
+          <p class="garage-layout"></p>
+          <p class="garage-character"></p>
+        </div>
+        <p class="garage-status" role="status"></p>
+      </div>
+    </template>
 
     <section id="loading" class="loading" aria-labelledby="loading-title">
       <picture class="loading-art" aria-hidden="true">

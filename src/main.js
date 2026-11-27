@@ -43,7 +43,7 @@ import { vehicleSpecs } from './vehicles.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
 import { createWorldAudio } from './world-audio.js';
-import { createYugoInstruments } from './yugo-instruments.js';
+import { createVehicleInstruments } from './vehicle-instruments.js';
 import { createYugoWarningLights } from './yugo-warning-lights.js';
 
 const settings = {
@@ -129,12 +129,12 @@ async function loadMaterials(renderer, scene, onProgress) {
 function setupInput(onAction, onMovement, paused) {
   const keys = new Set();
   const touchKeys = new Map();
+  const releasedDriveKeys = new Set();
+  const rememberRelease = code => {
+    if (code === 'KeyW' || code === 'KeyS') releasedDriveKeys.add(code);
+  };
   window.addEventListener('keydown', event => {
-    if (paused()) {
-      keys.clear();
-      touchKeys.clear();
-      return;
-    }
+    if (paused()) return clear();
     if (event.target instanceof HTMLSelectElement && event.code.startsWith('Arrow')) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const code = keyMap[event.code] ?? event.code;
@@ -147,11 +147,15 @@ function setupInput(onAction, onMovement, paused) {
       if (code !== 'ShiftLeft' && code !== 'ShiftRight') onMovement();
     }
   });
-  window.addEventListener('keyup', event => keys.delete(keyMap[event.code] ?? event.code));
+  window.addEventListener('keyup', event => {
+    const code = keyMap[event.code] ?? event.code;
+    if (keys.delete(code)) rememberRelease(code);
+  });
 
   const clear = () => {
     keys.clear();
     touchKeys.clear();
+    releasedDriveKeys.clear();
   };
   window.addEventListener('blur', clear);
   document.addEventListener('visibilitychange', () => {
@@ -170,7 +174,9 @@ function setupInput(onAction, onMovement, paused) {
       }
     });
     for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      button.addEventListener(eventName, event => touchKeys.delete(event.pointerId));
+      button.addEventListener(eventName, event => {
+        if (touchKeys.delete(event.pointerId)) rememberRelease(key);
+      });
     }
     button.addEventListener('click', event => {
       if (event.detail === 0 && actions.has(key)) onAction(key);
@@ -178,10 +184,18 @@ function setupInput(onAction, onMovement, paused) {
   }
   ui.camera.addEventListener('click', () => onAction('KeyC'));
   ui['street-action'].addEventListener('click', () => onAction('KeyG'));
-  return { pressed: code => !paused() && (keys.has(code) || [...touchKeys.values()].includes(code)), clear };
+  const pressed = code => !paused() && (keys.has(code) || [...touchKeys.values()].includes(code));
+  function driveThrottle() {
+    const throttle = Number(pressed('KeyW')) - Number(pressed('KeyS'));
+    // Preserve a release and re-press that happened between two simulation ticks.
+    const released = releasedDriveKeys.has(throttle > 0 ? 'KeyW' : 'KeyS');
+    releasedDriveKeys.clear();
+    return released ? 0 : throttle;
+  }
+  return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, car }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const wallet = localWallet();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -362,12 +376,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   };
   const state = { driving: false, speed: 0 };
   let footSpeed = 0;
-  const updateInstruments = createYugoInstruments(ui['instrument-cluster'], ui.speed, ui['yugo-warnings']);
+  const updateInstruments = createVehicleInstruments(ui['instrument-cluster'], ui.speed, ui['yugo-warnings']);
   const warningLights = createYugoWarningLights();
   const carName = document.querySelector('.car-name');
+  const hornControls = document.querySelectorAll('[data-horn]');
+  const talkControls = document.querySelectorAll('[data-talk]');
+  let nextHorn = 0;
   let tripDistance = 0;
   let handbrake = false;
-  let engineLoad = 0;
+  const engineOrigin = new THREE.Vector3();
   let lastMap = -1;
   let lastStreet = -1;
   let time = 0;
@@ -447,7 +464,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       selectDriverCar(undefined);
       resetDriving(state);
     }
-    engineLoad = handbrake = footSpeed = 0;
+    handbrake = footSpeed = 0;
     sound.footstep(0);
     ui['travel-mode'].lastChild.textContent = driving ? ' DRIVING' : ' ON FOOT';
     ui['travel-mode'].hidden = driving;
@@ -456,6 +473,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     ui['run-help'].hidden = driving;
     ui['brake-touch'].textContent = driving ? 'Brake' : 'Run';
     ui['brake-touch'].setAttribute('aria-label', driving ? 'Handbrake' : 'Run');
+    ui['reverse-touch'].setAttribute('aria-label', driving ? 'Brake or reverse' : 'Move back');
     ui.dashboard.hidden = !driving;
     if (driving) warningLights.reset();
   }
@@ -514,6 +532,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         localStrike = { actor: target?.actor, at: now + windup, heading: aim, counter };
       }
     }
+    if (code === 'KeyH' && multiplayer.role !== 'foot') {
+      if (now >= nextHorn && multiplayer.honk()) {
+        nextHorn = now + 350;
+        sound.horn(multiplayer.own.model);
+      }
+      return;
+    }
     if (code === 'KeyH' && playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
       multiplayer.sayRemark(remarkIndex);
       pose.emote?.(remarkStyle, (remarkUntil - performance.now()) / 1000);
@@ -539,7 +564,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
   const worldPaused = () => !multiplayer?.ready || playerSetup.open ||
     multiplayer.open || cityMap.open || events.open || phone.open;
-  const { pressed, clear } = setupInput(handleAction, () => {
+  const { pressed, driveThrottle, clear } = setupInput(handleAction, () => {
     if (skyTrack) setSkyTrack();
   }, worldPaused);
   const toggleFullscreen = setupFullscreen({
@@ -560,8 +585,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     ui.phone.close();
     playerSetup.edit();
   });
-  multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround,
+  multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, vehicleWeather,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
+    onHorn({ model, x, z, inside }) {
+      const position = playerPosition();
+      const dx = x - position.x, dz = z - position.z;
+      const distance = Math.hypot(dx, dz);
+      const proximity = Math.max(0, 1 - distance / 55);
+      if (!inside && proximity < .03) return;
+      sound.horn(model, {
+        level: inside ? .27 : .27 * proximity ** 2,
+        pan: inside ? 0 : clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9),
+        cutoff: inside ? 4500 : state.driving ? 1600 : 4800 - 2100 * (1 - proximity),
+      });
+    },
     onRemark: playRemark,
     onPunch({t,down,heading,blocked,attacker,counter}, at, hit, landed, origin) {
       if (t === 'miss') missedPunch();
@@ -621,11 +658,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
 
   function updateHUD(player, lightsAhead, warning) {
     const { x, z } = player.position;
+    const role = multiplayer.role;
     navigation.update(time, state.driving, player.position);
-    if (state.driving) updateInstruments(state.speed, tripDistance, handbrake, lightsAhead, warning);
+    if (state.driving) {
+      updateInstruments(multiplayer.own.model, state.speed, state.revs, tripDistance, handbrake, lightsAhead, warning);
+      const gear = state.speed < 0 ? 'Reverse' : `Gear ${state.gear + 1}`;
+      if (ui['drive-gear'].textContent !== gear) ui['drive-gear'].textContent = gear;
+      const waitingForRelease = role === 'driver' && state.directionHold && Math.abs(state.speed) < .05;
+      const hint = waitingForRelease ? (state.directionHold < 0
+        ? 'Release and press again to reverse'
+        : 'Release and press again to move forward') : '';
+      if (ui['drive-hint'].textContent !== hint) ui['drive-hint'].textContent = hint;
+    }
     const activity = multiplayer.activityGuide();
     const interaction = state.driving ? 'Exit car' : 'Take a seat';
-    const role = multiplayer.role;
     const title = activity?.title ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
     const detail = activity?.detail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
@@ -776,22 +822,38 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (down && (fightEffect?.kind !== 'down' || now - fightEffect.at >= knockdownTime)) {
       fightEffect = { kind: 'down', at: now - knockdownTime + down };
     }
-    const throttle=axis('KeyW','KeyS');
-    const steering=axis('KeyA','KeyD');
-    const speed=Math.max(1,Math.hypot(throttle,steering));
-    const right=-steering;
-    const yaw=view.yaw;
-    const controls = paused || isDown(now) || isStaggered(now) ? [0,0,0,0,0] : [
-      throttle,steering,Number(pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight')),
-      (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
-      (-right*Math.sin(yaw)-throttle*Math.cos(yaw))/speed,
-    ];
-    if (!paused && guard !== undefined) controls.push(guard);
-    multiplayer.update(dt,now,controls);
+    const readControls = () => {
+      if (paused || isDown(now) || isStaggered(now)) return [0,0,0,0,0];
+      const throttle=multiplayer.role==='driver' ? driveThrottle() : axis('KeyW','KeyS');
+      const steering=axis('KeyA','KeyD');
+      const speed=Math.max(1,Math.hypot(throttle,steering));
+      const right=-steering;
+      const yaw=view.yaw;
+      const controls = [
+        throttle,steering,Number(pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight')),
+        (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
+        (-right*Math.sin(yaw)-throttle*Math.cos(yaw))/speed,
+      ];
+      if (guard !== undefined) controls.push(guard);
+      return controls;
+    };
+    multiplayer.update(dt,now,readControls);
     const net=multiplayer.view();
     if (!net) return;
     const inside=net.role!=='foot';
     pedestrian.visible = !inside || Boolean(net.vehicle);
+    for (const control of hornControls) {
+      const hidden = net.role !== 'driver';
+      if (control.hidden !== hidden) control.hidden = hidden;
+    }
+    for (const control of talkControls) {
+      if (control.hidden !== inside) control.hidden = inside;
+    }
+    if (inside && ui.dashboard.dataset.vehicle !== net.model) {
+      ui.dashboard.dataset.vehicle = net.model;
+      carName.textContent = vehicleSpecs(net.model).name;
+      radio.setVehicle(net.model);
+    }
     const wasDriving = state.driving;
     if (state.driving!==inside) {
       setMode(inside,true);
@@ -800,8 +862,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       if (!inside) view.footYaw=net.heading+Math.PI;
     }
     if (inside) {
-      const name=vehicleSpecs(net.model).name;
-      if (carName.textContent!==name) carName.textContent=name;
       Object.assign(state,net.drive);
       if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
       const axle=vehicleSpecs(net.model).wheelbase/2;
@@ -809,8 +869,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       selectDriverCar(net.vehicle);
       if (wasDriving && !paused) tripDistance += Math.abs(state.speed) * dt;
       handbrake = net.role === 'driver' && pressed('Space');
-      driver?.update(dt,state,net.role==='driver'&&!paused?Math.abs(throttle):0,net.role==='passenger');
-      engineLoad=net.role==='driver'&&!paused?Math.abs(throttle):0;
+      driver?.update(dt,state,net.role==='passenger');
     } else {
       const distance=Math.hypot(net.x-pedestrian.position.x,net.z-pedestrian.position.z);
       pedestrian.position.set(net.x,walkGround(net.x,net.z),net.z);
@@ -845,7 +904,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       pose.nod(-.14);
     }
     phone.update(dt, state.driving);
-    const warning = warningLights.update(dt, { driving: state.driving, paused, revs: state.revs, handbrake,
+    const warning = warningLights.update(dt, { driving: state.driving && multiplayer.own?.model === 'yugo', paused, revs: state.revs, handbrake,
       serviced: wallet.owns('service') }, () => {});
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
@@ -872,12 +931,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (!combatResult.hidden && now >= feedbackUntil) combatResult.hidden = true;
     const darkness = weather.render(dt, camera, follow);
     cityWorld.lightBillboards(darkness);
+    const engineModel = multiplayer.own?.model ?? 'yugo';
+    const parkedCar = multiplayer.engineCar;
+    const outsideEngine = parkedCar?.localToWorld(engineOrigin.set(0, .35,
+      vehicleSpecs(engineModel).engineRear ? -1.12 : 1.12));
     sound.update({
       position: player.position, yaw: view.yaw, driving: state.driving, speed: state.speed,
-      throttle: paused ? 0 : engineLoad, revs: state.revs, shift: state.shift,
+      engineLoad: state.engineLoad, revs: state.revs, shift: (state.shift || 0) / vehicleSpecs(engineModel).drive.shiftTime,
       slip: state.slip, weather: weather.acoustics, paused, quiet: false,
-      engineProfile: vehicleSpecs(multiplayer.own.model).sound,
-      engineOrigin: multiplayer.ready && !state.driving ? multiplayer.enginePosition ?? null : car.position,
+      engineModel, engineOrigin: state.driving ? car.position : outsideEngine ?? null,
     });
     face.update(dt, footSpeed);
     flights.render(camera, darkness, wetness.value);
@@ -946,7 +1008,7 @@ async function init() {
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
     await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, car });
+      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car });
     loading.complete();
   } catch (error) {
     console.error(error);
