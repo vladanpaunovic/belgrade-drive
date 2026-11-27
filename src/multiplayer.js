@@ -34,7 +34,7 @@ function endpoint() {
 
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, solo, pauseInput, notice, routeTo }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, solo, pauseInput, notice, routeTo }) {
   const dialog = get('multiplayer');
   const form = get('mp-join');
   const status = get('mp-status');
@@ -58,6 +58,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const telemetry = { frames:0,frameMs:[],corrections:[],rtt:[],bytes:0,reconnects:0 };
   let socket, retry, session, id, own, predicted, driving;
   let shareMode=false, inviteKey, joined=false, loading=false, online=false;
+  let faceOnArrival=false;
   let epoch=0;
   let seq=0, elapsed=0, retries=0, lastPing=0;
   let pending=[];
@@ -206,6 +207,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     session=id=own=predicted=driving=inviteKey=undefined;
     get('mp-link').value='';
     joined=loading=online=false;
+    faceOnArrival=false;
     pending=[];
     saved(resumeKey,null);
     saved(resumeProfileKey,null);
@@ -309,6 +311,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       if (!wasJoined) await arrive(message.own,()=>epoch===attempt);
       if(epoch!==attempt) return;
       joined=online=true;
+      faceOnArrival=!wasJoined && message.own.role==='foot';
       saved(resumeKey,session);
       saved(resumeProfileKey,profile.name);
       if (wasJoined) telemetry.reconnects++;
@@ -461,6 +464,24 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     reconcile(message.own);
     mergeRows(cars,farCars,message.cars,message.distant?.[1],carVisual);
     mergeRows(people,farPeople,message.players,message.distant?.[0],row=>personVisual(row[0]));
+    if (faceOnArrival) {
+      faceOnArrival=false;
+      const player=nearbyPlayer(message.own, 18);
+      if (player) facePlayer(player);
+    }
+  }
+
+  function nearbyPlayer(position, distance=54) {
+    let target;
+    for (const { next } of people.values()) {
+      const [,x,z,,,carId]=next;
+      if (carId && (carId===own?.car || !cars.has(carId))) continue;
+      const gap=Math.hypot(x-position.x,z-position.z);
+      if (gap<=.35 || gap>=distance) continue;
+      distance=gap;
+      target={x,z};
+    }
+    return target;
   }
 
   function interpolated(entity,now) {
@@ -614,7 +635,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         : job.stage==='delivery'?'Drive your partner to Kej oslobođenja and park.':'Park near Gospodar Jovanova 49.' };
   }
 
-  return { update,view,projectLabels,jobGuide,miniPlayers,
+  return { update,view,projectLabels,jobGuide,miniPlayers,nearbyPlayer,
     seat() { if (online && !loading) send({t:jobGuide()?.action?own.rain==='pickup'?'rain-step':'courier-step':'seat'}); },
     get active() { return joined || loading; },
     get ready() { return joined && !loading; },

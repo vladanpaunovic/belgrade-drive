@@ -760,9 +760,27 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     return true;
   }
 
+  function facePlayer(target) {
+    const player = state.driving ? car : pedestrian;
+    if (skyTrack) setSkyTrack();
+    const yaw = Math.atan2(player.position.x-target.x,player.position.z-target.z);
+    view.mode = 0;
+    view.pitch = 0;
+    view.yaw = yaw;
+    view.footYaw = yaw;
+    view.followYaw = state.driving ? car.rotation.y + Math.PI : yaw;
+    view.orbit = angleDelta(yaw,view.followYaw);
+    view.orbitUntil = time + 2;
+  }
+
   function handleAction(code) {
     if (multiplayer.active && ['KeyE','KeyR','KeyG','KeyH'].includes(code)) {
       if (code==='KeyE') multiplayer.seat();
+      if (code==='KeyG' && multiplayer.ready && !worldPaused()) {
+        const target = multiplayer.nearbyPlayer((state.driving ? car : pedestrian).position);
+        if (target) facePlayer(target);
+        else notice('Share your location to meet up with a player.');
+      }
       return;
     }
     if (code === 'KeyV') {
@@ -905,7 +923,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   } });
   ui['open-player-setup'].addEventListener('click', () => playerSetup.edit(multiplayer.active));
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround,
-    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,routeTo:navigation.start,
+    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     async arrive(own, stillJoining) {
       await cityWorld.prepare(own.x,own.z);
       if (!stillJoining()) return;
@@ -1053,7 +1071,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     character.update(time, player.position);
     navigation.update(time, state.driving, player.position);
     const disputeAction = disputes.action;
-    const [streetLabel, touchLabel] = disputeAction ? [disputeAction, disputeAction === 'Move closer' ? 'Closer' : disputeAction]
+    const [streetLabel, touchLabel] = multiplayer.active ? ['Look at player', 'Player']
+      : disputeAction ? [disputeAction, disputeAction === 'Move closer' ? 'Closer' : disputeAction]
       : character.label(state.driving);
     if (ui['street-action-label'].textContent !== streetLabel) {
       ui['street-action-label'].textContent = streetLabel;

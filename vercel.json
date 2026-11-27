@@ -1,8 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "VITE_CITY_WS_URL=${VITE_CITY_WS_URL:-/api/ws} npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/ws.js": {
+      "includeFiles": "public/data/{stari-grad.json,city/**}",
+      "maxDuration": 300
+    }
+  },
   "regions": [
     "fra1"
   ],

@@ -154,12 +154,6 @@ export function buildMinimap(map, drawCity) {
       ctx.stroke();
     }
 
-    ctx.fillStyle='#e3b6fc';
-    for (const friend of friends) {
-      ctx.beginPath();
-      ctx.arc(friend.x,friend.z,4,0,2*Math.PI);
-      ctx.fill();
-    }
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -186,6 +180,23 @@ export function buildMinimap(map, drawCity) {
     ctx.stroke();
     ctx.fillStyle = mint;
     ctx.fill();
+    ctx.restore();
+
+    // Nearby players can share a car or spawn under the local player arrow.
+    ctx.save();
+    ctx.fillStyle = '#e3b6fc';
+    ctx.strokeStyle = '#121b17';
+    ctx.lineWidth = 2;
+    for (const friend of friends) {
+      const dx = (friend.x - x) * zoom;
+      const dy = (friend.z - z) * zoom;
+      const angle = Math.atan2(dy, dx);
+      const distance = Math.max(19, Math.hypot(dx, dy));
+      ctx.beginPath();
+      ctx.arc(centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance, 4.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   };
 }

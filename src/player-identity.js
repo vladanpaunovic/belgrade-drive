@@ -1,6 +1,6 @@
 export const playerCharacters = {
   miki: {
-    label: 'Miki-like', asset: 'player', accent: '#bda377',
+    label: 'Komšija', asset: 'player', accent: '#bda377',
     description: 'Earn your living in a worn Yugo. See how your faith in Vučić changes once you take jobs for his circle.',
   },
   caci: {

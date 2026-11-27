@@ -9,7 +9,8 @@ import { cityEventsMiddleware } from '../city-events.js';
 import { politicsMiddleware } from '../politics.js';
 import { createTransitMiddleware } from '../transit.js';
 
-export function startCityServer({ env=process.env, clock=Date.now, bulletin=createBulletin({clock}), map, capacity, trafficEnabled }={}) {
+export function startCityServer({ env=process.env, clock=Date.now, bulletin=createBulletin({clock}), map, capacity,
+  trafficEnabled, listen=true, socketPath='/city-ws' }={}) {
   const port = env.PORT===undefined ? 8787 : Number(env.PORT);
   const host = env.HOST || (env.NODE_ENV==='production' ? '0.0.0.0' : '127.0.0.1');
   const allowed = new Set((env.CITY_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173').split(',')
@@ -38,7 +39,7 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
   });
   const wss = new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
   http.on('upgrade',(req,socket,head)=>{
-    if (req.url!=='/city-ws' || (req.headers.origin ? !allowed.has(req.headers.origin) : host!=='127.0.0.1') ||
+    if (req.url?.split('?')[0]!==socketPath || (req.headers.origin ? !allowed.has(req.headers.origin) : host!=='127.0.0.1') ||
         wss.clients.size>=city.capacity+20) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
@@ -81,17 +82,17 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     }
     if (now-next>4*dt) next=now+dt;
   },8);
-  const listening=new Promise((resolve,reject)=>{
+  const listening=listen ? new Promise((resolve,reject)=>{
     http.once('error',reject);
     http.listen(port,host,()=>resolve(http.address()));
-  });
+  }) : undefined;
   function stop() {
     clearInterval(simulation);
     clearInterval(heartbeat);
     for (const ws of wss.clients) ws.close(1012,'City restarting');
     return new Promise(resolve=>http.close(resolve));
   }
-  return {city,listening,stop};
+  return {city,http,listening,stop};
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {

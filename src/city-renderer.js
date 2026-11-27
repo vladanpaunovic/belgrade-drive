@@ -15,8 +15,14 @@ const depthFunctions = `
     vec4 position = inverseProjection * vec4(uv * 2. - 1., depth * 2. - 1., 1.);
     return position.xyz / position.w;
   }
+  vec2 depthTexelCenter(vec2 uv) {
+    vec2 size = vec2(textureSize(cityDepth, 0));
+    vec2 texel = clamp(floor(uv * size), vec2(0.), size - 1.);
+    return (texel + .5) / size;
+  }
   vec3 positionAt(vec2 uv) {
-    return eyePosition(uv, texture2D(cityDepth, uv).r);
+    vec2 center = depthTexelCenter(uv);
+    return eyePosition(center, texture2D(cityDepth, center).r);
   }
 `;
 
@@ -37,7 +43,7 @@ const surfaceEffects = `
     return n / max(length(n), 0.00000001);
   }
 
-  float occlusion(vec3 p, vec3 normal) {
+  float occlusion(vec2 center, vec3 p, vec3 normal) {
     float radius = .95;
     vec2 footprint = min(vec2(44.) * pixel,
       vec2(cityProjection[0][0], cityProjection[1][1]) * (.5 * radius / max(.1, -p.z)));
@@ -45,7 +51,7 @@ const surfaceEffects = `
     for (int i = 0; i < AO_SAMPLES; ++i) {
       float angle = float(i) * 2.399963;
       float ring = sqrt((float(i) + .5) / float(AO_SAMPLES));
-      vec2 uv = screenUv + vec2(cos(angle), sin(angle)) * ring * footprint;
+      vec2 uv = center + vec2(cos(angle), sin(angle)) * ring * footprint;
       vec3 delta = positionAt(uv) - p;
       float span = length(delta);
       float facing = max(0., dot(delta, normal) / max(.018, span) - .085);
@@ -102,17 +108,20 @@ const surfaceEffects = `
   }
 
   void main() {
-    float depth = texture2D(cityDepth, screenUv).r;
-    vec3 p = eyePosition(screenUv, depth);
+    // Half-resolution pixels can land on the boundaries of full-resolution
+    // depth texels. Use the same texel centers for depth and projection.
+    vec2 center = depthTexelCenter(screenUv);
+    float depth = texture2D(cityDepth, center).r;
+    vec3 p = eyePosition(center, depth);
     if (depth >= .99999 || p.z < -68.) {
       gl_FragColor = vec4(0.);
       return;
     }
-    vec3 normal = normalAt(screenUv, p);
-    float shade = occlusion(p, normal);
+    vec3 normal = normalAt(center, p);
+    float shade = occlusion(center, p, normal);
     vec3 reflected = vec3(0.);
     // Only street glass and wet asphalt write a reflection mask.
-    float mask = texture2D(cityColor, screenUv).a;
+    float mask = texture2D(cityColor, center).a;
     float glass = 1. - smoothstep(.02, .08, abs(mask - .37));
     float asphalt = step(.54, mask) * (1. - mask) * step(.015, wetness);
     float gloss = glass * .48 + asphalt * 1.9;

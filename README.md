@@ -11,7 +11,7 @@ npm run dev
 
 Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build the static game into `dist/`.
 
-- Enter a name and choose **Miki-like**, **Ćaci**, or **Student** on your first visit. The selected model and name carry into the shared city. Change them from **Phone → Character**. The game reloads after changes and keeps saved progress.
+- Enter a name and choose **Komšija**, **Ćaci**, or **Student** on your first visit. The selected model and name carry into the shared city. Change them from **Phone → Character**. The game reloads after changes and keeps saved progress.
 - **WASD or arrow keys** to drive or walk
 - **S** brakes while moving forward and reverses once stopped. **Space** applies the handbrake. Steer while using it to slide around a corner.
 - The Yugo can scrape along walls, swing away from tree trunks, and shove other cars. Miki curses in Serbian on each distinct impact, including light taps.
@@ -36,7 +36,7 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - Open **City map**, search a street and number (for example, **Kneza Mihaila 48**), select the result, then press **Set route**. Follow the blue line and turn directions as you drive. The route recalculates when you miss a turn. You can also route to a landmark, district, or map pin. **Fast travel** jumps to the selected district or pin. **R** starts a new courier run at Republic Square.
 - Choose a landmark in **City map**, drive nearby and walk to its marked viewpoint. Visits are saved in your browser.
 - Open **Missions** on the phone to run a special edition to press, get a crossing request on the record, and earn cash for a first completion. Use **E** for nearby actions. The fictional stories use original Serbian dialogue and link to their public inspiration.
-- Finish three different missions as the Miki-like courier to meet Milica in **Posle vesti** at Studentski trg. Ćaci and Student can meet her right away and have their own take on her story. Mission progress is saved separately for each character.
+- Finish three different missions as **Komšija** to meet Milica in **Posle vesti** at Studentski trg. Ćaci and Student can meet her right away and have their own take on her story. Mission progress is saved separately for each character.
 
 Dialogue plays from bundled MP3s. Each character has an original synthetic Serbian voice generated with [OmniVoice](https://github.com/k2-fsa/OmniVoice). Playing the game requires no voice service or API key.
 
@@ -67,8 +67,10 @@ The four classics are available on every join. The Fića, Stojadin and Florida a
 
 ### Public deployment
 
+- Vercel runs the game and the experimental shared city at `/api/ws` in Frankfurt. A connection can last up to five minutes. A reconnect can land on a new instance, where players may need to rejoin and create new invitations. The 100-player test covers the standalone server. [Vercel WebSocket limits](https://vercel.com/docs/functions/websockets#handle-disconnections-and-reconnects)
+- Join through **Phone → Together**. Nearby players appear as purple dots on the minimap. Press **G** to look at a nearby player.
 - [Render blueprint](deploy/render.yaml) defines one persistent Node web service in Frankfurt. The Starter instance is paid. Obtain approval before applying it. Use `deploy/render.yaml` as the Blueprint path. Set `CITY_ORIGINS` to the comma-separated public frontend origins. The server listens on Render’s `PORT` and exposes `/health`. Keep one instance for the single in-memory city.
-- [Vercel config](vercel.json) builds the Vite frontend, serves the map assets and routes `/join` to the invite landing. Set `VITE_CITY_WS_URL=wss://YOUR-RENDER-HOST/city-ws` at build time and `CITY_FEED_ORIGIN=https://YOUR-RENDER-HOST` for the same-origin feed functions. Transit credentials, if available, belong on Render.
+- To use a separate city host, set `VITE_CITY_WS_URL` to its WebSocket URL and `CITY_FEED_ORIGIN` to its HTTPS origin in the Vercel project. Transit credentials belong on the city server.
 - Keep `CITY_METRICS_TOKEN` private. `/metrics` requires the bearer token outside localhost. Vercel serves the frontend. The Frankfurt process owns the city.
 - Colyseus was evaluated. Its room and reconnection APIs fit, but the existing simulation needs custom fixed-step input acknowledgements, prediction, per-viewer distance tiers, and a low-rate density view. A single `ws` process reuses the existing physics with a smaller protocol. [Colyseus State View](https://0-17.docs.colyseus.io/state/view) · [Render WebSockets](https://render.com/docs/websocket) · [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 
