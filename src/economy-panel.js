@@ -1,11 +1,11 @@
 import { courierJobs } from './courier-jobs.js';
-import { dinars, jobPay, parts } from './economy.js';
+import { dinars, jobPay } from './economy.js';
 
-export function setupEconomyPanel({ ui, wallet, startJob, working, shopAvailable }) {
+export function setupEconomyPanel({ ui, wallet, startJob, working }) {
   const dialog = ui['wallet-board'];
   const list = ui['wallet-list'];
   const message = ui['wallet-message'];
-  const tabs = { jobs: ui['wallet-jobs'], parts: ui['wallet-parts'], activity: ui['wallet-activity'] };
+  const tabs = { jobs: ui['wallet-jobs'], activity: ui['wallet-activity'] };
   let tab = 'jobs';
   let pending = false;
 
@@ -41,25 +41,16 @@ export function setupEconomyPanel({ ui, wallet, startJob, working, shopAvailable
     for (const [id, button] of Object.entries(tabs)) button.setAttribute('aria-pressed', String(id === tab));
     if (pending) return;
     list.replaceChildren();
-    const shopReady = shopAvailable();
     ui['wallet-hint'].textContent = {
       jobs: working()
         ? 'Finish or leave your current delivery to take another.'
         : wallet.paid('story:photo') ? 'Earn cash each time you make one of these deliveries.'
           : `Earn cash on every delivery below. Get ${dinars(jobPay.photo)} the first time you bring Žika the photo.`,
-      parts: shopReady ? 'Get better grip, shorter stops or fewer warning lights on your next drive.'
-        : 'Stop the car or stand near it to fit parts.',
       activity: wallet.receipts.length ? '' : 'Your earnings and purchases will appear here.',
     }[tab];
     if (tab === 'jobs') {
       for (const job of courierJobs) {
         card(job.title, job.detail, `Earn ${dinars(job.amount)}`, 'Take delivery', working(), () => void accept(job));
-      }
-    } else if (tab === 'parts') {
-      for (const [id, part] of Object.entries(parts)) {
-        const installed = wallet.owns(id);
-        card(part.name, part.detail, dinars(part.price), installed ? 'Installed' : 'Buy & fit', installed || !shopReady,
-          () => void buy(id));
       }
     } else {
       for (const { label, amount } of wallet.receipts) {
@@ -86,22 +77,6 @@ export function setupEconomyPanel({ ui, wallet, startJob, working, shopAvailable
     } finally {
       setPending(false);
       render();
-    }
-  }
-
-  async function buy(id) {
-    if (pending || !shopAvailable()) return;
-    setPending(true);
-    try {
-      const result = await wallet.buy(id);
-      message.textContent = result.error === 'insufficient' ? `You need ${dinars(parts[id].price - wallet.balance)} more.`
-        : result.error ? 'You already have this upgrade.' : parts[id].detail;
-    } catch {
-      message.textContent = 'Couldn’t fit this part. Try again.';
-    } finally {
-      setPending(false);
-      render();
-      tabs.parts.focus({ preventScroll: true });
     }
   }
 

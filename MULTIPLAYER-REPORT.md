@@ -2,9 +2,9 @@
 
 ## Run it
 
-From the project directory, run `npm ci`, then run `npm run multiplayer` and `npm run dev` in separate terminals. Open `http://127.0.0.1:5173/` in two browsers or independent tabs. Join from **Phone → Together**. Solo play remains the default.
+From the project directory, run `npm ci`, then run `npm run multiplayer` and `npm run dev` in separate terminals. Open `http://127.0.0.1:5173/` in two browsers or independent tabs. The game joins the shared city after setup. Use **Together → Invite a friend** to meet in the same place.
 
-The [public Vercel frontend](https://belgrade-drive.vercel.app/) is live in `explorers`. Chrome booted the solo game, drove the Yugo, and searched the bundled address index. The [invite landing route](https://belgrade-drive.vercel.app/join) and a representative city tile were checked on Vercel. The deployed manifest lists 1,539 tiles. The dressed city, game client and public feeds can run from this deployment. Remote multiplayer needs the separately hosted city process and its URL configured on Vercel.
+The [public Vercel frontend](https://belgrade-drive.vercel.app/) is live in `explorers`. During the original rollout, Chrome booted the game, drove the Yugo, and searched the bundled address index. The [invite landing route](https://belgrade-drive.vercel.app/join) and a representative city tile were checked on Vercel. The deployed manifest lists 1,539 tiles. The dressed city, game client and public feeds can run from this deployment. Remote multiplayer needs the separately hosted city process and its URL configured on Vercel.
 
 The [Frankfurt Blueprint](deploy/render.yaml) and [Vercel settings](vercel.json) are ready. The city server currently runs locally. The Frankfurt service would be a paid provision and needs approval. The hosted frontend accurately reports the shared server as unavailable until it has an endpoint. Deployment Protection remained scoped to the team's defaults.
 
@@ -30,7 +30,7 @@ A separate Chrome run drove through a local WebSocket relay adding 30 ms each wa
 - A reconnect resumes the same city session for two minutes. A process restart resets volatile sessions, invites, activities and cosmetics.
 - The simulation shares civilian traffic in central Belgrade. Live flights and public transit retain their independent viewer feeds. The live transit source reports unconfigured without credentials.
 - The browser shows a bounded set of nearby people and vehicles. Farther activity is aggregated on the city map.
-- Multiplayer collisions cover mapped static geometry and shared cars. Decorative props and viewer-only live traffic have different collision coverage from solo play.
+- Multiplayer collisions cover mapped static geometry and shared cars. Decorative props and viewer-only live traffic are outside shared vehicle physics.
 - The new engine mixes are tuned adaptations of the credited Yugo recording. The three new meshes and handling values are game approximations.
 
 ## 100-client load result

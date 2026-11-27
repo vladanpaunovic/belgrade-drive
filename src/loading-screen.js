@@ -32,7 +32,7 @@ export function createLoadingScreen() {
     report,
     complete() {
       report('frame');
-      message.textContent = 'Ready to drive';
+      message.textContent = 'City assets ready';
       stopped = true;
       game.inert = false;
       screen.inert = true;

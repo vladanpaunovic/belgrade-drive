@@ -1,9 +1,25 @@
 import * as THREE from 'three';
 import { makePedestrian } from './actors.js';
 import { loadModel } from './asset-models.js';
-import { grayHair } from './courier-story.js';
 import { makeTransitVehicle, transitSign } from './transit-models.js';
 import { boilerGuide, forecourt, platform, zikaPoint } from './boiler-campaign.js';
+
+function grayHair(body) {
+  body.traverse(mesh => {
+    const hairCards = mesh.material?.name === 'm013_opacity';
+    if (!hairCards && mesh.material?.name !== 'm013_head') return;
+    const material = mesh.material.clone();
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        float hairLuminance = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+        float hairCoverage = ${hairCards ? '1.0' : '(1.0 - smoothstep(.28, .45, vMapUv.y)) * (1.0 - smoothstep(.06, .19, hairLuminance))'};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.065 + hairLuminance * 1.25), hairCoverage * .85);
+      `);
+    };
+    material.customProgramCacheKey = () => hairCards ? 'zika-hair-cards' : 'zika-temples';
+    mesh.material = material;
+  });
+}
 
 export function createBoilerScene(scene, people, ground) {
   const group=new THREE.Group();

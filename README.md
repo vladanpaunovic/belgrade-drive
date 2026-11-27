@@ -1,6 +1,6 @@
 # Belgrade Drive
 
-An original browser driving game set in Belgrade. Explore the city in a worn Zastava Yugo Koral 55, or deliver an old family photograph from Stari Grad to Kalemegdan. The center has moving and parked Golfs, Polos, Passats, A4s, Astras, Octavias, Tiguans and Puntos. The Čukur Fountain scan is on Dobračina.
+A multiplayer browser driving game set in Belgrade. Meet friends in the city, ride in the same car, and take on missions together. The center has moving and parked Golfs, Polos, Passats, A4s, Astras, Octavias, Tiguans and Puntos. The Čukur Fountain scan is on Dobračina.
 
 ## Run locally
 
@@ -17,29 +17,26 @@ npm run dev
 
 Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build the static game into `dist/`.
 
-- On your first visit, enter a name, choose **Komšija**, **Ćaci**, or **Student**, and pick a starter car. The game uses it for your first online session and saves it for solo play. You can edit your name and character from **Phone → Character**.
+- On your first visit, enter a name, choose **Komšija**, **Ćaci**, or **Student**, and pick a starter car. You enter the shared city as soon as your street is ready. You can edit your name and character from **Phone → Character**.
 - **WASD or arrow keys** to drive or walk
 - **S** brakes while moving forward and reverses once stopped. **Space** applies the handbrake. Steer while using it to slide around a corner.
-- The Yugo can scrape along walls, swing away from tree trunks, and shove other cars. Miki curses in Serbian on each distinct impact, including light taps.
-- **E** to exit when nearly stopped, re-enter the Yugo, or use the nearby story action
-- **G** for Miki’s street actions. Honk, check the Yugo’s hood, have a domaća at a terrace, greet a neighbor, or take in the view on foot at Gardoš, Geneks or Avala. The game shows the action available where you are standing.
-- Get out near the start on Vase Čarapića, Akademski park or the Kalemegdan entrance to overhear a street argument. **G** heckles or shoves at close range once it turns physical. **H** talks the neighbors down or backs Miki out of a scuffle. Touch players can use the buttons in the argument panel.
-- Drivers and pedestrians get a random temperament. Give someone room and they might wave or stay quiet. Honk, hold up the lane, or bump a car and a short-tempered driver might swear at you in Serbian.
+- Cars can scrape along mapped buildings and shove parked vehicles.
+- **E** to take a seat, get out of a stopped car, or use the nearby story action
+- **G** looks at a nearby player or opens the invite panel if there’s nobody nearby.
 - At Stari Grad’s café terraces, patrons sit and chat over coffee. Some smoke, and their cigarette smoke drifts with the wind.
-- Pedestrians in Stari Grad follow paths around corners and wait at mapped zebra crossings. Drivers give way once someone steps onto the crossing.
+- Pedestrians in Stari Grad follow paths around corners and wait at mapped zebra crossings.
 - **Shift** or **Space** to run on foot. On touch screens, the Brake button becomes Run when you get out.
 - **C** cycles between close follow, wide follow and overhead cameras. On foot, it also gives you a close front view of Miki. Move to return to the follow camera.
 - Drag the scene to look around or tilt up and down. The driving camera recenters once you start moving.
 - Press **V** or use the fullscreen button beside **Phone** to fill the display. Press **V** again or use the browser’s fullscreen exit shortcut to return.
 - **P** or **Phone** opens Miki’s cracked handset for the city clock, weather, map and mission boards. **Escape** or **Put away** closes it.
-- Open **Wallet → Earn cash** for repeat deliveries to Kolarac and Kinoteka. The photo delivery, each paid mission, and each live-city job earn a first-time payout. In **Upgrade the Yugo**, buy better brakes, more grip in the rain, or a service that reduces warning-light faults. Your balance and upgrades save in your browser.
+- Open **Wallet → Earn cash** for repeat deliveries to Kolarac and Kinoteka. The photo delivery, each paid mission, and each live-city job earn a first-time payout. Your balance and receipts save in your browser.
 - The FM deck sits under the speedometer. Press **M** or turn the left knob for power. Use the right knob, **[** and **]**, or the presets to tune. The deck plays tuning static and then the station’s live stream. For Balkan music, try [S3 88.9](https://www.radios.rs/radio/16/radio-s3) for folk-pop, [Pink 91.3](https://pinkradio.rs/) for domestic hits and narodna, or [Lola 101.4](https://player.radiolola.rs/) for traditional folk. The dial also has [PLAY 92.5](https://www.playradio.rs/frekvencije.php), [Radio S1 94.9](https://www.radios.rs/radio/1/radio-s1), and [Naxi 96.9](https://www.naxi.rs/cesto-postavljana-pitanja). Tap **Cassette** for the bundled offline music. The deck cuts out when you get out and resumes on re-entry if you left it on.
 - **City sound** in the lower corner toggles effects and voices. Miki, his neighbors, and the mission cast speak Serbian with captions. The game bundles the speech clips, lowers the radio during dialogue, and starts audio on the first keyboard or pointer interaction.
 - The Yugo engine uses [Milicevic01’s recording of a 1,100 cc Yugo 55](https://commons.wikimedia.org/wiki/File:Yugo_55_rad_motora.webm). The game blends two sections of the recording and changes their pitch with engine speed and gear shifts. The outside idle fades with distance after you get out.
-- **R** to restart the route
 - Touch controls appear on touch-first devices
-- Select **Park walk** near Studentski trg for a three-stop walking route through Akademski park. You can return to the courier run at any point.
-- Open **City map**, search a street and number (for example, **Kneza Mihaila 48**), select the result, then press **Set route**. Follow the blue line and turn directions as you drive. The route recalculates when you miss a turn. You can also route to a landmark, district, or map pin. **Fast travel** jumps to the selected district or pin. **R** starts a new courier run at Republic Square.
+- Pick **Akademski park walk** from Missions for a three-stop walking route through the park.
+- Open **City map**, search a street and number (for example, **Kneza Mihaila 48**), select the result, then press **Set route**. Follow the blue line and turn directions as you drive. The route recalculates when you miss a turn. You can also route to a landmark, district, or map pin.
 - Choose a landmark in **City map**, drive nearby and walk to its marked viewpoint. Visits are saved in your browser.
 - Open **Missions** on the phone to run a special edition to press, get a crossing request on the record, and earn cash for a first completion. Use **E** for nearby actions. The fictional stories use original Serbian dialogue and link to their public inspiration.
 - Finish three different missions as **Komšija** to meet Milica in **Posle vesti** at Studentski trg. Ćaci and Student can meet her right away and have their own take on her story. Mission progress is saved separately for each character.
@@ -59,10 +56,10 @@ uv run --no-project --python 3.12 \
 ## Belgrade online
 
 1. Run `npm ci`. Start `npm run multiplayer` and `npm run dev` in separate terminals. The local server listens on port 8787 and Vite proxies the city socket. No accounts or keys are required.
-2. Open the game in two browser tabs or profiles. Enter your name and pick a character and starter car. Both players enter the city automatically and start near Republic Square. **Phone → Online → Play solo** switches that tab to solo.
-3. Open **Missions** beside the minimap. Pick a story or join a group already on the job. Everyone sees the same objective, anyone in position can do the next step, and everyone on the job earns its payout. Wallet deliveries and current City events also support groups.
-4. Walk up to a parked player car and press **E**. The owner can drive and a friend can ride. Both can select **Swap seats** in **Online** within 20 seconds to exchange roles in a stopped car. Use the garage picker there to call any of the four classics to a clear curb.
-5. To meet a friend across town, use **Phone → Share location → Copy link**. The 30-minute link points to your current location when they join. If you go offline, they can confirm the original meeting point. Use **Revoke invite** to invalidate the link.
+2. Open the game in two browsers or profiles. The shared city opens after character setup. If the connection drops, the reconnect screen holds your place while the game tries to restore your session.
+3. Open **Together → Invite a friend → Copy invite**. Friends who open the link can meet up near you. If you disconnect, they can confirm the original meeting point. Links expire after 30 minutes or when revoked.
+4. Walk up to the same parked player car and press **E**. The owner drives and a friend rides. Both can use **Together → Request seat swap** within 20 seconds in a stopped car. Use the garage picker in Together to call a car to the curb.
+5. Open **Together → Find a mission** to start a story or join a mission in progress. The crew shares objectives, and anyone in position can do the next step. Wallet deliveries and current City events also support groups.
 6. Drive a crew to **Gospodar Jovanova 49** and start the Dorćol courier job while parked together. The passenger takes the thermos from Vera on foot, then navigates to **Kej oslobođenja 11** in Zemun and handles the handoff.
 7. At **Ušće**, step out to inspect nearby cars, or start the three-checkpoint run as a driver. Finish to unlock steel blue paint. Meet a friend at **Masarikov trg** in Zemun and order two coffees. The **City bulletin** lists live conditions and offers a pickup job during heavy rain.
 
@@ -87,13 +84,13 @@ Use a dedicated empty test city. `npm run load:city` runs the default one-hour s
 
 ## Ugasi bojler
 
-Finish **A Photo for Žika**, then open **Phone → Žika’s story**. Meet him at the Kalemegdan entrance, drive his errands through Dorćol and Studentski trg, and take Lena to the coach station in Blok 42. Park and use **E** or the on-screen action at each stop. The station finale has two endings. Taking another drive after the departure plays the epilogue.
+Park with a friend in the same car and open **Phone → Žika’s story**. Meet him at the Kalemegdan entrance, drive his errands through Dorćol and Studentski trg, and take Lena to the coach station in Blok 42. Park and use **E** or the on-screen action at each stop. The station finale has two endings. Taking another drive after the departure plays the epilogue.
 
-Solo checkpoints and the ending are saved per character on this browser. Use the same phone app to put the story down or resume it. For co-op, park with a friend in one car in the shared city and open **Žika’s story**. At the station the original driver escorts Žika while the other player can hold the coach. Crew progress belongs to the shared session.
+At the station the original driver escorts Žika while the other player can hold the coach. Crew progress belongs to the shared session.
 
 ## A Photo for Žika
 
-Vera’s voice message plays as you pull away from Republic Square. At Studentski trg, park and approach her at the gate to Akademski park to pick up the second print. **Look at photo** opens the keepsake, which you can turn over and revisit after restarting the route. Deliver the first print beyond the Outer Stambol Gate. **Stay a minute** continues the conversation with Žika if you stop with him.
+Start **A photo for Žika** from Missions and follow the route to Kalemegdan. The keepsake opens under **Look at photo**, and you can turn it over and revisit it on this browser.
 
 The characters, photograph and dialogue are original fiction. The writing draws on Dušan Kovačević’s account of listening to everyday speech and using humor alongside grief, Studio B’s short observations about life in Belgrade, and ethnographic work on casual encounters in Dorćol. [Kovačević’s RTS interview](https://rts.rs/lat/magazin/kultura/intervju/5567914/.html?print=true) · [University of Belgrade study on Studio B](https://doi.fil.bg.ac.rs/pdf/journals/fdu_zr/2022-41/fdu_zr-2022-41-4.pdf) · [Sonja Žakula’s Dorćol fieldwork](https://doiserbia.nb.rs/img/doi/0350-0861/2023/0350-08612302097Z.pdf)
 

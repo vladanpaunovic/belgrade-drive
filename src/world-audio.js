@@ -16,7 +16,7 @@ const impactSounds = {
   street: { pitch: 204, noise: 1120, decay: .14 },
 };
 
-export function createWorldAudio({ button, car, fleet, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech }) {
+export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech }) {
   const files = new Map();
   const decoding = new Map();
   const buffers = new Map();
@@ -366,10 +366,7 @@ export function createWorldAudio({ button, car, fleet, transit, sidewalk, cafePa
       if (presence < .02) return;
       candidates.push({ key, presence, pan: panFrom(dx, dz, distance), motion, transitType });
     }
-    for (const entry of fleet.moving) {
-      const { car, speed } = entry;
-      if (car.visible) vehicle(entry, car.position.x, car.position.z, speed);
-    }
+    for (const { id, car, speed } of traffic()) vehicle(id, car.position.x, car.position.z, speed);
     for (const marker of transit.markers) vehicle(marker, marker.x, marker.z, marker.speed, marker.type);
     const nearby = candidates.sort((a, b) => b.presence - a.presence).slice(0, 4);
     for (const [key, voice] of passing) {

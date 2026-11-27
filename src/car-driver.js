@@ -31,7 +31,7 @@ export function createCarDriver(car, { pedestrian, animate, pose }) {
 
   function mount(inCar) {
     pedestrian.scale.setScalar(inCar ? scale : 1);
-    bag.visible = !inCar;
+    if (bag) bag.visible = !inCar;
     if (inCar) {
       wheelAngle = gaze = pedal = shifted = gear = 0;
     } else {

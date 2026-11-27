@@ -9,7 +9,7 @@
     <title>Belgrade Drive</title>
   </head>
   <body>
-    <main id="game" aria-label="Belgrade Drive" inert>
+    <main id="game" aria-label="Belgrade Drive" class="city-pending" inert>
       <div id="world" tabindex="-1"></div>
       <div class="vignette"></div>
 
@@ -18,6 +18,7 @@
         <button id="fullscreen" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" aria-keyshortcuts="V" title="Enter fullscreen (V)">
           <span class="fullscreen-glyph" aria-hidden="true"></span><span id="fullscreen-label">Fullscreen</span>
         </button>
+        <button id="open-together" class="phone-launch together-launch" type="button" aria-haspopup="dialog">Together</button>
         <button id="open-phone" class="phone-launch" type="button" aria-haspopup="dialog" aria-keyshortcuts="P">
           <span class="phone-glyph" aria-hidden="true"></span> Phone <kbd>P</kbd>
         </button>
@@ -42,10 +43,10 @@
               <button id="open-satire" type="button" aria-haspopup="dialog"><span class="app-icon app-missions" aria-hidden="true"></span>Missions</button>
               <button id="open-events" type="button" aria-haspopup="dialog"><span class="app-icon app-events" aria-hidden="true"></span>City events</button>
               <button id="open-player-setup" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Character</button>
-              <button id="phone-neighborhood" type="button" aria-pressed="false" title="Track Two seats by the aisle">
-                <span class="app-icon app-neighborhood" aria-hidden="true"></span><span lang="sr-Latn">Komšiluk</span><small></small>
+              <button id="phone-neighborhood" type="button">
+                <span class="app-icon app-neighborhood" aria-hidden="true"></span><span lang="sr-Latn">Komšiluk</span>
               </button>
-              <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Online</button>
+              <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Together</button>
               <button id="phone-share-location" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Share location</button>
               <button id="open-wallet" type="button" aria-haspopup="dialog"><span class="app-icon app-wallet" aria-hidden="true"></span>Wallet</button>
             </nav>
@@ -63,7 +64,6 @@
         </header>
         <div class="city-map-views" role="group" aria-label="Wallet sections">
           <button id="wallet-jobs" type="button" aria-pressed="true">Earn cash</button>
-          <button id="wallet-parts" type="button" aria-pressed="false">Upgrade your car</button>
           <button id="wallet-activity" type="button" aria-pressed="false">Earnings &amp; spending</button>
         </div>
         <p id="wallet-hint"></p>
@@ -72,15 +72,14 @@
       </dialog>
 
       <div id="mp-labels" aria-hidden="true"></div>
-      <p id="mp-network" class="mp-network" hidden></p>
       <dialog id="multiplayer" class="city-map multiplayer" aria-labelledby="mp-title">
-        <header><h2 id="mp-title">Belgrade online</h2><button id="close-multiplayer" type="button" aria-label="Close multiplayer">×</button></header>
-        <form id="mp-join">
-          <label for="mp-name">Nickname</label>
-          <input id="mp-name" name="nickname" maxlength="22" required autocomplete="off" placeholder="Your name on the street">
+        <header>
+          <h2 id="mp-title">Together in Belgrade</h2>
+          <button id="close-multiplayer" type="button" aria-label="Close Together" hidden>×</button>
+        </header>
+        <p id="mp-status" role="status"></p>
+        <form id="mp-join" hidden>
           <p id="mp-inviter" hidden></p>
-          <label for="mp-model">Your car</label>
-          <select id="mp-model" name="car"></select>
           <label id="mp-district-label" for="mp-district">Starting neighbourhood</label>
           <select id="mp-district" name="district">
             <option value="">Republic Square</option>
@@ -89,17 +88,29 @@
             <option>Novi Beograd</option>
             <option>Ušće</option>
           </select>
-          <label id="mp-offline" hidden><input id="mp-original" type="checkbox"> Meet at the original location</label>
-          <button type="submit">Join shared Belgrade</button>
-        </form>
-        <section id="mp-member" hidden>
-          <p id="mp-count"></p>
-          <p>Walk to a parked car and press <kbd>E</kbd> to take a seat. Stop before getting out.</p>
           <div class="mp-actions">
-            <label for="mp-garage">Your car</label>
-            <select id="mp-garage"></select>
-            <button id="mp-car-call" type="button">Call my car</button>
-            <button id="mp-swap" type="button">Swap seats</button>
+            <button class="mp-primary" type="submit">Join Belgrade</button>
+            <button id="mp-skip-invite" type="button" hidden>Enter the city instead</button>
+          </div>
+        </form>
+        <button id="mp-retry" class="mp-primary" type="button" hidden>Retry connection</button>
+        <section id="mp-member" hidden>
+          <div class="mp-crew">
+            <p id="mp-count"></p>
+            <div class="mp-actions">
+              <button id="mp-invite" class="mp-primary" type="button">Invite a friend</button>
+              <button id="mp-missions" type="button">Find a mission</button>
+            </div>
+          </div>
+          <div class="mp-activity">
+            <h3>Ride together</h3>
+            <p>Walk up to the same parked car and take a seat. Stop the car before getting out.</p>
+            <div id="mp-call-tools">
+              <label for="mp-garage">Car to call to the curb</label>
+              <select id="mp-garage"></select>
+              <button id="mp-car-call" type="button">Call my car</button>
+            </div>
+            <button id="mp-swap" type="button" hidden>Request seat swap</button>
           </div>
           <section class="mp-activity" aria-labelledby="mp-courier-title">
             <h3 id="mp-courier-title">Dorćol → Zemun</h3>
@@ -133,17 +144,17 @@
             <button id="mp-rain" type="button" hidden>Take the rain pickup</button>
           </section>
         </section>
-        <button id="mp-leave" type="button">Play solo</button>
         <section id="mp-sharing" hidden aria-label="Share location">
-          <p>Send this link to meet friends where you are in Belgrade. If you go offline, they can still meet at the original spot until the link expires.</p>
+          <button id="mp-back" type="button">← Back to Together</button>
+          <p>Send this link to a friend. They’ll arrive near you. If you disconnect, they can still meet at the original spot.</p>
           <label for="mp-link">Invite link</label>
           <input id="mp-link" type="url" readonly>
           <div class="mp-actions">
-            <button id="mp-copy" type="button">Copy link</button>
-            <button id="mp-revoke" type="button">Revoke invite</button>
+            <button id="mp-create" class="mp-primary" type="button" hidden>Create invite</button>
+            <button id="mp-copy" class="mp-primary" type="button" disabled>Copy invite</button>
+            <button id="mp-revoke" type="button" disabled>Revoke invite</button>
           </div>
         </section>
-        <p id="mp-status" role="status"></p>
       </dialog>
 
       <dialog id="city-map" class="city-map" aria-labelledby="city-map-title">
@@ -173,7 +184,6 @@
             <div id="city-landmarks" aria-label="Landmark destinations"></div>
             <label for="city-destination">District or landmark</label>
             <select id="city-destination"></select>
-            <button id="city-drive" type="button">Fast travel</button>
           </div>
         </div>
       </dialog>
@@ -189,6 +199,8 @@
             <button type="button" data-mission="komsiluk">Two seats by the aisle</button>
             <button type="button" data-mission="park">Akademski park walk</button>
           </div>
+          <h3>Join a mission in progress</h3>
+          <p id="shared-mission-status" role="status"></p>
           <div id="shared-mission-runs" class="city-map-views" aria-label="Join a mission in progress"></div>
         </section>
         <p class="satire-note">Fictional stories inspired by public appearances.</p>
@@ -265,30 +277,6 @@
 
       <aside id="notice" class="notice" role="status" hidden></aside>
       <output id="sky-caption" class="sky-caption" hidden></output>
-      <aside id="street-subtitle" class="street-subtitle" role="status" hidden>
-        <b id="street-speaker"></b><span id="street-line" lang="sr-Latn"></span>
-      </aside>
-      <aside id="courier-subtitle" class="street-subtitle" role="status" hidden>
-        <b id="courier-speaker"></b><span id="courier-line" lang="sr-Latn"></span>
-      </aside>
-      <aside id="neighborhood-subtitle" class="street-subtitle" role="status" hidden>
-        <b id="neighborhood-speaker"></b><span id="neighborhood-line" lang="sr-Latn"></span>
-      </aside>
-      <aside id="street-dispute" class="street-subtitle dispute" aria-label="Street argument" hidden>
-        <div class="dispute-topic">
-          <span id="dispute-topic"></span>
-          <a id="dispute-source" target="_blank" rel="noopener" hidden></a>
-        </div>
-        <div class="dispute-quote" role="status">
-          <b id="dispute-speaker" hidden></b>
-          <span id="dispute-line" lang="sr-Latn"></span>
-        </div>
-        <div id="dispute-actions" class="dispute-actions" hidden>
-          <button id="dispute-reply" type="button" data-key="KeyG"><kbd>G</kbd> <span>Heckle</span></button>
-          <button id="dispute-calm" type="button" data-key="KeyH"><kbd>H</kbd> <span>Talk them down</span></button>
-        </div>
-      </aside>
-
       <div class="lower-hud">
         <div class="navigation-stack">
           <div class="objective-stack">
@@ -297,43 +285,22 @@
               <h2 id="boiler-title"></h2><p id="boiler-detail"></p>
               <div class="mission-actions">
                 <button id="boiler-act" class="park-walk" type="button" hidden></button>
-                <button id="boiler-extra" class="park-walk" type="button" hidden></button>
               </div>
             </section>
             <section id="main-objective" class="mission" aria-label="Current objective">
               <div aria-live="polite">
-                <div class="mission-top"><span id="mission-type">A photo for Žika</span><span id="progress">0 / 3</span></div>
-                <h2 id="destination">Studentski trg</h2>
-                <p id="instruction">Take the photo toward Kalemegdan. Follow the route past the National Theatre to Studentski trg.</p>
+                <div class="mission-top"><span id="mission-type">Shared city</span><span id="progress"></span></div>
+                <h2 id="destination">On foot</h2>
+                <p id="instruction">Approach a parked car to take a seat.</p>
               </div>
               <p id="shared-mission-line" class="satire-dialogue" lang="sr-Latn" hidden></p>
-              <p id="courier-hint" class="courier-hint" hidden>Want a copy for yourself? Find Vera by the park gate.</p>
               <div class="mission-actions">
-                <button id="deliver-parcel" class="park-walk" type="button" hidden>Hand over photo</button>
-                <button id="courier-action" class="park-walk" type="button" hidden></button>
-                <button id="neighborhood-action" class="park-walk" type="button" hidden></button>
-                <button id="neighborhood-alternative" class="park-walk" type="button" hidden></button>
-                <button id="unpin-neighborhood" class="park-walk" type="button" hidden>Hide this route</button>
-                <button id="event-action" class="park-walk" type="button" hidden></button>
-                <button id="park-walk" class="park-walk" type="button" hidden>Park walk</button>
                 <button id="courier-open-photo" class="park-walk" type="button" aria-haspopup="dialog" hidden>Look at photo</button>
-                <button id="leave-event" class="park-walk" type="button" hidden>Leave job</button>
                 <button id="shared-missions-open" class="park-walk" type="button" hidden>Missions</button>
                 <button id="shared-mission-action" class="park-walk" type="button" hidden></button>
                 <button id="shared-mission-alternative" class="park-walk" type="button" hidden></button>
                 <button id="shared-mission-route" class="park-walk" type="button" hidden>Set route</button>
                 <button id="shared-mission-leave" class="park-walk" type="button" hidden>Leave mission</button>
-              </div>
-            </section>
-            <section id="satire-objective" class="mission satire-objective" aria-label="Mission objective" hidden>
-              <div class="mission-top"><span id="satire-speaker"></span></div>
-              <h2 id="satire-title" lang="sr-Latn"></h2>
-              <p id="satire-hint"></p>
-              <p id="satire-detail" class="satire-detail" hidden></p>
-              <p id="satire-dialogue" class="satire-dialogue" aria-live="polite" hidden></p>
-              <div class="mission-actions">
-                <button id="satire-act" class="park-walk" type="button" hidden></button>
-                <button id="satire-leave" class="park-walk satire-leave" type="button">Leave mission</button>
               </div>
             </section>
           </div>
@@ -403,9 +370,8 @@
             <span id="brake-help"><kbd>SPACE</kbd> Handbrake</span>
             <span id="run-help" hidden><kbd>SHIFT</kbd> Run</span>
             <span><kbd>E</kbd> <span id="interact-label">Exit car</span></span>
-            <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Horn</span></button>
+            <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Look at player</span></button>
             <button id="camera" type="button"><kbd>C</kbd> Camera</button>
-            <button id="restart" type="button"><kbd>R</kbd> Restart</button>
           </div>
           <div class="credits">
             <button id="city-sound" class="attribution city-sound" type="button" aria-pressed="true">City sound on</button>
@@ -423,10 +389,9 @@
           </div>
           <div class="touch-actions">
             <button type="button" data-key="KeyC" aria-label="Change camera">Cam</button>
-            <button type="button" data-key="KeyR" aria-label="Restart">Reset</button>
             <button type="button" data-key="KeyE" aria-label="Enter or exit the car">Car</button>
             <button id="brake-touch" type="button" data-key="Space" aria-label="Handbrake">Brake</button>
-            <button id="street-action-touch" type="button" data-key="KeyG" aria-label="Horn">Horn</button>
+            <button id="street-action-touch" type="button" data-key="KeyG" aria-label="Look at player">Player</button>
           </div>
         </div>
       </div>

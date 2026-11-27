@@ -120,9 +120,11 @@ test('moving invitation follows the sender and offline invitation uses the origi
   assert.equal(invite.expires,1_000_000+30*60_000);
   assert.equal(send(socket(),{t:'invite-peek',invite:invite.key}).offline,false);
 
-  Object.assign(host.player,courierPickup);
+  Object.assign(host.player,{x:courierPickup.x,z:courierPickup.z});
   const moved=setup('Mile',{invite:invite.key,model:'fica'}).result;
   assert.equal(moved.t,'welcome');
+  assert.deepEqual(moved.meeting,{name:'Voja',player:host.player.id});
+  assert.equal(host.messages.at(-1).message,'Mile joined your invite and is nearby.');
   assert.equal(moved.own.owned,0);
   assert.equal(moved.own.model,'fica');
   assert(Math.hypot(moved.own.x-courierPickup.x,moved.own.z-courierPickup.z)<8);
@@ -130,6 +132,7 @@ test('moving invitation follows the sender and offline invitation uses the origi
   assert.equal(setup('Ana',{invite:invite.key}).result.offline,true);
   const fallback=setup('Ana',{invite:invite.key,offline:true}).result;
   assert(Math.hypot(fallback.own.x-original.x,fallback.own.z-original.z)<8);
+  assert.deepEqual(fallback.meeting,{name:'Voja',player:null});
   tick(30*60_000);
   assert.equal(send(socket(),{t:'invite-peek',invite:invite.key}).code,'invite-expired');
 });

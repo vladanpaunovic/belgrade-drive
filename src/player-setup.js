@@ -72,16 +72,16 @@ export function createPlayerSetup(assets) {
     choices.append(card);
   }
 
-  function show(editing, shared = false) {
+  function show(editing) {
     name.value = profile?.name ?? '';
     form.elements.character.value = profile?.character ?? 'miki';
     car.value = profile?.carModel ?? 'yugo';
     carChoice.hidden = car.disabled = editing;
     title.textContent = editing ? 'Choose your character' : 'Choose your character and car';
     close.hidden = !editing;
-    submit.textContent = editing ? 'Save and restart' : 'Enter Belgrade';
-    status.textContent = shared ? 'Rejoin your friends with your new character.' :
-      editing ? 'Keep your saved progress and start a fresh drive as this character.' : '';
+    submit.textContent = editing ? 'Save and rejoin' : 'Enter Belgrade';
+    status.textContent = editing ? 'Rejoin the shared city with your updated character.' :
+      'Your name and character are visible to other players.';
     canvas.hidden = false;
     dialog.showModal();
     try {
@@ -142,6 +142,6 @@ export function createPlayerSetup(assets) {
         show(false);
       });
     },
-    edit(shared) { show(true, shared); },
+    edit() { show(true); },
   };
 }

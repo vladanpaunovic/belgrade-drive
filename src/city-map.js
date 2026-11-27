@@ -2,11 +2,10 @@ import { ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { routeColor } from './navigation.js';
 
-export function setupCityMap(manifest, playerPosition, driveTo, visited, navigation, density = () => []) {
+export function setupCityMap(manifest, playerPosition, visited, navigation, density = () => []) {
   const dialog = ui['city-map'];
   const canvas = ui['city-overview'];
   const select = ui['city-destination'];
-  const drive = ui['city-drive'];
   const status = ui['city-map-status'];
   const navigate = ui['city-navigate'];
   const searchField = ui['address-query'];
@@ -153,7 +152,6 @@ export function setupCityMap(manifest, playerPosition, driveTo, visited, navigat
       button.setAttribute('aria-pressed', String(button.dataset.place === placeKey(place)));
     }
     ui['map-selection'].textContent = place.area ? `${place.name} · ${place.area}` : place.name;
-    drive.hidden = Boolean(place.type);
     status.textContent = place.site?.detail ?? '';
     if (reveal && !inFrame(place)) setView(full);
     else draw();
@@ -243,7 +241,7 @@ export function setupCityMap(manifest, playerPosition, driveTo, visited, navigat
   const runAction = (button, label, action) => button.addEventListener('click', async () => {
     if (busy) return;
     busy = true;
-    const controls = [select, drive, navigate, searchField, ui['address-submit'], ui['close-city-map'],
+    const controls = [select, navigate, searchField, ui['address-submit'], ui['close-city-map'],
       ui['map-central'], ui['map-whole'], ...landmarkButtons.values(), ...results.querySelectorAll('button')];
     for (const control of controls) control.disabled = true;
     status.textContent = label(destination);
@@ -260,6 +258,5 @@ export function setupCityMap(manifest, playerPosition, driveTo, visited, navigat
     }
   });
   runAction(navigate, place => `Finding your route to ${place.name}…`, place => navigation.start(place));
-  runAction(drive, place => `Heading to ${place.name}…`, driveTo);
   return dialog;
 }

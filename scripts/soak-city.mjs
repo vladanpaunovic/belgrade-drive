@@ -189,9 +189,19 @@ function drive(bot,clock) {
 async function openBrowser(index) {
   const page=await browser.newPage({viewport:{width:1056,height:675}});
   page.on('pageerror',error=>failures.push(`Browser ${index} ${error.message}`));
-  await page.addInitScript(name=>{
-    localStorage.setItem('belgrade-drive.player-profile',JSON.stringify({name,character:'miki'}));
-  },`Browser ${index+1}`);
+  await page.addInitScript(({name,carModel})=>{
+    localStorage.setItem('belgrade-drive.player-profile',JSON.stringify({name,character:'miki',carModel}));
+    // Keep both rendered clients at the destination of the simulated crowd.
+    window.WebSocket=class extends window.WebSocket {
+      send(payload) {
+        if (typeof payload==='string' && payload.startsWith('{"t":"hello"')) {
+          const hello=JSON.parse(payload);
+          if (!hello.resume && !hello.invite) return super.send(JSON.stringify({...hello,district:'Ušće'}));
+        }
+        super.send(payload);
+      }
+    };
+  },{name:`Browser ${index+1}`,carModel:index?'stojadin':'florida'});
   await page.route(/\/src\/main\.js(?:\?|$)/,async route=>{
     const response=await route.fetch(), original=await response.text();
     const body=original.replace("  window.addEventListener('resize', resize);",
@@ -203,15 +213,6 @@ async function openBrowser(index) {
   await page.locator('#loading').waitFor({state:'hidden',timeout:60_000});
   await page.waitForFunction(()=>window.soakClient?.multiplayer.ready,undefined,{timeout:25_000});
   return page;
-}
-
-async function joinBrowser(page,index) {
-  await page.locator('#open-phone').click();
-  await page.getByRole('button',{name:'Online',exact:true}).click();
-  await page.locator('#mp-model').selectOption(index?'stojadin':'florida');
-  await page.getByLabel('Starting neighbourhood').selectOption(index||phase!=='spread'?'Ušće':'Dorćol');
-  await page.getByRole('button',{name:'Join shared Belgrade'}).click();
-  await page.waitForFunction(()=>window.soakClient.multiplayer.ready,undefined,{timeout:25_000});
 }
 
 async function moveBrowser(page,index) {
@@ -282,12 +283,6 @@ try {
         const group=agents.slice(i,i+7);
         await Promise.all(group.map(bot=>disconnect(bot,true)));
         await Promise.all(group.map(bot=>connect(bot,{crowd:true})));
-      }
-      for(const [i,page] of pages.entries()) {
-        await page.locator('#open-phone').click();
-        await page.getByRole('button',{name:'Online',exact:true}).click();
-        await page.getByRole('button',{name:'Play solo',exact:true}).click();
-        await joinBrowser(page,i);
       }
       assert.equal((await status()).active,target);
       crowded=true;

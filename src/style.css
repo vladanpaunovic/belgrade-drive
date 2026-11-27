@@ -880,7 +880,13 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 }
 #gps-cancel:hover { background: #315258; }
 
-.multiplayer { width: min(430px, calc(100% - 28px)); }
+#game.city-pending { background: #19221e url('/textures/loading/stari-grad.webp') center / cover; }
+#game.city-pending > :not(dialog) { visibility: hidden; }
+#game.city-pending #multiplayer::backdrop { background: #0e141373; }
+@media (max-aspect-ratio: 4/5) {
+  #game.city-pending { background-image: url('/textures/loading/stari-grad-portrait.webp'); }
+}
+.multiplayer { width: min(510px, calc(100% - 28px)); }
 .multiplayer form, .multiplayer section { display: grid; gap: 9px; }
 .multiplayer [hidden] { display: none; }
 .multiplayer p, .multiplayer label { font: 13px/1.45 var(--mono); }
@@ -893,22 +899,14 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   color: var(--text);
   font: 16px system-ui, sans-serif;
 }
-#mp-status { margin-top: 10px; color: var(--gold); }
+#mp-status { margin: 0 0 12px; color: var(--gold); }
 #mp-status:empty { display: none; }
-.mp-network {
-  position: absolute; z-index: 2; left: var(--edge); top: calc(var(--edge) + 48px);
-  padding: 4px 7px; border-radius: 3px; background: #182322dc; color: #a8e7ed;
-  font: 11px var(--mono); pointer-events: none;
-}
 .mp-nameplate {
   position: absolute; z-index: 1; transform: translate(-50%, -50%); padding: 3px 6px;
   border-radius: 3px; background: #17221ddf; color: #c6f8ed; font: 11px var(--mono);
   pointer-events: none;
 }
 
-.multiplayer #mp-offline { display: flex; align-items: center; gap: 8px; }
-.multiplayer #mp-offline[hidden] { display: none; }
-.multiplayer input[type="checkbox"] { width: auto; }
 .multiplayer .mp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .mp-activity { padding: 10px 0; border-block: 1px solid #42574d; }
@@ -988,7 +986,7 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   #player-preview { height: clamp(110px, 24vh, 188px); object-position: center 21%; }
 }
 
-#game.boiler-active :is(#main-objective, #satire-objective) { display: none; }
+#game.boiler-active #main-objective { display: none; }
 .app-boiler { background: #d9cbb1; font: bold 25px Georgia, serif; }
 #boiler-tickets { width: min(335px, calc(100vw - 32px)); max-height: 90dvh; overflow: auto; border: 0; border-top: 6px solid #7d392e; padding: 22px 24px; color: #302d29; background: #f4ecda; box-shadow: 0 6px 40px #0007; }
 #boiler-tickets::backdrop { background: #141a18ad; }
@@ -1000,3 +998,25 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 #boiler-tickets dt { grid-row: 1; color: #63594c; }
 #boiler-tickets dd { grid-row: 2; margin: 3px 0; font: bold 23px Georgia,serif; }
 #boiler-tickets button { padding: 10px 12px; background: #303c36; color: #fff9ee; border: 0; cursor: pointer; }
+
+.together-launch { border-color: #749b87; color: var(--mint); }
+.multiplayer .mp-primary { background: var(--gold); border-color: var(--gold); color: #262015; font-weight: 750; }
+.multiplayer .mp-primary:hover:not(:disabled) { background: #ffe0a9; }
+.multiplayer button:disabled { opacity: .55; cursor: default; }
+.multiplayer .mp-crew {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #496659;
+  border-radius: 5px;
+  background: #22342b;
+}
+#mp-count { color: var(--mint); }
+#mp-join .mp-actions { margin-top: 3px; }
+#mp-back { justify-self: start; }
+#mp-call-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+#mp-call-tools label { grid-column: 1 / -1; }
+#mp-call-tools[hidden] { display: none; }
+#shared-mission-board h3 { font: 700 18px var(--title); margin: 10px 0 4px; }
+#shared-mission-status { color: var(--secondary); margin: 0 0 5px; }
+#shared-mission-status:empty { display: none; }

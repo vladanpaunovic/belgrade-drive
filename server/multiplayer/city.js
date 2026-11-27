@@ -121,7 +121,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     send(player.ws,{t:'notice',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
   }
 
-  function welcome(player,ws) {
+  function welcome(player,ws,meeting) {
     if (player.ws && player.ws !== ws) player.ws.close(4001,'Session resumed');
     player.ws = ws;
     player.until = Infinity;
@@ -129,7 +129,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     player.receivedSeq = player.seq;
     ws.player = player;
     missions.sendDefinition(player);
-    send(ws,{ t:'welcome', id:player.id, resume:player.secret, own:own(player), names:roster(), capacity });
+    send(ws,{ t:'welcome', id:player.id, resume:player.secret, own:own(player), names:roster(), capacity, meeting });
     stats.peak = Math.max(stats.peak,[...players.values()].filter(p=>p.ws).length);
   }
 
@@ -197,7 +197,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const name = playerName(message.name);
     if (!name) return fail(ws,'Choose a nickname first.','name');
     const model=garage.includes(message.model) ? message.model : 'yugo';
-    let foot;
+    let foot, meeting, host;
     const invited=Boolean(message.invite);
     if (invited) {
       const {invitation,sender,code,message:reason}=activeInvite(message.invite);
@@ -206,6 +206,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       const anchor=sender?.ws?point(sender):invitation.point;
       const stopped=!(anchor.dynamics && Math.abs(anchor.dynamics.speed)>.65);
       foot=footPlace(anchor,Boolean(sender?.ws && stopped));
+      host=sender?.ws;
+      meeting={ name:sender?.name??invitation.name, player:host?sender.id:null };
     } else {
       const anchor=districts.get(message.district)??start;
       foot=footPlace(anchor,false)??map.spawnNear(anchor.x,anchor.z,true,(...args)=>occupied(...args),210);
@@ -227,7 +229,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       if (parking) createCar(player,parking);
     }
     stats.joins++;
-    welcome(player,ws);
+    welcome(player,ws,meeting);
+    if (host) send(host,{t:'notice',message:`${player.name} joined your invite and is nearby.`});
   }
 
   function seat(player,message) {

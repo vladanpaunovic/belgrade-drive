@@ -15,7 +15,6 @@ import { createSharedMissionView } from './shared-mission-view.js';
 
 const resumeKey = 'belgrade-multiplayer-session';
 const resumeProfileKey = 'belgrade-multiplayer-profile-name';
-const playModeKey = 'belgrade-multiplayer-mode';
 const interpolation = .12;
 const lerp = THREE.MathUtils.lerp;
 const get = id => document.getElementById(id);
@@ -36,12 +35,14 @@ function endpoint() {
 
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, solo, pauseInput, notice, routeTo, sound, onMissionComplete }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, sound, onMissionComplete }) {
+  const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
   const status = get('mp-status');
   const member = get('mp-member');
-  const badge = get('mp-network');
+  const retryButton = get('mp-retry');
+  const closeButton = get('close-multiplayer');
   const names = new Map();
   const characters = new Map();
   const cars = new Map();
@@ -51,26 +52,26 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const missionView=createSharedMissionView({scene,ground,assets,sound,profile,labels,onComplete:onMissionComplete});
   const missionBoard=get('shared-mission-board');
   const missionRuns=get('shared-mission-runs');
+  const missionStatus=get('shared-mission-status');
   const garageSelect=get('mp-garage');
   const sharedActors=new Map();
-  let invite = new URL(location.href).searchParams.get('invite');
+  let invite = new URL(location.href).searchParams.get('invite') ?? undefined;
+  let inviteOffline=false;
   const sharing = get('mp-sharing');
-  const original = get('mp-original');
   const inviter = get('mp-inviter');
   const joinButton = form.querySelector('button[type="submit"]');
-  get('mp-name').value = profile.name;
-  get('mp-district').hidden=get('mp-district-label').hidden=Boolean(invite);
-  const preferred=saved('belgrade-city-car');
-  for (const model of garage) {
-    get('mp-model').add(new Option(vehicleSpecs(model).name,model));
-    garageSelect.add(new Option(vehicleSpecs(model).name,model));
-  }
-  get('mp-model').value = garage.includes(preferred) ? preferred : profile.carModel;
+  const district = get('mp-district');
+  district.hidden = get('mp-district-label').hidden = invite!==undefined;
+  const preferred = saved('belgrade-city-car');
+  for (const model of garage) garageSelect.add(new Option(vehicleSpecs(model).name, model));
+  garageSelect.value = garage.includes(preferred) ? preferred : profile.carModel;
   const riderAssets = [assets.walker,assets.neighbor,assets.local,assets.commuter,assets.rade];
   const telemetry = { frames:0,frameMs:[],corrections:[],rtt:[],bytes:0,reconnects:0 };
-  let socket, retry, session, id, own, predicted, driving;
-  let shareMode=false, inviteKey, joined=false, loading=false, online=false, connecting=false;
-  let faceOnArrival=false;
+  let socket, retry, session, own, predicted, driving, lastHello;
+  let shareMode=false, inviteKey, inviteExpires=0, joined=false, loading=false, online=false, connecting=false;
+  let needsJoin=false, retryable=false, meeting;
+  let movingCars=[];
+
   let epoch=0;
   let seq=0, elapsed=0, retries=0, lastPing=0;
   let pending=[];
@@ -78,7 +79,6 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   let far=[];
   let lastFrame, bulletinAt=0, bulletinPending;
   let size=0;
-  let capacity=100;
 
   function report(text) { status.textContent=text; }
   function renderJob() {
@@ -98,22 +98,27 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
   function renderStatus() {
     renderJob();
-    form.hidden=joined;
+    form.hidden=online || !needsJoin;
     joinButton.disabled=connecting || loading;
-    member.hidden=!joined || shareMode;
-    sharing.hidden=!joined || !shareMode;
-    get('mp-car-call').hidden=own?.role!=='foot';
-    garageSelect.disabled=own?.role!=='foot' || !online;
-    missionBoard.hidden=!joined;
-    badge.hidden=!joined && !connecting;
-    badge.textContent=online ? `Online · ${size}/${capacity}` : joined ? 'Reconnecting…' : 'Joining Belgrade…';
-    get('mp-leave').textContent=joined ? 'Play solo' : 'Explore offline';
-    get('mp-count').textContent=online ? `${size} of ${capacity} in Belgrade` : 'Reconnecting to Belgrade';
+    joinButton.textContent=invite && !inviter.hidden ? (inviteOffline ? 'Go to meeting point' : 'Meet up in Belgrade') : 'Join Belgrade';
+    get('mp-skip-invite').hidden=!invite;
+    get('mp-skip-invite').disabled=connecting || loading;
+    retryButton.hidden=online || !retryable;
+    retryButton.disabled=connecting || loading;
+    closeButton.hidden=!online;
+    member.hidden=!online || shareMode;
+    sharing.hidden=!online || !shareMode;
+    get('mp-call-tools').hidden=own?.role!=='foot';
+    missionBoard.hidden=!online;
+    get('mp-count').textContent=`${size} ${size===1?'player':'players'} in Belgrade`;
   }
-  function send(value) {
+  function sendRaw(value) {
     if (socket?.readyState!==WebSocket.OPEN) return false;
     socket.send(JSON.stringify(value));
     return true;
+  }
+  function send(value) {
+    return online && !loading && sendRaw(value);
   }
   function startMission(key) {
     return online && send({t:'mission-start',key});
@@ -134,14 +139,16 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       });
       missionRuns.append(button);
     }
+    missionStatus.textContent = missionRuns.childElementCount ? '' : 'No open missions. Start one and invite a friend to join it.';
   }
   missionBoard.querySelectorAll('[data-mission]').forEach(button=>button.addEventListener('click',()=>{
     if (startMission(button.dataset.mission)) get('satire-board').close();
   }));
-  for (const id of ['open-satire','shared-missions-open']) {
+  for (const id of ['open-satire','shared-missions-open','mp-missions']) {
     get(id).addEventListener('click',()=>{
       if (!online) return;
       missionRuns.replaceChildren();
+      missionStatus.textContent='Checking for missions…';
       send({t:'mission-list'});
     });
   }
@@ -160,43 +167,75 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     send({t:'mission-leave'});
     get('world').focus({preventScroll:true});
   });
-  function open(share=false) {
-    shareMode=share && joined;
-    renderStatus();
-    if (shareMode && !inviteKey) send({t:'invite'});
-    if (joined && !shareMode) void refreshBulletin();
-    if (get('phone').open) get('phone').close();
+  function showDialog() {
     pauseInput();
     if (!dialog.open) dialog.showModal();
   }
-  get('phone-multiplayer').addEventListener('click',()=>open());
-  get('phone-share-location').addEventListener('click',()=>{
-    open(true);
-    if (!joined) report('Join the shared city to share your location.');
+  function setInviteLink(url='') {
+    get('mp-link').value=url;
+    get('mp-copy').hidden=get('mp-revoke').hidden=!url;
+    get('mp-copy').disabled=get('mp-revoke').disabled=!url;
+    get('mp-create').hidden=Boolean(url);
+  }
+  function createInvite() {
+    setInviteLink();
+    get('mp-create').disabled=true;
+    report('Creating an invite…');
+    send({t:'invite'});
+  }
+  get('mp-create').addEventListener('click',createInvite);
+  function openTogether(share=false) {
+    shareMode=share && online;
+    report('');
+    if (shareMode) {
+      if (!inviteKey || Date.now()>=inviteExpires) createInvite();
+      else report('This link expires 30 minutes after it’s created.');
+    } else if (online) void refreshBulletin();
+    renderStatus();
+    if (get('phone').open) get('phone').close();
+    showDialog();
+  }
+  for (const id of ['open-together','phone-multiplayer','mp-back']) get(id).addEventListener('click',()=>openTogether());
+  for (const id of ['phone-share-location','mp-invite']) get(id).addEventListener('click',()=>openTogether(true));
+  get('mp-missions').addEventListener('click',()=>{
+    dialog.close();
+    get('shared-missions-open').click();
   });
   get('mp-copy').addEventListener('click',async()=>{
-    if (!inviteKey) return send({t:'invite'});
+    if (Date.now()>=inviteExpires) {
+      openTogether(true);
+      return;
+    }
     const field=get('mp-link');
     try {
       await navigator.clipboard.writeText(field.value);
-      report('Invite copied. Send it to a friend so they can join you.');
+      report('Invite copied. Send it to a friend.');
     } catch {
       field.focus();
       field.select();
-      report('Select and copy this invite link.');
+      report('Copy the selected link to send it to a friend.');
     }
   });
   get('mp-revoke').addEventListener('click',()=>send({t:'invite-revoke'}));
-  get('close-multiplayer').addEventListener('click',()=>dialog.close());
+  closeButton.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('cancel',event=>{ if (!online) event.preventDefault(); });
   function joinHello() {
-    return { t:'hello',name:get('mp-name').value,character:profile.character,model:get('mp-model').value,
-      district:get('mp-district').value,invite,offline:original.checked };
+    return { t:'hello',name:profile.name,character:profile.character,model:garageSelect.value,
+      district:district.value,invite,offline:inviteOffline };
+  }
+  function enterCity() {
+    const stored = saved(resumeKey);
+    connect(stored ? resumeHello(stored) : joinHello());
   }
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    if (loading || connecting) return;
-    connect(joinHello());
+    if (!connecting && !loading) connect(joinHello());
   });
+  get('mp-skip-invite').addEventListener('click',()=>{
+    clearInvite();
+    enterCity();
+  });
+  retryButton.addEventListener('click',()=>connect(session ? resumeHello(session) : lastHello));
   get('mp-swap').addEventListener('click',()=>{if(send({t:'swap-seats'})) dialog.close();});
   get('mp-job-start').addEventListener('click',()=>{if(send({t:'courier-start'})) dialog.close();});
   get('mp-job-route').addEventListener('click',()=>{
@@ -257,25 +296,24 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     get('mp-rain').hidden=!weather?.wetJob || (own?.mission?.key==='rain' && !own.mission.done);
   }
   get('mp-car-call').addEventListener('click',()=>{ if(send({t:'car',model:garageSelect.value})) dialog.close(); });
-  get('mp-leave').addEventListener('click',()=>{
-    saved(playModeKey,'solo');
-    send({t:'leave'});
-    leave();
-    dialog.close();
-  });
-  dialog.addEventListener('close',()=>{get('world').focus({preventScroll:true});});
+  dialog.addEventListener('close',()=>{if (online) get('world').focus({preventScroll:true});});
 
-  function leave() {
-    const wasJoined=joined;
+  function resetSession() {
     epoch++;
     clearTimeout(retry);
     socket?.close();
     socket=undefined;
-    session=id=own=predicted=driving=inviteKey=undefined;
-    get('mp-link').value='';
+    session=own=predicted=driving=inviteKey=meeting=undefined;
+    inviteExpires=0;
+    setInviteLink();
     joined=loading=online=connecting=false;
-    faceOnArrival=false;
+    game.classList.add('city-pending');
+    shareMode=false;
     pending=[];
+    movingCars=[];
+    far=[];
+    retries=0;
+    lastFrame=undefined;
     saved(resumeKey,null);
     saved(resumeProfileKey,null);
     for (const car of cars.values()) car.visual.car.removeFromParent();
@@ -291,7 +329,6 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     sharedActors.clear();
     missionView.clear();
     renderStatus();
-    if (wasJoined) solo();
   }
 
   function resumeHello(resume) {
@@ -300,28 +337,37 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
 
   function clearInvite() {
-    if (!invite) return;
+    if (invite===undefined) return;
     const url=new URL(location.href);
     url.searchParams.delete('invite');
     history.replaceState(history.state,'',url);
     invite=undefined;
-    get('mp-district').hidden=get('mp-district-label').hidden=false;
-    inviter.hidden=get('mp-offline').hidden=true;
-    original.checked=original.required=false;
+    district.hidden=get('mp-district-label').hidden=false;
+    inviter.hidden=true;
+    inviteOffline=false;
   }
 
   function connect(hello) {
-    const url=endpoint();
     clearTimeout(retry);
-    if (!joined) report('Connecting to Belgrade…');
+    lastHello=hello;
     connecting=true;
+    retryable=false;
+    needsJoin=false;
+    report(joined ? 'Reconnecting to Belgrade…' : 'Connecting to Belgrade…');
     renderStatus();
+    showDialog();
     const attempt=++epoch;
     socket?.close();
-    const ws=new WebSocket(url);
+    let ws;
+    try {
+      ws=new WebSocket(endpoint());
+    } catch {
+      disconnected();
+      return;
+    }
     socket=ws;
     const timeout=setTimeout(()=>{ if (epoch===attempt && connecting) ws.close(); },8000);
-    ws.addEventListener('open',()=>{ if(epoch===attempt) send(hello); });
+    ws.addEventListener('open',()=>{ if (epoch===attempt) sendRaw(hello); });
     ws.addEventListener('message',event=>{
       if (epoch!==attempt) return;
       telemetry.bytes+=event.data.length;
@@ -330,99 +376,123 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       if (message.t==='welcome') void enter(message,attempt);
       else if (message.t==='state' && joined) snapshot(message);
       else if (message.t==='position' && joined) reconcile(message.own,true);
-      else if (message.t==='notice') { report(message.message); notice(message.message); }
+      else if (message.t==='notice') {
+        if (!dialog.open) notice(message.message);
+        else report(message.message);
+      }
       else if (message.t==='missions') renderMissions(message.runs);
       else if (message.t==='mission-definition') missionView.define(message.id,message.mission);
       else if (message.t==='invite-preview') {
         connecting=false;
+        needsJoin=true;
         clearTimeout(timeout);
-        open();
         inviter.hidden=false;
-        inviter.textContent=message.offline?`${message.name} is offline.`:`${message.name} invited you to Belgrade.`;
-        get('mp-offline').hidden=!message.offline;
-        original.required=message.offline;
-        report(message.offline?'Confirm the original meeting point to join.':'');
+        inviter.textContent=message.offline
+          ? `${message.name} is offline. You can still go to their original meeting point.`
+          : `${message.name} invited you to meet up. You’ll arrive near them in Belgrade.`;
+        inviteOffline=message.offline;
+        ws.close();
+        report('');
+        renderStatus();
+        joinButton.focus();
       } else if (message.t==='invite-created') {
         inviteKey=message.key;
-        const url=new URL(location.href);
-        url.pathname=new URL('join',new URL(import.meta.env.BASE_URL,location.origin)).pathname;
-        url.search='';
-        url.hash='';
+        inviteExpires=message.expires;
+        const url=new URL('join',new URL(import.meta.env.BASE_URL,location.origin));
         url.searchParams.set('invite',inviteKey);
-        get('mp-link').value=url.href;
-        report('Friends can join you with this link for the next 30 minutes.');
+        get('mp-create').disabled=false;
+        setInviteLink(url.href);
+        if (shareMode) report('This link is valid for 30 minutes.');
       } else if (message.t==='invite-revoked') {
         inviteKey=undefined;
-        get('mp-link').value='';
-        report('This link no longer lets friends join you.');
+        inviteExpires=0;
+        setInviteLink();
+        if (shareMode) {
+          report('Invite revoked.');
+          get('mp-create').focus();
+        }
       } else if (message.t==='pong') collect(telemetry.rtt,performance.now()-message.at);
       else if (message.t==='error') {
-        if (message.code==='session') {
-          leave();
-          connect(joinHello());
+        if (online) {
+          report(message.message);
+          notice(message.message);
           return;
         }
-        report(message.message);
-        if (joined) notice(message.message);
+        if (message.code==='session') resetSession();
         else {
+          epoch++;
+          ws.close();
           connecting=false;
           if (message.code==='invite-invalid' || message.code==='invite-expired') clearInvite();
-          ws.close();
-          open();
         }
+        needsJoin=true;
+        report(message.message);
+        renderStatus();
+        joinButton.focus();
       }
     });
     ws.addEventListener('close',event=>{
       clearTimeout(timeout);
-      if (epoch!==attempt) return;
-      connecting=false;
-      online=false;
-      if (session && event.code!==4001) {
-        renderStatus();
-        const wait=Math.min(6000,400*2**retries++);
-        retry=setTimeout(()=>connect(resumeHello(session)),wait);
-      } else if (event.code===4001) {
-        leave();
+      if (epoch!==attempt || needsJoin) return;
+      if (event.code===4001) {
+        resetSession();
+        needsJoin=true;
         report('This session moved to another tab.');
-        open();
-      } else if (status.textContent==='Connecting to Belgrade…') {
-        report('Could not reach the city. Try again or explore offline.');
-        open();
+        renderStatus();
+        showDialog();
+        return;
       }
+      disconnected();
     });
+  }
+
+  function disconnected() {
+    epoch++;
+    connecting=loading=online=false;
+    retryable=true;
+    report(joined ? 'Connection lost. Reconnecting automatically…' : 'Could not reach Belgrade. Try again to enter the city.');
+    renderStatus();
+    showDialog();
+    retryButton.focus();
+    if (session) {
+      const wait=Math.min(6000,400*2**retries++);
+      retry=setTimeout(()=>connect(resumeHello(session)),wait);
+    }
   }
 
   async function enter(message,attempt) {
     const wasJoined=joined;
-    id=message.id;
     session=message.resume;
-    capacity=message.capacity;
     connecting=false;
     loading=true;
     if (!wasJoined) report('Loading your street…');
     try {
       if (!wasJoined) await arrive(message.own,()=>epoch===attempt);
-      if(epoch!==attempt) return;
+      if (epoch!==attempt) return;
       joined=online=true;
-      faceOnArrival=!wasJoined && message.own.role==='foot';
+      loading=false;
+      meeting=message.meeting;
       saved(resumeKey,session);
       saved(resumeProfileKey,profile.name);
-      saved(playModeKey,null);
       clearInvite();
       if (wasJoined) telemetry.reconnects++;
       retries=0;
       roster(message.names);
       reconcile(message.own,true);
-      renderStatus();
+      game.classList.remove('city-pending');
       report('');
       dialog.close();
+      if (meeting) notice(meeting.player
+        ? `You’re near ${meeting.name}. Meet on the pavement and take seats in the same parked car.`
+        : `You’re at ${meeting.name}’s original meeting point.`);
+      else if (!wasJoined && size===1) notice('Open Together to invite a friend to your location.');
     } catch {
-      send({ t:'leave' });
-      leave();
+      if (epoch!==attempt) return;
+      sendRaw({t:'leave'});
+      resetSession();
+      needsJoin=true;
       report('This street could not load. Try joining again.');
-      open();
-    } finally {
-      if(epoch===attempt) loading=false;
+      renderStatus();
     }
   }
 
@@ -466,7 +536,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     const previous=predicted;
     if (next.garageModel && next.garageModel!==own?.garageModel) {
       saved('belgrade-city-car',next.garageModel);
-      garageSelect.value=get('mp-model').value=next.garageModel;
+      garageSelect.value=next.garageModel;
     }
     const oldActivity=[own?.run?.leg,own?.run?.ready,own?.reward,own?.rain];
     const oldStage=own?.job?.stage;
@@ -564,11 +634,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     reconcile(message.own);
     mergeRows(cars,farCars,message.cars,message.distant?.[1],carVisual);
     mergeRows(people,farPeople,message.players,message.distant?.[0],row=>personVisual(row[0]));
-    if (faceOnArrival) {
-      faceOnArrival=false;
-      const player=nearbyPlayer(message.own, 18);
-      if (player) facePlayer(player);
+    if (meeting?.player) {
+      const [, x, z] = people.get(meeting.player)?.next ?? [];
+      if (Number.isFinite(x) && Math.hypot(x-own.x,z-own.z)> .35) facePlayer({x,z});
     }
+    meeting=undefined;
   }
 
   function nearbyPlayer(position, distance=54) {
@@ -597,6 +667,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     const decay=Math.exp(-dt*16);
     bias.x*=decay;
     bias.z*=decay;
+    movingCars=[];
     for (const [carId,entity] of cars) {
       const isDriver=carId===own.car && own.role==='driver';
       const [x,z,h,speed]=isDriver
@@ -604,6 +675,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         : interpolated(entity,now);
       terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,isDriver?driving.pitch:0,isDriver?driving.roll:0);
       entity.visual.car.visible=true;
+      if (Math.abs(speed)>.1) movingCars.push({id:carId,car:entity.visual.car,speed:Math.abs(speed),spec:entity.spec});
       for (const wheel of entity.visual.wheels) {
         wheel.rotation.x+=speed*dt/.275;
       }
@@ -708,13 +780,13 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     return {...predicted,x:predicted.x+bias.x,z:predicted.z+bias.z,drive:driving,role:own.role,model:own.model,vehicle};
   }
 
-  const stored=saved(resumeKey);
-  if (invite || stored || saved(playModeKey)!=='solo') {
-    queueMicrotask(()=>connect(invite || !stored ? joinHello() : resumeHello(stored)));
-  }
+  queueMicrotask(() => {
+    if (invite!==undefined) connect({t:'invite-peek',invite});
+    else enterCity();
+  });
   function jobGuide() {
     const mission=missionView.guide();
-    if (mission && !own?.mission.done) return mission;
+    if (mission && !own?.mission?.done) return mission;
     const job=own?.job;
     const run=own?.run;
     if (run && !run.done) {
@@ -736,7 +808,14 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         : job.stage==='delivery'?'Drive your partner to Kej oslobođenja and park.':'Park near Gospodar Jovanova 49.' };
   }
 
-  return { update,view,projectLabels,jobGuide,miniPlayers,nearbyPlayer,
+  return { update,view,projectLabels,jobGuide,miniPlayers,nearbyPlayer,openTogether,
+    collidesWithCar(x,z,radius,excludeSeated=false) {
+      for (const [carId,{ collider }] of cars) {
+        if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius) return true;
+      }
+      return false;
+    },
+    get movingCars() { return movingCars; },
     startMission,
     startBoiler:()=>send({t:'boiler-start'}),
     stepBoiler:step=>send({t:'boiler-step',step}),
@@ -747,8 +826,8 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       if (guide?.shared && guide.action) send(missionView.action(false));
       else send({t:guide?.action?own.rain==='pickup'?'rain-step':'courier-step':'seat'});
     },
-    get active() { return joined || loading; },
-    get ready() { return joined && !loading; },
+    get present() { return joined && Boolean(own); },
+    get ready() { return online && !loading; },
     get open() { return dialog.open; },
     get role() { return own?.role; },
     get own() { return own; },
