@@ -1,0 +1,443 @@
+{
+  "date": "2026-11-27",
+  "conditions": {
+    "render": "Production Vite builds, fresh Chrome context per invocation, default graphics and chase camera",
+    "route": "Passenger snapshot replay, Yugo and one moving Golf, rainy Belgrade at 22:00 local time. No external multiplayer load.",
+    "speedMetersPerSecond": {
+      "approaches": 15,
+      "fullRoute": 25
+    },
+    "samples": "One measured run per condition. Frame times are requestAnimationFrame intervals. Transfer totals cover requests initiated during the timed drive and exclude initial game load.",
+    "phone": "390 by 844 touch viewport at DPR 3, 643 by 1392 draw buffer on the same Mac GPU. No physical phone connected.",
+    "stress": "Chrome 4x CPU throttling, 50 ms configured latency and 10 Mbit/s download after startup.",
+    "memory": "Each cycle re-enters the Ušće blocks then returns to the same point beyond unload range; JS heap measured after explicit GC, buffer and texture counts are tracked WebGL allocations."
+  },
+  "browser": "Chrome 158.0.8127.37, headless, ANGLE Metal",
+  "hardware": "Apple M5",
+  "profiling": "Fresh Chrome sessions on the existing pilot, separate from production timing runs. Unminified Vite build for function names. Stack counts are main-thread CPU samples in the rAF interval. Long frame and WebGL timestamps are measured on the page performance clock.",
+  "profiledPilotDesktop": [
+    {
+      "street": "Karađorđeva",
+      "frameMs": 166.7,
+      "sampleCount": 135,
+      "topStacks": [
+        {
+          "count": 130,
+          "stack": "getProgramInfoLog < onFirstUse < WebGLProgram.getUniforms < setProgram < WebGLRenderer.renderBufferDirect < renderObject < renderObjects"
+        },
+        {
+          "count": 1,
+          "stack": "(idle) < (root)"
+        },
+        {
+          "count": 1,
+          "stack": "updateMatrixWorld < updateMatrixWorld < updateMatrixWorld < WebGLRenderer.render < anonymous < loop < (root)"
+        }
+      ]
+    },
+    {
+      "street": "Višnjićeva",
+      "frameMs": 133.3,
+      "sampleCount": 110,
+      "topStacks": [
+        {
+          "count": 64,
+          "stack": "texSubImage2D < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload < setProgram"
+        },
+        {
+          "count": 30,
+          "stack": "getProgramInfoLog < onFirstUse < WebGLProgram.getUniforms < setProgram < WebGLRenderer.renderBufferDirect < renderObject < renderObjects"
+        },
+        {
+          "count": 1,
+          "stack": "getShaderInfoLog < onFirstUse < WebGLProgram.getUniforms < setProgram < WebGLRenderer.renderBufferDirect < renderObject < renderObjects"
+        }
+      ]
+    },
+    {
+      "street": "Višnjićeva",
+      "frameMs": 116.6,
+      "sampleCount": 108,
+      "topStacks": [
+        {
+          "count": 80,
+          "stack": "texSubImage2D < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload < setProgram"
+        },
+        {
+          "count": 8,
+          "stack": "getProgramInfoLog < onFirstUse < WebGLProgram.getUniforms < setProgram < WebGLRenderer.renderBufferDirect < renderObject < renderObjects"
+        },
+        {
+          "count": 2,
+          "stack": "update < projectObject < projectObject < projectObject < WebGLRenderer.render < anonymous < loop"
+        }
+      ]
+    },
+    {
+      "street": "Bulevar Nikole Tesle",
+      "frameMs": 83.3,
+      "sampleCount": 71,
+      "topStacks": [
+        {
+          "count": 7,
+          "stack": "(garbage collector) < (root)"
+        },
+        {
+          "count": 7,
+          "stack": "Float32BufferAttribute < BoxGeometry < box < genexTower < show < anonymous < (root)"
+        },
+        {
+          "count": 7,
+          "stack": "convertBufferAttribute < toNonIndexed < anonymous < finish < genexTower < show < anonymous"
+        }
+      ]
+    },
+    {
+      "street": "Bulevar Nikole Tesle",
+      "frameMs": 66.7,
+      "sampleCount": 45,
+      "topStacks": [
+        {
+          "count": 10,
+          "stack": "closePath < path < mapLayer < drawMini < anonymous < updateHUD < loop"
+        },
+        {
+          "count": 5,
+          "stack": "(garbage collector) < (root)"
+        },
+        {
+          "count": 3,
+          "stack": "quad < add < buildingMeshes < buildCityTile < anonymous < (root)"
+        }
+      ]
+    }
+  ],
+  "profiledMobileWithOnlyTileWorker": [
+    {
+      "street": "Bulevar Mihajla Pupina",
+      "frameMs": 200,
+      "sampleCount": 167,
+      "topStacks": [
+        {
+          "count": 161,
+          "stack": "texSubImage2D < gl.<computed> < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload"
+        },
+        {
+          "count": 1,
+          "stack": "(idle) < (root)"
+        },
+        {
+          "count": 1,
+          "stack": "updateWorldMatrix < updateWorldMatrix < updateWorldMatrix < updateWorldMatrix < updateWorldMatrix < updateWorldMatrix < getWorldPosition"
+        }
+      ]
+    },
+    {
+      "street": "Bulevar Mihajla Pupina",
+      "frameMs": 166.6,
+      "sampleCount": 139,
+      "topStacks": [
+        {
+          "count": 133,
+          "stack": "texSubImage2D < gl.<computed> < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload"
+        },
+        {
+          "count": 1,
+          "stack": "(idle) < (root)"
+        },
+        {
+          "count": 1,
+          "stack": "anonymous < render < loop < (root)"
+        }
+      ]
+    },
+    {
+      "street": "Bulevar Mihajla Pupina",
+      "frameMs": 116.7,
+      "sampleCount": 96,
+      "topStacks": [
+        {
+          "count": 90,
+          "stack": "texSubImage2D < gl.<computed> < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload"
+        },
+        {
+          "count": 1,
+          "stack": "(idle) < (root)"
+        },
+        {
+          "count": 1,
+          "stack": "update < loop < (root)"
+        }
+      ]
+    },
+    {
+      "street": "Sajmište",
+      "frameMs": 100,
+      "sampleCount": 82,
+      "topStacks": [
+        {
+          "count": 76,
+          "stack": "texSubImage2D < gl.<computed> < texSubImage2D < uploadTexture < setTexture2D < setValueT1 < upload"
+        },
+        {
+          "count": 1,
+          "stack": "(idle) < (root)"
+        },
+        {
+          "count": 1,
+          "stack": "aimEnd < placeFoot < update < updateOnlinePlayer < loop < (root)"
+        }
+      ]
+    }
+  ],
+  "sourceForBefore": "usce-performance.json, pilot production runs",
+  "before": {
+    "desktop": {
+      "approach": "Dorćol to Zemun",
+      "meters": 6472,
+      "fps": 59.9,
+      "p99Ms": 16.8,
+      "maxMs": 200,
+      "over50ms": 5
+    },
+    "throttledApproaches": [
+      {
+        "approach": "from bridge",
+        "meters": 506,
+        "fps": 60,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0
+      },
+      {
+        "approach": "from Zemun",
+        "meters": 589,
+        "fps": 59,
+        "p99Ms": 16.8,
+        "maxMs": 199.9,
+        "over50ms": 5
+      }
+    ]
+  },
+  "coldStart": {
+    "definition": "Milliseconds from navigation until the loading overlay is hidden and multiplayer has joined. Three alternating fresh desktop Chrome contexts per build, unminified locally served bundles, same replay fixture. CPU and network throttling disabled. Browser polling excluded.",
+    "beforeMs": [
+      1652,
+      1646,
+      1649
+    ],
+    "afterMs": [
+      2642,
+      2628,
+      2641
+    ]
+  },
+  "memoryScope": "WebGL buffer and texture object counts after each unload cycle. Post-GC JS heap covers the main page only; GPU byte usage and worker heap were not measured.",
+  "intermediateDesktopBeforeSkylinePreload": {
+    "approach": "Dorćol to Zemun",
+    "meters": 6472,
+    "fps": 60,
+    "p99Ms": 16.8,
+    "maxMs": 83.3,
+    "over50ms": 1
+  },
+  "intermediateThrottledFullRoute": {
+    "run": {
+      "browser": "158.0.8127.37",
+      "profile": "phone viewport",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        643,
+        1392
+      ],
+      "readyMs": 3079,
+      "constrained": true,
+      "approach": "Dorćol to Zemun",
+      "meters": 6472,
+      "frames": 15526,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 50,
+      "over50ms": 0,
+      "blocking": [
+        {
+          "ms": 72,
+          "scripts": [
+            {
+              "fn": "",
+              "invoker": "Worker.onmessage",
+              "ms": 54
+            }
+          ]
+        },
+        {
+          "ms": 65,
+          "scripts": [
+            {
+              "fn": "loop",
+              "invoker": "FrameRequestCallback",
+              "ms": 58
+            }
+          ]
+        }
+      ],
+      "worstStalls": [],
+      "streets": [
+        "Gospodar Jovanova",
+        "Višnjićeva",
+        "Studentski trg",
+        "Uzun Mirkova",
+        "Pariska",
+        "Kneza Sime Markovića",
+        "Pop Lukina",
+        "Brankova",
+        "Stari Grad",
+        "Savsko pristanište",
+        "Savski Venac",
+        "Ušće",
+        "E6",
+        "Sajmište",
+        "Bulevar Mihajla Pupina",
+        "Bulevar Nikole Tesle",
+        "Karađorđev trg",
+        "Karađorđeva",
+        "Kej oslobođenja"
+      ],
+      "heapMB": 285,
+      "transferredBytes": 423819,
+      "pilotBytes": 55932,
+      "pilotChunks": 3
+    },
+    "stacks": []
+  },
+  "after": {
+    "desktop": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          1440,
+          900
+        ],
+        "readyMs": 2623,
+        "constrained": false,
+        "approach": "Dorćol to Zemun",
+        "meters": 6472,
+        "frames": 15534,
+        "fps": 60,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Gospodar Jovanova",
+          "Višnjićeva",
+          "Studentski trg",
+          "Uzun Mirkova",
+          "Pariska",
+          "Kneza Sime Markovića",
+          "Pop Lukina",
+          "Brankova",
+          "Stari Grad",
+          "Savsko pristanište",
+          "Savski Venac",
+          "Ušće",
+          "E6",
+          "Sajmište",
+          "Bulevar Mihajla Pupina",
+          "Bulevar Nikole Tesle",
+          "Karađorđev trg",
+          "Karađorđeva",
+          "Kej oslobođenja"
+        ],
+        "heapMB": 302,
+        "transferredBytes": 423819,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "residencyCycles": [
+          {
+            "Buffer": 7031,
+            "Texture": 199,
+            "jsHeapMB": 50
+          },
+          {
+            "Buffer": 7031,
+            "Texture": 199,
+            "jsHeapMB": 50
+          },
+          {
+            "Buffer": 7031,
+            "Texture": 199,
+            "jsHeapMB": 50
+          }
+        ]
+      }
+    ],
+    "throttledApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2679,
+        "constrained": true,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Mihajla Pupina",
+          "Bulevar Nikole Tesle"
+        ],
+        "heapMB": 305,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2679,
+        "constrained": true,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2358,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Nikole Tesle",
+          "Bulevar Mihajla Pupina"
+        ],
+        "heapMB": 322,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ]
+  }
+}

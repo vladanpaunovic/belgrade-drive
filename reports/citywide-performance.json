@@ -1,0 +1,942 @@
+{
+  "coverage": {
+    "areaKm2": 3215,
+    "tiles": 1539,
+    "tilesChanged": 1006,
+    "tilesWithStreetFixtures": 819,
+    "sourceSnapshot": "2026-11-26T21:21:01Z",
+    "source": "https://download.geofabrik.de/europe/serbia.html",
+    "mappedStreetRecords": 26801,
+    "streetRecordsByType": {
+      "bench": 2224,
+      "bin": 643,
+      "crossing": 11635,
+      "island": 79,
+      "lamp": 341,
+      "signal": 3794,
+      "stop": 5471,
+      "turn": 2614
+    },
+    "shelteredStops": 1261,
+    "namedStops": 5456,
+    "taggedLaneSections": 20145,
+    "buildingsWithMappedFinishes": 342,
+    "buildingsWithGroundCorrection": 84,
+    "rawTileBytesBefore": 49404470,
+    "rawTileBytesAfter": 50546283,
+    "municipalCentreSamples": [
+      {
+        "municipality": "Stari Grad",
+        "tile": "0_0",
+        "streetRecords": 1305,
+        "nearestStopInTile": "Trg republike"
+      },
+      {
+        "municipality": "Novi Beograd",
+        "tile": "-3_-1",
+        "streetRecords": 656,
+        "nearestStopInTile": "Bulevar Zorana Đinđića"
+      },
+      {
+        "municipality": "Zemun",
+        "tile": "-3_-2",
+        "streetRecords": 366,
+        "nearestStopInTile": "RK Beograd"
+      },
+      {
+        "municipality": "Vračar",
+        "tile": "0_1",
+        "streetRecords": 781,
+        "nearestStopInTile": "Katanićeva"
+      },
+      {
+        "municipality": "Savski Venac",
+        "tile": "-1_0",
+        "streetRecords": 456,
+        "nearestStopInTile": "Most Gazela"
+      },
+      {
+        "municipality": "Palilula",
+        "tile": "0_0",
+        "streetRecords": 1305,
+        "nearestStopInTile": "Jaše Prodanovića"
+      },
+      {
+        "municipality": "Zvezdara",
+        "tile": "2_1",
+        "streetRecords": 308,
+        "nearestStopInTile": "Deskaševa"
+      },
+      {
+        "municipality": "Voždovac",
+        "tile": "0_3",
+        "streetRecords": 280,
+        "nearestStopInTile": "Nikšićka"
+      },
+      {
+        "municipality": "Rakovica",
+        "tile": "-2_5",
+        "streetRecords": 322,
+        "nearestStopInTile": "Vidikovačka"
+      },
+      {
+        "municipality": "Čukarica",
+        "tile": "-3_2",
+        "streetRecords": 516,
+        "nearestStopInTile": "Dom zdravlja"
+      },
+      {
+        "municipality": "Surčin",
+        "tile": "-10_1",
+        "streetRecords": 53,
+        "nearestStopInTile": "Skopljanska"
+      },
+      {
+        "municipality": "Obrenovac",
+        "tile": "-14_11",
+        "streetRecords": 174,
+        "nearestStopInTile": "Obrenovac AS"
+      },
+      {
+        "municipality": "Barajevo",
+        "tile": "-3_17",
+        "streetRecords": 32,
+        "nearestStopInTile": "Barajevo - Centar"
+      },
+      {
+        "municipality": "Grocka",
+        "tile": "13_10",
+        "streetRecords": 51,
+        "nearestStopInTile": "Šumadijska"
+      },
+      {
+        "municipality": "Sopot",
+        "tile": "5_21",
+        "streetRecords": 22,
+        "nearestStopInTile": "Sopot (spomenik)"
+      },
+      {
+        "municipality": "Mladenovac",
+        "tile": "12_27",
+        "streetRecords": 200,
+        "nearestStopInTile": "Tržni centar"
+      },
+      {
+        "municipality": "Lazarevac",
+        "tile": "-11_31",
+        "streetRecords": 254,
+        "nearestStopInTile": "Lazarevac - Rampa"
+      }
+    ]
+  },
+  "browser": "Chrome 158 on Apple M5, ANGLE Metal, WebGL2, local Vite production builds",
+  "method": "One timed replay per route and condition in a fresh Chrome session. Both builds used the same routed passenger snapshots, lead vehicle, rainy night, default graphics, 1440×900 desktop and 25 m/s. Ušće approaches ran at 15 m/s. Frame times are requestAnimationFrame intervals. Ready time runs from navigation until the loading screen is hidden and multiplayer has joined. Timed bytes exclude initial assets; local preview transfer sizes may differ from compressed hosting.",
+  "phoneProfile": "390×844 touch viewport at DPR 3, 4× CPU slowdown, 10 Mbit/s down, 50 ms latency after startup; same desktop GPU.",
+  "before": {
+    "courier": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2623,
+      "constrained": false,
+      "approach": "Dorćol to Zemun",
+      "meters": 6472,
+      "frames": 15534,
+      "fps": 60,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Gospodar Jovanova",
+        "Višnjićeva",
+        "Studentski trg",
+        "Uzun Mirkova",
+        "Pariska",
+        "Kneza Sime Markovića",
+        "Pop Lukina",
+        "Brankova",
+        "Stari Grad",
+        "Savsko pristanište",
+        "Savski Venac",
+        "Ušće",
+        "E6",
+        "Sajmište",
+        "Bulevar Mihajla Pupina",
+        "Bulevar Nikole Tesle",
+        "Karađorđev trg",
+        "Karađorđeva",
+        "Kej oslobođenja"
+      ],
+      "heapMB": 302,
+      "transferredBytes": 423819,
+      "pilotBytes": 55932,
+      "pilotChunks": 3
+    },
+    "vracar": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2616,
+      "constrained": false,
+      "approach": "Slavija to Vračar",
+      "meters": 1425,
+      "frames": 3421,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Milutina",
+        "Nemanjina",
+        "Trg Slavija",
+        "Makenzijeva",
+        "Novopazarska"
+      ],
+      "heapMB": 355,
+      "transferredBytes": 226983,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "novi": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2652,
+      "constrained": false,
+      "approach": "Novi Beograd blocks",
+      "meters": 1719,
+      "frames": 4126,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Bulevar umetnosti",
+        "Trešnjinog cveta",
+        "Novi Beograd"
+      ],
+      "heapMB": 297,
+      "transferredBytes": 96462,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "mladenovac": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2655,
+      "constrained": false,
+      "approach": "Mladenovac town centre",
+      "meters": 1428,
+      "frames": 3428,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Aleksandra Obrenovića",
+        "Slobodana Jovanovića",
+        "Kralja Petra prvog",
+        "Nikole Pašića",
+        "Škotskih sestara",
+        "Mladenovac"
+      ],
+      "heapMB": 289,
+      "transferredBytes": 67526,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "vracarThrottled": {
+      "browser": "158.0.8127.37",
+      "profile": "phone viewport",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        643,
+        1392
+      ],
+      "readyMs": 3001,
+      "constrained": true,
+      "approach": "Slavija to Vračar",
+      "meters": 1425,
+      "frames": 3420,
+      "fps": 60,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 33.4,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Milutina",
+        "Nemanjina",
+        "Trg Slavija",
+        "Makenzijeva",
+        "Novopazarska"
+      ],
+      "heapMB": 370,
+      "transferredBytes": 226983,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "usceThrottled": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2679,
+        "constrained": true,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Mihajla Pupina",
+          "Bulevar Nikole Tesle"
+        ],
+        "heapMB": 305,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2679,
+        "constrained": true,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2358,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Nikole Tesle",
+          "Bulevar Mihajla Pupina"
+        ],
+        "heapMB": 322,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ],
+    "courierResidency": {
+      "residencyCycles": [
+        {
+          "Buffer": 7031,
+          "Texture": 199,
+          "jsHeapMB": 50
+        },
+        {
+          "Buffer": 7031,
+          "Texture": 199,
+          "jsHeapMB": 50
+        },
+        {
+          "Buffer": 7031,
+          "Texture": 199,
+          "jsHeapMB": 50
+        }
+      ]
+    }
+  },
+  "after": {
+    "courier": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2706,
+      "constrained": false,
+      "approach": "Dorćol to Zemun",
+      "meters": 6472,
+      "frames": 15534,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Gospodar Jovanova",
+        "Višnjićeva",
+        "Studentski trg",
+        "Uzun Mirkova",
+        "Pariska",
+        "Kneza Sime Markovića",
+        "Pop Lukina",
+        "Brankova",
+        "Stari Grad",
+        "Savsko pristanište",
+        "Savski Venac",
+        "Ušće",
+        "E6",
+        "Sajmište",
+        "Bulevar Mihajla Pupina",
+        "Bulevar Nikole Tesle",
+        "Karađorđev trg",
+        "Karađorđeva",
+        "Kej oslobođenja"
+      ],
+      "heapMB": 315,
+      "transferredBytes": 458423,
+      "pilotBytes": 55932,
+      "pilotChunks": 3
+    },
+    "vracar": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2869,
+      "constrained": false,
+      "approach": "Slavija to Vračar",
+      "meters": 1425,
+      "frames": 3421,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Milutina",
+        "Nemanjina",
+        "Trg Slavija",
+        "Makenzijeva",
+        "Novopazarska"
+      ],
+      "heapMB": 388,
+      "transferredBytes": 240884,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "novi": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2820,
+      "constrained": false,
+      "approach": "Novi Beograd blocks",
+      "meters": 1719,
+      "frames": 4126,
+      "fps": 60,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Bulevar umetnosti",
+        "Trešnjinog cveta",
+        "Novi Beograd"
+      ],
+      "heapMB": 336,
+      "transferredBytes": 101177,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "mladenovac": {
+      "browser": "158.0.8127.37",
+      "profile": "desktop",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        1440,
+        900
+      ],
+      "readyMs": 2804,
+      "constrained": false,
+      "approach": "Mladenovac town centre",
+      "meters": 1428,
+      "frames": 3428,
+      "fps": 60,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Aleksandra Obrenovića",
+        "Slobodana Jovanovića",
+        "Kralja Petra prvog",
+        "Nikole Pašića",
+        "Škotskih sestara",
+        "Mladenovac"
+      ],
+      "heapMB": 300,
+      "transferredBytes": 68374,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "vracarThrottled": {
+      "browser": "158.0.8127.37",
+      "profile": "phone viewport",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "pixels": [
+        643,
+        1392
+      ],
+      "readyMs": 2760,
+      "constrained": true,
+      "approach": "Slavija to Vračar",
+      "meters": 1425,
+      "frames": 3421,
+      "fps": 60,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0,
+      "blocking": [],
+      "worstStalls": [],
+      "streets": [
+        "Kralja Milutina",
+        "Nemanjina",
+        "Trg Slavija",
+        "Makenzijeva",
+        "Novopazarska"
+      ],
+      "heapMB": 429,
+      "transferredBytes": 240884,
+      "pilotBytes": 0,
+      "pilotChunks": 0
+    },
+    "usceThrottled": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2789,
+        "constrained": true,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Mihajla Pupina",
+          "Bulevar Nikole Tesle"
+        ],
+        "heapMB": 342,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "readyMs": 2789,
+        "constrained": true,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2358,
+        "fps": 60,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "streets": [
+          "Bulevar Nikole Tesle",
+          "Bulevar Mihajla Pupina"
+        ],
+        "heapMB": 339,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ],
+    "courierResidency": {
+      "residencyCycles": [
+        {
+          "Buffer": 7117,
+          "Texture": 200,
+          "jsHeapMB": 51.1
+        },
+        {
+          "Buffer": 7124,
+          "Texture": 200,
+          "jsHeapMB": 51.2
+        },
+        {
+          "Buffer": 7124,
+          "Texture": 200,
+          "jsHeapMB": 51.2
+        }
+      ]
+    }
+  },
+  "offlineMeshAudit": {
+    "method": "One sequential pass over every tile through the production JS mesh worker in Node. Times exclude JSON file reads, background minimap canvas, structured clone, GPU upload and rendering. Triangle counts cover entire tiles, including geometry outside the visible range.",
+    "tiles": 1539,
+    "node": "v24.12.0",
+    "workerBuildMs": {
+      "median": 5.9,
+      "p95": 27.62,
+      "max": 77.38,
+      "maxTile": "1_1"
+    },
+    "geometryBytes": {
+      "median": 938576,
+      "p95": 7698964,
+      "max": 25511848,
+      "maxTile": "1_1"
+    },
+    "tileTriangles": {
+      "median": 10516,
+      "p95": 62481,
+      "max": 199465,
+      "maxTile": "1_1"
+    }
+  },
+  "multiplayerSmoke": {
+    "started": "2026-11-27T19:02:10.942Z",
+    "ended": "2026-11-27T19:03:41.008Z",
+    "seconds": 90.068427791,
+    "peak": 100,
+    "agents": 100,
+    "browsers": 0,
+    "allActive": true,
+    "maxCrowd": 100,
+    "sockets": {
+      "unexpected": 0,
+      "reconnects": 100
+    },
+    "samples": [
+      {
+        "time": "2026-11-27T19:02:10.942Z",
+        "phase": "spread",
+        "active": 100,
+        "bots": 100,
+        "tiles": 17,
+        "nearUsce": 0,
+        "drivers": 0,
+        "tick": 55,
+        "tickMs": {
+          "n": 55,
+          "mean": 1.147,
+          "p95": 3.589,
+          "max": 4.379
+        },
+        "rssMb": 295,
+        "payloadSent": 904497,
+        "payloadReceived": 6905,
+        "droppedSnapshots": 0,
+        "reconnects": 0,
+        "browserTelemetry": [],
+        "rttMs": {
+          "n": 0
+        },
+        "socketCloses": 0
+      },
+      {
+        "time": "2026-11-27T19:02:40.019Z",
+        "phase": "crowded",
+        "active": 100,
+        "bots": 100,
+        "tiles": 1,
+        "nearUsce": 100,
+        "drivers": 0,
+        "tick": 928,
+        "tickMs": {
+          "n": 928,
+          "mean": 4.187,
+          "p95": 8.637,
+          "max": 11.79
+        },
+        "rssMb": 330,
+        "payloadSent": 38486490,
+        "payloadReceived": 5944767,
+        "droppedSnapshots": 0,
+        "reconnects": 0,
+        "browserTelemetry": [],
+        "rttMs": {
+          "n": 400,
+          "mean": 1.7,
+          "p50": 1.53,
+          "p95": 3.34,
+          "max": 3.8
+        },
+        "socketCloses": 0
+      },
+      {
+        "time": "2026-11-27T19:03:11.096Z",
+        "phase": "crowded",
+        "active": 100,
+        "bots": 100,
+        "tiles": 1,
+        "nearUsce": 100,
+        "drivers": 4,
+        "tick": 1860,
+        "tickMs": {
+          "n": 1860,
+          "mean": 4.684,
+          "p95": 11.087,
+          "max": 14.934
+        },
+        "rssMb": 347,
+        "payloadSent": 148247197,
+        "payloadReceived": 12568063,
+        "droppedSnapshots": 0,
+        "reconnects": 0,
+        "browserTelemetry": [],
+        "rttMs": {
+          "n": 800,
+          "mean": 1.84,
+          "p50": 1.79,
+          "p95": 3.07,
+          "max": 3.8
+        },
+        "socketCloses": 0
+      },
+      {
+        "time": "2026-11-27T19:03:15.134Z",
+        "phase": "reconnect",
+        "active": 100,
+        "bots": 100,
+        "tiles": 1,
+        "nearUsce": 100,
+        "drivers": 4,
+        "tick": 1981,
+        "tickMs": {
+          "n": 1981,
+          "mean": 4.68,
+          "p95": 11.103,
+          "max": 14.934
+        },
+        "rssMb": 350,
+        "payloadSent": 162430359,
+        "payloadReceived": 13412570,
+        "droppedSnapshots": 0,
+        "reconnects": 100,
+        "browserTelemetry": [],
+        "rttMs": {
+          "n": 900,
+          "mean": 1.74,
+          "p50": 1.65,
+          "p95": 3.02,
+          "max": 3.8
+        },
+        "socketCloses": 0
+      },
+      {
+        "time": "2026-11-27T19:03:41.007Z",
+        "phase": "reconnect",
+        "active": 100,
+        "bots": 100,
+        "tiles": 1,
+        "nearUsce": 100,
+        "drivers": 4,
+        "tick": 2757,
+        "tickMs": {
+          "n": 2757,
+          "mean": 4.128,
+          "p95": 10.897,
+          "max": 17.123
+        },
+        "rssMb": 363,
+        "payloadSent": 253067935,
+        "payloadReceived": 18983961,
+        "droppedSnapshots": 0,
+        "reconnects": 100,
+        "browserTelemetry": [],
+        "rttMs": {
+          "n": 1300,
+          "mean": 1.53,
+          "p50": 1.47,
+          "p95": 2.82,
+          "max": 3.8
+        },
+        "socketCloses": 0
+      }
+    ],
+    "serverSamples": [
+      [
+        300,
+        {
+          "n": 300,
+          "mean": 3.894,
+          "p95": 8.616,
+          "max": 11.79
+        }
+      ],
+      [
+        600,
+        {
+          "n": 600,
+          "mean": 3.997,
+          "p95": 8.495,
+          "max": 11.79
+        }
+      ],
+      [
+        900,
+        {
+          "n": 900,
+          "mean": 4.182,
+          "p95": 8.679,
+          "max": 11.79
+        }
+      ],
+      [
+        1200,
+        {
+          "n": 1200,
+          "mean": 4.352,
+          "p95": 10.214,
+          "max": 14.593
+        }
+      ],
+      [
+        1500,
+        {
+          "n": 1500,
+          "mean": 4.55,
+          "p95": 10.718,
+          "max": 14.786
+        }
+      ],
+      [
+        1800,
+        {
+          "n": 1800,
+          "mean": 4.649,
+          "p95": 11.016,
+          "max": 14.934
+        }
+      ],
+      [
+        2100,
+        {
+          "n": 2100,
+          "mean": 4.633,
+          "p95": 11.092,
+          "max": 17.123
+        }
+      ],
+      [
+        2400,
+        {
+          "n": 2400,
+          "mean": 4.315,
+          "p95": 10.944,
+          "max": 17.123
+        }
+      ],
+      [
+        2700,
+        {
+          "n": 2700,
+          "mean": 4.1,
+          "p95": 10.856,
+          "max": 17.123
+        }
+      ]
+    ],
+    "payload": {
+      "bytesSent": 253067935,
+      "bytesReceived": 18983961,
+      "meanOutboundMbps": 22.477837458180883,
+      "inputCount": 266790,
+      "droppedSnapshots": 0
+    },
+    "moved": 99,
+    "distanceKm": 14.155781762394836,
+    "testSchedulerLateMs": {
+      "n": 2672,
+      "mean": 0.53,
+      "p50": 0.42,
+      "p95": 1.34,
+      "max": 33.89
+    },
+    "rttMs": {
+      "n": 1300,
+      "mean": 1.53,
+      "p50": 1.47,
+      "p95": 2.82,
+      "max": 3.8
+    },
+    "lastTick": 2757,
+    "failures": [],
+    "humanMoves": []
+  },
+  "reproducibility": {
+    "method": "A second scenery-only import from the same PBF, boundary and DEM inputs, compared byte for byte against the shipped tiles, manifest and overview.",
+    "filesCompared": 1541,
+    "mismatches": []
+  }
+}

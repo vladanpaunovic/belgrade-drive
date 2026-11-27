@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import sites from '../src/landmark-sites.json' with {type:'json'};
+
+// CPU-only audit of the shipped mesh worker. Browser replays measure rendering and frame times.
+const root=new URL('../public/data/',import.meta.url);
+const read=path=>JSON.parse(readFileSync(new URL(path,root)));
+const {tiles,tileSize:size,step}=read('city/manifest.json');
+const core=read('stari-grad.json').bounds, elevations=read('elevation.json');
+const rasters=new Map(tiles.map(key=>[key,read('city/'+key+'.json').height]));
+const hidden=sites.map(site=>site.id);
+let result;
+globalThis.self={postMessage:data=>{result=data;}};
+await import('../src/city-tile-worker.js');
+self.onmessage({data:{config:{size,step,core,elevations}}});
+const times=[], sizes=[], triangles=[];
+for (const key of tiles) {
+  const [i,j]=key.split('_').map(Number), neighbours=[];
+  for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
+    const other=a+'_'+b;
+    if (other!==key && rasters.has(other)) neighbours.push([other,rasters.get(other)]);
+  }
+  const raw=read('city/'+key+'.json');
+  const start=performance.now();
+  self.onmessage({data:{key,raw,neighbours,hidden}});
+  times.push({key,value:performance.now()-start});
+  assert.equal(result.key,key);
+  assert.ifError(result.error);
+  let bytes=0, visibleTriangles=0;
+  for (const m of result.meshes) {
+    assert.ok(Number.isFinite(m.sphere.radius),key);
+    if (m.instances) {
+      bytes+=m.instances.byteLength;
+      visibleTriangles+=2*m.instances.length/16;
+    } else {
+      for (const a of m.attributes) bytes+=a.array.byteLength;
+      bytes+=m.index?.byteLength??0;
+      visibleTriangles+=(m.index?.length ?? m.attributes.find(a=>a.name==='position').array.length/3)/3;
+    }
+  }
+  sizes.push({key,value:bytes}); triangles.push({key,value:visibleTriangles});
+}
+function distribution(data) {
+  data.sort((a,b)=>a.value-b.value);
+  const percentile=p=>+data[Math.ceil(data.length*p)-1].value.toFixed(2);
+  return {median:percentile(.5),p95:percentile(.95),max:percentile(1),maxTile:data.at(-1).key};
+}
+console.log(JSON.stringify({tiles:tiles.length,node:process.version,workerBuildMs:distribution(times),
+  geometryBytes:distribution(sizes),tileTriangles:distribution(triangles)}));

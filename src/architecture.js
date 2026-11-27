@@ -12,17 +12,18 @@ export function panelLayer() {
     for (const index of [0, 1, 2, 0, 2, 3]) {
       positions.push(...vertices[index]);
       coordinates.push(...map[index]);
-      colors.push(shade, shade, shade);
+      if (shade.isColor) colors.push(shade.r,shade.g,shade.b);
+      else colors.push(shade, shade, shade);
     }
   }
   return {
-    add(plane, left, right, bottom, top, uv, reverse = false, lift = 0.11) {
+    add(plane, left, right, bottom, top, uv, reverse = false, lift = 0.11, shade = 1) {
       const vertices = [
         plane(left, bottom, lift), plane(right, bottom, lift),
         plane(right, top, lift), plane(left, top, lift),
       ];
       const map = reverse ? [uv[1], uv[0], uv[3], uv[2]] : uv;
-      quad(vertices, map);
+      quad(vertices, map, shade);
     },
     addRecessed(plane, left, right, bottom, top, uv, reverse, openings, depth) {
       const lift = depth + 0.032;

@@ -10,6 +10,22 @@ Serbia extract distributed by Geofabrik: https://download.geofabrik.de/europe/se
 City of Belgrade boundary: https://www.openstreetmap.org/relation/1677007
 The local tiles clip and simplify mapped roads, footprints, parks and waterways. Modeled heights and bridge grades use available tags and the elevation grid.
 
+Citywide street detail uses the same Geofabrik Serbia OSM snapshot of 2026-11-26 21:21 UTC.
+Mapped features include public-transport platforms, shelters, signal nodes, crossings, lamps, benches, bins, carriageway lane tags, roundabouts and tagged building finishes. Paint, fixture dimensions and curb offsets are modelled. Named stop panels use original layouts. Generic crossings have modelled markings unless the source explicitly identifies an unmarked crossing.
+The importer estimates terrain under selected large buildings from nearby mapped surface roads and the Copernicus elevation grid. The estimates are modelled bare-ground grades.
+
+Ušće courier junction and adjoining stops — map data © OpenStreetMap contributors, ODbL 1.0.
+The survey records selected way/node IDs from the Geofabrik Serbia snapshot, 2026-11-26 21:21 UTC.
+Three-lane roundabout: https://www.openstreetmap.org/way/1311536320
+Ušće platforms: https://www.openstreetmap.org/node/566756351 and https://www.openstreetmap.org/node/566756357
+Novi Beograd (Ušće) platform: https://www.openstreetmap.org/node/4715143475
+City location reference: https://www.beograd.rs/lat/najave/a86390/Uredjenje-Bulevara-Mihajla-Pupina-i-formiranje-raskrsnice-sa-kruznim-tokom.html
+Ušće towers: https://www.openstreetmap.org/way/27705962 and https://www.openstreetmap.org/way/669787192
+Ušće Shopping Center: https://www.openstreetmap.org/way/38460862
+Architectural reference: https://navigatorbusinesscenter.rs/assets/images/vesti/mpc%20cord%20open%20file.pdf
+The lane counts, turn directions, crossings, signal locations, platform names and tower heights follow mapped records.
+Marking dimensions, island landscaping, signal housings, shelters, sign layouts and building elevations are original approximations.
+
 Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 Source: https://registry.opendata.aws/copernicus-dem/

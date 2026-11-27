@@ -1,0 +1,449 @@
+{
+  "date": "2026-11-27",
+  "baselineCommit": "78fb592",
+  "browser": "Chrome 158.0.8127.37, headless, ANGLE Metal",
+  "hardware": "Apple M5",
+  "conditions": {
+    "render": "Production Vite builds, fresh Chrome context per invocation, default graphics and chase camera",
+    "route": "Passenger snapshot replay, Yugo and one moving Golf, rainy Belgrade at 22:00 local time. No external multiplayer load.",
+    "speedMetersPerSecond": {
+      "approaches": 15,
+      "fullRoute": 25
+    },
+    "samples": "One measured run per condition. Frame times are requestAnimationFrame intervals. Transfer totals cover requests initiated during the timed drive and exclude initial game load.",
+    "phone": "390 by 844 touch viewport at DPR 3, 643 by 1392 draw buffer on the same Mac GPU. No physical phone connected.",
+    "stress": "Chrome 4x CPU throttling, 50 ms configured latency and 10 Mbit/s download after startup.",
+    "memory": "Each cycle re-enters the Ušće blocks then returns to the same point beyond unload range; JS heap measured after explicit GC, buffer and texture counts are tracked WebGL allocations."
+  },
+  "pilotAssets": {
+    "meshBytes": 55932,
+    "facadeAtlasBytes": 23350,
+    "streetDetailTriangles": 1118,
+    "source": "OpenStreetMap Serbia extract 2026-11-26T21:21:01Z"
+  },
+  "baseline": {
+    "desktopApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "heapMB": 675,
+        "transferredBytes": 0,
+        "pilotChunks": 0
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2348,
+        "fps": 59.7,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 83.4,
+        "over50ms": 1,
+        "heapMB": 675,
+        "transferredBytes": 0,
+        "pilotChunks": 0
+      }
+    ],
+    "phoneApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "heapMB": 647,
+        "transferredBytes": 0,
+        "pilotChunks": 0
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2352,
+        "fps": 59.8,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 50,
+        "over50ms": 0,
+        "heapMB": 635,
+        "transferredBytes": 0,
+        "pilotChunks": 0
+      }
+    ],
+    "fullRoute": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          1440,
+          900
+        ],
+        "constrained": false,
+        "approach": "Dorćol to Zemun",
+        "meters": 6472,
+        "frames": 15511,
+        "fps": 59.9,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 133.2,
+        "over50ms": 4,
+        "blocking": [
+          {
+            "ms": 129,
+            "scripts": [
+              {
+                "fn": "Ke",
+                "invoker": "FrameRequestCallback",
+                "ms": 129
+              }
+            ]
+          },
+          {
+            "ms": 96,
+            "scripts": [
+              {
+                "fn": "Ke",
+                "invoker": "FrameRequestCallback",
+                "ms": 90
+              }
+            ]
+          },
+          {
+            "ms": 90,
+            "scripts": [
+              {
+                "fn": "",
+                "invoker": "Response.json.then",
+                "ms": 82
+              }
+            ]
+          }
+        ],
+        "worstStalls": [
+          {
+            "ms": 133.2,
+            "street": "Gospodar Jovanova",
+            "recentTiles": []
+          },
+          {
+            "ms": 100,
+            "street": "Bulevar Nikole Tesle",
+            "recentTiles": []
+          },
+          {
+            "ms": 83.4,
+            "street": "Gospodar Jovanova",
+            "recentTiles": []
+          }
+        ],
+        "heapMB": 291,
+        "transferredBytes": 343333,
+        "pilotBytes": 0,
+        "pilotChunks": 0
+      },
+      {
+        "residencyCycles": [
+          {
+            "Buffer": 7018,
+            "Texture": 191,
+            "jsHeapMB": 48.1
+          },
+          {
+            "Buffer": 7018,
+            "Texture": 191,
+            "jsHeapMB": 48.1
+          },
+          {
+            "Buffer": 7018,
+            "Texture": 191,
+            "jsHeapMB": 48.1
+          }
+        ]
+      }
+    ]
+  },
+  "pilot": {
+    "desktopApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          1440,
+          900
+        ],
+        "constrained": false,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "worstStalls": [],
+        "heapMB": 689,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          1440,
+          900
+        ],
+        "constrained": false,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2349,
+        "fps": 59.8,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 83.4,
+        "over50ms": 1,
+        "worstStalls": [
+          {
+            "ms": 83.4,
+            "street": "Bulevar Mihajla Pupina"
+          }
+        ],
+        "heapMB": 686,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ],
+    "phoneApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "constrained": false,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "worstStalls": [],
+        "heapMB": 636,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "constrained": false,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2349,
+        "fps": 59.8,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 66.7,
+        "over50ms": 2,
+        "worstStalls": [
+          {
+            "ms": 66.7,
+            "street": "Bulevar Mihajla Pupina",
+            "recentTiles": []
+          },
+          {
+            "ms": 66.6,
+            "street": "Bulevar Mihajla Pupina",
+            "recentTiles": []
+          }
+        ],
+        "heapMB": 648,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ],
+    "constrainedPhoneApproaches": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "constrained": true,
+        "approach": "from bridge",
+        "meters": 506,
+        "frames": 2023,
+        "fps": 60,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 16.8,
+        "over50ms": 0,
+        "blocking": [],
+        "worstStalls": [],
+        "heapMB": 263,
+        "transferredBytes": 42304,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "browser": "158.0.8127.37",
+        "profile": "phone viewport",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          643,
+          1392
+        ],
+        "constrained": true,
+        "approach": "from Zemun",
+        "meters": 589,
+        "frames": 2318,
+        "fps": 59,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "maxMs": 199.9,
+        "over50ms": 5,
+        "blocking": [
+          {
+            "ms": 226,
+            "scripts": [
+              {
+                "fn": "Ke",
+                "invoker": "FrameRequestCallback",
+                "ms": 216
+              }
+            ]
+          },
+          {
+            "ms": 215,
+            "scripts": [
+              {
+                "fn": "Ke",
+                "invoker": "FrameRequestCallback",
+                "ms": 208
+              }
+            ]
+          },
+          {
+            "ms": 134,
+            "scripts": [
+              {
+                "fn": "Ke",
+                "invoker": "FrameRequestCallback",
+                "ms": 123
+              }
+            ]
+          }
+        ],
+        "worstStalls": [
+          {
+            "ms": 199.9,
+            "street": "Bulevar Mihajla Pupina",
+            "recentTiles": []
+          },
+          {
+            "ms": 199.9,
+            "street": "Bulevar Mihajla Pupina",
+            "recentTiles": []
+          },
+          {
+            "ms": 116.7,
+            "street": "Bulevar Mihajla Pupina",
+            "recentTiles": []
+          }
+        ],
+        "heapMB": 286,
+        "transferredBytes": 19640,
+        "pilotBytes": 74972,
+        "pilotChunks": 5
+      }
+    ],
+    "fullRoute": [
+      {
+        "browser": "158.0.8127.37",
+        "profile": "desktop",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pixels": [
+          1440,
+          900
+        ],
+        "approach": "Dorćol to Zemun",
+        "meters": 6472,
+        "frames": 15498,
+        "fps": 59.9,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "maxMs": 200,
+        "over50ms": 5,
+        "worstStalls": [
+          {
+            "ms": 200,
+            "street": "Karađorđeva"
+          },
+          {
+            "ms": 133.3,
+            "street": "Bulevar Nikole Tesle"
+          },
+          {
+            "ms": 116.7,
+            "street": "Višnjićeva"
+          }
+        ],
+        "heapMB": 321,
+        "transferredBytes": 423819,
+        "pilotBytes": 55932,
+        "pilotChunks": 3
+      },
+      {
+        "residencyCycles": [
+          {
+            "Buffer": 7026,
+            "Texture": 192,
+            "jsHeapMB": 48.3
+          },
+          {
+            "Buffer": 7026,
+            "Texture": 192,
+            "jsHeapMB": 48.3
+          },
+          {
+            "Buffer": 7026,
+            "Texture": 192,
+            "jsHeapMB": 48.3
+          }
+        ]
+      }
+    ]
+  }
+}

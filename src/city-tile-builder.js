@@ -1,0 +1,58 @@
+import * as THREE from 'three';
+
+export function cityTileBuilder(config) {
+  const jobs = new Map();
+  let worker;
+  return request => new Promise((resolve,reject)=>{
+    if (!worker) {
+      worker = new Worker(new URL('./city-tile-worker.js',import.meta.url),{type:'module'});
+      worker.onerror = event => {
+        for (const job of jobs.values()) job.reject(new Error(event.message));
+        jobs.clear();
+        worker.terminate();
+        worker = undefined;
+      };
+      worker.onmessage = ({data}) => {
+        const job = jobs.get(data.key);
+        jobs.delete(data.key);
+        if (data.error) job.reject(new Error(data.error));
+        else job.resolve(data);
+      };
+      worker.postMessage({config});
+    }
+    jobs.set(request.key,{resolve,reject});
+    worker.postMessage(request);
+  });
+}
+
+export function restoreCityTile(key, packets, materials) {
+  const group = new THREE.Group();
+  group.userData.streetMeshes = [];
+  group.name = `Belgrade tile ${key}`;
+  for (const packet of packets) {
+    const {center,radius} = packet.sphere;
+    const sphere = new THREE.Sphere(new THREE.Vector3(center.x,center.y,center.z),radius);
+    let mesh;
+    if (packet.instances) {
+      const [geometry,side,front] = materials.tree;
+      mesh = new THREE.InstancedMesh(geometry,packet.material==='treeSide'?side:front,0);
+      mesh.instanceMatrix = new THREE.InstancedBufferAttribute(packet.instances,16);
+      mesh.count = mesh.instanceMatrix.count;
+      mesh.boundingSphere = sphere;
+    } else {
+      const geometry = new THREE.BufferGeometry();
+      for (const {name,array,itemSize} of packet.attributes) geometry.setAttribute(name,new THREE.BufferAttribute(array,itemSize));
+      if (packet.index) geometry.setIndex(new THREE.BufferAttribute(packet.index,1));
+      geometry.boundingSphere = sphere;
+      mesh = new THREE.Mesh(geometry,materials[packet.material]);
+    }
+    if (packet.streetCenter) {
+      mesh.userData.streetCenter = packet.streetCenter;
+      group.userData.streetMeshes.push(mesh);
+    }
+    mesh.castShadow = packet.castShadow;
+    mesh.receiveShadow = packet.receiveShadow;
+    group.add(mesh);
+  }
+  return group;
+}

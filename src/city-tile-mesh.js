@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { drapePolygon } from './terrain-paint.js';
+import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
 import { panelLayer } from './architecture.js';
 import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
@@ -20,6 +22,7 @@ export function cityMaterials(textures, wetness) {
   const material = (map, properties = {}) =>
     new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map, ...properties });
   return {
+    stopText: stopSignMaterial(),
     grass: material(textures.grass, { roughness: 1 }),
     walls: material(textures.stucco, { roughness: 0.94 }),
     roofs: material(textures.tiles, { roughness: 0.92 }),
@@ -31,6 +34,13 @@ export function cityMaterials(textures, wetness) {
     fortressStone: material(textures.fortressStone, { roughness: 0.96 }),
     details: material(null, { roughness: 0.83 }),
     water: material(null, { color: '#527d85', roughness: 0.31, metalness: 0.19, envMapIntensity: 0.5 }),
+    get usceGlass() {
+      const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/landmarks/usce-fronts.webp`);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const glass = material(map, {roughness:.32,metalness:.28});
+      Object.defineProperty(this,'usceGlass',{value:glass});
+      return glass;
+    },
     tree: [
       new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       new THREE.MeshLambertMaterial({ map: textures.treeSide, side: THREE.DoubleSide, alphaTest: 0.48 }),
@@ -93,16 +103,18 @@ function buildingMeshes(group, buildings, height, materials) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const facades = [panelLayer(), panelLayer()];
-  for (const { ring, meters, style } of buildings) {
+  let usce;
+  for (const { ring, meters, style, finish } of buildings) {
     const [x, z] = ring[0];
     const seed = Math.abs(Math.floor(x * 7.3 + z * 3.9));
     const heights = ring.map(point => height(...point));
     const bottom = Math.min(...heights) - 0.3;
     const eaves = (Math.max(...heights) + bottom) / 2 + meters;
-    const shade = wallColors[seed % wallColors.length];
-    const tiles = roofColors[seed % roofColors.length];
+    const shade = finish?.[0] ? color(finish[0]) : wallColors[seed % wallColors.length];
+    const tiles = finish?.[1] ? color(finish[1]) : roofColors[seed % roofColors.length];
+    const tint = finish?.[0] ? shade.clone().lerp(white,.48) : 1;
     const appearance = style & 1;
-    const pitch = style & 2 && ring.length === 4;
+    const pitch = style < 4 && (style & 2) && ring.length === 4;
     const apex = pitch ? eaves + Math.min(3.2, meters * 0.45) : eaves;
     const area = ring.reduce((sum,a,i)=>{
       const b = ring[(i+1)%ring.length];
@@ -115,6 +127,20 @@ function buildingMeshes(group, buildings, height, materials) {
       const length = Math.hypot(dx, dz);
       if (length < 0.25) continue;
       const face = (u, y) => [a[0] + dx * u, y, a[1] + dz * u];
+      if (style >= 4 && style <= 6) {
+        usce ??= panelLayer();
+        // Two tower elevations and two shopping-centre elevations share one atlas.
+        const section = style-4;
+        const left = (section+.003)/4, right = (section+.997)/4;
+        usce.add(face,0,1,bottom,eaves,[[left,.003],[right,.003],[right,.997],[left,.997]],area>0);
+        if (style===6 && length>60 && (a[0]+b[0])/2 > -1610) {
+          const offset = (area>0 ? -1 : 1)*.09;
+          const sign = (u,y) => [a[0]+dx*u-dz/length*offset,y,a[1]+dz*u+dx/length*offset];
+          usce.add(sign,.5-7/length,.5+7/length,eaves-5,eaves-1.5,
+            [[.751,.004],[.999,.004],[.999,.996],[.751,.996]],area>0);
+        }
+        continue;
+      }
       wall.quad(face(0, bottom), face(1, bottom), face(1, eaves), face(0, eaves), shade);
       if (meters < 4.7 || length < 4.8) continue;
 
@@ -130,7 +156,7 @@ function buildingMeshes(group, buildings, height, materials) {
       for (let bay = 0; bay < bays; bay++) {
         for (let row = 0; row < rows; row++) {
           facades[appearance].add((u,y,lift) => outward(u,y,area <= 0 ? lift : -lift),
-            bay/bays,(bay+1)/bays,lerp(base,eaves,row/rows),lerp(base,eaves,(row+1)/rows),uv,area > 0,0.035);
+            bay/bays,(bay+1)/bays,lerp(base,eaves,row/rows),lerp(base,eaves,(row+1)/rows),uv,area > 0,0.035,tint);
         }
       }
     }
@@ -154,6 +180,7 @@ function buildingMeshes(group, buildings, height, materials) {
   roof.addTo(group, materials.roofs, { shadow: true });
   facades[0].render(group, materials.heritage);
   facades[1].render(group, materials.modern);
+  if (usce) usce.render(group, materials.usceGlass);
 }
 
 function outsidePieces(a, b, core) {
@@ -173,11 +200,11 @@ function outsidePieces(a, b, core) {
   });
 }
 
-function roadMeshes(group, roads, height, materials, core) {
+function roadMeshes(group, roads, height, materials, core, step) {
   const asphalt = batch(5);
   const paths = batch(3);
   const details = batch();
-  for (const { a, b, width, length, dx, dz, mode, layer, startY, endY } of roads) {
+  for (const { a, b, width, lanes, along, length, dx, dz, mode, layer, startY, endY } of roads) {
     const over = startY !== undefined;
     const surface = mode === 0 ? asphalt : paths;
     const shade = mode === 0 ? roadColor : mode === 1 ? pathColor : dirtColor;
@@ -188,15 +215,19 @@ function roadMeshes(group, roads, height, materials, core) {
       const y = over ? lerp(startY, endY, t) : height(x,z);
       return [x, y + 0.168 + Math.max(0, layer) * 0.006 + lift, z];
     };
+    const ribbon = (mesh,t0,t1,left,right,lift,color) => {
+      const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,right,lift),point(t1,left,lift)];
+      if (over) mesh.quad(...corners,color);
+      else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step);
+    };
     for (const [from,to] of outsidePieces(a,b,core)) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
       for (let i = 1; i <= steps; i++) {
         const first = lerp(from,to,(i-1)/steps), last = lerp(from,to,i/steps);
         if (mode === 0 && width >= 5.4 && !over) {
-          paths.quad(point(first,-half-1.15,-.045),point(first,half+1.15,-.045),
-            point(last,half+1.15,-.045),point(last,-half-1.15,-.045),pathColor);
+          ribbon(paths,first,last,-half-1.15,half+1.15,-.045,pathColor);
         }
-        surface.quad(point(first,-half),point(first,half),point(last,half),point(last,-half),shade);
+        ribbon(surface,first,last,-half,half,0,shade);
         if (over) {
           for (const side of [-half,half]) {
             details.quad(point(first,side,-0.8),point(last,side,-0.8),point(last,side),point(first,side),concrete);
@@ -204,10 +235,23 @@ function roadMeshes(group, roads, height, materials, core) {
           }
         }
       }
+      if (lanes) {
+        // Preserve the dash phase around short curved OSM segments.
+        for (let lane = 1; lane < lanes; lane++) {
+          const side = -half + width * lane / lanes;
+          const start = from * length + along, end = to * length + along;
+          for (let mark = Math.floor(start/8)*8; mark < end; mark += 8) {
+            const t0 = (Math.max(mark,start)-along)/length;
+            const t1 = (Math.min(mark+2.5,end)-along)/length;
+            if (t1 > t0) ribbon(details,t0,t1,side-.07,side+.07,.021,white);
+          }
+        }
+        continue;
+      }
       if (mode !== 0 || width < 7.3) continue;
       for (let d = from * length + 1; d + 2.8 < to*length; d += 10) {
         const first = d / length, last = (d+2.8) / length;
-        details.quad(point(first,-.061,.014),point(first,.061,.014),point(last,.061,.014),point(last,-.061,.014),white);
+        ribbon(details,first,last,-.061,.061,.014,white);
       }
     }
   }
@@ -258,7 +302,8 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   for (const { rings, level } of tile.water) fill(water,rings,level,white);
   water.addTo(group, materials.water);
   buildingMeshes(group, tile.buildings.filter(({landmark}) => !landmark || !hasLandmark(landmark)), height, materials);
-  roadMeshes(group, tile.segments, height, materials, core);
+  roadMeshes(group, tile.segments, height, materials, core, step);
+  addStreetMeshes(group,tile.street,height,materials,step);
   tileTrees(group, tile, height, materials.tree, core);
   return group;
 }

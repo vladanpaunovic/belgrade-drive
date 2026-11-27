@@ -216,7 +216,38 @@ export function createCityRenderer(renderer, wetness) {
   output.add(screen);
   renderer.info.autoReset = false;
 
-  return (scene, camera) => {
+  async function prepare(scene, camera) {
+    // Compile with the same color target, tone mapping and lights used by the city pass.
+    const previous = renderer.getRenderTarget();
+    let programs;
+    try {
+      renderer.setRenderTarget(city);
+      programs = renderer.compileAsync(scene,camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    const textures = new Set();
+    scene.traverse(object=>{
+      if (!object.material) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        for (const value of Object.values(material)) {
+          if (value?.isTexture && value.image && !value.isRenderTargetTexture) textures.add(value);
+        }
+      }
+    });
+    let start = performance.now();
+    for (const texture of textures) {
+      renderer.initTexture(texture);
+      if (performance.now()-start > 10) {
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        start = performance.now();
+      }
+    }
+    await programs;
+  }
+
+  function render(scene, camera) {
     renderer.getDrawingBufferSize(drawingSize);
     const { x: width, y: height } = drawingSize;
     if (width !== city.width || height !== city.height) {
@@ -237,5 +268,6 @@ export function createCityRenderer(renderer, wetness) {
     screen.material = display;
     renderer.setRenderTarget(null);
     renderer.render(output, screenCamera);
-  };
+  }
+  return {prepare, render};
 }

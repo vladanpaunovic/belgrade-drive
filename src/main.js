@@ -181,8 +181,8 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed: code => !paused() && (keys.has(code) || [...touchKeys.values()].includes(code)), clear };
 }
 
-function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, car }) {
-  const renderCity = createCityRenderer(renderer, wetness);
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, car }) {
+  const cityRenderer = createCityRenderer(renderer, wetness);
   const wallet = localWallet();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { pedestrian, animate, pose, face } = makePlayerAvatar(scene, people, profile.character, true);
@@ -883,13 +883,14 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     flights.render(camera, darkness, wetness.value);
     updateHUD(player, darkness > 0.12, warning);
     multiplayer.projectLabels(project,player.position);
-    renderCity(scene, camera);
+    cityRenderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
 
   window.addEventListener('resize', resize);
   resize();
   setMode(false);
+  await cityRenderer.prepare(scene, camera);
   loop(performance.now());
 }
 
@@ -920,7 +921,7 @@ async function init() {
     const centerTerrain = createTerrain(elevations);
     const wetness = { value: 0 };
     const vehicleWeather = { wetness, snow: { value: 0 } };
-    const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, textures, wetness, gardos });
+    const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness, gardos });
     await cityWorld.prepare(...spawn);
     loading.report('city', .5);
     const { terrain, blocked: worldBlocked } = cityWorld;
@@ -944,7 +945,7 @@ async function init() {
     const flights = createFlights(scene, elevations.originMeters, ui['flight-mode'], ui['flight-status'], ui.map);
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
-    launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
+    await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
       people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, car });
     loading.complete();
   } catch (error) {

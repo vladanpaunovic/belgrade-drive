@@ -1,3 +1,5 @@
+import { furnitureFootprints } from '../../src/street-fixtures.js';
+import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
 import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
@@ -35,8 +37,13 @@ function addRoads(roads, points, width, name, bridge, foot = false, layer = 0) {
   }
 }
 
-function buildTile(raw) {
+function buildTile(raw, left, top, size) {
   const solids = index(32), roads = index(160), water = index(120);
+  const furniture = index(32);
+  for (const feature of raw.street ?? []) for (const ring of furnitureFootprints(feature)) {
+    furniture.add(polygonCollider(ring,'street'),ring,4);
+  }
+  for (const ring of usceSolids(left,top,size)) solids.add(polygonCollider(ring,'street'),ring,4);
   for (const [, , points] of raw.buildings) {
     const ring = decode(points);
     solids.add(polygonCollider(ring), ring, 4);
@@ -49,7 +56,7 @@ function buildTile(raw) {
   for (const [width,mode,name,layer,points,heights] of raw.roads) {
     if (mode === 0 || mode === 1) addRoads(roads, decode(points), width, name, heights.length > 0, mode !== 0, layer);
   }
-  return { solids, roads, water, inside:raw.inside };
+  return { furniture, solids, roads, water, inside:raw.inside };
 }
 
 export const roadDistance = (road,x,z) => {
@@ -72,7 +79,7 @@ export function createCityCollision() {
   function tile(x,z) {
     const key = keyAt(x,z);
     if (!listed.has(key)) return;
-    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`)));
+    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`),Math.floor(x/size)*size,Math.floor(z/size)*size,size));
     return tiles.get(key);
   }
   const [west,east,north,south] = center.bounds;
@@ -84,6 +91,16 @@ export function createCityCollision() {
     if (!current) return boundaryCollider;
     const found = central(x,z,radius) ?? trees.at(x,z).find(collider=>collider.overlaps(x,z,radius));
     if (found) return found;
+    // A shelter can straddle a tile boundary. Its source record lives in the tile of its centre.
+    const reach = radius+3.5;
+    const i = Math.floor(x/size), j = Math.floor(z/size);
+    for (let col=Math.floor((x-reach)/size);col<=Math.floor((x+reach)/size);col++) {
+      for (let row=Math.floor((z-reach)/size);row<=Math.floor((z+reach)/size);row++) {
+        const entry = col===i && row===j ? current : tile(col*size,row*size);
+        const hit = entry?.furniture.at(x,z).find(shape=>shape.distance(x,z)<radius);
+        if (hit) return hit;
+      }
+    }
     if (inCenter(x,z)) return;
     if (!current.inside && !boundary.some(([outer,...holes]) => signedDistance(x,z,outer) <= 0 &&
       holes.every(ring=>signedDistance(x,z,ring) >= 0))) return boundaryCollider;

@@ -135,12 +135,16 @@ function precipitation(scene, mobile) {
   };
 }
 
-function headlight(car) {
+function headlight(scene, car) {
   const lamp = new THREE.SpotLight('#fff0d8', 0, 46, 0.48, 0.55, 1.55);
-  lamp.position.set(0, 0.72, 1.64);
-  lamp.target.position.set(0, 0.06, 19);
-  car.add(lamp, lamp.target);
-  return strength => { lamp.intensity = 84 * strength; };
+  // Keep one lighting program when the player enters or leaves a vehicle.
+  scene.add(lamp, lamp.target);
+  return strength => {
+    lamp.intensity = car.visible ? 84 * strength : 0;
+    if (!lamp.intensity) return;
+    car.localToWorld(lamp.position.set(0, 0.72, 1.64));
+    car.localToWorld(lamp.target.position.set(0, 0.06, 19));
+  };
 }
 
 export function createWeather({ scene, renderer, sun, ambient, car, scenery, wetness, snowWear, lightFortress, button, status, clockLabel }) {
@@ -148,7 +152,7 @@ export function createWeather({ scene, renderer, sun, ambient, car, scenery, wet
   const preview = button.querySelector('span');
   const { dome, uniforms } = weatherSky(scene);
   const fall = precipitation(scene, window.innerWidth < 650);
-  const lights = headlight(car);
+  const lights = headlight(scene,car);
   const direction = baseSun.clone();
   const targetSun = new THREE.Vector3();
   const fog = horizonDay.clone();

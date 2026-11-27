@@ -15,8 +15,10 @@ function surface(color, roughness = 0.82, metalness = 0) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-function architecture() {
+function architecture({instanceBoxes = false} = {}) {
   const batches = new Map();
+  const boxes = new Map();
+  const transform = new THREE.Object3D();
   function add(material, geometry, [x, y, z], yaw = 0, tile = 1) {
     if (yaw) geometry.rotateY(yaw);
     geometry.translate(x, y, z);
@@ -30,7 +32,14 @@ function architecture() {
   return {
     add,
     box(material, at, width, height, depth, yaw, tile) {
-      add(material, new THREE.BoxGeometry(width, height, depth), at, yaw, tile);
+      if (!instanceBoxes || tile>1) return add(material, new THREE.BoxGeometry(width, height, depth), at, yaw, tile);
+      // On Genex the windows and balconies repeat thousands of times with the same UVs.
+      if (!boxes.has(material)) boxes.set(material,[]);
+      transform.position.fromArray(at);
+      transform.rotation.y = yaw ?? 0;
+      transform.scale.set(width,height,depth);
+      transform.updateMatrix();
+      boxes.get(material).push(transform.matrix.clone());
     },
     cylinder(material, at, bottom, top, height, sides = 32, yaw = 0, tile) {
       add(material, new THREE.CylinderGeometry(top, bottom, height, sides), at, yaw, tile);
@@ -45,6 +54,14 @@ function architecture() {
     },
     finish() {
       const group = new THREE.Group();
+      const cube = instanceBoxes ? new THREE.BoxGeometry() : undefined;
+      for (const [material,matrices] of boxes) {
+        const mesh = new THREE.InstancedMesh(cube,material,matrices.length);
+        matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+        mesh.computeBoundingSphere();
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+      }
       for (const [material, parts] of batches) {
         const triangles = parts.map(part => part.index ? part.toNonIndexed() : part);
         const mesh = new THREE.Mesh(mergeGeometries(triangles), material);
@@ -59,7 +76,7 @@ function architecture() {
 }
 
 export function genexTower(textures) {
-  const model = architecture();
+  const model = architecture({instanceBoxes:true});
   const concrete = masonry(textures, '#b8b3a7', 0.38);
   const pale = masonry(textures, '#c8c4b9');
   const shadow = surface('#686662');

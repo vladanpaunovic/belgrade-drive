@@ -62,35 +62,29 @@ export async function loadGardos() {
 
 export function createCityLandmarks(scene, tileKey, textures, gardos) {
   const byTile = new Map();
-  const models = new Map();
+  // Four fixed skyline models. Prepare their geometry and shaders while loading;
+  // their terrain height and visibility still follow the resident map tile.
   for (const site of sites) {
+    const model = site.id === 'gardos' ? gardos : registry[site.id](textures);
+    if (!model) continue;
+    model.name = site.name;
+    model.visible = false;
+    scene.add(model);
     const key = tileKey(...site.point);
     if (!byTile.has(key)) byTile.set(key, []);
-    byTile.get(key).push(site);
+    byTile.get(key).push({point:site.point,model});
   }
 
   return {
     has: id => id === 'gardos' ? Boolean(gardos) : Object.hasOwn(registry, id),
     show(key, height) {
-      for (const site of byTile.get(key) ?? []) {
-        let model = models.get(site.id);
-        if (!model) {
-          model = site.id === 'gardos' ? gardos : registry[site.id](textures);
-          if (!model) continue;
-          const [x, z] = site.point;
-          model.name = site.name;
-          model.position.set(x, height(x, z), z);
-          scene.add(model);
-          models.set(site.id, model);
-        }
+      for (const {point:[x,z],model} of byTile.get(key) ?? []) {
+        model.position.set(x, height(x,z), z);
         model.visible = true;
       }
     },
     hide(key) {
-      for (const site of byTile.get(key) ?? []) {
-        const model = models.get(site.id);
-        if (model) model.visible = false;
-      }
+      for (const {model} of byTile.get(key) ?? []) model.visible = false;
     },
   };
 }

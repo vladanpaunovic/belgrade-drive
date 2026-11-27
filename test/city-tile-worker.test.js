@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import * as THREE from 'three';
+import {restoreCityTile} from '../src/city-tile-builder.js';
+import {buildCityTile} from '../src/city-tile-mesh.js';
+import {readTile,blendElevation,rasterSample} from '../src/city-tile-data.js';
+import {createTerrain} from '../src/terrain.js';
+
+test('transferred tile preserves geometry, instance placement, bounds, and shadows',async () => {
+  const read = name=>JSON.parse(readFileSync(new URL('../public/data/'+name,import.meta.url)));
+  const raw = read('city/-2_0.json'), key = '-2_0', size = 1536, step = 48;
+  const elevations = read('elevation.json'), core = read('stari-grad.json').bounds;
+  const neighbour = read('city/-1_0.json');
+  let response;
+  globalThis.self = {postMessage:(data,transfer)=>{response = structuredClone(data,{transfer});}};
+  try {
+    await import('../src/city-tile-worker.js');
+    self.onmessage({data:{config:{core,size,step,elevations}}});
+    self.onmessage({data:{key,raw,neighbours:[['-1_0',neighbour.height]],hidden:[]}});
+  } finally {
+    delete globalThis.self;
+  }
+  assert.ifError(response.error);
+  const materials = Object.fromEntries(response.meshes.map(({material})=>[material,new THREE.MeshBasicMaterial({name:material})]));
+  materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront];
+  const tile = readTile(raw,key,size,step);
+  const center = createTerrain(elevations);
+  const nextHeight = rasterSample(neighbour.height,step,size,-size,0);
+  const height = (x,z)=>blendElevation(x,z,core,center.height,
+    x>=-size && x<0 && z>=0 && z<size ? nextHeight : tile.height);
+  const original = buildCityTile(tile,height,materials,core,step,size,()=>false);
+  const restored = restoreCityTile(key,response.meshes,materials);
+  assert.equal(restored.children.length,original.children.length);
+  for (const [i,mesh] of restored.children.entries()) {
+    const expected = original.children[i];
+    assert.equal(mesh.material,expected.material);
+    assert.equal(mesh.castShadow,expected.castShadow);
+    assert.equal(mesh.receiveShadow,expected.receiveShadow);
+    const object = mesh.isInstancedMesh ? mesh : mesh.geometry;
+    const reference = mesh.isInstancedMesh ? expected : expected.geometry;
+    reference.computeBoundingSphere();
+    assert(object.boundingSphere.equals(reference.boundingSphere));
+    if (mesh.isInstancedMesh) {
+      assert.equal(mesh.count,expected.count);
+      assert.deepEqual(mesh.instanceMatrix.array,expected.instanceMatrix.array);
+    }
+    for (const [name,attr] of Object.entries(expected.geometry.attributes)) {
+      assert.deepEqual(mesh.geometry.attributes[name].array,attr.array);
+    }
+    assert.deepEqual(mesh.geometry.index?.array,expected.geometry.index?.array);
+  }
+});

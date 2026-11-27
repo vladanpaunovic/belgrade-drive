@@ -16,15 +16,26 @@ import numpy as np
 import osmium
 from PIL import Image, ImageDraw
 from shapely import box, get_parts, prepare, transform, wkb
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 from navigation_data import extract_navigation
+from street_detail import StreetDetail
+from building_detail import finish, roof_ground
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LANDMARKS = {way_id: site['id']
              for site in json.loads((ROOT/'src/landmark-sites.json').read_text())
              for way_id in site['buildingIds']}
+PILOT = json.loads((ROOT/"scripts/usce-survey.json").read_text())
+USCE_BUILDINGS = {27705962: 4, 669787192: 5, 38460862: 6}
+PILOT_LANES = {int(key): count for key, count in PILOT["lanes"].items()}
+USCE_ROOFS = unary_union([Polygon(ring) for ring in PILOT["buildings"].values()])
+# Nearby open streets on the bundled GLO-30 grid, in local metres. The DSM
+# includes the shopping centre roof, which otherwise becomes a hill under it.
+USCE_GROUND = [(-1490,243,-48.35),(-1510,133,-48.64),(-1592,6,-50.0),
+               (-1650,339,-47.14),(-1750,330,-48.66),(-1820,278,-49.92),
+               (-1790,70,-49.05),(-1710,0,-47.11),(-1830,145,-47.68)]
 TILE = 1536
 STEP = 48
 LON, LAT, EAST, NORTH = 20.458, 44.8175, 78830, 111130
@@ -135,6 +146,23 @@ def slices(bounds):
             yield x, z
 
 
+def remove_usce_rooftops(height, i, j):
+    west, north = i*TILE, j*TILE
+    if USCE_ROOFS.distance(box(west,north,west+TILE,north+TILE)) >= STEP:
+        return height
+    result = height.copy()
+    for row,col in np.ndindex(result.shape):
+        x,z = west+col*STEP, north+row*STEP
+        distance = USCE_ROOFS.distance(Point(x,z))
+        if distance >= STEP:
+            continue
+        weights = [1/max(1, (x-a)**2+(z-b)**2) for a,b,_ in USCE_GROUND]
+        grade = sum(w*c for w,(_,_,c) in zip(weights,USCE_GROUND))/sum(weights)
+        mix = 1-distance/STEP
+        result[row,col] -= max(0,result[row,col]-grade)*mix
+    return result
+
+
 def half_meter(coords):
     return [[round(x*2), round(z*2)] for x, z in coords]
 
@@ -193,6 +221,7 @@ def import_map(pbf, boundary, terrain, core):
         return (min(p[0] for p in coords) <= east and max(p[0] for p in coords) >= west
                 and min(p[1] for p in coords) <= south and max(p[1] for p in coords) >= north)
 
+    detail = StreetDetail(PILOT,core,TILE)
     overview = {key: [] for key in ('roads', 'water', 'parks')}
     totals = defaultdict(int)
     parked_ids = {b['id'] for b in core['buildings']}
@@ -205,6 +234,8 @@ def import_map(pbf, boundary, terrain, core):
     for obj in source:
         tags = obj.tags
         if obj.is_node():
+            if (tags.get('highway') or tags.get('amenity') or tags.get('public_transport') or tags.get('crossing')) and obj.location.valid() and in_box(obj.location):
+                detail.node(obj.id,tags,*xy(obj.location.lon,obj.location.lat),name)
             if tags.get('natural') == 'tree' and obj.location.valid() and in_box(obj.location):
                 x, z = xy(obj.location.lon, obj.location.lat)
                 tile = tiles.get((math.floor(x/TILE), math.floor(z/TILE)))
@@ -244,7 +275,9 @@ def import_map(pbf, boundary, terrain, core):
         building = tags.get('building') or (landmark and tags.get('building:part'))
         road = highway in WIDTHS and tags.get('area') != 'yes' and tags.get('tunnel') in (None,'no')
         building = building and building != 'no' and obj.id not in parked_ids and tags.get('location') != 'underground'
-        if not (road or building):
+        platform = (highway=='platform' or tags.get('public_transport')=='platform' or
+                    tags.get('shelter_type')=='public_transport')
+        if not (road or building or platform):
             continue
         nodes = [n.location for n in obj.nodes if n.location.valid()]
         if len(nodes) != len(obj.nodes) or len(nodes) < 2:
@@ -252,6 +285,9 @@ def import_map(pbf, boundary, terrain, core):
         coords = [xy(n.lon,n.lat) for n in nodes]
         if not in_extent(coords):
             continue
+
+        if platform:
+            detail.platform_way(tags,coords,name)
 
         if building and obj.is_closed() and len(coords) > 3:
             shape = LineString(coords)
@@ -266,8 +302,14 @@ def import_map(pbf, boundary, terrain, core):
                             modern = tags.get('building') in {'apartments','industrial','warehouse','office','retail','commercial'}
                             pitched = tags.get('roof:shape') in {'gabled','hipped','pyramidal'} or (
                                 not modern and 24 < area < 330 and len(ring) == 4 and tags.get('roof:shape') != 'flat')
-                            entry = [roof_height(tags,area), int(modern)+2*int(pitched), ring]
-                            if landmark:
+                            entry = [roof_height(tags,area), USCE_BUILDINGS.get(obj.id, int(modern)+2*int(pitched)), ring]
+                            wall = finish(tags.get('building:colour'),tags.get('building:material'))
+                            roof = finish(tags.get('roof:colour'),tags.get('roof:material'))
+                            if wall or roof:
+                                entry.extend([landmark,[wall,roof]])
+                                if tags.get('building:material')=='glass' and entry[1]<4: entry[1] |= 1
+                                totals['mappedBuildingFinishes'] += 1
+                            elif landmark:
                                 entry.append(landmark)
                             tiles[owner]['buildings'].append(entry)
                             totals['buildings'] += 1
@@ -290,6 +332,8 @@ def import_map(pbf, boundary, terrain, core):
             ends = [float(terrain.sample(*coords[0])),float(terrain.sample(*coords[-1]))]
             level = ends
             totals['bridges'] += 1
+        if mode == 0:
+            detail.way(obj.id,tags,geometry,width,level,[k for k in slices(geometry.bounds) if k in tiles])
         if highway in MAJOR:
             overview['roads'].append((highway, geometry.simplify(12).coords[:]))
         for key in slices(geometry.bounds):
@@ -308,10 +352,17 @@ def import_map(pbf, boundary, terrain, core):
                     for p in line.coords:
                         t = geometry.project(Point(p), normalized=True)
                         heights.append(round(level[0]+(level[1]-level[0])*t, 2))
-                tiles[key]['roads'].append([round(width,1), mode, label, layer, points, heights])
+                road = [round(width,1), mode, label, layer, points, heights]
+                lanes = number(tags.get('lanes')) or PILOT_LANES.get(obj.id)
+                if mode == 0 and lanes and 1 <= lanes <= 10 and int(lanes) == lanes:
+                    road.append(int(lanes))
+                tiles[key]['roads'].append(road)
                 totals['roadMeters'] += round(line.length)
         totals['roads'] += 1
-    return tiles, overview, totals
+    totals['streetFeatures'] = detail.finish(tiles,playable)
+    grades, corrected = roof_ground(tiles,detail.tile_roads,terrain,core['bounds'],USCE_ROOFS,STEP)
+    totals['roofGroundBuildings'] = corrected
+    return tiles, overview, totals, grades
 
 
 def draw_overview(path, boundary, bounds, overview):
@@ -343,31 +394,45 @@ def main():
     parser.add_argument('pbf',type=Path)
     parser.add_argument('boundary',type=Path)
     parser.add_argument('dem',type=Path,nargs='*')
-    parser.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
+    mode.add_argument('--scenery-only',action='store_true',help='Rebuild the scenery while retaining the routing and address indexes.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
     if not args.navigation_only and not args.dem:
         parser.error('provide the GLO-30 tiles or use --navigation-only')
     boundary = load_boundary(args.boundary)
-    roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
-    for kind, data in [('roads', roads), ('search', search)]:
-        output = directory/f'navigation-{kind}.json.gz'
-        output.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),
-                                         compresslevel=6,mtime=0))
-    print(f"Navigation · {len(roads['ways'])} road ways · {len(roads['turns'])} turn rules · {len(search['addresses'])} addresses",flush=True)
+    if not args.scenery_only:
+        roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
+        for kind, data in [('roads', roads), ('search', search)]:
+            output = directory/f'navigation-{kind}.json.gz'
+            output.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),
+                                             compresslevel=6,mtime=0))
+        print(f"Navigation · {len(roads['ways'])} road ways · {len(roads['turns'])} turn rules · {len(search['addresses'])} addresses",flush=True)
     if args.navigation_only:
         return
     core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
     origin = json.loads((ROOT/'public/data/elevation.json').read_text())['originMeters']
     terrain = Elevation(args.dem,origin)
-    tiles, overview, totals = import_map(args.pbf,boundary,terrain,core)
+    tiles, overview, totals, grades = import_map(args.pbf,boundary,terrain,core)
     west,north,east,south = boundary.bounds
     bounds = [math.floor(west),math.ceil(east),math.floor(north),math.ceil(south)]
     map_scale = draw_overview(directory/'overview.webp',boundary,bounds,overview)
     axis = np.arange(0,TILE+1,STEP)
+    grade_tiles = defaultdict(list)
+    stride = TILE//STEP
+    for (x,z),grade in grades.items():
+        i,j = x//stride,z//stride
+        for a in ({i,i-1} if x%stride==0 else {i}):
+            for b in ({j,j-1} if z%stride==0 else {j}):
+                grade_tiles[a,b].append((z-b*stride,x-a*stride,grade))
     for (i,j),tile in tiles.items():
         height = terrain.sample(i*TILE+axis[None,:], j*TILE+axis[:,None])
+        # Apply shared grid keys on both sides of a tile seam.
+        if grade_cells := grade_tiles.get((i,j)):
+            for row,col,grade in grade_cells: height[row,col] = grade
+        height = remove_usce_rooftops(np.rint(height*10)/10,i,j)
         tile['height'] = base64.b64encode(np.rint(height*10).astype('<i2').tobytes()).decode()
         plain(tile,directory/f'{i}_{j}.json')
     locations = [[label,*map(round,xy(lon,lat))] for label,lat,lon in DESTINATIONS]
