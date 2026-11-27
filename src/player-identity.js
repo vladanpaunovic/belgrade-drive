@@ -1,7 +1,9 @@
+import { garage } from './vehicles.js';
+
 export const playerCharacters = {
   miki: {
     label: 'Komšija', asset: 'player', accent: '#bda377',
-    description: 'Earn your living in a worn Yugo. See how your faith in Vučić changes once you take jobs for his circle.',
+    description: 'Earn your living driving around Belgrade. See how your faith in Vučić changes once you take jobs for his circle.',
   },
   caci: {
     label: 'Ćaci', asset: 'caci', accent: '#a77870',
@@ -31,6 +33,8 @@ export function readPlayerProfile(storage) {
   try {
     const saved = JSON.parse(storage.getItem(playerProfileKey));
     const name = playerName(saved?.name);
-    if (name && validCharacter(saved.character)) return { name, character: saved.character };
+    if (name && validCharacter(saved.character)) {
+      return { name, character: saved.character, carModel: garage.includes(saved.carModel) ? saved.carModel : 'yugo' };
+    }
   } catch { /* A blocked or malformed save opens character setup. */ }
 }

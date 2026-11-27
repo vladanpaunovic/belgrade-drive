@@ -1,16 +1,23 @@
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { damp } from './driving.js';
 
 const scale = .82;
 // Car-local anchors taken from the model. The rig origin is below the seat so its pelvis rests on the cushion.
-const seat = new Vector3(.329, -.127, -.149);
-const gearStick = new Vector3(.014, .608, .166);
+const yugoSeat = [.329, -.127, -.149];
 const shiftGrip = new Vector3(0, -.82, .57);
 
-export function createYugoDriver(car, { pedestrian, animate, pose }) {
+export function createCarDriver(car, { pedestrian, animate, pose }) {
+  const classic = Boolean(car.userData.driverSeat);
+  const seat = new Vector3().fromArray(car.userData.driverSeat ?? yugoSeat);
+  const gearStick = new Vector3(.014, classic ? .51 : .608, .166);
+  const leftPedal = classic ? .26 : .386;
+  const rightPedal = classic ? .27 : .394;
   const wheel = car.getObjectByName('steering-wheel');
   const wheelCentre = car.worldToLocal(wheel.getWorldPosition(new Vector3()));
-  const wheelAxis = new Vector3().fromArray(wheel.userData.axis).normalize();
+  const wheelRest = classic ? wheel.quaternion.clone() : new Quaternion();
+  const wheelTurn = new Quaternion();
+  const wheelAxis = classic ? new Vector3(0, 0, 1).applyQuaternion(wheelRest) :
+    new Vector3().fromArray(wheel.userData.axis).normalize();
   const up = new Vector3(0, 1, 0).addScaledVector(wheelAxis, -wheelAxis.y).normalize();
   const bag = pedestrian.getObjectByName('Courier bag');
   const target = new Vector3();
@@ -28,6 +35,7 @@ export function createYugoDriver(car, { pedestrian, animate, pose }) {
     if (inCar) {
       wheelAngle = gaze = pedal = shifted = gear = 0;
     } else {
+      wheel.quaternion.copy(wheelRest);
       pose.reset();
       pedestrian.rotation.set(0, pedestrian.rotation.y, 0);
     }
@@ -49,7 +57,7 @@ export function createYugoDriver(car, { pedestrian, animate, pose }) {
     }
 
     wheelAngle = damp(wheelAngle, -state.steer * 1.80, 16, dt);
-    wheel.quaternion.setFromAxisAngle(wheelAxis, wheelAngle);
+    wheel.quaternion.copy(wheelRest).premultiply(wheelTurn.setFromAxisAngle(wheelAxis, wheelAngle));
     gaze = damp(gaze, state.speed < -.3 ? -.45 : state.steer * .27, 6.5, dt);
     pose.look(gaze);
     pose.tilt(gaze * .11);
@@ -73,9 +81,9 @@ export function createYugoDriver(car, { pedestrian, animate, pose }) {
     }
 
     pedal = damp(pedal, throttle, 10, dt);
-    target.set(seat.x + .086, .386, .374).sub(seat).divideScalar(scale);
+    target.set(seat.x + .086, leftPedal, .374).sub(seat).divideScalar(scale);
     pose.placeFoot('left', target.x, target.y, target.z, .11);
-    target.set(seat.x - .079, .394 - pedal * .021, .377 + pedal * .029).sub(seat).divideScalar(scale);
+    target.set(seat.x - .079, rightPedal - pedal * .021, .377 + pedal * .029).sub(seat).divideScalar(scale);
     pose.placeFoot('right', target.x, target.y, target.z, .18 - pedal * .10);
   }
 

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic, makeCheckpoint, makePedestrian } from './actors.js';
 import { loadSourceModels, placeFountain, sourcedCar } from './asset-models.js';
+import { createCarDriver } from './car-driver.js';
+import { buildClassicCar } from './classic-cars.js';
 import { buildCity } from './city.js';
 import { landmarkVisits, loadGardos } from './city-landmarks.js';
 import { setupCityMap } from './city-map.js';
@@ -49,7 +51,6 @@ import { vehicleSpecs } from './vehicles.js';
 import { createWeather } from './weather.js';
 import { createWorldAudio } from './world-audio.js';
 import { createYugoInstruments } from './yugo-instruments.js';
-import { createYugoDriver } from './yugo-driver.js';
 import { createYugoWarningLights } from './yugo-warning-lights.js';
 
 const settings = {
@@ -190,13 +191,15 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed: code => !paused() && (keys.has(code) || [...touchKeys.values()].includes(code)), clear };
 }
 
-function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, fleet, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, car, wheels, setBraking }) {
+function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, fleet, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, car, wheels, wheelRadius = .275, setBraking }) {
   const renderCity = createCityRenderer(renderer, wetness);
   const wallet = localWallet();
   const colliderAt = (x, z, radius) => cityWorld.colliderAt(x, z, radius) ?? scenery.colliderAt(x, z, radius) ??
     fleet.colliderAt(x, z, radius) ?? transit.colliderAt(x, z, radius);
   const blocked = (x, z, radius) => Boolean(colliderAt(x, z, radius));
-  const { width, length } = vehicleSpecs('yugo');
+  const starterCar = vehicleSpecs(profile.carModel);
+  const { width, length, wheelbase } = starterCar;
+  const starterCarName = profile.carModel === 'yugo' ? 'YUGO KORAL 55' : starterCar.name;
   const playerCollider = vehicleCollider('vehicle', car, width, length);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { pedestrian, animate, pose, face } = makePlayerAvatar(scene, people, profile.character, true);
@@ -217,7 +220,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const sidewalk = addSidewalkTraffic(scene, [...scenery.sidewalks, ...neighborhoodFootTraffic], [
     [people.walker, 'Komšinica'], [people.neighbor, 'Komšija'],
     [people.commuter, 'Komšinica'], [people.local, 'Komšija'],
-  ], terrain, walkGround, (x, z, radius) => blocked(x, z, radius) || nearYugo(x, z), crossingHasTraffic);
+  ], terrain, walkGround, (x, z, radius) => blocked(x, z, radius) || nearCar(x, z), crossingHasTraffic);
   const cafePatrons = createCafePatrons(scene, scenery.cafes, [people.local, people.walker, people.neighbor, people.commuter, people.rade]);
   const sound = createWorldAudio({
     button: ui['city-sound'], car, fleet, transit, sidewalk, cafePatrons, cityWorld, groundLevel,
@@ -226,9 +229,11 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const character = createStreetCharacter({ pedestrian, pose, car, fleet, sidewalk, cafes: scenery.cafes, worldBlocked, groundHeight: walkGround,
     subtitle: ui['street-subtitle'], speaker: ui['street-speaker'], caption: ui['street-line'], sound,
     profile, storyPhase: () => satire.chapter });
-  const driver = createYugoDriver(car, { pedestrian, animate, pose });
+  const avatar = { pedestrian, animate, pose };
+  let driverCar = car;
+  let driver = createCarDriver(car, avatar);
   const disputes = createStreetDisputes({ scene, people, player: { pedestrian, animate, pose },
-    ground: walkGround, blocked: (x, z, radius) => blocked(x, z, radius) || nearYugo(x, z),
+    ground: walkGround, blocked: (x, z, radius) => blocked(x, z, radius) || nearCar(x, z),
     sound, ui, profile, clearStreet: character.cancel, storyPhase: () => satire.chapter });
   const neighborhood = createNeighborhood({
     scene, ui, people, player: { pedestrian, pose }, profile, ground: walkGround, sound, clearStreet: character.cancel,
@@ -291,6 +296,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   const updateInstruments = createYugoInstruments(ui['instrument-cluster'], ui.speed, ui['yugo-warnings']);
   const warningLights = createYugoWarningLights();
   const carName = document.querySelector('.car-name');
+  carName.textContent = starterCarName;
   let tripDistance = 0;
   let handbrake = false;
   let engineLoad = 0;
@@ -418,6 +424,14 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     renderer.setSize(width, height, false);
   }
 
+  function selectDriverCar(vehicle) {
+    if (driverCar === vehicle) return;
+    driver.mount(false);
+    driverCar = vehicle;
+    driver = createCarDriver(vehicle, avatar);
+    if (state.driving) driver.mount(true);
+  }
+
   function setMode(driving, useDoor = false) {
     if (skyTrack) setSkyTrack();
     if (driving && view.mode === 3) {
@@ -448,14 +462,14 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     footBank = 0;
     if (liveEvent) updateEventObjective();
     else if (neighborhoodFocus()) updateStop();
-    else if (parkActive() || onFootDelivery()) ui.instruction.textContent = driving ? 'Park the Yugo and continue on foot.' : stop.instruction;
+    else if (parkActive() || onFootDelivery()) ui.instruction.textContent = driving ? 'Park the car and continue on foot.' : stop.instruction;
     else if (selectedLandmark && !landmarkArrived) {
       ui.instruction.textContent = landmarkApproach(selectedLandmark);
     }
   }
 
   function landmarkApproach(site) {
-    return state.driving ? 'Park the Yugo and follow the marker on foot.' : site.approach;
+    return state.driving ? 'Park the car and follow the marker on foot.' : site.approach;
   }
 
   function updateStop() {
@@ -471,7 +485,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       ui.progress.textContent = '';
       ui['mission-type'].textContent = neighborhood.title;
       ui.destination.textContent = chapter.place.name;
-      ui.instruction.textContent = state.driving ? 'Park the Yugo and continue on foot.' : chapter.objective;
+      ui.instruction.textContent = state.driving ? 'Park the car and continue on foot.' : chapter.objective;
       return;
     }
     const inPark = parkActive();
@@ -487,7 +501,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     if (stop) {
       ui['mission-type'].textContent = inPark ? 'Akademski park walk' : 'A photo for Žika';
       ui.destination.textContent = stop.name;
-      ui.instruction.textContent = (inPark || onFootDelivery()) && state.driving ? 'Park the Yugo and continue on foot.' : stop.instruction;
+      ui.instruction.textContent = (inPark || onFootDelivery()) && state.driving ? 'Park the car and continue on foot.' : stop.instruction;
     } else if (site) {
       ui['mission-type'].textContent = approach ? site.area : 'Landmark visited';
       ui.destination.textContent = site.name;
@@ -507,7 +521,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     cityWorld.enter(x, z);
     resetDriving(state);
     lastStreet = -1;
-    terrain.place(car, x, z, heading, 1.075);
+    terrain.place(car, x, z, heading, wheelbase / 2);
     view.followYaw = heading + Math.PI;
     view.orbit = 0;
     view.pitch = 0;
@@ -520,6 +534,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     for (const wheel of wheels) wheel.rotation.x = 0;
     for (const wheel of frontWheels) wheel.rotation.y = 0;
     pedestrian.position.copy(car.position);
+    selectDriverCar(car);
     setMode(true);
     updateStop();
     follow.copy(car.position);
@@ -640,7 +655,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     ui.progress.textContent = `${index} / ${stages.length}`;
     ui.destination.textContent = stage?.name ?? place.name;
     ui.instruction.textContent = stage ? (
-      stage.onFoot && state.driving ? 'Park the Yugo and continue on foot.' : stage.instruction
+      stage.onFoot && state.driving ? 'Park the car and continue on foot.' : stage.instruction
     ) : traffic ? 'Dispatch knows the diversion is clear.' : deliveryJob ? `${place.name} has its delivery.` : 'The volunteer has programmes to hand out at the venue.';
     ui['leave-event'].textContent = stage ? 'Leave job' : 'Free roam';
     ui['leave-event'].hidden = false;
@@ -712,7 +727,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     } else if (!blocked(...point, .37)) {
       start = { x: spawn[0], z: spawn[1], heading: initialHeading };
       stages = [
-        { name: 'Collect the programmes', instruction: 'Take the box from the Yugo.',
+        { name: 'Collect the programmes', instruction: 'Take the box from your car.',
           point: spawn, onFoot: true, pickup: true, action: 'Collect programmes', reach: 2.6 },
         { name: 'Meet the volunteer', instruction: `Take the box to ${place.name} and hand it to the volunteer outside.`,
           point, onFoot: true, action: 'Hand over programmes', reach: 4.2 },
@@ -739,7 +754,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       const { place, parcel, road } = job;
       await cityWorld.prepare(...spawn);
       beginDispatch({ ...job, kind: 'delivery' }, place, [
-        { name: 'Collect the parcel', instruction: `Get out and collect the ${parcel} from the Yugo.`,
+        { name: 'Collect the parcel', instruction: `Get out and collect the ${parcel} from your car.`,
           point: spawn, onFoot: true, pickup: true, action: 'Collect parcel', reach: 2.6 },
         { name: `Drive to ${place.name}`, instruction: 'Follow the gold route and slow down by the delivery stop.',
           point: road.at(-1), path: road, onFoot: false },
@@ -860,11 +875,11 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
         view.orbit = view.yaw - car.rotation.y - Math.PI;
         view.followYaw = car.rotation.y + Math.PI;
         setMode(true, true);
-      } else notice('Move closer to the Yugo');
+      } else notice('Move closer to your car');
       return;
     }
     if (Math.abs(state.speed) > .65 || Math.hypot(state.kickX, state.kickZ) > .65) {
-      notice('Stop the Yugo to get out');
+      notice('Stop the car to get out');
       return;
     }
 
@@ -872,9 +887,9 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     const x = car.position.x;
     const z = car.position.z;
     const options = [
-      [heading + Math.PI / 2, 1.42], [heading - Math.PI / 2, 1.42],
-      [heading + Math.PI / 2, 1.92], [heading - Math.PI / 2, 1.92],
-      [heading + Math.PI, 2.16], [heading, 2.16],
+      [heading + Math.PI / 2, width / 2 + .65], [heading - Math.PI / 2, width / 2 + .65],
+      [heading + Math.PI / 2, width / 2 + 1.15], [heading - Math.PI / 2, width / 2 + 1.15],
+      [heading + Math.PI, length / 2 + .415], [heading, length / 2 + .415],
     ];
     let exit;
     for (const [angle, distance] of options) {
@@ -892,7 +907,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       }
     }
     if (!exit) {
-      notice('Leave more room around the Yugo');
+      notice('Leave more room around the car');
       return;
     }
     const [px, pz] = exit;
@@ -901,7 +916,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     const clearAhead = angle => [1.5, 3].every(distance => {
       const a = px + Math.sin(angle) * distance;
       const b = pz + Math.cos(angle) * distance;
-      return !blocked(a, b, .38) && !nearYugo(a, b);
+      return !blocked(a, b, .38) && !nearCar(a, b);
     });
     const facing = [towardGoal, heading, heading + Math.PI].find(clearAhead) ?? heading;
     pedestrian.position.set(px, walkGround(px, pz), pz);
@@ -979,7 +994,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     solo() {
       car.visible=true;
       fleet.setVisible(true);
-      carName.textContent='YUGO KORAL 55';
+      carName.textContent=starterCarName;
       reset();
     },
   });
@@ -991,24 +1006,19 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     const grip = 1 - (wallet.owns('tires') ? .12 : .26) * wetness.value;
     const brakeStrength = wallet.owns('brakes') ? 1.24 : 1;
     const pose = driveYugo(state, { x: car.position.x, z: car.position.z, heading: car.rotation.y },
-      { throttle, steering, handbrake, grip, brakeStrength }, colliderAt, dt);
+      { throttle, steering, handbrake, grip, brakeStrength, profile: starterCar.drive }, colliderAt, dt);
     engineLoad = pose.brakeLights ? 0 : Math.abs(throttle);
     setBraking(pose.brakeLights);
     tripDistance += Math.abs(state.travel);
     state.lift = damp(state.lift, groundLevel(pose.x, pose.z) - roadSurfaceHeight, 13, dt);
     terrain.place(car, pose.x, pose.z, pose.heading, pose.axle, state.pitch, state.roll, state.lift);
-    for (const wheel of wheels) wheel.rotation.x += state.travel / 0.275;
+    for (const wheel of wheels) wheel.rotation.x += state.travel / wheelRadius;
     for (const wheel of frontWheels) wheel.rotation.y = state.steer;
     return pose.impacts;
   }
 
-  function nearYugo(x, z) {
-    const dx = x - car.position.x;
-    const dz = z - car.position.z;
-    const sin = Math.sin(car.rotation.y);
-    const cos = Math.cos(car.rotation.y);
-    return Math.hypot(Math.max(0, Math.abs(dx * cos - dz * sin) - 0.77),
-      Math.max(0, Math.abs(dx * sin + dz * cos) - 1.74)) < 0.38;
+  function nearCar(x, z) {
+    return playerCollider.distance(x, z) < .38;
   }
 
   function walk(dt) {
@@ -1048,7 +1058,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     if (walking.lengthSq() < .0001) walking.set(0, 0);
     const previousX = pedestrian.position.x;
     const previousZ = pedestrian.position.z;
-    const clear = (x, z) => !blocked(x, z, .37) && !nearYugo(x, z);
+    const clear = (x, z) => !blocked(x, z, .37) && !nearCar(x, z);
     const distance = walking.length() * dt;
     const steps = Math.max(1, Math.ceil(distance / .15));
     const stepX = walking.x * dt / steps;
@@ -1374,6 +1384,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       Object.assign(state,net.drive);
       const axle=vehicleSpecs(net.model).wheelbase/2;
       terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll);
+      selectDriverCar(net.vehicle ?? car);
       driver.update(dt,state,net.role==='driver'&&!paused?Math.abs(throttle):0,net.role==='passenger');
       engineLoad=net.role==='driver'&&!paused?Math.abs(throttle):0;
     } else {
@@ -1442,7 +1453,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       position: player.position, yaw: view.yaw, driving: state.driving, speed: state.speed,
       throttle: paused ? 0 : engineLoad, revs: state.revs, shift: state.shift,
       slip: state.slip, weather: weather.acoustics, paused, quiet: story.quiet,
-      engineProfile: vehicleSpecs(multiplayer.own?.model)?.sound,
+      engineProfile: (multiplayer.own ? vehicleSpecs(multiplayer.own.model) : starterCar).sound,
       engineOrigin: multiplayer.ready && !state.driving ? multiplayer.enginePosition ?? null : car.position,
     });
     face.update(dt, footSpeed);
@@ -1495,28 +1506,33 @@ async function init() {
     void placeCityScans(scene, centerTerrain).catch(error => console.warn('Makedonska scan unavailable', error));
     const scenery = dressStreets(scene, map, centerTerrain, worldBlocked, layout, sourceModels,
       [textures.treeSide, textures.treeFront], textures.linden, [textures.parkShrub, textures.parkBloom]);
-    const yugo = sourcedCar(sourceModels.yugo, 'yugo', '#954136');
-    addYugoRoofRack(yugo.car);
-    dullYugoWheels(yugo.wheels);
-    finishVehicle(yugo.car, vehicleSpecs('yugo'), { age: 1, dirt: .91, seed: 2.3, hero: true }, vehicleWeather);
-    addSerbianPlates(yugo.car, { region: ['BG', 'БГ'], serial: '055', suffix: 'KR' }, { detailed: true });
-    addVehicleContact(yugo.car, 1.54, 3.49);
-    scene.add(yugo.car);
     placeFountain(scene, sourceModels.fountain, centerTerrain, map.fountain);
     const fleet = buildFleet(scene, map, worldBlocked, centerTerrain, sourceModels, vehicleWeather);
     const transit = createTransit(scene, terrain, ui['transit-status']);
+    loading.report('city');
+    const playerSetup = createPlayerSetup(sourceModels);
+    const profile = await playerSetup.choose();
+    const isYugo = profile.carModel === 'yugo';
+    const vehicle = isYugo ? sourcedCar(sourceModels.yugo, 'yugo', '#954136') : buildClassicCar(profile.carModel);
+    const { car } = vehicle;
+    const spec = vehicleSpecs(profile.carModel);
+    if (isYugo) {
+      addYugoRoofRack(car);
+      dullYugoWheels(vehicle.wheels);
+      finishVehicle(car, spec, { age: 1, dirt: .91, seed: 2.3, hero: true }, vehicleWeather);
+    }
+    addSerbianPlates(car, { region: ['BG', 'БГ'], serial: '055', suffix: 'KR' }, { detailed: true });
+    addVehicleContact(car, spec.width, spec.length);
+    scene.add(car);
     const weather = createWeather({
-      scene, renderer, sun, ambient, car: yugo.car, scenery, wetness, snowWear: vehicleWeather.snow, lightFortress,
+      scene, renderer, sun, ambient, car, scenery, wetness, snowWear: vehicleWeather.snow, lightFortress,
       button: ui['city-mode'], status: ui.weather, clockLabel: ui['phone-clock'],
     });
     const flights = createFlights(scene, elevations.originMeters, ui['flight-mode'], ui['flight-status'], ui.map);
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
-    loading.report('city');
-    const playerSetup = createPlayerSetup(sourceModels);
-    const profile = await playerSetup.choose();
     launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, fleet, scenery, profile, playerSetup,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, ...yugo });
+      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, ...vehicle });
     loading.complete();
   } catch (error) {
     console.error(error);

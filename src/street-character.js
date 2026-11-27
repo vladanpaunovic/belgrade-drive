@@ -13,7 +13,7 @@ const actions = {
   horn: ['Horn', 'Horn'],
   coffee: ['Domaća kafa', 'Kafa'],
   greet: ['Greet neighbor', 'Ćao'],
-  check: ['Check Yugo', 'Yugo'],
+  check: ['Check car', 'Car'],
   shrug: ['Shrug', 'Eh'],
   view: ['Take in the view', 'View'],
 };

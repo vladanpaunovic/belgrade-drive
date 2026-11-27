@@ -9,7 +9,7 @@ const sourceNames = { traffic: 'Belgrade Public Transport Secretariat', culture:
 const actionNames = { traffic: 'Check diversion', culture: 'Deliver programmes' };
 const instructions = {
   traffic: 'Check whether drivers can get around the closure. Slow down at the first checkpoint, then stop at the second to report the route to dispatch.',
-  culture: 'Help visitors see what’s on. Take the box of programmes from the Yugo to the volunteer outside the venue.',
+  culture: 'Help visitors see what’s on. Take the box of programmes from your car to the volunteer outside the venue.',
 };
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const prettyDate = key => dateLabel.format(new Date(Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8))));

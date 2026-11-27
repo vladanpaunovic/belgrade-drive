@@ -63,7 +63,7 @@
         </header>
         <div class="city-map-views" role="group" aria-label="Wallet sections">
           <button id="wallet-jobs" type="button" aria-pressed="true">Earn cash</button>
-          <button id="wallet-parts" type="button" aria-pressed="false">Upgrade the Yugo</button>
+          <button id="wallet-parts" type="button" aria-pressed="false">Upgrade your car</button>
           <button id="wallet-activity" type="button" aria-pressed="false">Earnings &amp; spending</button>
         </div>
         <p id="wallet-hint"></p>
@@ -370,7 +370,7 @@
               <canvas id="instrument-cluster" width="704" height="332" aria-hidden="true"></canvas>
               <p class="car-name">YUGO KORAL 55</p>
               <output id="speed" class="visually-hidden" aria-label="Speed in kilometers per hour" aria-live="off">00</output>
-              <output id="yugo-warnings" class="visually-hidden" aria-label="Yugo warning lights" aria-live="off"></output>
+              <output id="yugo-warnings" class="visually-hidden" aria-label="Dashboard warning lights" aria-live="off"></output>
             </div>
             <section id="yugo-radio" class="fm-deck" aria-label="Yugo FM radio" data-state="off">
               <div class="fm-panel">
@@ -444,6 +444,10 @@
             <label for="player-name">Your name</label>
             <input id="player-name" name="player-name" maxlength="22" autocomplete="off" placeholder="Name on the street" required autofocus />
             <fieldset id="player-characters"><legend>Character</legend></fieldset>
+            <div id="starter-car-choice" hidden>
+              <label for="starter-car">Starter car</label>
+              <select id="starter-car" name="starter-car"></select>
+            </div>
             <p id="player-setup-status" role="status"></p>
             <button id="save-player-setup" type="submit">Enter Belgrade</button>
           </div>
@@ -460,7 +464,7 @@
         <p class="loading-district">Stari Grad, Serbia</p>
         <h2 id="loading-title">Belgrade <em>Drive</em></h2>
         <div class="loading-readout">
-          <p id="loading-stage" role="status">Getting your Yugo ready for Belgrade…</p>
+          <p id="loading-stage" role="status">Getting your drive ready for Belgrade…</p>
           <span id="loading-percent" aria-hidden="true">0%</span>
         </div>
         <progress id="loading-progress" max="100" value="0" aria-label="Game loading progress"></progress>

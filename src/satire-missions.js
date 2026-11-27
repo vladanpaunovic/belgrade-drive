@@ -321,7 +321,7 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
     const stage = current();
     if (!near) {
       if (!run?.crate) return false;
-      say(stage.carryHint ?? 'The crate goes in the back of the Yugo.');
+      say(stage.carryHint ?? 'The crate goes in the back of the car.');
       return true;
     }
     if (stage.kind === 'talk') {
@@ -374,8 +374,8 @@ export function createSatireMissions({ scene, pedestrian, pose, profile, student
     if (prompt) text(action,`E · ${prompt.label}`);
     const hint = stage
       ? state.driving && stage.kind!=='drive' && stage.kind!=='stop'
-        ? 'Park the Yugo and continue on foot.'
-        : run.crate ? stage.carryHint ?? 'Take the crate to the back of the Yugo.'
+        ? 'Park the car and continue on foot.'
+        : run.crate ? stage.carryHint ?? 'Take the crate to the back of the car.'
           : stage.hint ?? `Walk up to ${run.episode.name} and talk.`
       : run.studentChapterUnlocked
         ? `${run.episode.outcome} You can now meet Milica in Posle vesti under Missions.`

@@ -949,7 +949,7 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 }
 .player-setup-controls { min-width: 0; }
 .player-setup label, .player-setup legend { font: 12px var(--mono); }
-#player-name {
+#player-name, #starter-car {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -960,6 +960,8 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   color: var(--text);
   font: 16px var(--body, sans-serif);
 }
+#starter-car-choice { margin-top: 12px; }
+#starter-car { margin-bottom: 0; }
 #player-characters { margin: 0; min-width: 0; padding: 0; border: 0; display: grid; gap: 6px; }
 #player-characters legend { margin-bottom: 5px; }
 .player-setup .player-choice {

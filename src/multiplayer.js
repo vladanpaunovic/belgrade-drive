@@ -65,7 +65,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     get('mp-model').add(new Option(vehicleSpecs(model).name,model));
     garageSelect.add(new Option(vehicleSpecs(model).name,model));
   }
-  if (garage.includes(preferred)) get('mp-model').value=preferred;
+  get('mp-model').value = garage.includes(preferred) ? preferred : profile.carModel;
   const riderAssets = [assets.walker,assets.neighbor,assets.local,assets.commuter,assets.rade];
   const telemetry = { frames:0,frameMs:[],corrections:[],rtt:[],bytes:0,reconnects:0 };
   let socket, retry, session, id, own, predicted, driving;
@@ -701,11 +701,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
   function view() {
     if (!own || !predicted) return;
-    if (own.role==='passenger') {
-      const car=cars.get(own.car)?.visual.car;
-      if (car) return {x:car.position.x,z:car.position.z,heading:car.rotation.y,drive:driving,role:own.role,model:own.model};
+    const vehicle=cars.get(own.car)?.visual.car;
+    if (own.role==='passenger' && vehicle) {
+      return {x:vehicle.position.x,z:vehicle.position.z,heading:vehicle.rotation.y,drive:driving,role:own.role,model:own.model,vehicle};
     }
-    return {...predicted,x:predicted.x+bias.x,z:predicted.z+bias.z,drive:driving,role:own.role,model:own.model};
+    return {...predicted,x:predicted.x+bias.x,z:predicted.z+bias.z,drive:driving,role:own.role,model:own.model,vehicle};
   }
 
   const stored=saved(resumeKey);

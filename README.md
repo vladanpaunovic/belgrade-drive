@@ -17,7 +17,7 @@ npm run dev
 
 Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build the static game into `dist/`.
 
-- Enter a name and choose **Komšija**, **Ćaci**, or **Student** on your first visit. The selected model and name carry into the shared city. Change them from **Phone → Character**. The game reloads after changes and keeps saved progress.
+- On your first visit, enter a name, choose **Komšija**, **Ćaci**, or **Student**, and pick a starter car. The game uses it for your first online session and saves it for solo play. You can edit your name and character from **Phone → Character**.
 - **WASD or arrow keys** to drive or walk
 - **S** brakes while moving forward and reverses once stopped. **Space** applies the handbrake. Steer while using it to slide around a corner.
 - The Yugo can scrape along walls, swing away from tree trunks, and shove other cars. Miki curses in Serbian on each distinct impact, including light taps.
@@ -59,7 +59,7 @@ uv run --no-project --python 3.12 \
 ## Belgrade online
 
 1. Run `npm ci`. Start `npm run multiplayer` and `npm run dev` in separate terminals. The local server listens on port 8787 and Vite proxies the city socket. No accounts or keys are required.
-2. Open the game in two browser tabs or profiles. Enter your name and pick a character. Both players enter the city automatically and start near Republic Square. **Phone → Online → Play solo** switches that tab to solo.
+2. Open the game in two browser tabs or profiles. Enter your name and pick a character and starter car. Both players enter the city automatically and start near Republic Square. **Phone → Online → Play solo** switches that tab to solo.
 3. Open **Missions** beside the minimap. Pick a story or join a group already on the job. Everyone sees the same objective, anyone in position can do the next step, and everyone on the job earns its payout. Wallet deliveries and current City events also support groups.
 4. Walk up to a parked player car and press **E**. The owner can drive and a friend can ride. Both can select **Swap seats** in **Online** within 20 seconds to exchange roles in a stopped car. Use the garage picker there to call any of the four classics to a clear curb.
 5. To meet a friend across town, use **Phone → Share location → Copy link**. The 30-minute link points to your current location when they join. If you go offline, they can confirm the original meeting point. Use **Revoke invite** to invalidate the link.

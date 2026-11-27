@@ -6,7 +6,7 @@ export const jobPay = Object.freeze({ photo: 1800, satire: 1200, traffic: 1100, 
 export const parts = Object.freeze({
   brakes: { name: 'Brake pads', price: 650, detail: 'Shorter stops when you brake with S or ↓.' },
   tires: { name: 'Rain tires', price: 1100, detail: 'More grip and shorter stops on wet roads.' },
-  service: { name: 'Mali servis', price: 1500, detail: 'The Yugo’s warning lights flare up less often.' },
+  service: { name: 'Mali servis', price: 1500, detail: 'Your car’s warning lights flare up less often.' },
 });
 
 function restore(raw) {

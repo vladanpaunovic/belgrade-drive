@@ -159,6 +159,7 @@ function template(model) {
   for(let dial=0;dial<2;dial++) part(body,brushed,w*.21+(dial-.5)*.106,.835,.371,.075,.068,.01,roundLamp);
   part(body,dark,w*.22,.713,.363,.046,.048,.23);
   const steering=new THREE.Mesh(new THREE.TorusGeometry(.16,.016,7,24),dark);
+  steering.name='steering-wheel';
   steering.position.set(w*.22,.80,.27);
   steering.rotation.x=-.31;
   steering.castShadow=true;
@@ -181,6 +182,7 @@ export function buildClassicCar(model, color = classicPaint(model)) {
   const spec=vehicleSpecs(model);
   const car=meshes.get(model).clone();
   car.name=spec.name;
+  car.userData.driverSeat=[spec.width*.21,-.127,-.13];
   car.userData.plateMounts=[[.334,-spec.length/2-.057],[.334,spec.length/2+.029]];
   const wheels=[], brakeLights=[];
   const painted=car.children[0].material.clone();
@@ -193,5 +195,5 @@ export function buildClassicCar(model, color = classicPaint(model)) {
       brakeLights.push(object.material);
     }
   });
-  return { car,wheels,setBraking(on){for(const light of brakeLights) light.emissiveIntensity=on?1.25:.16;} };
+  return { car,wheels,wheelRadius:shapes[model].wheel,setBraking(on){for(const light of brakeLights) light.emissiveIntensity=on?1.25:.16;} };
 }

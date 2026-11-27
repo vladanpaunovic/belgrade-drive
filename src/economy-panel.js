@@ -48,7 +48,7 @@ export function setupEconomyPanel({ ui, wallet, startJob, working, shopAvailable
         : wallet.paid('story:photo') ? 'Earn cash each time you make one of these deliveries.'
           : `Earn cash on every delivery below. Get ${dinars(jobPay.photo)} the first time you bring Žika the photo.`,
       parts: shopReady ? 'Get better grip, shorter stops or fewer warning lights on your next drive.'
-        : 'Stop the Yugo or stand near it to fit parts.',
+        : 'Stop the car or stand near it to fit parts.',
       activity: wallet.receipts.length ? '' : 'Your earnings and purchases will appear here.',
     }[tab];
     if (tab === 'jobs') {

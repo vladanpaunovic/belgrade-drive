@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makePlayerAvatar } from './player-avatars.js';
 import { playerCharacters, playerName, playerProfileKey, readPlayerProfile, validCharacter } from './player-identity.js';
+import { garage, vehicleSpecs } from './vehicles.js';
 
 function createPreview(canvas, assets) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -36,14 +37,22 @@ export function createPlayerSetup(assets) {
   const form = document.getElementById('player-setup-form');
   const name = document.getElementById('player-name');
   const choices = document.getElementById('player-characters');
+  const carChoice = document.getElementById('starter-car-choice');
+  const car = document.getElementById('starter-car');
+  const title = document.getElementById('player-setup-title');
   const submit = document.getElementById('save-player-setup');
   const close = document.getElementById('close-player-setup');
   const status = document.getElementById('player-setup-status');
   const canvas = document.getElementById('player-preview');
   let profile;
-  try { profile = readPlayerProfile(localStorage) ?? readPlayerProfile(sessionStorage); } catch { /* Use the in-memory profile. */ }
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try { profile = readPlayerProfile(window[storage]); } catch { /* Try the next storage scope. */ }
+    if (profile) break;
+  }
   let firstRun;
   let preview;
+
+  for (const model of garage) car.add(new Option(vehicleSpecs(model).name, model));
 
   for (const [id, option] of Object.entries(playerCharacters)) {
     const card = document.createElement('label');
@@ -66,6 +75,9 @@ export function createPlayerSetup(assets) {
   function show(editing, shared = false) {
     name.value = profile?.name ?? '';
     form.elements.character.value = profile?.character ?? 'miki';
+    car.value = profile?.carModel ?? 'yugo';
+    carChoice.hidden = car.disabled = editing;
+    title.textContent = editing ? 'Choose your character' : 'Choose your character and car';
     close.hidden = !editing;
     submit.textContent = editing ? 'Save and restart' : 'Enter Belgrade';
     status.textContent = shared ? 'Rejoin your friends with your new character.' :
@@ -98,7 +110,9 @@ export function createPlayerSetup(assets) {
     }
     const character = form.elements.character.value;
     if (!validCharacter(character)) return;
-    const next = { name: clean, character };
+    const carModel = firstRun ? car.value : profile.carModel;
+    if (!garage.includes(carModel)) return;
+    const next = { name: clean, character, carModel };
     const changed = !profile || clean !== profile.name || character !== profile.character;
     try {
       localStorage.setItem(playerProfileKey, JSON.stringify(next));
