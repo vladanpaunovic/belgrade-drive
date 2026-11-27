@@ -1,0 +1,4990 @@
+[
+  {
+    "id": "beograd-autoput-iskljucenje-za-dusanovac",
+    "name": "autoput - isključenje za Dušanovac",
+    "point": [
+      1837.2,
+      3667.62
+    ],
+    "facing": 39.1,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-autoput-iskljucenje-za-dusanovac/",
+    "survey": {
+      "pin": [
+        44.784452,
+        20.481196
+      ],
+      "approach": [
+        1876.25,
+        3703.55
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2024/02/BEOGRAD-DUSANOVAC-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "air-serbia",
+      "ana-skoro",
+      "galerija"
+    ]
+  },
+  {
+    "id": "beograd-brankov-most-smer-dorcol",
+    "name": "Brankov most - smer Dorćol",
+    "point": [
+      -580.68,
+      297.47
+    ],
+    "facing": 3.5,
+    "size": [
+      8.0,
+      4.0
+    ],
+    "bottom": 3.4,
+    "mount": "wall",
+    "source": "https://www.ledmrezasrbije.rs/beograd-brankov-most-smer-dorcol/",
+    "survey": {
+      "pin": [
+        44.814905,
+        20.450688
+      ],
+      "approach": [
+        -580.69,
+        309.5
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2021/01/BEOGRAD-BRANKOV-MOST-1-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "srbija-voz",
+      "galerija",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-brankov-most",
+    "name": "Brankov most",
+    "point": [
+      -80.24,
+      409.13
+    ],
+    "facing": 164.1,
+    "size": [
+      5.0,
+      16.0
+    ],
+    "bottom": 3.6,
+    "mount": "wall",
+    "source": "https://www.ledmrezasrbije.rs/beograd-brankov-most/",
+    "survey": {
+      "pin": [
+        44.814097,
+        20.457059
+      ],
+      "approach": [
+        -78.36,
+        396.71
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2026/10/BRANKOV-MOST-1-150x113.jpg"
+    },
+    "ads": [
+      "resimo-support",
+      "resimo-conversation",
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "beograd-bul-milutina-milankovica-prekoputa-erste-banke",
+    "name": "Bul. Milutina Milankovića, prekoputa Erste banke",
+    "point": [
+      -2903.39,
+      1032.4
+    ],
+    "facing": 34.0,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-bul-milutina-milankovica-prekoputa-erste-banke/",
+    "survey": {
+      "pin": [
+        44.808246,
+        20.421169
+      ],
+      "approach": [
+        -2875.02,
+        1081.23
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/04/Milutina-Milankovica-2-150x113.jpg"
+    },
+    "ads": [
+      "resimo-today",
+      "srbija-voz",
+      "frikom"
+    ]
+  },
+  {
+    "id": "beograd-bulevar-dr-zorana-djindjica-prekoputa-mercator-a",
+    "name": "Bulevar Dr. Zorana Đinđića, prekoputa Mercator-a",
+    "point": [
+      -3486.31,
+      -189.16
+    ],
+    "facing": 217.6,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-bulevar-dr-zorana-djindjica-prekoputa-mercator-a/",
+    "survey": {
+      "pin": [
+        44.819171,
+        20.413749
+      ],
+      "approach": [
+        -3514.98,
+        -240.87
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/04/Bul-Zorana-Djindjica-1-1-150x113.jpg"
+    },
+    "ads": [
+      "resimo-conversation",
+      "ana-skoro",
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "beograd-crown-plaza-smer-belgrade-waterfront",
+    "name": "Beograd ''Crown Plaza'' - smer Belgrade Waterfront",
+    "point": [
+      -1841.66,
+      917.49
+    ],
+    "facing": 346.2,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-crown-plaza-smer-belgrade-waterfront/",
+    "survey": {
+      "pin": [
+        44.809397,
+        20.434264
+      ],
+      "approach": [
+        -1864.28,
+        964.89
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2024/07/LED-mreza-srbije-izdavanje-bilborda-beograd-crown-plaza-150x113.jpg"
+    },
+    "ads": [
+      "ana-cale",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-knez-mihailova",
+    "name": "Knez Mihailova",
+    "point": [
+      111.72,
+      224.25
+    ],
+    "facing": 115.2,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 3.4,
+    "mount": "wall",
+    "source": "https://www.ledmrezasrbije.rs/beograd-knez-mihailova/",
+    "survey": {
+      "pin": [
+        44.815499,
+        20.459468
+      ],
+      "approach": [
+        118.87,
+        220.85
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/07/BEOGRAD-KNEZ-MIHAILOVA-1naslovna-150x113.jpg"
+    },
+    "ads": [
+      "galerija",
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "beograd-kruzni-vozdovacki-put",
+    "name": "Kružni voždovački put",
+    "point": [
+      2565.92,
+      6027.14
+    ],
+    "facing": 289.7,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-kruzni-vozdovacki-put/",
+    "survey": {
+      "pin": [
+        44.763292,
+        20.4904841
+      ],
+      "approach": [
+        2521.79,
+        6055.36
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2023/02/BEOGRAD-KRUZNI-VOZDOVACKI-PUT-1naslovna-150x113.jpg"
+    },
+    "ads": [
+      "saicic",
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "beograd-lasta-autobuska-stanica",
+    "name": "Lasta autobuska stanica",
+    "point": [
+      4891.01,
+      5749.76
+    ],
+    "facing": 218.2,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-lasta-autobuska-stanica/",
+    "survey": {
+      "pin": [
+        44.765761,
+        20.520045
+      ],
+      "approach": [
+        4853.32,
+        5711.95
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/04/Lasta-150x113.jpg"
+    },
+    "ads": [
+      "ada-mall",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-naplatna-rampa-vrcin",
+    "name": "Autoput - naplatna rampa Vrčin, Beograd",
+    "point": [
+      12156.56,
+      17008.24
+    ],
+    "facing": 191.0,
+    "size": [
+      8.0,
+      3.0
+    ],
+    "bottom": 4.4,
+    "posts": [
+      -2.24,
+      2.24
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-naplatna-rampa-vrcin/",
+    "survey": {
+      "pin": [
+        44.6643619,
+        20.6122123
+      ],
+      "approach": [
+        12156.75,
+        16952.21
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2021/01/BEOGRAD-VRCIN-1-1-150x112.jpg"
+    },
+    "ads": [
+      "resimo-today",
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "beograd-tosin-bunar",
+    "name": "Tošin bunar",
+    "point": [
+      -5105.22,
+      381.95
+    ],
+    "facing": 298.4,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-tosin-bunar/",
+    "survey": {
+      "pin": [
+        44.814063,
+        20.393263
+      ],
+      "approach": [
+        -5146.43,
+        414.85
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2023/10/LED-mreza-Srbije-Beograd-Tosin-bunar-1-150x113.jpg"
+    },
+    "ads": [
+      "resimo-support",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-ugao-bulevara-zorana-djindjica-i-spanskih-boraca",
+    "name": "ugao Bulevara Zorana Đinđića i Španskih Boraca",
+    "point": [
+      -2939.81,
+      149.36
+    ],
+    "facing": 79.2,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-ugao-bulevara-zorana-djindjica-i-spanskih-boraca/",
+    "survey": {
+      "pin": [
+        44.816156,
+        20.420707
+      ],
+      "approach": [
+        -2919.78,
+        150.54
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2021/01/BEOGRAD-UGAO-BULEVARA-ZORANA-DJINDJICA-I-SPANSKIH-BORACA-150x113.jpg"
+    },
+    "ads": [
+      "resimo-support",
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "beograd-usce-shopping-center",
+    "name": "Ušće Shopping Center",
+    "point": [
+      -1732.43,
+      209.65
+    ],
+    "facing": 236.9,
+    "size": [
+      61.0,
+      8.0
+    ],
+    "bottom": 4.55,
+    "mount": "wall",
+    "source": "https://www.ledmrezasrbije.rs/beograd-usce-shopping-center/",
+    "survey": {
+      "pin": [
+        44.815513,
+        20.436066
+      ],
+      "approach": [
+        -1735.97,
+        207.32
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2023/11/TC-USCE-150x113.jpg"
+    },
+    "ads": [
+      "resimo-conversation",
+      "faf"
+    ]
+  },
+  {
+    "id": "beograd-visnjicka-ulica-smer-tc-big",
+    "name": "Višnjička ulica, smer TC BIG",
+    "point": [
+      3458.84,
+      -8.07
+    ],
+    "facing": 200.8,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-visnjicka-ulica-smer-tc-big/",
+    "survey": {
+      "pin": [
+        44.817635,
+        20.501928
+      ],
+      "approach": [
+        3439.97,
+        -40.62
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/05/BEOGRAD-VISNJICKA-1-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "resimo-today",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-vukov-spomenik-kafe-tramvaj",
+    "name": "Beograd-Vukov spomenik, kafe \"Tramvaj\"",
+    "point": [
+      1652.95,
+      1290.83
+    ],
+    "facing": 223.5,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 3.8,
+    "mount": "wall",
+    "source": "https://www.ledmrezasrbije.rs/beograd-vukov-spomenik-kafe-tramvaj/",
+    "survey": {
+      "pin": [
+        44.805989,
+        20.478728
+      ],
+      "approach": [
+        1644.42,
+        1281.07
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2021/03/BEOGRAD-VUKOV-SPOMENIK-150x113.jpg"
+    },
+    "ads": [
+      "resimo-today",
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "beograd-zemun-lakat-krivina-put-za-novi-sad",
+    "name": "Zemun - lakat krivina, put za Novi Sad",
+    "point": [
+      -6989.28,
+      -3948.64
+    ],
+    "facing": 38.7,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-zemun-lakat-krivina-put-za-novi-sad/",
+    "survey": {
+      "pin": [
+        44.8530317,
+        20.3693373
+      ],
+      "approach": [
+        -6953.31,
+        -3907.81
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2021/03/BEOGRAD-ZEMUN-01-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "saicic",
+      "srbija-voz"
+    ]
+  },
+  {
+    "id": "beograd-zemun-smer-e-75",
+    "name": "Zemun - smer E-75",
+    "point": [
+      -5482.63,
+      -1293.44
+    ],
+    "facing": 143.2,
+    "size": [
+      3.84,
+      1.92
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-zemun-smer-e-75/",
+    "survey": {
+      "pin": [
+        44.829139,
+        20.38845
+      ],
+      "approach": [
+        -5452.8,
+        -1338.69
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2022/11/BEOGRAD-ZEMUN-EKO-PUMPA-SMER-E-75-1-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "saicic",
+      "air-serbia"
+    ],
+    "backAds": [
+      "ana-cale",
+      "saicic"
+    ]
+  },
+  {
+    "id": "beograd-zemun-ulica-ka-zemunskom-keju-i-gardosu",
+    "name": "Zemun - ulica ka Zemunskom keju i Gardošu",
+    "point": [
+      -3766.73,
+      -2091.58
+    ],
+    "facing": 321.9,
+    "size": [
+      5.0,
+      3.0
+    ],
+    "bottom": 2.85,
+    "posts": [
+      0
+    ],
+    "mount": "led",
+    "source": "https://www.ledmrezasrbije.rs/beograd-zemun-ulica-ka-zemunskom-keju-i-gardosu/",
+    "survey": {
+      "pin": [
+        44.836285,
+        20.410217
+      ],
+      "approach": [
+        -3779.41,
+        -2093.3
+      ],
+      "photo": "https://www.ledmrezasrbije.rs/wp-content/uploads/2023/07/BEOGRAD-TORO-1-naslovna-150x113.jpg"
+    },
+    "ads": [
+      "saicic",
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94190",
+    "name": "Gazela 1",
+    "point": [
+      -1791.25,
+      1307.78
+    ],
+    "facing": 35.8,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94190-237818-gazela-1",
+    "survey": {
+      "pin": [
+        44.805732,
+        20.435277
+      ],
+      "approach": [
+        -1754.05,
+        1345.48
+      ],
+      "photo": "https://cdn.dooh.ru/media/278896/conversions/561-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94195",
+    "name": "Skate park 1",
+    "point": [
+      -1361.63,
+      319.5
+    ],
+    "facing": 74.4,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94195-237823-skate-park-1",
+    "survey": {
+      "pin": [
+        44.814625,
+        20.440727
+      ],
+      "approach": [
+        -1309.21,
+        323.39
+      ],
+      "photo": "https://cdn.dooh.ru/media/278901/conversions/147-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94196",
+    "name": "Autokomanda 1",
+    "point": [
+      728.3,
+      2886.6
+    ],
+    "facing": 197.2,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94196-237824-autokomanda-1",
+    "survey": {
+      "pin": [
+        44.791525,
+        20.467112
+      ],
+      "approach": [
+        725.28,
+        2834.41
+      ],
+      "photo": "https://cdn.dooh.ru/media/278902/conversions/151-card_admedia.webp"
+    },
+    "ads": [
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "ad-94200",
+    "name": "Bulevar Arsenija Čarnojevića",
+    "point": [
+      -3516.69,
+      194.48
+    ],
+    "facing": 37.5,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94200-237828-bulevar-arsenija-carnojevica",
+    "survey": {
+      "pin": [
+        44.81575,
+        20.413389
+      ],
+      "approach": [
+        -3478.31,
+        230.94
+      ],
+      "photo": "https://cdn.dooh.ru/media/278906/conversions/318-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-94209",
+    "name": "Staro sajmište 1",
+    "point": [
+      -1360.76,
+      359.28
+    ],
+    "facing": 19.4,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94209-237837-staro-sajmiste-1",
+    "survey": {
+      "pin": [
+        44.814267,
+        20.440738
+      ],
+      "approach": [
+        -1340.45,
+        409.83
+      ],
+      "photo": "https://cdn.dooh.ru/media/278915/conversions/149-card_admedia.webp"
+    },
+    "ads": [
+      "galerija"
+    ]
+  },
+  {
+    "id": "ad-94211",
+    "name": "Genex",
+    "point": [
+      -4413.85,
+      -384.18
+    ],
+    "facing": 37.5,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94211-237839-genex",
+    "survey": {
+      "pin": [
+        44.820957,
+        20.402008
+      ],
+      "approach": [
+        -4374.73,
+        -348.86
+      ],
+      "photo": "https://cdn.dooh.ru/media/278917/conversions/321-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-94217",
+    "name": "BIP",
+    "point": [
+      -335.74,
+      2360.07
+    ],
+    "facing": 227.0,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94217-237845-bip",
+    "survey": {
+      "pin": [
+        44.796263,
+        20.453741
+      ],
+      "approach": [
+        -379.51,
+        2330.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/278923/conversions/314-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94228",
+    "name": "Pop Lukina",
+    "point": [
+      -450.64,
+      259.36
+    ],
+    "facing": 2.0,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94228-237856-pop-lukina",
+    "survey": {
+      "pin": [
+        44.815135,
+        20.452258
+      ],
+      "approach": [
+        -425.05,
+        275.83
+      ],
+      "photo": "https://cdn.dooh.ru/media/278934/conversions/252-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94231",
+    "name": "Slavija",
+    "point": [
+      696.17,
+      1642.79
+    ],
+    "facing": 343.3,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94231-237859-slavija",
+    "survey": {
+      "pin": [
+        44.802733,
+        20.466844
+      ],
+      "approach": [
+        715.06,
+        1666.82
+      ],
+      "photo": "https://cdn.dooh.ru/media/278937/conversions/141-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94235",
+    "name": "Brankov most",
+    "point": [
+      -487.01,
+      285.49
+    ],
+    "facing": 252.3,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94235-237863-brankov-most",
+    "survey": {
+      "pin": [
+        44.814931,
+        20.451822
+      ],
+      "approach": [
+        -539.24,
+        280.08
+      ],
+      "photo": "https://cdn.dooh.ru/media/278941/conversions/143-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94238",
+    "name": "Ušće",
+    "point": [
+      -1870.05,
+      314.39
+    ],
+    "facing": 127.3,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94238-237866-usce",
+    "survey": {
+      "pin": [
+        44.814671,
+        20.434252
+      ],
+      "approach": [
+        -1828.38,
+        279.41
+      ],
+      "photo": "https://cdn.dooh.ru/media/278944/conversions/146-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94241",
+    "name": "Gazela",
+    "point": [
+      -1980.21,
+      1234.77
+    ],
+    "facing": 217.6,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94241-237869-gazela",
+    "survey": {
+      "pin": [
+        44.806389,
+        20.43288
+      ],
+      "approach": [
+        -2014.29,
+        1191.52
+      ],
+      "photo": "https://cdn.dooh.ru/media/278947/conversions/145-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94243",
+    "name": "Tošin bunar",
+    "point": [
+      -4364.19,
+      -305.5
+    ],
+    "facing": 217.4,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94243-237871-tosin-bunar",
+    "survey": {
+      "pin": [
+        44.820249,
+        20.402638
+      ],
+      "approach": [
+        -4397.86,
+        -349.25
+      ],
+      "photo": "https://cdn.dooh.ru/media/278949/conversions/144-card_admedia.webp"
+    },
+    "ads": [
+      "galerija"
+    ]
+  },
+  {
+    "id": "ad-94246",
+    "name": "Most na Adi",
+    "point": [
+      -2831.97,
+      1565.71
+    ],
+    "facing": 106.5,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94246-237874-most-na-adi",
+    "survey": {
+      "pin": [
+        44.803411,
+        20.422075
+      ],
+      "approach": [
+        -2779.24,
+        1554.75
+      ],
+      "photo": "https://cdn.dooh.ru/media/278952/conversions/154-card_admedia.webp"
+    },
+    "ads": [
+      "air-serbia"
+    ]
+  },
+  {
+    "id": "ad-94247",
+    "name": "Most na Adi 2",
+    "point": [
+      -2668.08,
+      1626.28
+    ],
+    "facing": 19.3,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94247-237875-most-na-adi-2",
+    "survey": {
+      "pin": [
+        44.802866,
+        20.424154
+      ],
+      "approach": [
+        -2641.44,
+        1671.95
+      ],
+      "photo": "https://cdn.dooh.ru/media/278953/conversions/262-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94251",
+    "name": "Sava Centar",
+    "point": [
+      -2160.1,
+      1058.18
+    ],
+    "facing": 37.0,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/94251-237879-sava-centar",
+    "survey": {
+      "pin": [
+        44.807978,
+        20.430598
+      ],
+      "approach": [
+        -2127.31,
+        1103.02
+      ],
+      "photo": "https://cdn.dooh.ru/media/278957/conversions/142-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-96123",
+    "name": "SAVOGRAD - business building",
+    "point": [
+      -1809.84,
+      752.34
+    ],
+    "facing": 146.3,
+    "size": [
+      6.72,
+      3.84
+    ],
+    "bottom": 7,
+    "mount": "wall",
+    "source": "https://ad.media/rs/belgrade/outdoor/billboards/96123-241147-savograd-business-building",
+    "survey": {
+      "pin": [
+        44.81082,
+        20.435269
+      ],
+      "approach": [
+        -1809.0,
+        718.5
+      ],
+      "photo": "https://cdn.dooh.ru/media/282387/conversions/2-card_admedia.webp"
+    },
+    "ads": [
+      "air-serbia",
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94210",
+    "name": "Auto-put E70 BG",
+    "point": [
+      -13845.7,
+      -1767.08
+    ],
+    "facing": 248.6,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/surcin/outdoor/billboards/94210-237838-auto-put-e70-bg",
+    "survey": {
+      "pin": [
+        44.833401,
+        20.28236
+      ],
+      "approach": [
+        -13897.41,
+        -1778.52
+      ],
+      "photo": "https://cdn.dooh.ru/media/278916/conversions/416-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94221",
+    "name": "Aerodrom 1",
+    "point": [
+      -14079.98,
+      -1212.98
+    ],
+    "facing": 23.6,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/surcin/outdoor/billboards/94221-237849-aerodrom-1",
+    "survey": {
+      "pin": [
+        44.828415,
+        20.279388
+      ],
+      "approach": [
+        -14046.64,
+        -1163.09
+      ],
+      "photo": "https://cdn.dooh.ru/media/278927/conversions/155-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94255",
+    "name": "Auto-put E70 ZG",
+    "point": [
+      -14033.0,
+      -1806.42
+    ],
+    "facing": 68.7,
+    "size": [
+      6.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/surcin/outdoor/billboards/94255-237883-auto-put-e70-zg",
+    "survey": {
+      "pin": [
+        44.833755,
+        20.279984
+      ],
+      "approach": [
+        -13981.32,
+        -1794.0
+      ],
+      "photo": "https://cdn.dooh.ru/media/278961/conversions/312-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-101605",
+    "name": "SKUPSTINA LED",
+    "point": [
+      822.75,
+      661.3
+    ],
+    "facing": 30.4,
+    "size": [
+      15.0,
+      20.0
+    ],
+    "bottom": 4.5,
+    "mount": "wall",
+    "source": "https://ad.media/rs/belgrade/outdoor/mediafacades/101605-251008-skupstina-led",
+    "survey": {
+      "pin": [
+        44.8114406,
+        20.4680393
+      ],
+      "approach": [
+        828.43,
+        670.95
+      ],
+      "photo": "https://cdn.dooh.ru/media/293146/conversions/2%D0%90-card_admedia.webp"
+    },
+    "ads": [
+      "saicic",
+      "air-serbia"
+    ]
+  },
+  {
+    "id": "ad-101610",
+    "name": "BRANKOV",
+    "point": [
+      -157.85,
+      335.67
+    ],
+    "facing": 163.7,
+    "size": [
+      4.0,
+      8.0
+    ],
+    "bottom": 5,
+    "mount": "wall",
+    "source": "https://ad.media/rs/belgrade/outdoor/mediafacades/101610-251013-brankov",
+    "survey": {
+      "pin": [
+        44.8145478,
+        20.4560635
+      ],
+      "approach": [
+        -154.43,
+        323.49
+      ],
+      "photo": "https://cdn.dooh.ru/media/293151/conversions/7%D0%90-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today",
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-101612",
+    "name": "KOLARČEVA",
+    "point": [
+      213.36,
+      221.79
+    ],
+    "facing": 250.2,
+    "size": [
+      21.0,
+      3.0
+    ],
+    "bottom": 4.2,
+    "mount": "wall",
+    "source": "https://ad.media/rs/belgrade/outdoor/mediafacades/101612-251015-kolarceva",
+    "survey": {
+      "pin": [
+        44.8155903,
+        20.4605998
+      ],
+      "approach": [
+        203.44,
+        217.93
+      ],
+      "photo": "https://cdn.dooh.ru/media/293153/conversions/9%D0%90-card_admedia.webp"
+    },
+    "ads": [
+      "saicic",
+      "ada-mall"
+    ]
+  },
+  {
+    "id": "ad-101614",
+    "name": "TRG REPUBLIKE",
+    "point": [
+      163.14,
+      193.6
+    ],
+    "facing": 220.6,
+    "size": [
+      21.0,
+      3.0
+    ],
+    "bottom": 4.5,
+    "mount": "wall",
+    "source": "https://ad.media/rs/belgrade/outdoor/mediafacades/101614-251017-trg-republike",
+    "survey": {
+      "pin": [
+        44.8158196,
+        20.4602629
+      ],
+      "approach": [
+        159.56,
+        189.62
+      ],
+      "photo": "https://cdn.dooh.ru/media/293155/conversions/11%D0%90-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today",
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94355",
+    "name": "Road to Novi Sad",
+    "point": [
+      -8720.47,
+      -5184.97
+    ],
+    "facing": 214.1,
+    "size": [
+      12,
+      5
+    ],
+    "bottom": 4.4,
+    "posts": [
+      -3.36,
+      3.36
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/supersites/94355-237983-road-to-novi-sad",
+    "survey": {
+      "pin": [
+        44.86412562393,
+        20.347350933075
+      ],
+      "approach": [
+        -8755.08,
+        -5225.76
+      ],
+      "photo": "https://cdn.dooh.ru/media/279061/conversions/1355-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94353",
+    "name": "Road to Belgrade airport",
+    "point": [
+      -13916.67,
+      -672.28
+    ],
+    "facing": 187.6,
+    "size": [
+      12,
+      5
+    ],
+    "bottom": 4.4,
+    "posts": [
+      -3.36,
+      3.36
+    ],
+    "source": "https://ad.media/rs/surcin/outdoor/supersites/94353-237981-road-to-belgrade-airport",
+    "survey": {
+      "pin": [
+        44.823549452545,
+        20.281459786415
+      ],
+      "approach": [
+        -13916.27,
+        -731.04
+      ],
+      "photo": "https://cdn.dooh.ru/media/279059/conversions/1367-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94192",
+    "name": "Kalenić",
+    "point": [
+      1383.31,
+      1791.53
+    ],
+    "facing": 286.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94192-237820-kalenic",
+    "survey": {
+      "pin": [
+        44.801379,
+        20.475548
+      ],
+      "approach": [
+        1333.31,
+        1811.27
+      ],
+      "photo": "https://cdn.dooh.ru/media/278898/conversions/596-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94193",
+    "name": "Šećerana 2",
+    "point": [
+      -2772.29,
+      3040.41
+    ],
+    "facing": 151.8,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94193-237821-secerana-2",
+    "survey": {
+      "pin": [
+        44.790105,
+        20.422832
+      ],
+      "approach": [
+        -2738.42,
+        3000.32
+      ],
+      "photo": "https://cdn.dooh.ru/media/278899/conversions/136-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94194",
+    "name": "Pančevački most",
+    "point": [
+      2636.86,
+      -38.34
+    ],
+    "facing": 248.0,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94194-237822-pancevacki-most",
+    "survey": {
+      "pin": [
+        44.817845,
+        20.49145
+      ],
+      "approach": [
+        2585.24,
+        -47.41
+      ],
+      "photo": "https://cdn.dooh.ru/media/278900/conversions/138-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94198",
+    "name": "Braće Jerković kružni put 2",
+    "point": [
+      2674.62,
+      5808.99
+    ],
+    "facing": 348.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94198-237826-brace-jerkovic-kruzni-put-2",
+    "survey": {
+      "pin": [
+        44.765228,
+        20.491929
+      ],
+      "approach": [
+        2675.34,
+        5861.44
+      ],
+      "photo": "https://cdn.dooh.ru/media/278904/conversions/491-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94202",
+    "name": "Makenzijeva 2",
+    "point": [
+      920.82,
+      1822.77
+    ],
+    "facing": 52.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94202-237830-makenzijeva-2",
+    "survey": {
+      "pin": [
+        44.801097831481,
+        20.469681030173
+      ],
+      "approach": [
+        943.29,
+        1819.75
+      ],
+      "photo": "https://cdn.dooh.ru/media/278908/conversions/658-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94203",
+    "name": "Zemun Glavna",
+    "point": [
+      -3654.62,
+      -2937.68
+    ],
+    "facing": 193.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94203-237831-zemun-glavna",
+    "survey": {
+      "pin": [
+        44.84394366639,
+        20.411661144087
+      ],
+      "approach": [
+        -3677.55,
+        -2984.81
+      ],
+      "photo": "https://cdn.dooh.ru/media/278909/conversions/668-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94206",
+    "name": "London",
+    "point": [
+      399.9,
+      1036.95
+    ],
+    "facing": 117.6,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94206-237834-london",
+    "survey": {
+      "pin": [
+        44.808133,
+        20.463073
+      ],
+      "approach": [
+        440.98,
+        1004.09
+      ],
+      "photo": "https://cdn.dooh.ru/media/278912/conversions/127-card_admedia.webp"
+    },
+    "ads": [
+      "srbija-voz"
+    ]
+  },
+  {
+    "id": "ad-94207",
+    "name": "Savezni MUP 2",
+    "point": [
+      -467.23,
+      2039.24
+    ],
+    "facing": 332.4,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94207-237835-savezni-mup-2",
+    "survey": {
+      "pin": [
+        44.79915,
+        20.452073
+      ],
+      "approach": [
+        -500.79,
+        2079.57
+      ],
+      "photo": "https://cdn.dooh.ru/media/278913/conversions/134-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94208",
+    "name": "Gazela 2",
+    "point": [
+      -569.07,
+      2191.93
+    ],
+    "facing": 34.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94208-237836-gazela-2",
+    "survey": {
+      "pin": [
+        44.797758,
+        20.450781
+      ],
+      "approach": [
+        -532.65,
+        2230.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/278914/conversions/137-card_admedia.webp"
+    },
+    "ads": [
+      "srbija-voz"
+    ]
+  },
+  {
+    "id": "ad-94213",
+    "name": "Glavna autobuska stanica 1",
+    "point": [
+      -3531.55,
+      1468.89
+    ],
+    "facing": 68.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94213-237841-glavna-autobuska-stanica-1",
+    "survey": {
+      "pin": [
+        44.804282201913,
+        20.413200466207
+      ],
+      "approach": [
+        -3480.11,
+        1486.08
+      ],
+      "photo": "https://cdn.dooh.ru/media/278919/conversions/624-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94214",
+    "name": "Jurija Gagarina 2",
+    "point": [
+      -4582.86,
+      1404.13
+    ],
+    "facing": 71.1,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94214-237842-jurija-gagarina-2",
+    "survey": {
+      "pin": [
+        44.804865,
+        20.399864
+      ],
+      "approach": [
+        -4530.45,
+        1429.82
+      ],
+      "photo": "https://cdn.dooh.ru/media/278920/conversions/130-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94215",
+    "name": "Kanarevo Brdo",
+    "point": [
+      -232.27,
+      7184.74
+    ],
+    "facing": 138.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94215-237843-kanarevo-brdo",
+    "survey": {
+      "pin": [
+        44.752848315225,
+        20.455053521522
+      ],
+      "approach": [
+        -204.1,
+        7140.0
+      ],
+      "photo": "https://cdn.dooh.ru/media/278921/conversions/666-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94219",
+    "name": "Jurija Gagarina 1",
+    "point": [
+      -4664.92,
+      1464.36
+    ],
+    "facing": 252.6,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94219-237847-jurija-gagarina-1",
+    "survey": {
+      "pin": [
+        44.804332,
+        20.398845
+      ],
+      "approach": [
+        -4717.22,
+        1458.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/278925/conversions/129-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94220",
+    "name": "Rakovica 1",
+    "point": [
+      -933.82,
+      6746.35
+    ],
+    "facing": 340.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94220-237848-rakovica-1",
+    "survey": {
+      "pin": [
+        44.756793145704,
+        20.446153994134
+      ],
+      "approach": [
+        -941.5,
+        6798.35
+      ],
+      "photo": "https://cdn.dooh.ru/media/278926/conversions/664-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94225",
+    "name": "Sava Centar 1",
+    "point": [
+      -2058.78,
+      681.77
+    ],
+    "facing": 217.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94225-237853-sava-centar-1",
+    "survey": {
+      "pin": [
+        44.811365095343,
+        20.431883317543
+      ],
+      "approach": [
+        -2096.87,
+        644.96
+      ],
+      "photo": "https://cdn.dooh.ru/media/278931/conversions/630-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94226",
+    "name": "Sarajevska",
+    "point": [
+      18.31,
+      1146.7
+    ],
+    "facing": 31.0,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94226-237854-sarajevska",
+    "survey": {
+      "pin": [
+        44.807197,
+        20.458245
+      ],
+      "approach": [
+        52.09,
+        1187.54
+      ],
+      "photo": "https://cdn.dooh.ru/media/278932/conversions/126-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94227",
+    "name": "Mirijevski Venac",
+    "point": [
+      5989.27,
+      3079.04
+    ],
+    "facing": 325.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94227-237855-mirijevski-venac",
+    "survey": {
+      "pin": [
+        44.789793383978,
+        20.533977046534
+      ],
+      "approach": [
+        5974.29,
+        3100.91
+      ],
+      "photo": "https://cdn.dooh.ru/media/278933/conversions/654-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94229",
+    "name": "Karađorđeva",
+    "point": [
+      -307.44,
+      718.23
+    ],
+    "facing": 192.9,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94229-237857-karadordeva",
+    "survey": {
+      "pin": [
+        44.811037,
+        20.4541
+      ],
+      "approach": [
+        -314.34,
+        660.85
+      ],
+      "photo": "https://cdn.dooh.ru/media/278935/conversions/125-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94230",
+    "name": "Trošarina",
+    "point": [
+      2083.5,
+      6185.84
+    ],
+    "facing": 85.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94230-237858-trosarina",
+    "survey": {
+      "pin": [
+        44.76183689725,
+        20.484430352419
+      ],
+      "approach": [
+        2136.33,
+        6181.8
+      ],
+      "photo": "https://cdn.dooh.ru/media/278936/conversions/652-card_admedia.webp"
+    },
+    "ads": [
+      "galerija"
+    ]
+  },
+  {
+    "id": "ad-94232",
+    "name": "Požeška park 2",
+    "point": [
+      -3223.3,
+      4104.89
+    ],
+    "facing": 171.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94232-237860-pozeska-park-2",
+    "survey": {
+      "pin": [
+        44.7805623,
+        20.4171108
+      ],
+      "approach": [
+        -3210.0,
+        4053.05
+      ],
+      "photo": "https://cdn.dooh.ru/media/278938/conversions/615-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94233",
+    "name": "Banjica / Pijaca",
+    "point": [
+      1424.83,
+      6294.56
+    ],
+    "facing": 250.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94233-237861-banjica-pijaca",
+    "survey": {
+      "pin": [
+        44.760842994196,
+        20.476061998944
+      ],
+      "approach": [
+        1387.83,
+        6288.0
+      ],
+      "photo": "https://cdn.dooh.ru/media/278939/conversions/622-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94234",
+    "name": "Zgrada Vlade",
+    "point": [
+      194.87,
+      1304.33
+    ],
+    "facing": 297.0,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94234-237862-zgrada-vlade",
+    "survey": {
+      "pin": [
+        44.805763,
+        20.460472
+      ],
+      "approach": [
+        151.82,
+        1335.26
+      ],
+      "photo": "https://cdn.dooh.ru/media/278940/conversions/124-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94236",
+    "name": "MIlentija Popovića",
+    "point": [
+      -2091.86,
+      656.94
+    ],
+    "facing": 216.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94236-237864-milentija-popovica",
+    "survey": {
+      "pin": [
+        44.8115885,
+        20.4314636
+      ],
+      "approach": [
+        -2131.59,
+        622.71
+      ],
+      "photo": "https://cdn.dooh.ru/media/278942/conversions/617-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94237",
+    "name": "Bulevar Despota Stefana",
+    "point": [
+      1462.38,
+      22.23
+    ],
+    "facing": 163.3,
+    "size": [
+      4.0,
+      3.0
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94237-237865-bulevar-despota-stefana",
+    "survey": {
+      "pin": [
+        44.8173,
+        20.476551
+      ],
+      "approach": [
+        1472.67,
+        -30.42
+      ],
+      "photo": "https://cdn.dooh.ru/media/278943/conversions/121-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94239",
+    "name": "Mali Taš",
+    "point": [
+      1175.08,
+      1055.42
+    ],
+    "facing": 296.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94239-237867-mali-tas",
+    "survey": {
+      "pin": [
+        44.808002802718,
+        20.472906455769
+      ],
+      "approach": [
+        1133.46,
+        1087.56
+      ],
+      "photo": "https://cdn.dooh.ru/media/278945/conversions/603-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94240",
+    "name": "Višnjička 2",
+    "point": [
+      3128.79,
+      -32.61
+    ],
+    "facing": 109.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94240-237868-visnjicka-2",
+    "survey": {
+      "pin": [
+        44.8177934,
+        20.4976904
+      ],
+      "approach": [
+        3180.79,
+        -41.0
+      ],
+      "photo": "https://cdn.dooh.ru/media/278946/conversions/611-card_admedia.webp"
+    },
+    "ads": [
+      "srbija-voz"
+    ]
+  },
+  {
+    "id": "ad-94242",
+    "name": "Karađorđev park",
+    "point": [
+      633.24,
+      2593.25
+    ],
+    "facing": 1.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94242-237870-karadordev-park",
+    "survey": {
+      "pin": [
+        44.794164708421,
+        20.466032953173
+      ],
+      "approach": [
+        641.09,
+        2645.89
+      ],
+      "photo": "https://cdn.dooh.ru/media/278948/conversions/600-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94244",
+    "name": "Novi Merkator 1",
+    "point": [
+      -3399.15,
+      -182.25
+    ],
+    "facing": 217.1,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94244-237872-novi-merkator-1",
+    "survey": {
+      "pin": [
+        44.81914,
+        20.41488
+      ],
+      "approach": [
+        -3435.6,
+        -221.97
+      ],
+      "photo": "https://cdn.dooh.ru/media/278950/conversions/554-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-94245",
+    "name": "Balkanska",
+    "point": [
+      48.56,
+      925.27
+    ],
+    "facing": 184.1,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94245-237873-balkanska",
+    "survey": {
+      "pin": [
+        44.809165,
+        20.458638
+      ],
+      "approach": [
+        6.78,
+        885.8
+      ],
+      "photo": "https://cdn.dooh.ru/media/278951/conversions/594-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94248",
+    "name": "Bulevar umetnosti",
+    "point": [
+      -3240.07,
+      -537.54
+    ],
+    "facing": 217.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94248-237876-bulevar-umetnosti",
+    "survey": {
+      "pin": [
+        44.822337,
+        20.416898
+      ],
+      "approach": [
+        -3276.84,
+        -576.5
+      ],
+      "photo": "https://cdn.dooh.ru/media/278954/conversions/551-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94249",
+    "name": "Vidikovac 2",
+    "point": [
+      -2582.0,
+      8180.5
+    ],
+    "facing": 337.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94249-237877-vidikovac-2",
+    "survey": {
+      "pin": [
+        44.743888,
+        20.425246
+      ],
+      "approach": [
+        -2611.27,
+        8224.17
+      ],
+      "photo": "https://cdn.dooh.ru/media/278955/conversions/519-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94250",
+    "name": "Pariske komune",
+    "point": [
+      -4612.51,
+      -1397.79
+    ],
+    "facing": 323.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94250-237878-pariske-komune",
+    "survey": {
+      "pin": [
+        44.830096,
+        20.399444
+      ],
+      "approach": [
+        -4634.06,
+        -1349.97
+      ],
+      "photo": "https://cdn.dooh.ru/media/278956/conversions/549-card_admedia.webp"
+    },
+    "ads": [
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "ad-94252",
+    "name": "Takovska RTS",
+    "point": [
+      840.25,
+      672.11
+    ],
+    "facing": 217.1,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94252-237880-takovska-rts",
+    "survey": {
+      "pin": [
+        44.811452,
+        20.468659
+      ],
+      "approach": [
+        822.21,
+        674.61
+      ],
+      "photo": "https://cdn.dooh.ru/media/278958/conversions/545-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94254",
+    "name": "Banija",
+    "point": [
+      891.57,
+      81.12
+    ],
+    "facing": 253.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94254-237882-banija",
+    "survey": {
+      "pin": [
+        44.81677,
+        20.46931
+      ],
+      "approach": [
+        852.92,
+        69.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/278960/conversions/537-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94256",
+    "name": "Žarkovo 2",
+    "point": [
+      -3364.31,
+      6510.55
+    ],
+    "facing": 162.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94256-237884-zarkovo-2",
+    "survey": {
+      "pin": [
+        44.758915,
+        20.415322
+      ],
+      "approach": [
+        -3357.31,
+        6458.17
+      ],
+      "photo": "https://cdn.dooh.ru/media/278962/conversions/505-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94257",
+    "name": "Arena Beograd",
+    "point": [
+      -2907.02,
+      149.8
+    ],
+    "facing": 307.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94257-237885-arena-beograd",
+    "survey": {
+      "pin": [
+        44.81617,
+        20.421079
+      ],
+      "approach": [
+        -2941.26,
+        189.53
+      ],
+      "photo": "https://cdn.dooh.ru/media/278963/conversions/541-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94258",
+    "name": "Takovska / Botanička bašta",
+    "point": [
+      1132.0,
+      461.52
+    ],
+    "facing": 10.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94258-237886-takovska-botanicka-basta",
+    "survey": {
+      "pin": [
+        44.813347,
+        20.47236
+      ],
+      "approach": [
+        1127.86,
+        482.5
+      ],
+      "photo": "https://cdn.dooh.ru/media/278964/conversions/533-card_admedia.webp"
+    },
+    "ads": [
+      "air-serbia"
+    ]
+  },
+  {
+    "id": "ad-94259",
+    "name": "Kirovljeva B.Brdo 2",
+    "point": [
+      -3175.38,
+      3590.72
+    ],
+    "facing": 131.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94259-237887-kirovljeva-bbrdo-2",
+    "survey": {
+      "pin": [
+        44.785189,
+        20.417744
+      ],
+      "approach": [
+        -3164.37,
+        3575.18
+      ],
+      "photo": "https://cdn.dooh.ru/media/278965/conversions/500-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94260",
+    "name": "Mileševska / BDP",
+    "point": [
+      2108.7,
+      2153.37
+    ],
+    "facing": 55.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94260-237888-milesevska-bdp",
+    "survey": {
+      "pin": [
+        44.798123,
+        20.48475
+      ],
+      "approach": [
+        2157.02,
+        2173.97
+      ],
+      "photo": "https://cdn.dooh.ru/media/278966/conversions/530-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94261",
+    "name": "Bulevar vojvode Mišića - Mostar",
+    "point": [
+      -781.01,
+      2081.59
+    ],
+    "facing": 304.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94261-237889-bulevar-vojvode-misica-mostar",
+    "survey": {
+      "pin": [
+        44.7987599,
+        20.4481145
+      ],
+      "approach": [
+        -807.68,
+        2096.88
+      ],
+      "photo": "https://cdn.dooh.ru/media/278967/conversions/526-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94262",
+    "name": "Tošin bunar - Nikole Dobrovića 2",
+    "point": [
+      -5003.34,
+      139.91
+    ],
+    "facing": 291.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94262-237890-tosin-bunar-nikole-dobrovica-2",
+    "survey": {
+      "pin": [
+        44.816259,
+        20.39453
+      ],
+      "approach": [
+        -5055.1,
+        149.74
+      ],
+      "photo": "https://cdn.dooh.ru/media/278968/conversions/512-card_admedia.webp"
+    },
+    "ads": [
+      "ada-mall"
+    ]
+  },
+  {
+    "id": "ad-94263",
+    "name": "Savska 2",
+    "point": [
+      -636.29,
+      1867.45
+    ],
+    "facing": 92.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94263-237891-savska-2",
+    "survey": {
+      "pin": [
+        44.800727,
+        20.449903
+      ],
+      "approach": [
+        -608.74,
+        1870.14
+      ],
+      "photo": "https://cdn.dooh.ru/media/278969/conversions/478-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94264",
+    "name": "Dečanska",
+    "point": [
+      385.0,
+      339.5
+    ],
+    "facing": 203.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94264-237892-decanska",
+    "survey": {
+      "pin": [
+        44.814436,
+        20.462862
+      ],
+      "approach": [
+        366.66,
+        337.3
+      ],
+      "photo": "https://cdn.dooh.ru/media/278970/conversions/77-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-94265",
+    "name": "Trošarina kružni tok 2",
+    "point": [
+      1749.63,
+      6267.51
+    ],
+    "facing": 272.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94265-237893-trosarina-kruzni-tok-2",
+    "survey": {
+      "pin": [
+        44.761102,
+        20.480195
+      ],
+      "approach": [
+        1687.55,
+        6273.11
+      ],
+      "photo": "https://cdn.dooh.ru/media/278971/conversions/464-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94266",
+    "name": "Tošin bunar - Nikole Dobrovića 1",
+    "point": [
+      -4952.18,
+      174.03
+    ],
+    "facing": 237.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94266-237894-tosin-bunar-nikole-dobrovica-1",
+    "survey": {
+      "pin": [
+        44.815934,
+        20.395179
+      ],
+      "approach": [
+        -5000.69,
+        153.12
+      ],
+      "photo": "https://cdn.dooh.ru/media/278972/conversions/510-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94267",
+    "name": "Jurija Gagarina DC",
+    "point": [
+      -3892.55,
+      1453.02
+    ],
+    "facing": 66.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94267-237895-jurija-gagarina-dc",
+    "survey": {
+      "pin": [
+        44.804425,
+        20.408621
+      ],
+      "approach": [
+        -3841.18,
+        1464.57
+      ],
+      "photo": "https://cdn.dooh.ru/media/278973/conversions/486-card_admedia.webp"
+    },
+    "ads": [
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "ad-94268",
+    "name": "Dedinje kružni tok  2",
+    "point": [
+      37.94,
+      4479.05
+    ],
+    "facing": 260.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94268-237896-dedinje-kruzni-tok-2",
+    "survey": {
+      "pin": [
+        44.777211,
+        20.458494
+      ],
+      "approach": [
+        2.43,
+        4466.71
+      ],
+      "photo": "https://cdn.dooh.ru/media/278974/conversions/454-card_admedia.webp"
+    },
+    "ads": [
+      "ada-mall"
+    ]
+  },
+  {
+    "id": "ad-94269",
+    "name": "Bulevar kralja Aleksandra okretnica",
+    "point": [
+      4813.34,
+      3658.13
+    ],
+    "facing": 119.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94269-237897-bulevar-kralja-aleksandra-okretnica",
+    "survey": {
+      "pin": [
+        44.784598,
+        20.519047
+      ],
+      "approach": [
+        4829.68,
+        3646.82
+      ],
+      "photo": "https://cdn.dooh.ru/media/278975/conversions/482-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94270",
+    "name": "Kneza Miloša - Ambasada Kanade",
+    "point": [
+      -177.68,
+      1711.07
+    ],
+    "facing": 122.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94270-237898-kneza-milosa-ambasada-kanade",
+    "survey": {
+      "pin": [
+        44.802112,
+        20.455768
+      ],
+      "approach": [
+        -138.01,
+        1676.07
+      ],
+      "photo": "https://cdn.dooh.ru/media/278976/conversions/459-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94271",
+    "name": "Požeška",
+    "point": [
+      -3414.29,
+      4393.52
+    ],
+    "facing": 57.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94271-237899-pozeska",
+    "survey": {
+      "pin": [
+        44.777965,
+        20.414764
+      ],
+      "approach": [
+        -3397.82,
+        4385.01
+      ],
+      "photo": "https://cdn.dooh.ru/media/278977/conversions/140-card_admedia.webp"
+    },
+    "ads": [
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "ad-94272",
+    "name": "Opština NBGD kružni tok 1",
+    "point": [
+      -3471.99,
+      -729.46
+    ],
+    "facing": 200.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94272-237900-opstina-nbgd-kruzni-tok-1",
+    "survey": {
+      "pin": [
+        44.824064,
+        20.413956
+      ],
+      "approach": [
+        -3498.8,
+        -774.99
+      ],
+      "photo": "https://cdn.dooh.ru/media/278978/conversions/447-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94273",
+    "name": "Pupinov most 2",
+    "point": [
+      -6454.6,
+      -4669.68
+    ],
+    "facing": 124.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94273-237901-pupinov-most-2",
+    "survey": {
+      "pin": [
+        44.85952,
+        20.37612
+      ],
+      "approach": [
+        -6406.82,
+        -4699.27
+      ],
+      "photo": "https://cdn.dooh.ru/media/278979/conversions/423-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94274",
+    "name": "Omladinskih Brigada Airport City 2",
+    "point": [
+      -4535.25,
+      848.81
+    ],
+    "facing": 168.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94274-237902-omladinskih-brigada-airport-city-2",
+    "survey": {
+      "pin": [
+        44.809862,
+        20.400468
+      ],
+      "approach": [
+        -4515.51,
+        799.9
+      ],
+      "photo": "https://cdn.dooh.ru/media/278980/conversions/430-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94275",
+    "name": "Kneza Miloša Višegradska",
+    "point": [
+      -236.97,
+      1810.75
+    ],
+    "facing": 29.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94275-237903-kneza-milosa-visegradska",
+    "survey": {
+      "pin": [
+        44.801242,
+        20.454906
+      ],
+      "approach": [
+        -229.35,
+        1825.59
+      ],
+      "photo": "https://cdn.dooh.ru/media/278981/conversions/441-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94276",
+    "name": "Partizanske avijacije",
+    "point": [
+      -5745.13,
+      -100.46
+    ],
+    "facing": 75.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94276-237904-partizanske-avijacije",
+    "survey": {
+      "pin": [
+        44.818395,
+        20.385142
+      ],
+      "approach": [
+        -5709.69,
+        -87.78
+      ],
+      "photo": "https://cdn.dooh.ru/media/278982/conversions/432-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94277",
+    "name": "Kralja Milutina",
+    "point": [
+      645.94,
+      1533.15
+    ],
+    "facing": 213.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94277-237905-kralja-milutina",
+    "survey": {
+      "pin": [
+        44.80374,
+        20.466282
+      ],
+      "approach": [
+        621.89,
+        1485.56
+      ],
+      "photo": "https://cdn.dooh.ru/media/278983/conversions/128-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94278",
+    "name": "Marijane Gregoran 2",
+    "point": [
+      4411.17,
+      505.97
+    ],
+    "facing": 107.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94278-237906-marijane-gregoran-2",
+    "survey": {
+      "pin": [
+        44.812965,
+        20.514002
+      ],
+      "approach": [
+        4463.36,
+        501.8
+      ],
+      "photo": "https://cdn.dooh.ru/media/278984/conversions/402-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94279",
+    "name": "Lion",
+    "point": [
+      3212.85,
+      2447.51
+    ],
+    "facing": 77.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94279-237907-lion",
+    "survey": {
+      "pin": [
+        44.795445,
+        20.498782
+      ],
+      "approach": [
+        3260.63,
+        2469.27
+      ],
+      "photo": "https://cdn.dooh.ru/media/278985/conversions/139-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94280",
+    "name": "Zrenjaninski put 2",
+    "point": [
+      2581.52,
+      -2695.35
+    ],
+    "facing": 132.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94280-237908-zrenjaninski-put-2",
+    "survey": {
+      "pin": [
+        44.841763,
+        20.490726
+      ],
+      "approach": [
+        2627.55,
+        -2720.19
+      ],
+      "photo": "https://cdn.dooh.ru/media/278986/conversions/399-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94281",
+    "name": "Pupinov most 1",
+    "point": [
+      -6353.93,
+      -4683.46
+    ],
+    "facing": 37.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94281-237909-pupinov-most-1",
+    "survey": {
+      "pin": [
+        44.859644,
+        20.377397
+      ],
+      "approach": [
+        -6321.7,
+        -4637.12
+      ],
+      "photo": "https://cdn.dooh.ru/media/278987/conversions/420-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94282",
+    "name": "Cara Nikolaja",
+    "point": [
+      1497.9,
+      2191.82
+    ],
+    "facing": 255.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94282-237910-cara-nikolaja",
+    "survey": {
+      "pin": [
+        44.797777,
+        20.477027
+      ],
+      "approach": [
+        1445.46,
+        2189.69
+      ],
+      "photo": "https://cdn.dooh.ru/media/278988/conversions/412-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94283",
+    "name": "Palata Srbije 2",
+    "point": [
+      -2308.38,
+      -469.86
+    ],
+    "facing": 37.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94283-237911-palata-srbije-2",
+    "survey": {
+      "pin": [
+        44.821728,
+        20.428717
+      ],
+      "approach": [
+        -2270.58,
+        -432.4
+      ],
+      "photo": "https://cdn.dooh.ru/media/278989/conversions/346-card_admedia.webp"
+    },
+    "ads": [
+      "usce-knjige"
+    ]
+  },
+  {
+    "id": "ad-94284",
+    "name": "Pančevački put",
+    "point": [
+      2789.47,
+      -1919.33
+    ],
+    "facing": 189.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94284-237912-pancevacki-put",
+    "survey": {
+      "pin": [
+        44.834807,
+        20.493298
+      ],
+      "approach": [
+        2786.87,
+        -1972.59
+      ],
+      "photo": "https://cdn.dooh.ru/media/278990/conversions/407-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94285",
+    "name": "Trg Republike",
+    "point": [
+      248.71,
+      139.47
+    ],
+    "facing": 311.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94285-237913-trg-republike",
+    "survey": {
+      "pin": [
+        44.816245,
+        20.461155
+      ],
+      "approach": [
+        242.15,
+        153.77
+      ],
+      "photo": "https://cdn.dooh.ru/media/278991/conversions/51-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94286",
+    "name": "BIGZ 1",
+    "point": [
+      -890.86,
+      2204.04
+    ],
+    "facing": 21.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94286-237914-bigz-1",
+    "survey": {
+      "pin": [
+        44.797667,
+        20.446699
+      ],
+      "approach": [
+        -873.03,
+        2240.84
+      ],
+      "photo": "https://cdn.dooh.ru/media/278992/conversions/53-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94287",
+    "name": "Pančevački most 2",
+    "point": [
+      2769.85,
+      -2093.24
+    ],
+    "facing": 13.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94287-237915-pancevacki-most-2",
+    "survey": {
+      "pin": [
+        44.836336,
+        20.493137
+      ],
+      "approach": [
+        2772.64,
+        -2040.65
+      ],
+      "photo": "https://cdn.dooh.ru/media/278993/conversions/409-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94288",
+    "name": "Kneza Miloša",
+    "point": [
+      352.92,
+      1088.74
+    ],
+    "facing": 231.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94288-237916-kneza-milosa",
+    "survey": {
+      "pin": [
+        44.807685,
+        20.462477
+      ],
+      "approach": [
+        319.81,
+        1048.06
+      ],
+      "photo": "https://cdn.dooh.ru/media/278994/conversions/386-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94289",
+    "name": "Cetinjska 2",
+    "point": [
+      677.86,
+      -133.91
+    ],
+    "facing": 185.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94289-237917-cetinjska-2",
+    "survey": {
+      "pin": [
+        44.818705,
+        20.466599
+      ],
+      "approach": [
+        664.52,
+        -185.04
+      ],
+      "photo": "https://cdn.dooh.ru/media/278995/conversions/308-card_admedia.webp"
+    },
+    "ads": [
+      "air-serbia"
+    ]
+  },
+  {
+    "id": "ad-94290",
+    "name": "ATŠ",
+    "point": [
+      3114.28,
+      2903.83
+    ],
+    "facing": 51.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94290-237918-ats",
+    "survey": {
+      "pin": [
+        44.79137,
+        20.497557
+      ],
+      "approach": [
+        3147.64,
+        2944.32
+      ],
+      "photo": "https://cdn.dooh.ru/media/278996/conversions/383-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94291",
+    "name": "Terazije Moskva",
+    "point": [
+      247.53,
+      554.65
+    ],
+    "facing": 180.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94291-237919-terazije-moskva",
+    "survey": {
+      "pin": [
+        44.812509,
+        20.46114
+      ],
+      "approach": [
+        236.9,
+        503.08
+      ],
+      "photo": "https://cdn.dooh.ru/media/278997/conversions/52-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94292",
+    "name": "Plavi most Medaković",
+    "point": [
+      3362.15,
+      4560.04
+    ],
+    "facing": 221.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94292-237920-plavi-most-medakovic",
+    "survey": {
+      "pin": [
+        44.776451,
+        20.500638
+      ],
+      "approach": [
+        3320.17,
+        4528.37
+      ],
+      "photo": "https://cdn.dooh.ru/media/278998/conversions/380-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94293",
+    "name": "Trešnjin cvet 2",
+    "point": [
+      -2956.44,
+      -879.84
+    ],
+    "facing": 227.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94293-237921-tresnjin-cvet-2",
+    "survey": {
+      "pin": [
+        44.825464,
+        20.420534
+      ],
+      "approach": [
+        -3002.22,
+        -905.02
+      ],
+      "photo": "https://cdn.dooh.ru/media/278999/conversions/132-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94294",
+    "name": "Sajam izlaz 2",
+    "point": [
+      -1993.03,
+      2571.06
+    ],
+    "facing": 224.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94294-237922-sajam-izlaz-2",
+    "survey": {
+      "pin": [
+        44.79438,
+        20.43273
+      ],
+      "approach": [
+        -2024.0,
+        2572.38
+      ],
+      "photo": "https://cdn.dooh.ru/media/279000/conversions/342-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94295",
+    "name": "Braće Jerković",
+    "point": [
+      3317.19,
+      5802.5
+    ],
+    "facing": 323.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94295-237923-brace-jerkovic",
+    "survey": {
+      "pin": [
+        44.765302,
+        20.500093
+      ],
+      "approach": [
+        3294.12,
+        5849.84
+      ],
+      "photo": "https://cdn.dooh.ru/media/279001/conversions/378-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94296",
+    "name": "Ustanička 1",
+    "point": [
+      4266.46,
+      3942.04
+    ],
+    "facing": 119.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94296-237924-ustanicka-1",
+    "survey": {
+      "pin": [
+        44.78209,
+        20.512173
+      ],
+      "approach": [
+        4316.45,
+        3927.0
+      ],
+      "photo": "https://cdn.dooh.ru/media/279002/conversions/376-card_admedia.webp"
+    },
+    "ads": [
+      "frikom"
+    ]
+  },
+  {
+    "id": "ad-94297",
+    "name": "Cvijićeva",
+    "point": [
+      1495.17,
+      46.12
+    ],
+    "facing": 207.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94297-237925-cvijiceva",
+    "survey": {
+      "pin": [
+        44.817103,
+        20.476967
+      ],
+      "approach": [
+        1481.04,
+        -4.46
+      ],
+      "photo": "https://cdn.dooh.ru/media/279003/conversions/370-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94298",
+    "name": "Dejton 2",
+    "point": [
+      -1699.89,
+      356.17
+    ],
+    "facing": 237.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94298-237926-dejton-2",
+    "survey": {
+      "pin": [
+        44.814295,
+        20.436436
+      ],
+      "approach": [
+        -1749.17,
+        338.07
+      ],
+      "photo": "https://cdn.dooh.ru/media/279004/conversions/302-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94299",
+    "name": "Omladinskih brigada",
+    "point": [
+      -4016.39,
+      43.34
+    ],
+    "facing": 167.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94299-237927-omladinskih-brigada",
+    "survey": {
+      "pin": [
+        44.81711,
+        20.40705
+      ],
+      "approach": [
+        -4007.84,
+        10.28
+      ],
+      "photo": "https://cdn.dooh.ru/media/279005/conversions/334-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94300",
+    "name": "Autokomanda kružni tok",
+    "point": [
+      585.86,
+      3306.67
+    ],
+    "facing": 250.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94300-237928-autokomanda-kruzni-tok",
+    "survey": {
+      "pin": [
+        44.787745,
+        20.465432
+      ],
+      "approach": [
+        533.87,
+        3300.09
+      ],
+      "photo": "https://cdn.dooh.ru/media/279006/conversions/291-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94301",
+    "name": "Terazije Nušićeva",
+    "point": [
+      219.15,
+      400.07
+    ],
+    "facing": 299.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94301-237929-terazije-nusiceva",
+    "survey": {
+      "pin": [
+        44.813909,
+        20.460758
+      ],
+      "approach": [
+        218.32,
+        418.56
+      ],
+      "photo": "https://cdn.dooh.ru/media/279007/conversions/287-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94302",
+    "name": "Terazijski tunel 2",
+    "point": [
+      -21.04,
+      370.15
+    ],
+    "facing": 292.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94302-237930-terazijski-tunel-2",
+    "survey": {
+      "pin": [
+        44.814216,
+        20.457695
+      ],
+      "approach": [
+        -24.03,
+        397.12
+      ],
+      "photo": "https://cdn.dooh.ru/media/279008/conversions/296-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94303",
+    "name": "Crveni krst",
+    "point": [
+      2279.76,
+      2198.71
+    ],
+    "facing": 62.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94303-237931-crveni-krst",
+    "survey": {
+      "pin": [
+        44.797715,
+        20.48692
+      ],
+      "approach": [
+        2323.72,
+        2228.94
+      ],
+      "photo": "https://cdn.dooh.ru/media/279009/conversions/285-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94304",
+    "name": "BUS stanica NBGD 2",
+    "point": [
+      -3123.56,
+      1523.15
+    ],
+    "facing": 286.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94304-237932-bus-stanica-nbgd-2",
+    "survey": {
+      "pin": [
+        44.803794,
+        20.418376
+      ],
+      "approach": [
+        -3176.12,
+        1531.31
+      ],
+      "photo": "https://cdn.dooh.ru/media/279010/conversions/268-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94305",
+    "name": "Vojvode Stepe",
+    "point": [
+      1875.83,
+      5644.29
+    ],
+    "facing": 225.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94305-237933-vojvode-stepe",
+    "survey": {
+      "pin": [
+        44.766728,
+        20.481752
+      ],
+      "approach": [
+        1847.5,
+        5600.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/279011/conversions/278-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94306",
+    "name": "NBGD kružni tok",
+    "point": [
+      -3572.42,
+      -736.35
+    ],
+    "facing": 79.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94306-237934-nbgd-kruzni-tok",
+    "survey": {
+      "pin": [
+        44.824117,
+        20.412704
+      ],
+      "approach": [
+        -3555.5,
+        -740.5
+      ],
+      "photo": "https://cdn.dooh.ru/media/279012/conversions/277-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94308",
+    "name": "SIV 1",
+    "point": [
+      -2405.14,
+      -15.08
+    ],
+    "facing": 77.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94308-237936-siv-1",
+    "survey": {
+      "pin": [
+        44.817737,
+        20.427572
+      ],
+      "approach": [
+        -2377.31,
+        -6.7
+      ],
+      "photo": "https://cdn.dooh.ru/media/279014/conversions/87-card_admedia.webp"
+    },
+    "ads": [
+      "galerija"
+    ]
+  },
+  {
+    "id": "ad-94309",
+    "name": "Francuska",
+    "point": [
+      702.38,
+      -318.94
+    ],
+    "facing": 213.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94309-237937-francuska",
+    "survey": {
+      "pin": [
+        44.820388,
+        20.466954
+      ],
+      "approach": [
+        665.73,
+        -362.77
+      ],
+      "photo": "https://cdn.dooh.ru/media/279015/conversions/255-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94310",
+    "name": "Skupština",
+    "point": [
+      677.44,
+      731.41
+    ],
+    "facing": 24.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94310-237938-skupstina",
+    "survey": {
+      "pin": [
+        44.810934,
+        20.466581
+      ],
+      "approach": [
+        667.77,
+        748.59
+      ],
+      "photo": "https://cdn.dooh.ru/media/279016/conversions/74-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94311",
+    "name": "SIV 3",
+    "point": [
+      -2481.29,
+      -63.87
+    ],
+    "facing": 217.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94311-237939-siv-3",
+    "survey": {
+      "pin": [
+        44.818176,
+        20.426606
+      ],
+      "approach": [
+        -2521.34,
+        -97.82
+      ],
+      "photo": "https://cdn.dooh.ru/media/279017/conversions/89-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94312",
+    "name": "Vuk",
+    "point": [
+      1499.9,
+      1428.91
+    ],
+    "facing": 148.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94312-237940-vuk",
+    "survey": {
+      "pin": [
+        44.804642,
+        20.477027
+      ],
+      "approach": [
+        1533.45,
+        1385.71
+      ],
+      "photo": "https://cdn.dooh.ru/media/279018/conversions/123-card_admedia.webp"
+    },
+    "ads": [
+      "faf"
+    ]
+  },
+  {
+    "id": "ad-94313",
+    "name": "30. Blok 1",
+    "point": [
+      -2707.18,
+      -221.59
+    ],
+    "facing": 346.7,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94313-237941-30-blok-1",
+    "survey": {
+      "pin": [
+        44.819494,
+        20.423658
+      ],
+      "approach": [
+        -2724.19,
+        -170.61
+      ],
+      "photo": "https://cdn.dooh.ru/media/279019/conversions/79-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94314",
+    "name": "SteCo Point",
+    "point": [
+      -140.32,
+      2430.74
+    ],
+    "facing": 233.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94314-237942-steco-point",
+    "survey": {
+      "pin": [
+        44.795717,
+        20.45622
+      ],
+      "approach": [
+        -185.15,
+        2399.12
+      ],
+      "photo": "https://cdn.dooh.ru/media/279020/conversions/82-card_admedia.webp"
+    },
+    "ads": [
+      "ana-cale"
+    ]
+  },
+  {
+    "id": "ad-94315",
+    "name": "Sajam ulaz",
+    "point": [
+      -1140.99,
+      2279.39
+    ],
+    "facing": 93.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94315-237943-sajam-ulaz",
+    "survey": {
+      "pin": [
+        44.796971,
+        20.443526
+      ],
+      "approach": [
+        -1089.94,
+        2266.61
+      ],
+      "photo": "https://cdn.dooh.ru/media/279021/conversions/94-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94316",
+    "name": "YUBC 1",
+    "point": [
+      -2903.0,
+      -346.95
+    ],
+    "facing": 257.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94316-237944-yubc-1",
+    "survey": {
+      "pin": [
+        44.82064,
+        20.42113
+      ],
+      "approach": [
+        -2950.45,
+        -369.21
+      ],
+      "photo": "https://cdn.dooh.ru/media/279022/conversions/84-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94317",
+    "name": "Hotel Jugoslavija",
+    "point": [
+      -3010.6,
+      -1214.87
+    ],
+    "facing": 348.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94317-237945-hotel-jugoslavija",
+    "survey": {
+      "pin": [
+        44.828432,
+        20.419809
+      ],
+      "approach": [
+        -3018.11,
+        -1161.14
+      ],
+      "photo": "https://cdn.dooh.ru/media/279023/conversions/116-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94318",
+    "name": "Studentski grad",
+    "point": [
+      -4739.81,
+      -993.39
+    ],
+    "facing": 96.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94318-237946-studentski-grad",
+    "survey": {
+      "pin": [
+        44.826439,
+        20.397873
+      ],
+      "approach": [
+        -4686.53,
+        -992.8
+      ],
+      "photo": "https://cdn.dooh.ru/media/279024/conversions/111-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-support"
+    ]
+  },
+  {
+    "id": "ad-94319",
+    "name": "ETF",
+    "point": [
+      1499.53,
+      1399.06
+    ],
+    "facing": 259.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94319-237947-etf",
+    "survey": {
+      "pin": [
+        44.804895,
+        20.477035
+      ],
+      "approach": [
+        1451.08,
+        1378.92
+      ],
+      "photo": "https://cdn.dooh.ru/media/279025/conversions/110-card_admedia.webp"
+    },
+    "ads": [
+      "ana-razumem"
+    ]
+  },
+  {
+    "id": "ad-94320",
+    "name": "Šećerana 3",
+    "point": [
+      -2981.45,
+      3201.21
+    ],
+    "facing": 136.9,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94320-237948-secerana-3",
+    "survey": {
+      "pin": [
+        44.788622,
+        20.420003
+      ],
+      "approach": [
+        -2938.45,
+        3171.1
+      ],
+      "photo": "https://cdn.dooh.ru/media/279026/conversions/119-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94321",
+    "name": "Malo sajmište",
+    "point": [
+      -1482.79,
+      362.06
+    ],
+    "facing": 289.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94321-237949-malo-sajmiste",
+    "survey": {
+      "pin": [
+        44.814242,
+        20.43919
+      ],
+      "approach": [
+        -1498.79,
+        373.5
+      ],
+      "photo": "https://cdn.dooh.ru/media/279027/conversions/108-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94322",
+    "name": "Šest kaplara 1",
+    "point": [
+      -2069.92,
+      180.59
+    ],
+    "facing": 218.0,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94322-237950-sest-kaplara-1",
+    "survey": {
+      "pin": [
+        44.815875,
+        20.431742
+      ],
+      "approach": [
+        -2109.89,
+        146.48
+      ],
+      "photo": "https://cdn.dooh.ru/media/279028/conversions/112-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94323",
+    "name": "Višnjička BIG",
+    "point": [
+      3896.56,
+      6.33
+    ],
+    "facing": 108.4,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94323-237951-visnjicka-big",
+    "survey": {
+      "pin": [
+        44.817452,
+        20.507408
+      ],
+      "approach": [
+        3948.72,
+        0.94
+      ],
+      "photo": "https://cdn.dooh.ru/media/279029/conversions/117-card_admedia.webp"
+    },
+    "ads": [
+      "ada-mall"
+    ]
+  },
+  {
+    "id": "ad-94324",
+    "name": "Džona Kenedija",
+    "point": [
+      -3117.25,
+      -1876.76
+    ],
+    "facing": 282.5,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94324-237952-dzona-kenedija",
+    "survey": {
+      "pin": [
+        44.834397,
+        20.418478
+      ],
+      "approach": [
+        -3174.74,
+        -1865.66
+      ],
+      "photo": "https://cdn.dooh.ru/media/279030/conversions/107-card_admedia.webp"
+    },
+    "ads": [
+      "ada-mall"
+    ]
+  },
+  {
+    "id": "ad-94325",
+    "name": "Bulevar Nikole Tesle 1",
+    "point": [
+      -2989.86,
+      -901.82
+    ],
+    "facing": 184.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94325-237953-bulevar-nikole-tesle-1",
+    "survey": {
+      "pin": [
+        44.825615,
+        20.420072
+      ],
+      "approach": [
+        -2998.91,
+        -938.29
+      ],
+      "photo": "https://cdn.dooh.ru/media/279031/conversions/98-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94326",
+    "name": "Fontana NBGD",
+    "point": [
+      -3902.35,
+      -981.85
+    ],
+    "facing": 257.3,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94326-237954-fontana-nbgd",
+    "survey": {
+      "pin": [
+        44.826304,
+        20.408522
+      ],
+      "approach": [
+        -3951.6,
+        -1001.54
+      ],
+      "photo": "https://cdn.dooh.ru/media/279032/conversions/106-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94327",
+    "name": "Brankova 2",
+    "point": [
+      -335.48,
+      262.87
+    ],
+    "facing": 274.1,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94327-237955-brankova-2",
+    "survey": {
+      "pin": [
+        44.815119,
+        20.453757
+      ],
+      "approach": [
+        -387.49,
+        255.75
+      ],
+      "photo": "https://cdn.dooh.ru/media/279033/conversions/105-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94328",
+    "name": "Dom sindikata",
+    "point": [
+      402.63,
+      474.86
+    ],
+    "facing": 129.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94328-237956-dom-sindikata",
+    "survey": {
+      "pin": [
+        44.813227,
+        20.463133
+      ],
+      "approach": [
+        405.09,
+        456.22
+      ],
+      "photo": "https://cdn.dooh.ru/media/279034/conversions/104-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94329",
+    "name": "Ada 1",
+    "point": [
+      -3108.58,
+      3266.44
+    ],
+    "facing": 135.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94329-237957-ada-1",
+    "survey": {
+      "pin": [
+        44.788107,
+        20.418566
+      ],
+      "approach": [
+        -3064.74,
+        3237.53
+      ],
+      "photo": "https://cdn.dooh.ru/media/279035/conversions/114-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-conversation"
+    ]
+  },
+  {
+    "id": "ad-94330",
+    "name": "Cvetkova pijaca",
+    "point": [
+      3638.32,
+      2670.01
+    ],
+    "facing": 39.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94330-237958-cvetkova-pijaca",
+    "survey": {
+      "pin": [
+        44.793465,
+        20.504176
+      ],
+      "approach": [
+        3679.59,
+        2702.39
+      ],
+      "photo": "https://cdn.dooh.ru/media/279036/conversions/103-card_admedia.webp"
+    },
+    "ads": [
+      "saicic"
+    ]
+  },
+  {
+    "id": "ad-94331",
+    "name": "Južni bulevar",
+    "point": [
+      1608.45,
+      2665.01
+    ],
+    "facing": 294.8,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94331-237959-juzni-bulevar",
+    "survey": {
+      "pin": [
+        44.793519,
+        20.478404
+      ],
+      "approach": [
+        1557.43,
+        2678.39
+      ],
+      "photo": "https://cdn.dooh.ru/media/279037/conversions/102-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  },
+  {
+    "id": "ad-94332",
+    "name": "Maksima Gorkog",
+    "point": [
+      1591.39,
+      2686.12
+    ],
+    "facing": 271.2,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94332-237960-maksima-gorkog",
+    "survey": {
+      "pin": [
+        44.793329,
+        20.478213
+      ],
+      "approach": [
+        1565.55,
+        2688.41
+      ],
+      "photo": "https://cdn.dooh.ru/media/279038/conversions/101-card_admedia.webp"
+    },
+    "ads": [
+      "resimo-today"
+    ]
+  },
+  {
+    "id": "ad-94333",
+    "name": "Trgovačka",
+    "point": [
+      -3502.68,
+      5941.36
+    ],
+    "facing": 304.6,
+    "size": [
+      4.5,
+      2.5
+    ],
+    "bottom": 2.35,
+    "posts": [
+      0
+    ],
+    "source": "https://ad.media/rs/belgrade/outdoor/cityboards/94333-237961-trgovacka",
+    "survey": {
+      "pin": [
+        44.764068,
+        20.413592
+      ],
+      "approach": [
+        -3528.22,
+        5970.91
+      ],
+      "photo": "https://cdn.dooh.ru/media/279039/conversions/96-card_admedia.webp"
+    },
+    "ads": [
+      "ana-skoro"
+    ]
+  }
+]

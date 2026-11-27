@@ -414,3 +414,37 @@ Serbian classics garage
 - The three new engine mixes adapt the same Yugo Koral engine recording credited above. Vehicle handling is authored for the game.
 
 Ugasi bojler — original fictional story, dialogue, props and ticket artwork created for Belgrade Drive. The campaign reuses the previously credited pedestrian and bus models. Its 29 Serbian lines use the project's synthetic OmniVoice cast. The station is placed on the mapped forecourt at Blok 42; the departure, tickets and platform are fictional. Station reference: https://www.bas.rs/sr/o-nama/kontakt
+
+Belgrade billboards
+- Positions, panel dimensions and mounting references: Babbler Media Group and LED Mreža Srbije.
+  https://bilbordi.rs/bilbordi/beograd/
+  https://www.ledmrezasrbije.rs/lokacija-led-bilborda/beograd/
+- The expansion uses published DPCnetworks and other inventory records indexed by AD.media, plus LED Mreža Srbije operator listings.
+  https://ad.media/rs/belgrade/outdoor/
+  https://ad.media/rs/surcin/outdoor/
+- src/billboard-expansion.json records each catalogue pin and reference photo. Mounts and orientations are modeled from the references and fitted to the game's mapped roads and buildings. Reference photos serve as documentation.
+- In-game ads for Air Serbia and Srbijavoz promote publicly available services.
+  https://www.airserbia.com/sr_latin/
+  https://srbijavoz.rs/
+- The additional Saičić layouts use the Serbian Academy of Sciences and Arts portrait.
+  https://dev.sanu.ac.rs/clan/saicic-n-radomir/
+- The posters are original in-game layouts for campaigns publicly promoted on 27 November 2026. The game’s artwork assignments and screen rotations are fictional.
+- Rešimo Probleme posters adapt three Instagram campaigns. The keyring watercolor was generated with the Rešimo Probleme brand image runner. The Bojana Stanišić portrait comes from the brand's published post.
+  https://www.resimoprobleme.com/brand
+  https://www.instagram.com/resimoprobleme/p/DfufodCio-o/
+  https://www.instagram.com/resimoprobleme/p/Df_4hd3CjXi/
+  https://www.instagram.com/resimoprobleme/p/DgLBD5ksWqb/
+- Laguna and Delfi's Black Friday book fair at SC Ušće.
+  https://laguna.rs/bukmarker/vreme-je-za-dobre-knjige-laguna-i-delfi-knjizare-na-sc-usce-black-friday-sajmu-knjiga/
+- Black Friday at Galerija.
+  https://www.galerijabelgrade.com/sr/events/black-friday-at-galerija-big-brands-even-bigger-discounts
+- Ada Mall's Black Friday Shopping Weekend.
+  https://www.adamall.com/ponude/umetnost-kupovine-black-friday-shopping-weekend/
+- 32nd Festival autorskog filma.
+  https://www.beograd.rs/lat/zivot-u-beogradu/filmski-i-pozorisni-program/a116633/32.-Festival-autorskog-filma.html
+- Frikom and Super Kartica’s Ledeno dobar izbor campaign.
+  https://www.idea.rs/content/download/1945558/37413000/version/1/file/Pravila%20Frikom%20x%20Super%20Kartica.pdf
+- Radomir Saičić election artwork from the Studentska lista announcement, adapted to the game’s LED format.
+  https://studenti.org.rs/sr-lat/vesti/nas_predsednik/
+- The Ana Brnabić posters are fictional campaign satire using the game’s existing portrait. The slogans are parody copy.
+  https://www.sns.org.rs/

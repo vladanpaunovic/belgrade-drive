@@ -1,0 +1,163 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { billboardArtwork, billboardPosts, billboardSites, postRadius } from './billboard-sites.js';
+
+const materials = {
+  steel: new THREE.MeshStandardMaterial({ color: '#747a77', roughness: .82, metalness: .43 }),
+  dark: new THREE.MeshStandardMaterial({ color: '#313638', roughness: .87, metalness: .23 }),
+  concrete: new THREE.MeshStandardMaterial({ color: '#96918a', roughness: .99 }),
+  lens: new THREE.MeshStandardMaterial({ color: '#b5bfbf', emissive: '#fff0d7', emissiveIntensity: 0, roughness: .45 }),
+};
+
+function billboardModel(site, height, createFace) {
+  const frame = new THREE.Group();
+  frame.name = 'Billboard · ' + site.name;
+  const [x, z] = site.point;
+  const ground = height(x, z);
+  frame.position.set(x, ground, z);
+  frame.rotation.y = THREE.MathUtils.degToRad(site.facing);
+
+  const [width, tall] = site.size;
+  const middle = site.bottom + tall / 2;
+  const print = !site.mount;
+  const depth = print ? .21 : .32;
+  const hardware = new Map();
+  function part(material, geometry, x, y, z) {
+    if (!hardware.has(material)) hardware.set(material, []);
+    hardware.get(material).push(geometry.translate(x, y, z));
+  }
+  function box(material, w, h, d, x, y, z) {
+    part(material, new THREE.BoxGeometry(w, h, d), x, y, z);
+  }
+
+  box(materials.dark, width + .13, tall + .13, depth, 0, middle, 0);
+  for (const side of [-1, 1]) {
+    box(materials.steel, width + .16, .065, depth + .035, 0, middle + side * (tall / 2 + .065), 0);
+    box(materials.steel, .065, tall, depth + .035, side * (width / 2 + .065), middle, 0);
+  }
+
+  if (site.mount !== 'wall') {
+    if (!site.backAds) {
+      for (const y of [site.bottom + tall * .22, site.bottom + tall * .79]) {
+        box(materials.steel, width * .98, .09, .14, 0, y, -depth / 2 - .065);
+      }
+      const sections = Math.ceil(width / 1.5);
+      for (let i = 1; i < sections; i++) {
+        box(materials.dark, .065, tall * .97, .08, width * (i / sections - .5), middle, -depth / 2 - .04);
+      }
+    }
+    billboardPosts(site).forEach(([px, pz], i) => {
+      const offset = site.posts[i];
+      const base = height(px, pz) - ground;
+      const mast = site.bottom + .03 - base;
+      const radius = postRadius(site);
+      part(materials.steel, new THREE.CylinderGeometry(radius * .82, radius, mast, 10), offset, base + mast / 2, 0);
+      part(materials.concrete, new THREE.CylinderGeometry(radius + .09, radius + .14, .28, 10), offset, base + .035, 0);
+      box(materials.dark, radius * 2.25, .23, depth + .09, offset, site.bottom + .025, 0);
+    });
+    if (site.mount === 'roof') {
+      for (const offset of [-width * .33, width * .33]) {
+        box(materials.steel, .22, 1, .22, offset, site.bottom - .3, -.12);
+      }
+    }
+  }
+
+  if (print) {
+    const lamps = width > 8 ? [-.33, 0, .33] : [-.27, .27];
+    for (const side of site.backAds ? [-1, 1] : [1]) {
+      for (const fraction of lamps) {
+        box(materials.steel, .045, .055, .52, width * fraction, site.bottom - .12, side * .24);
+        box(materials.dark, .31, .12, .21, width * fraction, site.bottom - .08, side * .52);
+        box(materials.lens, .23, .026, .14, width * fraction, site.bottom - .005, side * .51);
+      }
+    }
+  }
+
+  for (const [material, parts] of hardware) {
+    const mesh = new THREE.Mesh(mergeGeometries(parts), material);
+    parts.forEach(geometry => geometry.dispose());
+    mesh.castShadow = mesh.receiveShadow = material !== materials.lens;
+    frame.add(mesh);
+  }
+
+  const addFace = (ads, side) => {
+    const face = createFace(new THREE.PlaneGeometry(width, tall), ads, print);
+    face.position.set(0, middle, side * (depth / 2 + .014));
+    face.rotation.y = side === 1 ? 0 : Math.PI;
+    face.receiveShadow = true;
+    frame.add(face);
+  };
+  addFace(site.ads, 1);
+  if (site.backAds) addFace(site.backAds, -1);
+  return frame;
+}
+
+export function createCityBillboards(keyAt) {
+  const sitesByTile = new Map();
+  const textures = new Map();
+  const displayMaterials = new Map();
+  const screens = new Map();
+  const loader = new THREE.TextureLoader();
+  let slot = Math.floor(Date.now() / 8000);
+
+  for (const site of billboardSites) {
+    const key = keyAt(...site.point);
+    if (!sitesByTile.has(key)) sitesByTile.set(key, []);
+    sitesByTile.get(key).push(site);
+  }
+
+  function artwork(site, ad, print) {
+    const name = billboardArtwork(site, ad);
+    if (!textures.has(name)) {
+      const texture = loader.load(`${import.meta.env.BASE_URL}${name}`);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      textures.set(name, texture);
+    }
+    const key = `${name}:${print}`;
+    if (!displayMaterials.has(key)) {
+      const map = textures.get(name);
+      displayMaterials.set(key, {
+        material: new THREE.MeshStandardMaterial({
+          map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: print ? .025 : .75,
+          color: print ? '#f0efe7' : '#858585',
+          roughness: print ? .94 : .61,
+        }),
+        print,
+      });
+    }
+    return displayMaterials.get(key).material;
+  }
+
+  return {
+    add(key, group, height) {
+      const animated = [];
+      for (const [index, site] of (sitesByTile.get(key) ?? []).entries()) {
+        const model = billboardModel(site, height, (geometry, ads, print) => {
+          const choices = ads.map(ad => artwork(site, ad, print));
+          const offset = index + animated.length;
+          const face = new THREE.Mesh(geometry, choices[(slot + offset) % choices.length]);
+          if (choices.length > 1) animated.push({ face, choices, offset });
+          return face;
+        });
+        group.add(model);
+      }
+      if (animated.length) screens.set(key, animated);
+    },
+    remove(key) {
+      screens.delete(key);
+    },
+    light(darkness) {
+      materials.lens.emissiveIntensity = darkness * 1.35;
+      for (const { material, print } of displayMaterials.values()) {
+        material.emissiveIntensity = print ? .025 + darkness * .38 : .75 - darkness * .24;
+      }
+      const next = Math.floor(Date.now() / 8000);
+      if (next === slot) return;
+      slot = next;
+      for (const animated of screens.values()) {
+        for (const { face, choices, offset } of animated) face.material = choices[(slot + offset) % choices.length];
+      }
+    },
+  };
+}

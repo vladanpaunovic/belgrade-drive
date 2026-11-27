@@ -1,3 +1,4 @@
+import { billboardColliders } from './billboard-sites.js';
 import { circleCollider } from './collision-shapes.js';
 import { fortressCollision, isThroughGate } from './fortress.js';
 
@@ -29,7 +30,10 @@ export function staticColliders(map) {
     ...map.buildings.filter(building => !isThroughGate(building)).map(({ points }) => points),
     ...fortressCollision(map),
   ];
-  const colliders = footprints.map(points => ({ points, collider: polygonCollider(points) }));
+  const colliders = [
+    ...footprints.map(points => ({ points, collider: polygonCollider(points) })),
+    ...billboardColliders,
+  ];
   if (map.monument) colliders.push({ points: map.monument, collider: polygonCollider(map.monument, 'street') });
   for (const { points, collider } of colliders) {
     const xs = points.map(p => p[0]);

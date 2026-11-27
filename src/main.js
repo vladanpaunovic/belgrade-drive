@@ -871,6 +871,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
     if (!combatResult.hidden && now >= feedbackUntil) combatResult.hidden = true;
     const darkness = weather.render(dt, camera, follow);
+    cityWorld.lightBillboards(darkness);
     sound.update({
       position: player.position, yaw: view.yaw, driving: state.driving, speed: state.speed,
       throttle: paused ? 0 : engineLoad, revs: state.revs, shift: state.shift,

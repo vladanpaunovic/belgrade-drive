@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { polygonCollider, signedDistance, staticColliders } from './city.js';
+import { createCityBillboards } from './city-billboards.js';
 import { createCityLandmarks } from './city-landmarks.js';
 import { buildCityTile, cityMaterials } from './city-tile-mesh.js';
 import { findDispatchRoute } from './dispatch-route.js';
@@ -150,6 +151,7 @@ export function createCityWorld({scene, manifest, center, terrain, textures, wet
   const pending = new Map();
   const backoff = new Map();
   const keyAt = (x,z) => `${Math.floor(x/size)}_${Math.floor(z/size)}`;
+  const billboards = createCityBillboards(keyAt);
   const zemunFortressTile = keyAt(...zemunFortressPoint);
   const landmarks = createCityLandmarks(scene, keyAt, textures, gardos);
   let desired = new Set();
@@ -243,6 +245,7 @@ export function createCityWorld({scene, manifest, center, terrain, textures, wet
         addZemunFortress(tile.group,elevation,materials);
       }
       landmarks.show(key,elevation);
+      billboards.add(key,tile.group,elevation);
       scene.add(tile.group);
       tiles.set(key,tile);
       backoff.delete(key);
@@ -257,6 +260,7 @@ export function createCityWorld({scene, manifest, center, terrain, textures, wet
       if (active(key)) continue;
       tile.group.removeFromParent();
       landmarks.hide(key);
+      billboards.remove(key);
       tile.group.traverse(mesh=>{
         if (mesh.isInstancedMesh) mesh.dispose();
         else if (mesh.isMesh) mesh.geometry.dispose();
@@ -335,7 +339,7 @@ export function createCityWorld({scene, manifest, center, terrain, textures, wet
 
   return {
     prepare, enter, update, blocked, colliderAt, inCore, district, roadSpawn,
-    isPark,
+    isPark, lightBillboards: billboards.light,
     dispatchRoute: (point, affectedRoad) => findDispatchRoute(
       Array.from(tiles.values()).flatMap(tile => tile.segments), point, affectedRoad, blocked,
     ),
