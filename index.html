@@ -38,6 +38,7 @@
             </div>
             <nav class="phone-apps" aria-label="City apps">
               <button id="phone-map" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Map</button>
+              <button id="phone-boiler" type="button"><span class="app-icon app-boiler" aria-hidden="true">Ž</span><span>Žika’s story</span></button>
               <button id="open-satire" type="button" aria-haspopup="dialog"><span class="app-icon app-missions" aria-hidden="true"></span>Missions</button>
               <button id="open-events" type="button" aria-haspopup="dialog"><span class="app-icon app-events" aria-hidden="true"></span>City events</button>
               <button id="open-player-setup" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Character</button>
@@ -226,6 +227,15 @@
         </div>
       </dialog>
 
+      <dialog id="boiler-tickets" aria-labelledby="ticket-departure">
+        <p class="ticket-stub">MEĐUNARODNI POLASCI</p>
+        <h2 id="ticket-departure">Beograd <span aria-hidden="true">→</span> Beč</h2>
+        <p class="ticket-peron">Blok 42 · Peron 6</p>
+        <dl><div><dt>Putnik</dt><dd>Žika</dd><dt>Sedište</dt><dd>17 <small>prozor</small></dd></div>
+            <div><dt>Putnik</dt><dd>Lena</dd><dt>Sedište</dt><dd>18 <small>prolaz</small></dd></div></dl>
+        <button id="boiler-read" type="button">Look back at the Yugo</button>
+      </dialog>
+      <aside id="boiler-subtitle" class="street-subtitle" role="status" hidden><b></b><span lang="sr-Latn"></span></aside>
       <dialog id="courier-photo" class="city-map courier-photo" aria-labelledby="courier-photo-title">
         <header>
           <h2 id="courier-photo-title">Dorćol, 1998</h2>
@@ -272,6 +282,14 @@
       <div class="lower-hud">
         <div class="navigation-stack">
           <div class="objective-stack">
+            <section id="boiler-objective" class="mission" aria-label="Žika’s story" hidden>
+              <div class="mission-top"><span>Ugasi bojler</span><span id="boiler-chapter"></span></div>
+              <h2 id="boiler-title"></h2><p id="boiler-detail"></p>
+              <div class="mission-actions">
+                <button id="boiler-act" class="park-walk" type="button" hidden></button>
+                <button id="boiler-extra" class="park-walk" type="button" hidden></button>
+              </div>
+            </section>
             <section id="main-objective" class="mission" aria-label="Current objective">
               <div aria-live="polite">
                 <div class="mission-top"><span id="mission-type">A photo for Žika</span><span id="progress">0 / 3</span></div>

@@ -1,0 +1,20 @@
+export const boilerLines = {
+  hire: [['zika', 'Lena večeras ide za Beč. Da je ispratimo? Evo ti za benzin. Samo prvo da vratim jednu šerpu.']],
+  window: [['zika', 'Čuješ prozor? Daj taj tiket. Eto. Sad možemo i da razgovaramo.']],
+  pot: [['vera', 'Kod mene je bila puna.'], ['zika', 'Pa nisam valjda došao da ti vratim pasulj.'], ['vera', 'Čekaj. Evo dve štrudle za put. I pazi kako voziš, zveči poklopac.']],
+  shoes: [['rade', 'Žiko, evo ih. Ispolirane.'], ['zika', 'Jesu lepe. Samo još da mi se noge naviknu na svečane prilike.']],
+  chair: [['milica', 'A na čemu ćete vi da sedite?'], ['zika', 'Imam ja gde. A tebi se od te gajbe poznaju slova i na kaputu.']],
+  lena: [['jelena', 'Samo kofer u gepek. Šerpa ide kod mene. Deda, imaš sve?'], ['zika', 'Imam. Ako nešto nemam, znači da mi ne treba.']],
+  ride: [['jelena', 'Deda, nemoj opet tu stanicu.'], ['zika', 'A kako onda znaš drugu strofu?']],
+  tickets: [['jelena', 'Evo ti moj telefon. Pogledaj koji je peron, meni su pune ruke.']],
+  reveal: [['zika', 'Vozi me kući. Ostavio sam bojler.'], ['jelena', 'Ugasila sam ga, deda.'], ['zika', 'Znam.']],
+  sit: [['zika', 'Svake nedelje pitam ćerku kad će kući. Prošle nedelje pokazuje mi fioku. Ispraznila je, kaže, za tvoju džezvu.'],
+    ['zika', 'Tolike godine tamo kuva kafu, a ja ne znam ni na šta joj gleda prozor.'],
+    ['zika', 'Sam sam kupio kartu. Samo nisam smeo Veri da kažem. Dodaj mi te cipele.']],
+  held: [['jelena', 'Čeka vas vozač, deda. Polako.']],
+  caught: [['zika', 'Uzmi ovo veće parče. Ja sam jeo kod Vere.'], ['jelena', 'Kod Vere si rekao da si jeo kod mene.']],
+  missed: [['jelena', 'Deda, pogledaj. Jedna crna, jedna braon.'], ['zika', 'Imam još jedan takav par u Beogradu.'],
+    ['zika', 'Alo, ćero? Mi ćemo jutarnjim. Ti slobodno spavaj, imam ja ključ.']],
+  home: [['zika', 'Stigli smo kući.'], ['komsinica', 'Tata, gde si mi stavio kafu?'], ['zika', 'Evo, već ništa ne mogu da nađu bez mene.']],
+};
+export const boilerClip = (scene, index) => `bojler-${scene}-${index + 1}`;

@@ -389,6 +389,12 @@ export function createWorldAudio({ button, car, fleet, transit, sidewalk, cafePa
 
   return {
     unlock, door, footstep, update, speak, stopSpeech,
+    storyFoley(kind) {
+      if (context?.state !== 'running' || muted || document.hidden) return;
+      const at=context.currentTime+.01;
+      if (kind==='brake') collisionNoise(at,1850,.45,.09,.24,1);
+      else for (const delay of [0,.045,.13]) tone(at+delay,kind==='lid'?530:810,.05,.014,'triangle',kind==='lid'?320:480);
+    },
     scuffle() {
       if (context?.state !== 'running' || muted || document.hidden) return;
       const at = context.currentTime + .008;

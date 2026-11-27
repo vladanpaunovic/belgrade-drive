@@ -14,7 +14,7 @@ const printKey = 'belgrade-dorcol-1998';
 const photoUrl = `${import.meta.env.BASE_URL}textures/story/dorcol-1998.webp`;
 const within = (player, actor, range) => Math.hypot(player.x - actor.position.x, player.z - actor.position.z) < range;
 
-function grayHair(body) {
+export function grayHair(body) {
   body.traverse(mesh => {
     const hairCards = mesh.material?.name === 'm013_opacity';
     if (!hairCards && mesh.material?.name !== 'm013_head') return;

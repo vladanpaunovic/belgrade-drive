@@ -636,6 +636,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
 
   return { update,view,projectLabels,jobGuide,miniPlayers,nearbyPlayer,
+    startBoiler:()=>send({t:'boiler-start'}),
+    stepBoiler:step=>send({t:'boiler-step',step}),
+    leaveBoiler:()=>send({t:'boiler-leave'}),
     seat() { if (online && !loading) send({t:jobGuide()?.action?own.rain==='pickup'?'rain-step':'courier-step':'seat'}); },
     get active() { return joined || loading; },
     get ready() { return joined && !loading; },

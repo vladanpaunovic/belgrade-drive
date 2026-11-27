@@ -78,6 +78,12 @@ The four classics are available on every join. The Fića, Stojadin and Florida a
 
 Use a dedicated empty test city. `npm run load:city` runs the default one-hour scenario. Set `CHROME_PATH` to a local Chromium or Chrome executable to run two real game browsers and 98 simulated clients. The browser check uses the Vite development frontend. `SOAK_SECONDS` sets a shorter smoke run. `SOAK_REPORT` selects the JSON output path. The report records active clients, occupied tiles, crowded Ušće activity, tick timings, payload bytes, client latency, reconnects, and browser frame and correction samples. See the [validation report](MULTIPLAYER-REPORT.md) for the measured run.
 
+## Ugasi bojler
+
+Finish **A Photo for Žika**, then open **Phone → Žika’s story**. Meet him at the Kalemegdan entrance, drive his errands through Dorćol and Studentski trg, and take Lena to the coach station in Blok 42. Park and use **E** or the on-screen action at each stop. The station finale has two endings. Taking another drive after the departure plays the epilogue.
+
+Solo checkpoints and the ending are saved per character on this browser. Use the same phone app to put the story down or resume it. For co-op, park with a friend in one car in the shared city and open **Žika’s story**. At the station the original driver escorts Žika while the other player can hold the coach. Crew progress belongs to the shared session.
+
 ## A Photo for Žika
 
 Vera’s voice message plays as you pull away from Republic Square. At Studentski trg, park and approach her at the gate to Akademski park to pick up the second print. **Look at photo** opens the keepsake, which you can turn over and revisit after restarting the route. Deliver the first print beyond the Outer Stambol Gate. **Stay a minute** continues the conversation with Žika if you stop with him.

@@ -13,6 +13,7 @@ import { setupCityEvents } from './city-events.js';
 import { cityManifest, createCityWorld } from './city-world.js';
 import { placeCityScans } from './city-scans.js';
 import { vehicleCollider } from './collision-shapes.js';
+import { createBoilerStory } from './boiler-story.js';
 import { createCourierStory } from './courier-story.js';
 import { angleDelta, damp, driveYugo, resetDriving } from './driving.js';
 import { dinars, jobPay, localWallet } from './economy.js';
@@ -340,7 +341,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
 
   const parkActive = () => state.parkStep >= 0 && state.parkStep < parkWalk.length;
   const neighborhoodFocus = () => neighborhood.tracked && !liveEvent && !satire.active;
-  const courierActive = () => !state.exploring && !liveEvent && !satire.active && !neighborhood.tracked;
+  const courierActive = () => !boiler.active && !state.exploring && !liveEvent && !satire.active && !neighborhood.tracked;
   const onFootDelivery = () => stop?.onFoot === true;
   const eventStage = () => liveEvent?.stages[liveEvent.index];
   const eventCarrying = () => Boolean(liveEvent && liveEvent.event.kind !== 'traffic' && liveEvent.index > 0 && eventStage());
@@ -385,6 +386,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       notice('Komšiluk is a solo story. Open Together for shared activities.');
       return;
     }
+    boiler.suspend();
     neighborhood.track(!neighborhood.tracked);
     ui.phone.close();
     ui.world.focus({ preventScroll: true });
@@ -493,7 +495,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       ui['mission-type'].textContent = state.exploring ? 'Belgrade' : 'Photo delivered';
       ui.destination.textContent = 'Free roam';
       ui.instruction.textContent = !state.exploring && !story.hasStayed
-        ? 'You can stay with Žika a minute or head back to the Yugo.'
+        ? 'Stay with Žika, or open Žika’s story on your phone for his next ride.'
         : 'Explore Belgrade, or restart the courier run with R.';
     }
     delivery.pedestrian.visible = false;
@@ -532,6 +534,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   function reset() {
+    boiler.suspend();
     navigation.clear();
     clearEvent();
     satire.clear();
@@ -582,6 +585,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     blocked: (x,z,radius) => worldBlocked(x,z,radius) || scenery.blocked(x,z,radius),
     async enter(episode) {
       if (multiplayer.active) throw new Error('Return to solo play to start this mission.');
+      boiler.suspend();
       const [x,z] = episode.start;
       await cityWorld.prepare(x,z);
       const nearby = cityWorld.roadSpawn(x,z);
@@ -669,6 +673,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   function beginDispatch(event, place, stages, start) {
+    boiler.suspend();
     satire.clear();
     neighborhood.hush();
     state.parkStep = -1;
@@ -774,6 +779,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   function handleAction(code) {
+    if (code === 'KeyE' && boiler.act()) return;
     if (multiplayer.active && ['KeyE','KeyR','KeyG','KeyH'].includes(code)) {
       if (code==='KeyE') multiplayer.seat();
       if (code==='KeyG' && multiplayer.ready && !worldPaused()) {
@@ -804,7 +810,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       setSkyTrack(track);
       return;
     }
-    if (code === 'KeyG' && !satire.carrying && !eventCarrying()) {
+    if (code === 'KeyG' && !boiler.speaking && !satire.carrying && !eventCarrying()) {
       const lookout = character.trigger(state.driving, time, !story.speaking && !neighborhood.speaking && !satire.speaking);
       if (lookout) {
         faceConversation(lookout);
@@ -900,7 +906,16 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   }
 
   ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
-  const worldPaused = () => playerSetup.open || multiplayer.open || cityMap.open || satire.open || events.open || economy.open || story.photoOpen || phone.open;
+  const boiler = createBoilerStory({scene,people,ground:walkGround,profile,world:document.getElementById('game'),
+    car,sound,network:()=>multiplayer,navigation,notice,sit:()=>setMode(true,true),
+    unlocked:()=>state.step>=stops.length || wallet.paid('story:photo'),
+    markPaid:()=>award('Žika’s petrol money',400,'bojler:petrol'),
+    startSolo() {
+      clearEvent();satire.clear();neighborhood.track(false);character.cancel();disputes.cancel(time);
+      state.exploring=true;state.parkStep=-1;selectedLandmark=undefined;updateStop();
+    },
+  });
+  const worldPaused = () => boiler.ticketsOpen || playerSetup.open || multiplayer.open || cityMap.open || satire.open || events.open || economy.open || story.photoOpen || phone.open;
   const { pressed, clear } = setupInput(handleAction, () => {
     if (skyTrack) setSkyTrack();
   }, worldPaused);
@@ -935,6 +950,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       state.parkStep=-1;
       state.exploring=true;
       selectedLandmark=undefined;
+      boiler.suspend();
       car.visible=false;
       fleet.setVisible(false);
       setMode(own.role!=='foot');
@@ -1094,8 +1110,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
     ui['unpin-neighborhood'].hidden = !trackingNeighborhood || Boolean(neighborhood.action);
     const sharedJob=multiplayer.jobGuide();
-    const interaction = multiplayer.active ? sharedJob?.action ?? (state.driving ? 'Exit car' : 'Take a seat') : action ?? (state.driving ? 'Exit car' : satire.interaction ??
-      (deliverable ? 'Hand over photo' : story.action ?? neighborhood.action ?? 'Enter car'));
+    const interaction = boiler.action ?? (multiplayer.active ? sharedJob?.action ?? (state.driving ? 'Exit car' : 'Take a seat') : action ?? (state.driving ? 'Exit car' : satire.interaction ??
+      (deliverable ? 'Hand over photo' : story.action ?? neighborhood.action ?? 'Enter car')));
     if (multiplayer.active) {
       ui['mission-type'].textContent='Belgrade Together';
       const title=sharedJob?.title??(multiplayer.role==='passenger'?'Passenger':multiplayer.role==='driver'?'Driver':'On foot');
@@ -1123,7 +1139,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
 
     const sharedPoint=sharedJob?.point;
-    const goal = sharedPoint?[sharedPoint.x,sharedPoint.z]:
+    const goal = boiler.active ? boiler.goal : sharedPoint?[sharedPoint.x,sharedPoint.z]:
       satire.active ? satire.target : trackingNeighborhood ? neighborhood.goal : destination;
     if (time - lastMap >= 0.065) {
       const target = goal && Math.hypot(x-goal[0],z-goal[1]) < 650 ? goal : undefined;
@@ -1157,6 +1173,14 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
       if (Math.hypot(x - landmark.x, z - landmark.z) < 98) {
         project(landmark.element, landmark.x, landmark.y, landmark.z);
       } else landmark.element.hidden = true;
+    }
+    if (boiler.active) {
+      checkpoint.group.visible=false;
+      if (goal && Math.hypot(x-goal[0],z-goal[1])<150) {
+        project(ui.waypoint,goal[0],walkGround(...goal)+2,goal[1]);
+        ui.waypoint.lastElementChild.textContent=boiler.action ?? Math.round(Math.hypot(x-goal[0],z-goal[1]))+' m';
+      } else ui.waypoint.hidden=true;
+      return;
     }
     if (satire.active) {
       satire.project(project,x,z);
@@ -1352,12 +1376,13 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
 
     const player = state.driving ? car : pedestrian;
     phone.update(dt, state.driving);
+    boiler.update(dt,player.position,state.driving,state.speed,paused || document.hidden);
     story.update({ time, dt, active: courierActive(), step: state.step, driving: state.driving, player: player.position,
       speed: state.speed, footSpeed, paused, showPhoto: !liveEvent && !satire.active });
     neighborhood.update({ time, dt, position: player.position, driving: state.driving, paused,
-      available: !liveEvent && !satire.active && !story.speaking });
+      available: !boiler.active && !liveEvent && !satire.active && !story.speaking });
     disputes.update(time, dt, !state.driving && !paused && !liveEvent && !satire.active &&
-      !story.speaking && !neighborhood.speaking && !skyTrack, events.traffic);
+      !boiler.active && !story.speaking && !neighborhood.speaking && !skyTrack, events.traffic);
     if (neighborhood.consumeChange()) updateStop();
     if (impacts?.length) {
       for (const { collider, speed, side } of impacts) {
@@ -1367,12 +1392,12 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     }
     const warning = warningLights.update(dt, { driving: state.driving, paused, revs: state.revs, handbrake,
       serviced: wallet.owns('service') }, lamp => {
-      if (!satire.active && !liveEvent && !story.speaking) character.dashboard(lamp, time);
+      if (!boiler.speaking && !satire.active && !liveEvent && !story.speaking) character.dashboard(lamp, time);
     });
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
     transit.update(player.position);
-    const trafficDialogue = state.driving && !paused && !satire.active && !liveEvent && !story.speaking;
+    const trafficDialogue = !boiler.speaking && state.driving && !paused && !satire.active && !liveEvent && !story.speaking;
     const waitingDriver = multiplayer.active ? undefined : fleet.update(dt, player.position, transit.blocked, trafficDialogue ? state.speed : null,
       scenery.blocked, playerCollider, sidewalk.crossingOccupied);
     if (waitingDriver) waitingDriver.reported = character.traffic(waitingDriver, 'blocked', time);

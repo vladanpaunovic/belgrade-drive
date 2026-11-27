@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { satireCases } from '../src/satire-cases.js';
+import { boilerClip, boilerLines } from '../src/boiler-lines.js';
 import { courierClip, courierScenes } from '../src/courier-lines.js';
 import { disputeClip, disputeLines } from '../src/dispute-lines.js';
 import { mikiDebriefs, mikiOpeners, mikiPoliticalReplies, mikiStoryClip, mikiStoryCoffee, studentChapter } from '../src/miki-story.js';
@@ -41,6 +42,7 @@ const allJobs = [
   ...streetJobs('komsija', neighborLines),
   ...streetJobs('komsinica', neighborLines),
   ...sharedScenes,
+  ...sceneJobs(boilerLines, boilerClip),
   ...Object.entries(characterLines).flatMap(([character, lines]) => [
     ...streetJobs('miki', Object.fromEntries(Object.entries(mikiLines).filter(([kind]) => !lines[kind]))),
     ...sharedScenes.filter(({ speaker }) => speaker === 'miki'),
@@ -79,7 +81,7 @@ try {
   for (const { id } of jobs) {
     const recording = join(scratch, `${id}.wav`);
     const file = join(scratch, `${id}.mp3`);
-    const filter = id === 'courier-call-1' ? 'highpass=f=260,lowpass=f=3400' : 'highpass=f=78';
+    const filter = (id === 'courier-call-1' || id.startsWith('bojler-home-')) ? 'highpass=f=260,lowpass=f=3400' : 'highpass=f=78';
     await execFile('ffmpeg', ['-v', 'error', '-y', '-i', recording,
       '-af', `${filter},loudnorm=I=-17:TP=-2:LRA=6`,
       '-ac', '1', '-ar', '24000', '-b:a', '48k', file]);

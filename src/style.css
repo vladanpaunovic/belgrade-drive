@@ -985,3 +985,16 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .player-setup-body { grid-template-columns: minmax(0, 1fr); }
   #player-preview { height: clamp(110px, 24vh, 188px); object-position: center 21%; }
 }
+
+#game.boiler-active :is(#main-objective, #satire-objective) { display: none; }
+.app-boiler { background: #d9cbb1; font: bold 25px Georgia, serif; }
+#boiler-tickets { width: min(335px, calc(100vw - 32px)); max-height: 90dvh; overflow: auto; border: 0; border-top: 6px solid #7d392e; padding: 22px 24px; color: #302d29; background: #f4ecda; box-shadow: 0 6px 40px #0007; }
+#boiler-tickets::backdrop { background: #141a18ad; }
+.ticket-stub, .ticket-peron, #boiler-tickets dt, #boiler-tickets small { font: 12px var(--mono); }
+.ticket-stub { letter-spacing: .12em; color: #843c30; }
+#boiler-tickets h2 { font: bold clamp(24px, 6vw, 30px)/1.14 Georgia, serif; margin: 12px 0 5px; }
+#boiler-tickets dl { margin: 18px 0; }
+#boiler-tickets dl div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px dashed #918572; padding: 10px 0; }
+#boiler-tickets dt { grid-row: 1; color: #63594c; }
+#boiler-tickets dd { grid-row: 2; margin: 3px 0; font: bold 23px Georgia,serif; }
+#boiler-tickets button { padding: 10px 12px; background: #303c36; color: #fff9ee; border: 0; cursor: pointer; }

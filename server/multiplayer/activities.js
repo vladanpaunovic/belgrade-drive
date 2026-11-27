@@ -1,3 +1,4 @@
+import { sharedBoiler } from './boiler.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
 import { courierPickup, courierHandoff, usceMeet, checkpointRun, zemunCafe, rainStop, meetPaint } from '../../src/shared-places.js';
 
@@ -5,6 +6,7 @@ const gap = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
 export function createActivities({ players, vehicles, send, fail, clock, bulletin }) {
   const jobs = new Map();
+  const campaign=sharedBoiler({players,vehicles,send,fail,clock,busy:p=>p.job && jobs.get(p.job)?.stage!=='done'});
   let id=1;
   let convoy;
   const error=(player,message)=>fail(player.ws,message);
@@ -20,7 +22,11 @@ export function createActivities({ players, vehicles, send, fail, clock, bulleti
     const car=vehicles.get(player.car);
     const job=jobs.get(player.job);
     switch(message.t) {
+      case 'boiler-start': return campaign.start(player);
+      case 'boiler-step': return campaign.act(player,message.step);
+      case 'boiler-leave': return campaign.release(player);
       case 'courier-start': {
+        if ([car?.driver,car?.passenger].some(id=>players.get(id)?.boiler && players.get(id).boiler.state.step!=='done')) return error(player,'Finish Žika’s story first.');
         if (job && job.stage!=='done') return error(player,'Finish your current courier job first.');
         if (!car?.driver || !car.passenger || Math.abs(car.dynamics.speed)>.65) {
           return error(player,'Meet in a parked car with a driver and a passenger.');
@@ -140,6 +146,7 @@ export function createActivities({ players, vehicles, send, fail, clock, bulleti
   }
 
   function tick() {
+    campaign.tick();
     if (convoy) {
       const now=clock();
       for(const player of players.values()) {
@@ -168,6 +175,7 @@ export function createActivities({ players, vehicles, send, fail, clock, bulleti
   function extras(player) {
     const run=player.run;
     return {
+      boiler:campaign.snapshot(player),
       run: run ? {leg:run.leg,starts:run.starts,ready:clock()>=run.starts,done:run.done} : undefined,
       reward:player.meetReward||undefined, rain:player.rain, paint:player.paint?meetPaint:undefined,
     };
@@ -180,6 +188,7 @@ export function createActivities({ players, vehicles, send, fail, clock, bulleti
   }
 
   function release(player) {
+    campaign.release(player);
     const job=jobs.get(player.job);
     if(!job) return;
     const other=players.get(player.id===job.runner?job.driver:job.runner);
