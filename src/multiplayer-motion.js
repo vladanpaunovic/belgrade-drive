@@ -1,4 +1,5 @@
 import { angleDelta, damp, driveYugo, resetDriving } from './driving.js';
+import { stepMeleePush } from './melee.js';
 
 export const motionStep = 1 / 30;
 export const idleInput = [0, 0, 0, 0, 0, 0];
@@ -19,9 +20,14 @@ export function simulateDrive(body, state, command, collide, profile) {
   return next;
 }
 
-export function simulateWalk(body, command, collide) {
+export function simulateWalk(body, command, collide, stunned = false, guardHeading) {
+  stepMeleePush(body, motionStep, collide);
+  if (stunned) {
+    body.vx = body.vz = body.speed = 0;
+    return;
+  }
   const [, , , sprint, dx, dz] = command;
-  const pace = sprint ? 5.6 : 2.35;
+  const pace = guardHeading !== undefined ? 1.2 : sprint ? 5.6 : 2.35;
   const response = dx || dz ? sprint ? 10 : 17 : 23;
   body.vx = damp(body.vx, dx * pace, response, motionStep);
   body.vz = damp(body.vz, dz * pace, response, motionStep);
@@ -41,7 +47,9 @@ export function simulateWalk(body, command, collide) {
   const deltaX = body.x - x, deltaZ = body.z - z;
   const paceNow = Math.hypot(deltaX, deltaZ) / motionStep;
   body.speed = paceNow;
-  if (paceNow > .13) {
+  if (guardHeading !== undefined) {
+    body.heading = guardHeading;
+  } else if (paceNow > .13) {
     body.heading = angleDelta(body.heading + damp(0, angleDelta(Math.atan2(deltaX, deltaZ), body.heading), 18, motionStep), 0);
   }
 }

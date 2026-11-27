@@ -5,14 +5,16 @@ import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
-import { clearMeleePath, meleeCooldown, meleeRange, takeMeleeHit } from '../../src/melee.js';
+import { blockedRecovery, blocksMelee, counterWindow, meleeContact, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
 import { garage, vehicleSpecs } from '../../src/vehicles.js';
-import { idleInput, makeDriveState, packDrive, simulateDrive, simulateWalk } from '../../src/multiplayer-motion.js';
+import { idleInput, makeDriveState, motionStep, packDrive, simulateDrive, simulateWalk } from '../../src/multiplayer-motion.js';
+import { advancePolice, dispatchPolice, policeWarning } from '../../src/police-response.js';
 
 const resumeGrace = 120_000;
 const inviteTime = 30 * 60_000;
+const fightTimeout = 6000;
 const token = () => randomBytes(24).toString('base64url');
 const start = { x:spawn[0], z:spawn[1], heading:initialHeading };
 const q = (value, precision = 100) => Math.round(value * precision) / precision;
@@ -61,6 +63,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
 
   function point(player) { return vehicles.get(player.car) ?? player; }
 
+  const streetBlocked = (x,z,r) => map.collide(x,z,r) || carCollision(x,z,r);
+
   function sayRemark(player,index) {
     if (!getPlayerRemark(player.character,index) || (player.remarkAt??0)>clock()) return;
     player.remarkAt=clock()+remarkCooldownMs;
@@ -71,24 +75,63 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
   }
 
-  function punch(player, targetId, aim) {
-    const now=clock();
-    if (player.car || now<(player.downUntil??0) || now<(player.punchAt??0)) return;
-    player.punchAt=now+meleeCooldown;
-    const other=players.get(targetId);
-    const target=other?.ws && other!==player && !other.car && now>=(other.downUntil??0) &&
-      meters(player,other)<=meleeRange && clearMeleePath(player,other,(x,z,r)=>map.collide(x,z,r) || carCollision(x,z,r))
-      ? other : undefined;
-    const down=target ? takeMeleeHit(target,now) : false;
-    if (down) target.vx=target.vz=target.speed=0;
-    const heading=target ? Math.atan2(target.x-player.x,target.z-player.z)
-      : Number.isFinite(aim) ? aim%(2*Math.PI) : player.heading;
-    player.heading=heading;
+  function canPunch(player,now) {
+    return player?.ws && !player.car && !player.police?.warned &&
+      now>=(player.downUntil??0) && now>=(player.staggerUntil??0);
+  }
+
+  function broadcastCombat(player,message) {
     for (const observer of players.values()) {
-      if (meters(player,point(observer))<=30) {
-        send(observer.ws,{t:'punch',attacker:player.id,target:target?.id,down,heading});
-      }
+      if (meters(player,point(observer))<=30) send(observer.ws,message);
     }
+  }
+
+  function guardHeading(player,now) {
+    if (now<player.guardUntil && now>=(player.punchAt??0) && canPunch(player,now)) return player.guardAim;
+  }
+
+  function punch(player, targetId, aim, left) {
+    const now=clock();
+    if (!canPunch(player,now) || now<(player.punchAt??0)) return;
+    const style=meleeStyle(player.character);
+    const counter=targetId===player.counterAgainst && now<player.counterUntil;
+    player.counterUntil=0;
+    const windup=punchWindup(style,counter);
+    const heading=Number.isFinite(aim) ? aim%(2*Math.PI) : player.heading;
+    player.punchAt=now+punchDuration(style,counter);
+    player.heading=heading;
+    player.strike={targetId,heading,at:now+windup,counter};
+    broadcastCombat(player,{t:'punch',attacker:player.id,heading,left:left===true,character:player.character,counter:counter||undefined});
+  }
+
+  function landPunch(player,target,now,counter) {
+    const style=meleeStyle(player.character);
+    const heading=Math.atan2(target.x-player.x,target.z-player.z);
+    const blocked=blocksMelee(guardHeading(target,now),heading);
+    const down=!blocked && takeMeleeHit(target,now);
+    const force=blocked ? style.force*.24 : punchForce(style,counter);
+    const retaliation=player.provokedBy===target.id && now<player.provokedUntil;
+    const instigator=retaliation ? target : player;
+    const defender=retaliation ? player : target;
+    defender.provokedBy=instigator.id;
+    defender.provokedUntil=now+fightTimeout;
+    if (blocked) {
+      player.punchAt+=blockedRecovery;
+      target.counterAgainst=player.id;
+      target.counterUntil=now+counterWindow;
+    } else {
+      target.strike=undefined;
+      target.counterUntil=0;
+      target.staggerUntil=now+meleeStagger;
+      target.vx=target.vz=target.speed=0;
+    }
+    pushMelee(target,heading,force,down);
+    if (!blocked && !player.police && !target.police) {
+      instigator.police=dispatchPolice(instigator,now,streetBlocked);
+      if (instigator.police) send(instigator.ws,{t:'notice',message:'Police are responding.'});
+    }
+    broadcastCombat(player,{t:'impact',attacker:player.id,target:target.id,down,heading,force,
+      blocked:blocked||undefined,counter:!blocked&&counter||undefined});
   }
 
   function rebuild() {
@@ -156,6 +199,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     player.ws = ws;
     player.until = Infinity;
     player.inputs.length = 0;
+    player.guardUntil=0;
+    player.counterUntil=0;
     player.receivedSeq = player.seq;
     ws.player = player;
     send(ws,{ t:'welcome', id:player.id, resume:player.secret, own:own(player), names:roster(), capacity, meeting });
@@ -289,7 +334,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       const role = message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
       if (car[role]) return fail(player.ws,'That seat is taken.');
       car[role] = player.id;
-      Object.assign(player,{car:car.id,role,vx:0,vz:0,speed:0});
+      Object.assign(player,{car:car.id,role,vx:0,vz:0,speed:0,kickX:0,kickZ:0,strike:undefined});
     }
     player.inputs.length = 0;
     player.seq = player.receivedSeq;
@@ -297,23 +342,28 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function copyInput(player,input) {
-    if (!Array.isArray(input) || input.length !== 6 || !input.every(Number.isFinite)) return;
-    const [seq,throttle,steering,brake,x,z] = input;
+    if (!Array.isArray(input) || (input.length!==6 && input.length!==7) || !input.every(Number.isFinite)) return;
+    const [seq,throttle,steering,brake,x,z,aim] = input;
     if (!Number.isSafeInteger(seq) || seq<=player.receivedSeq || seq>player.receivedSeq+200) return;
     if (player.inputs.length>=12) return;
     const n = Math.max(1,Math.hypot(x,z));
     const clamp = value => Math.max(-1,Math.min(1,value));
     player.receivedSeq = seq;
-    player.inputs.push([seq,clamp(throttle),clamp(steering),brake>0?1:0,x/n,z/n]);
+    const command=[seq,clamp(throttle),clamp(steering),brake>0?1:0,x/n,z/n];
+    if (aim!==undefined) command.push(aim%(2*Math.PI));
+    player.inputs.push(command);
   }
 
   function own(player) {
     const car=vehicles.get(player.car);
     const body=car??player;
+    const now=clock();
     return { x:q(body.x,1000),z:q(body.z,1000),h:q(body.heading,10000),car:player.car,owned:player.ownedCar,
       role:player.role,model:car?.model??player.model,garageModel:player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
       drive: car ? packDrive(car.dynamics) : null,...activities.extras(player),
-      down:downRemaining(player,clock()) };
+      down:downRemaining(player,now),stagger:player.staggerUntil>now || undefined,
+      kick:player.kickX || player.kickZ ? [q(player.kickX,1000),q(player.kickZ,1000)] : undefined,
+      police:player.police && (player.police.warned ? 'warning' : 'responding') };
   }
 
   function downRemaining(player,now) {
@@ -347,7 +397,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       else if (message.t==='invite') issueInvite(player);
       else if (message.t==='invite-revoke') revokeInvite(player);
       else if (message.t==='remark') sayRemark(player,message.index);
-      else if (message.t==='punch') punch(player,message.target,message.heading);
+      else if (message.t==='punch') punch(player,message.target,message.heading,message.left);
       else activities.handle(player,message);
     }
   }
@@ -367,6 +417,9 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     if (!player || player.ws!==ws || !players.has(player.id)) return;
     stats.disconnects++;
     player.ws=null;
+    player.strike=undefined;
+    player.guardUntil=0;
+    player.counterUntil=0;
     player.inputs.length=0;
     player.until=clock()+resumeGrace;
   }
@@ -386,13 +439,37 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     traffic.update((x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car),[...players.values()]);
     for (const p of players.values()) {
       const command=p.inputs.shift()??idleInput;
-      if (command!==idleInput) p.seq=command[0];
+      if (command!==idleInput) {
+        p.seq=command[0];
+        p.guardAim=command[6];
+        p.guardUntil=p.guardAim===undefined ? 0 : now+180;
+      }
       if (p.role==='driver') {
         const car=vehicles.get(p.car);
         simulateDrive(car,car.dynamics,command,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive);
-      } else if (!p.car && now>=(p.downUntil??0)) {
-        simulateWalk(p,command,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r));
+      } else if (!p.car) {
+        simulateWalk(p,command,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now));
       }
+      if (p.police) {
+        const wasWarned=p.police.warned;
+        if (!p.ws || !advancePolice(p.police,!p.car && p,now,motionStep,streetBlocked)) p.police=undefined;
+        else if (!wasWarned && p.police.warned) send(p.ws,{t:'notice',message:policeWarning});
+      }
+    }
+    let contacts;
+    for (const p of players.values()) {
+      if (!p.strike || now<p.strike.at) continue;
+      const {targetId,heading,counter}=p.strike;
+      p.strike=undefined;
+      const target=players.get(targetId);
+      if (canPunch(p,now) && target?.ws && target!==p && !target.car && !target.police?.warned &&
+          now>=(target.downUntil??0) && meleeContact(p,target,heading,streetBlocked)) {
+        (contacts??=[]).push([p,target,counter]);
+      } else if (targetId!==undefined && canPunch(p,now)) send(p.ws,{t:'miss'});
+    }
+    // Collect contacts before applying them so equal-tick punches can trade.
+    if (contacts) for (const [attacker,target,counter] of contacts) {
+      if (now>=(target.downUntil??0)) landPunch(attacker,target,now,counter);
     }
     for (const car of vehicles.values()) {
       if (car.owner && !car.driver && (car.dynamics.speed || Math.hypot(car.dynamics.kickX,car.dynamics.kickZ)>.03)) {
@@ -415,9 +492,11 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     for (const p of players.values()) {
       if (!p.ws) continue;
       const anchor=point(p);
-      const nearP=[],nearV=[],far=new Map();
+      const nearP=[],nearV=[],nearPolice=[],far=new Map();
       // The city has one population. Each client gets a bounded street view and a low-rate city overview.
       for (const row of playersRows) {
+        const officer=row.p.police;
+        if (officer && meters(anchor,officer)<32) nearPolice.push([row.p.id,officer]);
         if (row.p===p) continue;
         const d=meters(anchor,row.body);
         if (d<130) nearP.push([d,row]);
@@ -440,14 +519,19 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       const encodePlayer=([, { p,body }])=>{
         const row=[p.id,q(body.x,10),q(body.z,10),q(body.heading),q(p.speed,10),p.car,p.role==='passenger'?2:p.car?1:0];
         const down=downRemaining(p,now);
-        if (down) row.push(down);
+        const guarding=guardHeading(p,now)!==undefined;
+        if (down || guarding) row.push(down);
+        if (guarding) row.push(true);
         return row;
       };
       const encodeCar=( [, car])=>[car.id,q(car.x,10),q(car.z,10),q(car.heading),q(car.dynamics.speed,10),car.model,
         car.driver,car.passenger,car.owner,players.get(car.owner)?.paint?meetPaint:null];
+      nearPolice.sort(([a,first],[b,second])=>(a===p.id?-1:meters(anchor,first))-(b===p.id?-1:meters(anchor,second)));
+      const officers=nearPolice.length ? nearPolice.slice(0,6).map(([pid,officer])=>
+        [pid,q(officer.x,10),q(officer.z,10),q(officer.heading),officer.speed,officer.warned]) : undefined;
       send(p.ws,{ t:'state',tick:step,own:own(p),players:focusP.map(encodePlayer),cars:focusV.map(encodeCar),
         distant:overview?[distantP.map(encodePlayer),distantV.map(encodeCar)]:undefined,
-        far:overview?[...far.values()]:undefined,names });
+        far:overview?[...far.values()]:undefined,names,police:officers });
       stats.snapshots++;
     }
   }

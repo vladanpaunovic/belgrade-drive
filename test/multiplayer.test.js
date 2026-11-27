@@ -8,7 +8,7 @@ import { createActivities } from '../server/multiplayer/activities.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
-import { knockdownTime, meleeCooldown } from '../src/melee.js';
+import { blockedRecovery, knockdownTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -71,55 +71,214 @@ test('character remarks use the selected character and only reach nearby players
   assert.equal(remarks(nearby).length, 2);
 });
 
-test('melee resolves nearby hits, blocks rapid swings and prevents movement during knockdown', () => {
-  let wall = true;
-  const map = {
-    manifest:{locations:[]}, prewarm(){}, roadsAt(){return [];}, canPlace(){return true;},
-    collide(x,z) { return wall && x===.75 && z===0; },
-    spawnNear(x,z,foot) { return {x:foot?0:x+100,z,heading:0}; },
-  };
+const meleeTestMap = collide => ({
+  manifest:{locations:[]}, prewarm(){}, roadsAt(){return [];}, canPlace(){return true;}, collide,
+  spawnNear(x,z,foot) { return {x:foot?0:x+100,z,heading:0}; },
+});
+
+const impacts = ws => ws.messages.filter(({t})=>t==='impact');
+
+test('a windup can miss, hits push the target, and a knockdown denies movement and punches', () => {
+  let wall = false;
+  const map = meleeTestMap((x,z) => wall && x===.6 && z===0);
   const { setup, send, tick } = simulation(4, map);
   const { ws:a } = setup('Ana');
   const { ws:b } = setup('Bojan');
   const { ws:observer } = setup('Ceca');
   const { ws:distant } = setup('Dragan');
   Object.assign(a.player,{x:0,z:0});
-  Object.assign(b.player,{x:1.5,z:0});
+  Object.assign(b.player,{x:1.2,z:0});
   Object.assign(observer.player,{x:8,z:0});
   Object.assign(distant.player,{x:50,z:0});
-  const fight = ws => ws.messages.filter(({t})=>t==='punch');
-  const swing = (ws=a,target=b.player.id) => send(ws,{t:'punch',target});
-  const step = () => tick(meleeCooldown+1);
+  const style=meleeStyle('miki');
+  const {windup}=style;
+  const swing = heading => send(a,{t:'punch',target:b.player.id,heading});
+  const rest = () => tick(punchDuration(style,false));
 
-  assert.equal(swing().target,undefined);
+  assert.equal(swing(Math.PI/2).t,'punch');
+  assert.equal(impacts(b).length,0);
+  b.player.x=3;
+  tick(windup);
+  assert.equal(impacts(b).length,0);
+  b.player.x=1.2;
+  rest();
+  wall=true;
+  swing(Math.PI/2);
+  tick(windup);
+  assert.equal(impacts(b).length,0);
   wall=false;
-  step();
-  assert.equal(swing(a,observer.player.id).target,undefined);
-  step();
-  assert.equal(swing(a,a.player.id).target,undefined);
-  step();
-  assert.equal(swing().target,b.player.id);
-  assert.deepEqual(fight(b).at(-1),fight(observer).at(-1));
-  assert.equal(fight(distant).length,0);
-  tick(200);
-  swing();
-  assert.equal(fight(observer).length,4);
+  rest();
+  swing(-Math.PI/2);
+  tick(windup);
+  assert.equal(impacts(b).length,0);
+  rest();
+  swing(Math.PI/2);
+  tick(windup);
+  assert.equal(impacts(b).at(-1).target,b.player.id);
+  assert.deepEqual(impacts(b).at(-1),impacts(observer).at(-1));
+  assert.equal(impacts(distant).length,0);
+  tick();
+  assert(b.player.x>1.2);
+  const swings = () => observer.messages.filter(({t})=>t==='punch').length;
+  const count = swings();
+  swing(Math.PI/2);
+  assert.equal(swings(),count);
+
   for (let i=0; i<3; i++) {
-    step();
-    assert.equal(swing().down,i===2);
+    rest();
+    Object.assign(b.player,{x:1.2,kickX:0,kickZ:0});
+    swing(Math.PI/2);
+    tick(windup);
+    assert.equal(impacts(b).at(-1).down,i===2);
   }
+  b.player.kickX=b.player.kickZ=0;
   send(b,{t:'input',input:[1,1,0,0,1,0]});
-  step();
-  assert.equal(b.player.x,1.5);
+  tick();
+  assert.equal(b.player.x,1.2);
   assert(send(b,{t:'seat'}).own?.down>0);
-  assert.equal(swing().target,undefined);
-  const broadcastCount = fight(observer).length;
-  swing(b,a.player.id);
-  assert.equal(fight(observer).length,broadcastCount);
+  const before = swings();
+  send(b,{t:'punch',target:a.player.id,heading:-Math.PI/2});
+  assert.equal(swings(),before);
   send(b,{t:'input',input:[2,1,0,0,1,0]});
   tick(knockdownTime);
-  assert(b.player.x>1.5);
-  assert.equal(swing(b,a.player.id).target,a.player.id);
+  assert(b.player.x>1.2);
+});
+
+test('same-tick punches trade and collision stops recoil against a curb', () => {
+  const map = meleeTestMap((x,z,radius) => x + radius > 1.57 && x < 6);
+  const { setup, send, tick } = simulation(2, map);
+  const { ws:a } = setup('Ana');
+  const { ws:b } = setup('Bojan');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.2,z:0});
+  send(a,{t:'punch',target:b.player.id,heading:Math.PI/2});
+  send(b,{t:'punch',target:a.player.id,heading:-Math.PI/2});
+  tick(meleeStyle('miki').windup);
+  assert.deepEqual(impacts(a).map(event=>event.target),[b.player.id,a.player.id]);
+  for (let i=0;i<10;i++) tick(1000/30);
+  assert(a.player.x<-.15);
+  assert.equal(b.player.x,1.2);
+  assert.equal(b.player.kickX,0);
+});
+
+test('a front-facing guard stops damage while turning away or releasing it exposes the player', () => {
+  const { setup,send,tick }=simulation(2,meleeTestMap(()=>false));
+  const {ws:a}=setup('Ana');
+  const {ws:b}=setup('Bojan');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.1,z:0});
+  const style=meleeStyle('miki');
+  const {windup}=style;
+  let seq=0;
+  function swing(guard) {
+    send(a,{t:'punch',target:b.player.id,heading:Math.PI/2});
+    tick(90);
+    send(b,{t:'input',input:[++seq,0,0,0,0,0,...guard]});
+    tick(windup-90);
+    const event=impacts(b).at(-1);
+    tick(punchDuration(style,false));
+    Object.assign(b.player,{x:1.1,kickX:0,kickZ:0});
+    return event;
+  }
+  const blocked=swing([-Math.PI/2]);
+  assert.equal(blocked.blocked,true);
+  assert.equal(b.player.hits,undefined);
+  assert.equal(blocked.down,false);
+  assert.equal(swing([Math.PI/2]).blocked,undefined);
+  assert.equal(swing([]).blocked,undefined);
+  assert.equal(b.player.hits,2);
+});
+
+test('a quick counter gets its own windup and impulse while police respond to the instigator', () => {
+  const { setup,send,tick }=simulation(2,meleeTestMap(()=>false));
+  const {ws:a}=setup('Ana');
+  const {ws:b}=setup('Bojan',{character:'student'});
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.1,z:0});
+  const style=meleeStyle('student');
+
+  send(a,{t:'punch',target:b.player.id,heading:Math.PI/2});
+  tick(100);
+  send(b,{t:'input',input:[1,0,0,0,0,0,-Math.PI/2]});
+  tick(meleeStyle('miki').windup-100);
+  assert.equal(impacts(b).at(-1).blocked,true);
+  assert.equal(a.player.police,undefined);
+  send(b,{t:'input',input:[2,0,0,0,0,0]});
+  const counter=send(b,{t:'punch',target:a.player.id,heading:-Math.PI/2});
+  assert.equal(counter.counter,true);
+  tick(punchWindup(style,true));
+  const contact=impacts(a).at(-1);
+  assert.equal(contact.target,a.player.id);
+  assert.equal(contact.counter,true);
+  assert(contact.force>style.force);
+  assert(a.player.police);
+  assert.equal(b.player.police,undefined);
+});
+
+test('a defender can react after wind-up begins, and the attacker regains guard after recovery', () => {
+  const { setup,send,tick }=simulation(2,meleeTestMap(()=>false));
+  const {ws:a}=setup('Ana',{character:'student'});
+  const {ws:b}=setup('Bojan');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.1,z:0});
+  const {windup,recovery}=meleeStyle('student');
+  const guarding = (observer, target) => Boolean(observer.messages.findLast(({t})=>t==='state')
+    .players.find(row=>row[0]===target.player.id)[8]);
+  send(a,{t:'punch',target:b.player.id,heading:Math.PI/2});
+  tick(windup-110);
+  assert.equal(impacts(b).length,0);
+  send(b,{t:'input',input:[1,0,0,0,0,0,-Math.PI/2]});
+  send(a,{t:'input',input:[1,0,0,0,0,0,Math.PI/2]});
+  tick(110);
+  assert.equal(impacts(b).at(-1).blocked,true);
+  assert.equal(guarding(a,b),true);
+  assert.equal(guarding(b,a),false);
+  tick(recovery+blockedRecovery-1);
+  send(a,{t:'input',input:[2,0,0,0,0,0,Math.PI/2]});
+  tick(1);
+  assert.equal(guarding(b,a),true);
+});
+
+test('nearby players see the same police response and can fight again after the warning', () => {
+  const { setup, send, tick } = simulation(3,meleeTestMap(()=>false));
+  const { ws:a } = setup('Ana');
+  const { ws:b } = setup('Bojan');
+  const { ws:far } = setup('Milica');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.15,z:0});
+  Object.assign(far.player,{x:50,z:0});
+  const snapshot = ws => ws.messages.findLast(({t})=>t==='state');
+  const swing = (attacker,target) => send(attacker,{t:'punch',target:target.player.id,
+    heading:attacker===a?Math.PI/2:-Math.PI/2});
+  const style=meleeStyle('miki');
+  const {windup}=style;
+
+  swing(a,far);
+  tick(windup);
+  tick(punchDuration(style,false));
+  assert.equal(snapshot(a).police,undefined);
+  swing(a,b);
+  tick(windup);
+  assert.equal(impacts(b).at(-1).target,b.player.id);
+  for (let i=0;i<80;i++) tick(1000/30);
+  assert.equal(snapshot(a).own.police,'warning');
+  const [officer] = snapshot(a).police;
+  assert.equal(officer[0],a.player.id);
+  assert.equal(officer[5],true);
+  assert(Math.hypot(officer[1],officer[2])<1.95);
+  assert.deepEqual(snapshot(b).police,[officer]);
+  assert.equal(snapshot(far).police,undefined);
+  swing(a,b);
+  assert.equal(snapshot(a),a.messages.at(-1));
+  swing(b,a);
+  tick(windup);
+  assert.equal(impacts(a).length,1);
+  tick(4000);
+  tick();
+  assert.equal(snapshot(b).police,undefined);
+  swing(a,b);
+  tick(windup);
+  assert.equal(impacts(a).length,2);
 });
 
 test('moving invitation follows the sender and offline invitation uses the original meeting point', () => {

@@ -3,14 +3,15 @@ import { buildClassicCar, classicPaint } from './classic-cars.js';
 import { addSerbianPlates, trafficRegistration } from './license-plates.js';
 import { makePedestrian } from './actors.js';
 import { makePlayerAvatar } from './player-avatars.js';
+import { makePoliceOfficer, posePolice } from './police-officer.js';
 import { validCharacter } from './player-identity.js';
 import { fleetVariants } from './traffic-routes.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta } from './driving.js';
 import { poseMelee } from './melee-poses.js';
-import { knockdownTime } from './melee.js';
+import { knockdownTime, pushMelee } from './melee.js';
 import { makeDriveState, motionStep, simulateDrive, simulateWalk } from './multiplayer-motion.js';
-import { appendMovement, createSnapshotClock, sampleMovement, samplePredictedMotion } from './multiplayer-interpolation.js';
+import { appendMovement, createSnapshotClock, nearbyPlaybackDelay, sampleMovement, samplePredictedMotion } from './multiplayer-interpolation.js';
 import { garage, vehicleSpecs } from './vehicles.js';
 import { usceMeet, checkpointRun, zemunCafe } from './shared-places.js';
 
@@ -32,7 +33,8 @@ function endpoint() {
   return new URL(path, location.href.replace(/^http/,'ws')).href;
 }
 
-const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0 });
+const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
+  kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
 export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch }) {
   const game = get('game');
@@ -46,6 +48,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const characters = new Map();
   const cars = new Map();
   const people = new Map();
+  const police = new Map();
   const farCars = new Map(), farPeople = new Map();
   const snapshotClock = createSnapshotClock();
   const labels = get('mp-labels');
@@ -248,6 +251,8 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     saved(resumeKey,null);
     saved(resumeProfileKey,null);
     for (const car of cars.values()) car.visual.car.removeFromParent();
+    for (const {actor} of police.values()) actor.pedestrian.removeFromParent();
+    police.clear();
     for (const person of people.values()) {
       person.actor.pedestrian.removeFromParent();
       person.label.remove();
@@ -302,12 +307,32 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       else if (message.t==='state' && joined) snapshot(message);
       else if (message.t==='position' && joined) reconcile(message.own,true);
       else if (message.t==='punch' && online && !loading) {
-        const at=performance.now();
         const attacker=people.get(message.attacker);
+        if (attacker) {
+          const at=performance.now();
+          attacker.nextFight={kind:'swing',at,heading:message.heading,left:message.left,
+            character:message.character,counter:message.counter};
+          onPunch(message,at,false,false,attacker.actor.pedestrian.position);
+        }
+      }
+      else if (message.t==='miss' && online && !loading) onPunch(message,performance.now(),false,true);
+      else if (message.t==='impact' && online && !loading) {
+        const at=performance.now();
         const target=people.get(message.target);
-        if (attacker) attacker.fight={kind:'swing',at,heading:message.heading};
-        if (target) target.fight={kind:message.down?'down':'hit',at};
-        onPunch(message.target===ownId,message.attacker===ownId && Boolean(message.target),message.down,at);
+        if (message.blocked) {
+          const attacker=people.get(message.attacker);
+          const swing=attacker?.nextFight ?? attacker?.fight;
+          if (swing?.kind==='swing') swing.blocked=true;
+        }
+        if (target) target.nextFight={kind:message.blocked?'block':message.down?'down':'hit',at:at+nearbyPlaybackDelay,heading:message.heading};
+        if (message.target===ownId) {
+          if (!message.blocked) {
+            own.stagger=true;
+            predicted.vx=predicted.vz=predicted.speed=0;
+          }
+          pushMelee(predicted,message.heading,message.force,message.down);
+        }
+        onPunch(message,at,message.target===ownId,message.attacker===ownId,target?.actor.pedestrian.position);
       }
       else if (message.t==='remark' && online && !loading) {
         const actor=people.get(message.id)?.actor;
@@ -465,7 +490,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
 
   function simulate(command) {
     if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive);
-    if (own.role==='foot' && !own.down) simulateWalk(predicted,command,collides);
+    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6]);
   }
 
   function reconcile(next,hard=false) {
@@ -560,7 +585,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         entity=initialize(row);
         current.set(rowId,entity);
       }
-      if (entity.actor && row[7] && entity.fight?.kind!=='down') {
+      if (entity.actor && row[7] && entity.fight?.kind!=='down' && entity.nextFight?.kind!=='down') {
         entity.fight={kind:'down',at:performance.now()-knockdownTime+row[7]};
       }
       entity.distant=sample.distant;
@@ -582,6 +607,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     reconcile(message.own);
     mergeRows(cars,farCars,message.cars,message.distant?.[1],message.tick,carVisual);
     mergeRows(people,farPeople,message.players,message.distant?.[0],message.tick,row=>personVisual(row[0]));
+    if (message.police || police.size) {
+      mergeRows(police,undefined,message.police??[],undefined,message.tick,()=>({actor:makePoliceOfficer(scene,assets.local)}));
+    }
     if (meeting?.player) {
       const [, x, z] = people.get(meeting.player)?.next ?? [];
       if (Number.isFinite(x) && Math.hypot(x-own.x,z-own.z)> .35) facePlayer({x,z});
@@ -627,6 +655,10 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         wheel.rotation.x+=speed*dt/.275;
       }
     }
+    for (const entity of police.values()) {
+      const [x,z,h,speed]=sampleMovement(entity,nearbyTick,dt);
+      posePolice(entity.actor,x,ground(x,z),z,h,speed,entity.next[5],dt);
+    }
     for (const [pid,entity] of people) {
       const {actor,label}=entity;
       const {pedestrian,animate,pose}=actor;
@@ -650,7 +682,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         pedestrian.position.set(x,ground(x,z),z);
         pedestrian.rotation.y=h;
         animate(speed>.18?speed>3.5?'run':'walk':'idle',dt,speed);
-        poseMelee(actor,entity.fight,now);
+        if (entity.nextFight && now>=entity.nextFight.at) {
+          entity.fight=entity.nextFight;
+          entity.nextFight=undefined;
+        }
+        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined);
       }
       const name=names.get(pid)??'Player';
       if (label.textContent!==name) label.textContent=name;
@@ -726,11 +762,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     },
     get movingCars() { return movingCars; },
     seat() { send({t:'seat'}); },
-    punch(target,heading) { send({t:'punch',target,heading}); },
+    punch(target,heading,left) { send({t:'punch',target,heading,left}); },
     *meleeTargets(now) {
       for (const [id,entity] of people) {
         const { pedestrian }=entity.actor;
-        if (pedestrian.visible && !entity.next[5] && !entity.next[7] &&
+        if (pedestrian.visible && !entity.next[5] && !entity.next[7] && !police.get(id)?.next[5] &&
             (entity.fight?.kind!=='down' || now-entity.fight.at>=knockdownTime)) {
           yield { id,position:pedestrian.position };
         }

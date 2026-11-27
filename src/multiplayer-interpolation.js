@@ -2,7 +2,8 @@ import { angleDelta } from './driving.js';
 import { motionStep } from './multiplayer-motion.js';
 
 const tickMs = motionStep * 1000;
-const playbackDelay = { nearby: 100, passenger: 165, distant: 540 };
+export const nearbyPlaybackDelay = 100;
+const playbackDelay = { nearby: nearbyPlaybackDelay, passenger: 165, distant: 540 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const mix = (from, to, fraction) => from + (to - from) * fraction;
 

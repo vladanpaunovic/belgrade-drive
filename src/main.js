@@ -23,10 +23,12 @@ import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
-import { knockdownTime, meleeCooldown, meleeTarget } from './melee.js';
+import { counterWindow, knockdownTime, meleeContact, meleeStagger, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup } from './melee.js';
 import { poseMelee } from './melee-poses.js';
 import { neighborhoodFootTraffic } from './neighborhood-sites.js';
 import { createNpcMelee } from './npc-melee.js';
+import { makePoliceOfficer, posePolice } from './police-officer.js';
+import { advancePolice, dispatchPolice, policeWarning } from './police-response.js';
 import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
@@ -51,7 +53,7 @@ const keyMap = {
   ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD',
 };
 const actions = new Set(['KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyC', 'KeyV']);
-const heldKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
+const heldKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyK', 'Space', 'ShiftLeft', 'ShiftRight']);
 const clamp = THREE.MathUtils.clamp;
 
 function makeScene() {
@@ -206,18 +208,98 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     onSpeech: radio.setDialogue,
   });
   const avatar = { pedestrian, animate, pose };
-  const fightButtons = document.querySelectorAll('[data-key="KeyJ"]');
-  let fightEffect;
+  const fightButtons = document.querySelectorAll('[data-key="KeyJ"], [data-key="KeyK"]');
+  const guardButtons = document.querySelectorAll('[data-key="KeyK"]');
+  const combatResult = document.getElementById('combat-result');
+  const punchStyle = meleeStyle(profile.character);
+  let fightEffect, localStrike;
   let nextPunch = 0;
+  let queuedPunch = 0;
+  let feedbackUntil = 0;
+  let counterUntil = 0;
+  let counterAgainst;
+  let guarding = false;
+  let left = true;
   const isDown = now => multiplayer.own?.down ||
     (fightEffect?.kind === 'down' && now - fightEffect.at < knockdownTime);
-  function takeHit(down, now) {
+  const isStaggered = now => multiplayer.own?.stagger ||
+    (fightEffect?.kind === 'hit' && now - fightEffect.at < meleeStagger);
+  function guardHeading(now) {
+    if (!state.driving && !isDown(now) && !isStaggered(now) && now >= nextPunch &&
+        !localPolice?.warned && multiplayer.own?.police !== 'warning' && pressed('KeyK')) return angleDelta(view.yaw + Math.PI, 0);
+  }
+
+  function combatFeedback(kind, text, duration = 720) {
+    combatResult.dataset.kind = kind;
+    combatResult.textContent = text;
+    combatResult.hidden = false;
+    feedbackUntil = performance.now() + duration;
+  }
+
+  function missedPunch() {
+    combatFeedback('miss', 'Miss');
+    sound.combatMiss();
+  }
+
+  function takeHit(down, now, heading, blocked = false, attacker) {
+    if (blocked) {
+      counterUntil = now + counterWindow;
+      counterAgainst = attacker;
+      fightEffect = { kind: 'block', at: now, heading };
+      sound.combatBlock();
+      combatFeedback('block', 'Blocked · Counter ready', counterWindow);
+      return;
+    }
     if (fightEffect?.kind === 'down' && now - fightEffect.at < knockdownTime && !down) return;
-    fightEffect = { kind: down ? 'down' : 'hit', at: now };
-    sound.scuffle();
+    localStrike = undefined;
+    queuedPunch = 0;
+    counterUntil = 0;
+    fightEffect = { kind: down ? 'down' : 'hit', at: now, heading };
+    sound.scuffle(down);
+    combatFeedback('hurt', down ? 'Knocked down' : 'Hit taken');
     if (down) notice('Knocked down. Getting back up…');
   }
   const npcMelee = createNpcMelee({ sidewalk, cafes: cafePatrons, blocked: meleeBlocked, ground: walkGround, onHit: takeHit });
+  let localPolice, localOfficer;
+
+  function landLocalPunch(now) {
+    const { actor, heading, counter } = localStrike;
+    const origin = pedestrian.position;
+    const target = actor?.pedestrian;
+    localStrike = undefined;
+    if (!target?.visible || !meleeContact(origin, target.position, heading, meleeBlocked)) {
+      missedPunch();
+      return;
+    }
+    const impactHeading = Math.atan2(target.position.x - origin.x, target.position.z - origin.z);
+    const impact = npcMelee.hit(actor, now, impactHeading, punchForce(punchStyle, counter));
+    if (!impact) return;
+    sound.scuffle(impact === 'down');
+    combatFeedback('hit', impact === 'down' ? 'Knockdown' : counter ? 'Counter' : 'Hit');
+    // shortcut: ambient NPCs live on this client, share this response if their fights become server-owned.
+    if (!localPolice && !multiplayer.own.police) {
+      localPolice = dispatchPolice({ x: origin.x, z: origin.z, heading }, now, meleeBlocked);
+      if (localPolice) {
+        localOfficer ??= makePoliceOfficer(scene, people.local);
+        localOfficer.pedestrian.visible = true;
+        notice('Police are responding.');
+      }
+    }
+  }
+
+  function updateLocalPolice(now, dt) {
+    if (!localPolice) return;
+    const wasWarned = localPolice.warned;
+    const suspect = !state.driving && pedestrian.position;
+    if (!multiplayer.ready || multiplayer.own.police || !advancePolice(localPolice, suspect, now, dt, meleeBlocked)) {
+      localPolice = undefined;
+      localOfficer.pedestrian.visible = false;
+      return;
+    }
+    const { x, z, heading, speed, warned } = localPolice;
+    posePolice(localOfficer, x, walkGround(x, z), z, heading, speed, warned, dt);
+    if (warned && !wasWarned) notice(policeWarning);
+  }
   const subtitle = document.getElementById('player-remark');
   const notebook = pedestrian.getObjectByName('Plenum notebook');
   let remarkIndex = 0;
@@ -401,18 +483,36 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   function handleAction(code) {
     if (worldPaused()) return;
     const now = performance.now();
-    if (code === 'KeyE' && !isDown(now)) multiplayer.seat();
+    if (code === 'KeyE' && !isDown(now) && !isStaggered(now)) multiplayer.seat();
     if (code === 'KeyJ') {
-      if (state.driving || isDown(now) || now < nextPunch) return;
+      if (state.driving || isDown(now) || isStaggered(now) || pressed('KeyK')) return;
+      if (localPolice?.warned || multiplayer.own.police === 'warning') {
+        notice(policeWarning);
+        return;
+      }
+      if (now < nextPunch) {
+        if (nextPunch - now <= 120) queuedPunch = now + 160;
+        return;
+      }
+      queuedPunch = 0;
       const heading = view.yaw + Math.PI;
       const origin = pedestrian.position;
-      const target = meleeTarget(origin, heading,
-        [...multiplayer.meleeTargets(now), ...npcMelee.targets(now)], meleeBlocked);
-      fightEffect = { kind: 'swing', at: now, heading: target
-        ? Math.atan2(target.position.x - origin.x, target.position.z - origin.z) : heading };
-      nextPunch = now + meleeCooldown;
-      multiplayer.punch(target?.id, fightEffect.heading);
-      if (target?.actor && npcMelee.hit(target.actor, now)) sound.scuffle();
+      const targets = [...multiplayer.meleeTargets(now), ...npcMelee.targets(now)];
+      const counterTarget = now < counterUntil ? targets.find(({id,actor}) => (id ?? actor) === counterAgainst) : undefined;
+      const target = (counterTarget && meleeTarget(origin, heading, [counterTarget], meleeBlocked)) ??
+        meleeTarget(origin, heading, targets, meleeBlocked);
+      const aim = target ? Math.atan2(target.position.x - origin.x, target.position.z - origin.z) : heading;
+      const counter = Boolean(target && (target.id ?? target.actor) === counterAgainst && now < counterUntil);
+      counterUntil = 0;
+      const windup = punchWindup(punchStyle, counter);
+      left = !left;
+      fightEffect = { kind: 'swing', at: now, heading: aim, left, character: profile.character, counter };
+      sound.swing();
+      nextPunch = now + punchDuration(punchStyle, counter);
+      multiplayer.punch(target?.id, aim, left);
+      if (!target?.id) {
+        localStrike = { actor: target?.actor, at: now + windup, heading: aim, counter };
+      }
     }
     if (code === 'KeyH' && playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
       multiplayer.sayRemark(remarkIndex);
@@ -463,9 +563,32 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     onRemark: playRemark,
-    onPunch(hit, landed, down, at) {
-      if (hit) takeHit(down, at);
-      else if (landed) sound.scuffle();
+    onPunch({t,down,heading,blocked,attacker,counter}, at, hit, landed, origin) {
+      if (t === 'miss') missedPunch();
+      else if (hit) takeHit(down, at, heading, blocked, attacker);
+      else if (landed) {
+        if (blocked) {
+          if (fightEffect?.kind === 'swing') {
+            fightEffect.blocked = true;
+            nextPunch = fightEffect.at + punchDuration(punchStyle, fightEffect.counter, true);
+          }
+          sound.combatBlock();
+        }
+        else sound.scuffle(down);
+        combatFeedback(blocked ? 'block' : 'hit', blocked ? 'Punch blocked' : down ? 'Knockdown' : counter ? 'Counter' : 'Hit');
+      }
+      else if (origin) {
+        const position = playerPosition();
+        const dx = origin.x - position.x, dz = origin.z - position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 13) {
+          const volume = .7 * (1 - distance / 13);
+          const pan = clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9);
+          if (t === 'punch') sound.swing(volume, pan);
+          else if (blocked) sound.combatBlock(volume, pan);
+          else sound.scuffle(down, volume, pan);
+        }
+      }
     },
     async arrive(own, stillJoining) {
       await cityWorld.prepare(own.x,own.z);
@@ -648,7 +771,7 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     camera.updateMatrixWorld();
   }
 
-  function updateOnlinePlayer(dt,now,paused) {
+  function updateOnlinePlayer(dt,now,paused,guard) {
     const down = multiplayer.own?.down;
     if (down && (fightEffect?.kind !== 'down' || now - fightEffect.at >= knockdownTime)) {
       fightEffect = { kind: 'down', at: now - knockdownTime + down };
@@ -658,11 +781,13 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     const speed=Math.max(1,Math.hypot(throttle,steering));
     const right=-steering;
     const yaw=view.yaw;
-    multiplayer.update(dt,now,paused || isDown(now) ? [0,0,0,0,0] : [
+    const controls = paused || isDown(now) || isStaggered(now) ? [0,0,0,0,0] : [
       throttle,steering,Number(pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight')),
       (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
       (-right*Math.sin(yaw)-throttle*Math.cos(yaw))/speed,
-    ]);
+    ];
+    if (!paused && guard !== undefined) controls.push(guard);
+    multiplayer.update(dt,now,controls);
     const net=multiplayer.view();
     if (!net) return;
     const inside=net.role!=='foot';
@@ -701,7 +826,8 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     lastTime = now;
     time += dt;
     const paused = worldPaused();
-    updateOnlinePlayer(dt, now, paused);
+    const guard = paused ? undefined : guardHeading(now);
+    updateOnlinePlayer(dt, now, paused, guard);
     if (!multiplayer.present) {
       requestAnimationFrame(loop);
       return;
@@ -729,8 +855,21 @@ function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, 
     scenery.updateTrees(camera.position, time, weather.acoustics.windX, weather.acoustics.windZ);
     cafePatrons.update(time, dt, player.position, weather.acoustics);
     sidewalk.update(time, dt, player.position, car, state.driving && !paused ? state.speed : 0);
-    npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now));
-    if (!state.driving) poseMelee(avatar, fightEffect, now);
+    updateLocalPolice(now, dt);
+    const policeStoppedFight = localPolice?.warned || multiplayer.own.police === 'warning';
+    if (paused || state.driving || policeStoppedFight) {
+      localStrike = undefined;
+      queuedPunch = 0;
+    }
+    if (localStrike && now >= localStrike.at) landLocalPunch(now);
+    if (queuedPunch >= now && now >= nextPunch) handleAction('KeyJ');
+    npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now), policeStoppedFight, guard);
+    if (!state.driving) poseMelee(avatar, fightEffect, now, guard);
+    if (guarding !== (guard !== undefined)) {
+      guarding = guard !== undefined;
+      for (const button of guardButtons) button.setAttribute('aria-pressed', String(guarding));
+    }
+    if (!combatResult.hidden && now >= feedbackUntil) combatResult.hidden = true;
     const darkness = weather.render(dt, camera, follow);
     sound.update({
       position: player.position, yaw: view.yaw, driving: state.driving, speed: state.speed,

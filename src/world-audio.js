@@ -392,11 +392,23 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
       if (kind==='brake') collisionNoise(at,1850,.45,.09,.24,1);
       else for (const delay of [0,.045,.13]) tone(at+delay,kind==='lid'?530:810,.05,.014,'triangle',kind==='lid'?320:480);
     },
-    scuffle() {
+    swing(volume = 1, pan = 0) {
+      if (context?.state !== 'running' || muted || document.hidden) return;
+      collisionNoise(context.currentTime + .012, 2050, .105, .063 * volume, pan, 1.1);
+    },
+    combatBlock(volume = 1, pan = 0) {
+      if (context?.state !== 'running' || muted || document.hidden) return;
+      collisionNoise(context.currentTime + .008, 1750, .10, .16 * volume, pan, 1.15);
+    },
+    combatMiss() {
+      if (context?.state !== 'running' || muted || document.hidden) return;
+      collisionNoise(context.currentTime + .008, 3400, .08, .034, 0, 1.25);
+    },
+    scuffle(down = false, volume = 1, pan = 0) {
       if (context?.state !== 'running' || muted || document.hidden) return;
       const at = context.currentTime + .008;
-      tone(at, 112, .095, .105, 'triangle', 57);
-      collisionNoise(at, 940, .13, .13, 0, 1);
+      tone(at, down ? 84 : 112, down ? .17 : .095, (down ? .17 : .105) * volume, 'triangle', 52);
+      collisionNoise(at, down ? 650 : 940, down ? .21 : .13, .13 * volume, pan, 1);
     },
     preloadSpeech(clips) {
       for (const clip of clips) void fetchClip(`voices/${clip}`);

@@ -188,6 +188,22 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .mission { padding-inline-end: 0; }
   .mission::before { inset-inline: -22px -17px; }
 }
+.combat-result {
+  position: absolute;
+  z-index: 2;
+  top: 58%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #101719e8;
+  color: #ffe0a9;
+  font: bold 13px var(--mono);
+  pointer-events: none;
+}
+.combat-result[data-kind="block"] { color: #acf0e3; }
+.combat-result[data-kind="miss"] { color: #e1e6ec; }
+.combat-result[data-kind="hurt"] { color: #ffb5a7; }
 .notice {
   position: absolute;
   z-index: 2;
@@ -329,7 +345,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .controls > span[hidden] { display: none; }
 .controls button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 .controls button:hover:not(:disabled) { color: var(--gold); }
-[data-key="KeyJ"]:disabled { opacity: .5; cursor: default; }
+[data-key="KeyJ"]:disabled, [data-key="KeyK"]:disabled { opacity: .5; cursor: default; }
+[data-key="KeyK"][aria-pressed="true"] { color: #acf0e3; }
 kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: #3d4a41; border-radius: 2px; }
 .credits { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; margin-left: auto; }
 .attribution {
@@ -529,6 +546,8 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .touch-drive, .touch-actions { display: grid; grid-template-columns: repeat(3, 44px); gap: 5px; }
   .touch-drive button:first-child { grid-column: 2; }
   .touch-drive button:nth-child(2) { grid-column: 1; }
+  .touch-actions [data-key="KeyJ"] { grid-area: 3 / 2; }
+  .touch-actions [data-key="KeyK"] { grid-area: 3 / 3; }
   .touch-controls button {
     height: 44px;
     padding: 0;
