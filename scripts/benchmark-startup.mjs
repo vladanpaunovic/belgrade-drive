@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { chromiumTestArgs } from './browser-playback.mjs';
 import { spawn, initialHeading } from '../src/route.js';
 
 const count = Number(process.env.RUNS ?? 5);
@@ -8,7 +9,7 @@ assert(Number.isSafeInteger(count) && count > 0);
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
   headless: process.env.HEADFUL !== '1',
-  args: process.platform === 'darwin' ? ['--use-angle=metal'] : [],
+  args: chromiumTestArgs,
 });
 const constrained = process.env.CONSTRAINED === '1';
 const firstRun = process.env.FIRST_RUN === '1';

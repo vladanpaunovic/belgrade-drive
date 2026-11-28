@@ -255,7 +255,7 @@ async function moveBrowser(page,index) {
 let timer, began;
 try {
   if(chromePath) {
-    browser=await chromium.launch({executablePath:chromePath,args:['--enable-webgl','--disable-background-timer-throttling',
+    browser=await chromium.launch({executablePath:chromePath,args:['--mute-audio','--enable-webgl','--disable-background-timer-throttling',
       '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding',
       process.platform==='darwin'?'--use-angle=metal':'--use-angle=swiftshader']});
     for(let i=0;i<browserCount;i++)pages.push(await openBrowser(i));

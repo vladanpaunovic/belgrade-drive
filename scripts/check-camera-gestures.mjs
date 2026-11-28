@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright-core';
+import { chromiumTestArgs, muteWebKitPlayback } from './browser-playback.mjs';
 import { latitude, longitude } from '../src/city-time.js';
 import { angleDelta } from '../src/driving.js';
 import { makeDriveState, packDrive } from '../src/multiplayer-motion.js';
@@ -13,9 +14,10 @@ const now = Date.now();
 
 async function check(engine) {
   const isChromium = engine === chromium;
-  const browser = await engine.launch(isChromium && process.platform === 'darwin' ? { args: ['--use-angle=metal'] } : {});
+  const browser = await engine.launch(isChromium ? { args: chromiumTestArgs } : {});
   try {
     const page = await browser.newPage({ viewport: { width, height } });
+    if (!isChromium) await page.addInitScript(muteWebKitPlayback);
     const cdp = isChromium && await page.context().newCDPSession(page);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

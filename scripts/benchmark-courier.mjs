@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
+import { chromiumTestArgs } from './browser-playback.mjs';
 import { courierPickup, courierHandoff } from '../src/shared-places.js';
 import { createRouteFinder } from '../src/navigation-route.js';
 import { makeDriveState, motionStep, packDrive, simulateDrive } from '../src/multiplayer-motion.js';
@@ -105,7 +106,7 @@ const driverState = makeDriveState();
 const inputs = { throttle:0, steering:0 };
 const held = new Set();
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH,
-  args:process.platform === 'darwin' ? ['--use-angle=metal'] : []});
+  args:chromiumTestArgs});
 try {
   const page = await browser.newPage({ viewport:mobile ? {width:390,height:844} : {width:1440,height:900},
     deviceScaleFactor:mobile ? 3 : 1, hasTouch:mobile, isMobile:mobile });

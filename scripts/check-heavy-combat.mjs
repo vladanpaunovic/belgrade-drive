@@ -473,7 +473,8 @@ if (!automated) {
   let browser;
   try {
     const { chromium } = await import('playwright-core');
-    browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] });
+    const { chromiumTestArgs } = await import('./browser-playback.mjs');
+    browser = await chromium.launch({ args: chromiumTestArgs });
     const open = () => browser.newPage({ viewport: { width: 800, height: 500 } });
     const [a,b] = await Promise.all([open(),open()]);
     const errors = [];
