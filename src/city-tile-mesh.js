@@ -571,6 +571,7 @@ function roadMeshes(group, tile, height, materials, core, step) {
   const oldTown = tile.key === '-3_-2' || tile.key === '-3_-3';
   if (tile.surcinRoadside) addOverheadWires(details,tile.surcinRoadside.poles,height);
   addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step,{paths,setts,verges},oldTown);
+  if (tile.realm.parkingBays) addRealmSurfaces(group,tile.realm.parkingBays,height,materials,step,{paths,setts,verges},oldTown);
   paths.addTo(group, materials.paths);
   asphalt.addTo(group, materials.asphalt);
   setts.addTo(group, materials.setts);

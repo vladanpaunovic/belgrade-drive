@@ -20,12 +20,12 @@ export function addParkingMeshes(cellAt, rows, height, step) {
     }),height,lift,color,step);
     // Leave real gaps and use worn separators only on inferred multi-stall runs.
     if (paint===1) {
-      flat([[-1.26,-2.5],[-1.16,-2.5],[-1.16,2.5],[-1.26,2.5]],marking,.056);
-      flat([[1.16,-2.5],[1.26,-2.5],[1.26,2.5],[1.16,2.5]],marking,.056);
+      flat([[-1.26,-2.5],[-1.17,-2.5],[-1.17,2.5],[-1.26,2.5]],marking,.068);
+      flat([[1.17,-2.5],[1.26,-2.5],[1.26,2.5],[1.17,2.5]],marking,.068);
     } else if (paint===2) {
       for (const end of [-1,1]) {
         const v = end*3;
-        flat([[-1.16,v-.05],[1.16,v-.05],[1.16,v+.05],[-1.16,v+.05]],marking,.056);
+        flat([[-1.16,v-.05],[1.16,v-.05],[1.16,v+.05],[-1.16,v+.05]],marking,.068);
       }
     }
     if (!profile) continue;
@@ -46,18 +46,20 @@ export function addParkingMeshes(cellAt, rows, height, step) {
       [-w+chamfer,-nose], [w-chamfer,-nose], [w,-nose+chamfer], [w,nose-chamfer],
       [w-chamfer,nose], [-w+chamfer,nose], [-w,nose-chamfer], [-w,-nose+chamfer],
     ].map(([u,v])=>at(u,h,v));
-    const lower = ring(half*.96,.32,length*.49,.16);
-    const belt = ring(half,.80,length/2,.21);
+    const lower = ring(half*.93,.34,length*.485,.21);
+    const shoulder = ring(half,.62,length/2,.24);
+    const belt = ring(half*.95,.77,length*.49,.22);
     for (let i=0;i<8;i++) {
       const j = (i+1)%8;
-      mesh.quad(lower[i],lower[j],belt[j],belt[i],i%4===0 ? base : panels);
+      mesh.quad(lower[i],lower[j],shoulder[j],shoulder[i],i%4===0 ? base : panels);
+      mesh.quad(shoulder[i],shoulder[j],belt[j],belt[i],base);
     }
     const cabin = [
       at(-half*.91,.82,-length*profile.back),at(half*.91,.82,-length*profile.back),
       at(half*.91,.82,length*profile.front),at(-half*.91,.82,length*profile.front),
     ];
     const roof = [
-      at(-half*.71,profile.top,-length*profile.rear*.67),at(half*.71,profile.top,-length*profile.rear*.67),
+      at(-half*.71,profile.top,-length*profile.rear),at(half*.71,profile.top,-length*profile.rear),
       at(half*.71,profile.top,length*.115),at(-half*.71,profile.top,length*.115),
     ];
     mesh.quad(belt[0],belt[1],cabin[1],cabin[0],base);
@@ -88,13 +90,14 @@ export function addParkingMeshes(cellAt, rows, height, step) {
       } else mesh.quad(bottom[0],bottom[1],top[1],top[0],glass);
     }
     for (const sign of [-1,1]) {
-      const end = sign*(length/2+.012);
-      const face = (u,v,bottom,top,color,lift=0) => mesh.quad(
-        at(u,bottom,end+sign*lift),at(v,bottom,end+sign*lift),
-        at(v,top,end+sign*lift),at(u,top,end+sign*lift),color);
-      face(-half*.74,half*.74,.40,.49,trim);
-      face(-half*.73,-half*.34,.61,.75,sign===1 ? lamp : tail);
-      face(half*.34,half*.73,.61,.75,sign===1 ? lamp : tail);
+      const nose = y => length*(.5-(y<.62 ? (.62-y)/.28*.015 : (y-.62)/.15*.01));
+      const face = (u,v,bottom,top,color,lift=0) => {
+        const point = (x,y) => at(x,y,sign*(nose(y)+.006+lift));
+        mesh.quad(point(u,bottom),point(v,bottom),point(v,top),point(u,top),color);
+      };
+      face(-half*.66,half*.66,.40,.49,trim);
+      face(-half*.63,-half*.30,.62,.73,sign===1 ? lamp : tail);
+      face(half*.30,half*.63,.62,.73,sign===1 ? lamp : tail);
       face(-.235,.235,.52,.62,plate);
       face(-.236,-.195,.52,.62,stripe,.001);
       face(-.157,.157,.55,.582,trim,.001);
@@ -112,6 +115,6 @@ export function addParkingMeshes(cellAt, rows, height, step) {
       }
       for (let i=1;i<7;i++) mesh.tri(wheel(.157,half*.991,0),wheel(.157,half*.991,i),wheel(.157,half*.991,i+1),rim);
     }
-    flat([[-half*.85,-length*.43],[half*.85,-length*.43],[half*.85,length*.43],[-half*.85,length*.43]],contact,.051);
+    flat([[-half*.88,-length*.43],[half*.88,-length*.43],[half*.88,length*.43],[-half*.88,length*.43]],contact,.064);
   }
 }

@@ -50,7 +50,7 @@ def local_sources(pbf, bounds, xy):
         x, z = xy(loc.lon, loc.lat)
         return west <= x <= east and north <= z <= south
 
-    barriers, surfaces, residential = [], [], []
+    barriers, surfaces, residential, bays = [], [], [], []
     factory = osmium.geom.WKBFactory()
     source = osmium.FileProcessor(str(pbf)).with_locations().with_areas(osmium.filter.TagFilter(*SURFACES))
     source = source.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.AREA))
@@ -58,14 +58,20 @@ def local_sources(pbf, bounds, xy):
         tags = obj.tags
         if obj.is_area():
             kind = surface_kind(tags)
-            if kind is None or not any(local(node.location) for ring in obj.outer_rings()
+            bay = tags.get('amenity') == 'parking' and tags.get('parking') == 'street_side' \
+                and ground(tags) and tags.get('surface') not in UNPAVED and tags.get('access') != 'no'
+            if (kind is None and not bay) or not any(local(node.location) for ring in obj.outer_rings()
                                        for node in ring if node.location.valid()):
                 continue
             try:
                 shape = transform(wkb.loads(factory.create_multipolygon(obj), hex=True), xy, interleaved=False)
             except (RuntimeError, ValueError):
                 continue
-            surfaces.append((kind, shape if shape.is_valid else make_valid(shape)))
+            shape = shape if shape.is_valid else make_valid(shape)
+            if bay:
+                bays.append((shape,tags.get('orientation')))
+            else:
+                surfaces.append((kind,shape))
             continue
         kind = BARRIERS.get(tags.get('barrier'))
         street = tags.get('highway') in {'residential', 'unclassified', 'living_street'} and tags.get('area') != 'yes'
@@ -80,7 +86,7 @@ def local_sources(pbf, bounds, xy):
             barriers.append((kind, line))
         if street:
             residential.append(line)
-    return barriers, surfaces, residential
+    return barriers, surfaces, residential, bays
 
 
 def tile_keys(shape, size):
@@ -209,7 +215,7 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
     counts = Counter()
     west,east,north,south = core
     protected = box(west,north,east,south).buffer(12).union(pilot.buffer(15))
-    barriers, surfaces, residential = local_sources(pbf, playable.bounds, xy)
+    barriers, surfaces, residential, bays = local_sources(pbf, playable.bounds, xy)
     roads, widths, occupied, homes, trees = [], [], [], [], []
 
     def add(point, field, row):
@@ -293,7 +299,7 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
                     occupied.append(part)
 
     fit_frontages(homes, residential, roads, widths, occupied, trees, mapped, protected, size, add)
-    parking = fit_parking(tiles, size, protected)
+    parking = fit_parking(tiles, size, protected, playable, bays)
     return {
         'parking': parking,
         'mappedBarriers': sum(counts['barriers',k] for k in range(3)),

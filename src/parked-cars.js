@@ -2,9 +2,9 @@ import { polygonCollider } from './world-collision.js';
 
 // Compact hatchbacks, saloons and small estates, with a palette drawn from the local fleet.
 const profiles = [
-  {width:1.70,length:3.78,top:1.48,back:.41,rear:.27,front:.24},
-  {width:1.79,length:4.43,top:1.44,back:.16,rear:.50,front:.23},
-  {width:1.82,length:4.58,top:1.52,back:.42,rear:.37,front:.23},
+  {width:1.70,length:3.78,top:1.46,back:.41,rear:.28,front:.24},
+  {width:1.79,length:4.43,top:1.43,back:.28,rear:.14,front:.23},
+  {width:1.82,length:4.58,top:1.51,back:.42,rear:.35,front:.23},
 ];
 export const parkedPaint = ['#bdc2c1','#646d77','#40484a','#aeac9d','#a5a9ad','#665861','#9c5556','#d3d2c5'];
 

@@ -41,6 +41,8 @@ const districtRoutes = {
   mladenovac:{name:'Mladenovac town centre',points:[[18390,41430],[18950,42500]],streets:['Kralja Petra prvog','Nikole Pašića']},
   'mladenovac-main':{name:'Kralja Petra prvog in Mladenovac',points:[[18440,41710],[18728,42262]],
     streets:['Kralja Petra prvog','Nikole Pašića','Kosmajska']},
+  'mladenovac-parking':{name:'Braće Badžak in Mladenovac',points:[[18201.6,41498.2],[18141.6,41430.2]],
+    streets:['Braće Badžak'],captureMeters:6},
   'obrenovac-main':{name:'Miloša Obrenovića in Obrenovac',points:[[-19695,18002],[-20285,18289]],
     streets:['Miloša Obrenovića']},
   'surcin-main':{name:'Vojvođanska in Surčin',points:[[-14260,2800],[-13246,2587]],streets:['Vojvođanska']},
