@@ -348,6 +348,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const firstCarMarker = document.getElementById('starter-car-marker');
   const touch = window.matchMedia('(pointer: coarse)');
   let firstDrive = firstVisit;
+  const arrivalActions = document.getElementById('arrival-actions');
+  const otherTouchActions = document.getElementById('other-touch-actions');
+  arrivalActions.addEventListener('click', () => {
+    arrivalActions.ariaExpanded = String(arrivalActions.ariaExpanded !== 'true');
+    otherTouchActions.hidden = arrivalActions.ariaExpanded === 'false';
+  });
   const dashboardToggle = document.getElementById('dashboard-toggle');
   dashboardToggle.addEventListener('click', () => {
     dashboardToggle.setAttribute('aria-expanded', String(dashboardToggle.getAttribute('aria-expanded') !== 'true'));
@@ -963,6 +969,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       playerSetup.setFirstRide(undefined);
     }
     const guide = firstDrive && multiplayer.ready && !activity;
+    const simpleControls = guide && role === 'foot' && touch.matches && performance.now() >= opponentUntil;
+    if (arrivalActions.hidden === simpleControls) {
+      arrivalActions.hidden = !simpleControls;
+      otherTouchActions.hidden = simpleControls && arrivalActions.ariaExpanded === 'false';
+    }
     const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
     const owned = multiplayer.own?.owned;
     if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
