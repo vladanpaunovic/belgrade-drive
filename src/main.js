@@ -588,7 +588,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     yaw: look.yaw, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
     neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0,
-    wallAngle: 0, wallSide: 0,
+    wallAngle: 0, wallSide: 0, occludedAt: undefined,
   };
   const state = { driving: false, speed: 0 };
   let footSpeed = 0;
@@ -631,6 +631,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function resetCamera(heading) {
     opponentPosition = undefined;
     view.wallAngle = view.wallSide = 0;
+    view.occludedAt = undefined;
     cameraInput.cancel();
     if (skyTrack) setSkyTrack();
     look.face(heading + Math.PI);
@@ -1110,7 +1111,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       let arm = clearCameraArm(view.yaw, lateral, view.distance);
       const fighting = !state.driving && !phoneView && now < opponentUntil && opponentPosition &&
         Math.hypot(opponentPosition.x - follow.x, opponentPosition.z - follow.z) < 4.5;
-      if (fighting && arm < (view.wallSide ? 2.3 : 1.35)) {
+      const blockedOnFoot = !state.driving && !phoneView && arm < (view.wallSide ? 2.3 : .8);
+      if (blockedOnFoot) view.occludedAt ??= now;
+      else view.occludedAt = undefined;
+      // Establish a usable view at a wall before someone approaches. Brief obstructions
+      // still shorten the ordinary boom without changing the bearing.
+      if ((fighting && arm < 1.35) || (blockedOnFoot && (view.wallSide || now - view.occludedAt >= 180))) {
         // Look along the facade when it blocks the player's chosen boom. Hold a usable side
         // throughout the exchange so a few centimetres of recoil cannot flip the shot.
         if (!view.wallSide || clearCameraArm(view.yaw + view.wallSide, lateral, 2.2) < 1.9) {
@@ -1118,8 +1124,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
           for (const offset of [1.05, -1.05, 1.57, -1.57, 2.09, -2.09]) {
             const angle = view.yaw + offset;
             const reach = clearCameraArm(angle, lateral, view.distance);
-            const towardFighter = (opponentPosition.x - follow.x) * Math.sin(angle) +
-              (opponentPosition.z - follow.z) * Math.cos(angle);
+            const towardFighter = fighting ? (opponentPosition.x - follow.x) * Math.sin(angle) +
+              (opponentPosition.z - follow.z) * Math.cos(angle) : 0;
             const score = reach - Math.abs(offset) * .25 - Math.max(0, towardFighter) * .6;
             if (reach >= 1.9 && score > best) { best = score; side = offset; }
           }
@@ -1147,10 +1153,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const offset = lateral * arm;
       target.set(follow.x - sin * lookAhead + cos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
         follow.z - cos * lookAhead - sin * offset * .64);
-      if (fighting && view.wallAngle) {
+      if (view.wallAngle) {
         const blend = Math.min(1, Math.abs(view.wallAngle));
-        target.x += ((follow.x + opponentPosition.x) / 2 - target.x) * blend;
-        target.z += ((follow.z + opponentPosition.z) / 2 - target.z) * blend;
+        const focusX = fighting ? (follow.x + opponentPosition.x) / 2 : follow.x - Math.sin(view.yaw);
+        const focusZ = fighting ? (follow.z + opponentPosition.z) / 2 : follow.z - Math.cos(view.yaw);
+        target.x += (focusX - target.x) * blend;
+        target.z += (focusZ - target.z) * blend;
       }
       const lookDistance = Math.hypot(target.x - x, target.z - z);
       view.neutralPitch = Math.atan2(target.y - chase.position.y, lookDistance);
