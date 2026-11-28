@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCityCollision } from '../server/multiplayer/map.js';
 import { readTile } from '../src/city-tile-data.js';
-import { barrierSegments } from '../src/realm-barriers.js';
+import { barrierSegments, barrierWidths } from '../src/realm-barriers.js';
 import { parkedColliders, parkingFrame } from '../src/parked-cars.js';
 import { signedDistance } from '../src/world-collision.js';
 import { addParkingMeshes } from '../src/parked-car-mesh.js';
@@ -65,4 +65,30 @@ test('parked wheels and paint follow the terrain triangle slope in one street ce
   assert.ok(Math.min(...wheelClearance) > -.02 && Math.min(...wheelClearance) < .05);
   assert.ok(Math.max(...wheelClearance) > 1.4);
   assert.ok(vertices.filter(([x,y,z])=>Math.abs(y-height(x,z)-.068) < 1e-7).length >= 8);
+});
+
+test('Surčin walls and gates leave clearance to the mapped road and footways', () => {
+  const map = createCityCollision();
+  const {tileSize,step} = map.manifest;
+  const tiles = ['-10_1','-9_1'].map(key=>{
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    return readTile(raw,key,tileSize,step);
+  });
+  for (const tile of tiles) {
+    const rows = tile.realm.barriers.filter(([kind])=>kind >= 6);
+    assert.deepEqual(new Set(rows.map(([kind])=>kind)),new Set([6,7]));
+    for (const row of rows) for (const {kind,point,length} of barrierSegments(row)) {
+      const [x,z] = point(length/2,0);
+      assert.equal(map.collide(x,z,.1)?.kind,'street');
+      assert.ok(tile.buildingIndex.at(x,z).some(shape=>shape.kind==='street' && shape.distance(x,z)<0));
+      for (let i=0;i<=Math.ceil(length);i++) {
+        const [px,pz] = point(length*i/Math.ceil(length),0);
+        for (const neighbor of tiles) for (const road of neighbor.roadIndex.at(px,pz)) {
+          const t = Math.min(road.length,Math.max(0,(px-road.a[0])*road.dx+(pz-road.a[1])*road.dz));
+          const distance = Math.hypot(px-road.a[0]-road.dx*t,pz-road.a[1]-road.dz*t);
+          assert.ok(distance >= road.width/2+(road.mode===1 ? .8 : 2.85)+barrierWidths[kind]/2);
+        }
+      }
+    }
+  }
 });

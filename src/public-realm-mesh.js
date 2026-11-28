@@ -5,6 +5,8 @@ import { drapePolygon } from './terrain-paint.js';
 
 const colors = hexes => hexes.map(hex=>new THREE.Color(hex));
 const walls = colors(['#9d8e7c','#8e887a','#aa826d','#888078']);
+const gatePaint = colors(['#6d5e4e','#5e6f64','#64514b','#6a6d64']);
+const coping = colors(['#aa6f56','#8b5e4e']);
 const metal = new THREE.Color('#4c5351');
 const [parking,paving,grass,garden,gravel,apron] = colors(['#797a74','#bbb4a8','#8d9c76','#87936c','#9f9482','#ada498']);
 const surfaces = [parking,paving,grass,garden,gravel,apron];
@@ -31,7 +33,7 @@ export function addRealmBarriers(cellAt,rows,height) {
     const seed = (Math.imul(x,73856093)^Math.imul(z,19349663))>>>0;
     for (const {kind,length,point} of barrierSegments(row)) {
       const half = barrierWidths[kind]/2;
-      const solid = kind===1;
+      const solid = kind===1 || kind===6;
       const plaster = walls[seed%walls.length];
       const pieces = Math.ceil(length/(kind===3 ? 4.5 : 9));
       const y = (u,v,dy) => {
@@ -52,9 +54,19 @@ export function addRealmBarriers(cellAt,rows,height) {
           if (caps || right===length) body.quad(f,b,c,g,shade);
         };
         if (solid) {
-          const top = .8+(seed%5)*.11;
+          const top = (kind===6 ? .65 : .8)+(seed%5)*.11;
           strip(start,end,half*.79,top,top,-.1,plaster);
-          strip(start,end,half*.94,top+.055,top+.055,top-.025,walls[(seed+1)%walls.length]);
+          strip(start,end,half*.94,top+.055,top+.055,top-.025,
+            kind===6 ? coping[seed%coping.length] : walls[(seed+1)%walls.length]);
+        } else if (kind===7) {
+          const top = 1.24+(seed%3)*.08;
+          const paint = gatePaint[seed%gatePaint.length];
+          strip(start+.25,end-.25,.064,top,top,.08,paint);
+          strip(start,start+.25,half,top+.13,top+.13,-.06,plaster,1,plaster,true);
+          strip(end-.25,end,half,top+.13,top+.13,-.06,plaster,1,plaster,true);
+          const seam = (start+end)/2;
+          strip(seam-.02,seam+.02,.077,top,top,.08,metal);
+          strip(start+.25,end-.25,.079,top-.23,top-.23,top-.27,metal);
         } else {
           const plinth = kind===3 || kind===4;
           const base = kind===3 ? .24 : kind===4 ? .32 : .05;

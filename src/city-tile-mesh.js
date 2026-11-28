@@ -6,7 +6,7 @@ import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
 import { roadSurface } from './road-surface.js';
-import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, loggiaBay, streetFront } from './streamed-facades.js';
+import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
 import { barrierSegments } from './realm-barriers.js';
 import zemunFrontages from './zemun-frontages.json' with {type:'json'};
@@ -43,12 +43,12 @@ const townStreets = {
 const townPlaster = {
   mladenovac: ['#e6ceb2','#c8c1b0','#dcbca6','#e2d7be'],
   obrenovac: ['#e2cdb2','#e6d8c5','#bca386','#d5baa9'],
-  surcin: ['#e1d2b5','#e4ddcd','#d3b395','#c9bea3'],
+  surcin: ['#ece6da','#d3a183','#e5c58c','#adb7a3','#ddc7b3','#d4d8d0','#ede3cd','#ceb29f'],
 };
 const townTiles = {
   mladenovac: ['#af684f','#96543e','#b97058','#815f4e'],
   obrenovac: ['#855f50','#8a7565','#6b6560','#ad7256'],
-  surcin: ['#76564b','#b26a52','#9b634e','#946c56'],
+  surcin: ['#78524a','#b47353','#a4654b','#8f7361'],
 };
 
 function nearbyTown(x,z) {
@@ -184,7 +184,30 @@ function fill(layer, rings, y, shade) {
   }
 }
 
-export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height, materials, hasLandmark) {
+function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, buildings) {
+  const detail = (seed>>>11)%4;
+  if (!detail) return;
+  const left = u(.58), right = u(.94);
+  const depth = detail === 3 ? .95 : .66;
+  // Keep the sill and steps inside the setback, clear of parallel footways and neighbors.
+  for (const at of [left,(left+right)/2,right]) {
+    const [x,,z] = front(at,grade,depth);
+    if (roads.at(x,z).some(road=> {
+      if (road.layer || road.startY != null) return false;
+      const along = THREE.MathUtils.clamp((x-road.a[0])*road.dx+(z-road.a[1])*road.dz,0,road.length);
+      return Math.hypot(x-road.a[0]-road.dx*along,z-road.a[1]-road.dz*along) < road.width/2+(road.mode===1 ? .6 : 2.85);
+    }) || buildings.at(x,z).some(shape=>shape.distance(x,z)<.35)) return;
+  }
+  boxRelief(trim,front,left,right,grade-.09,grade+.14,0,depth,stoneSill);
+  if (detail >= 2) boxRelief(trim,front,u(.61),u(.91),grade+.14,grade+.26,0,depth-.27,stoneSill);
+  if (detail === 3) {
+    const lintel = grade+floorHeight*.84;
+    boxRelief(trim,front,left,right,lintel,lintel+.13,0,depth,flashing);
+    boxRelief(trim,front,left,u(.615),grade+.14,lintel,depth-.13,depth-.04,railColor);
+  }
+}
+
+export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefronts}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const trim = batch(0, undefined, false, true);
@@ -201,6 +224,7 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
     const {ring,meters,style,finish,form,landmark} = building;
     if (landmark && hasLandmark(landmark)) continue;
     const [x, z] = ring[0];
+    const use = form & 7;
     const town = nearbyTown(x,z);
     const townStreet = town && roadIndex.at(x,z).some(road=> {
       if (!townStreets[town].has(road.name) || road.startY !== undefined) return false;
@@ -216,29 +240,37 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
     },0)/2;
     const area = Math.abs(signedArea);
     const profile = facadeProfile(building,x,z,area,seed);
+    const lowRise = profile.family <= 1 && meters < 11;
+    const pannonian = townStreet === 'surcin' && lowRise && use <= 1 && area >= 34;
     const photos = (profile.zemun || town === 'mladenovac' || town === 'obrenovac') &&
       ring.map((a,i)=>frontageSites.get(edgeKey(a,ring[(i+1)%ring.length])));
     const survey = photos && photos.find(Boolean)?.site;
-    const neighborhoodFinish = townStreet && form%8 !== 4 && area > 35 && meters < 12 && townPlaster[townStreet][seed%4];
+    const palette = townPlaster[townStreet];
+    const neighborhoodFinish = palette && use !== 4 && area > 35 && meters < 12 && palette[seed%palette.length];
     const shade = survey ? color(survey.color) : finish?.[0] ? color(finish[0]) :
       neighborhoodFinish ? color(neighborhoodFinish) : wallColors[seed % wallColors.length];
     if (survey) profile.tint = shade.clone().lerp(white,.68);
-    else if (neighborhoodFinish && !finish?.[0]) profile.tint = shade.clone().lerp(white,.38);
+    else if (neighborhoodFinish && !finish?.[0]) profile.tint = shade.clone().lerp(white,pannonian ? .12 : .38);
     const mappedRoof = survey?.roof ?? ((form >> 3) & 7);
-    const lowRise = profile.family <= 1 && meters < 11;
     // 5.6 and 8.6 are the importer's area-derived fallback heights.
     const unmeasured = (meters === 5.6 || meters === 8.6) && !(form & 64);
+    const sides = pannonian && ring.length === 4 ? [0,1].map(i=>Math.hypot(ring[i+1][0]-ring[i][0],ring[i+1][1]-ring[i][1])) : [];
+    const narrow = sides.length && Math.min(...sides) < Math.max(...sides)*.72;
     const inferredRoof = lowRise && ring.length <= 9 && area >= 36 && area < 235 && seed % 7 !== 0;
     const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2) || inferredRoof);
-    const shape = !pitched ? 0 : mappedRoof || (townStreet === 'surcin' && lowRise ? 1 :
-      seed % 5 < 2 ? 2 : seed % 5 === 2 ? 3 : 1);
+    const shape = !pitched ? 0 : mappedRoof || (narrow || seed % 5 > 2 ? 1 : seed % 5 === 2 ? 3 : 2);
     const simpleRoof = shape && ring.length === 4;
     const compoundRoof = (mappedRoof || inferredRoof) && shape && !simpleRoof && ring.length <= 12 &&
       (area < 370 || survey?.rise);
-    const roofRise = survey?.rise ?? (simpleRoof || compoundRoof ? Math.min(4.2,meters*.66,Math.sqrt(area)*(.25+seed%4*.047)) : 0);
+    const roofRise = survey?.rise ?? (simpleRoof || compoundRoof ? pannonian && !mappedRoof ?
+      Math.min(3.65,Math.sqrt(area)*((narrow ? .24 : .16) + (seed>>>4)%4*.037)) :
+      Math.min(4.2,meters*.66,Math.sqrt(area)*(.25+seed%4*.047)) : 0);
     const cottage = lowRise && unmeasured && meters === 5.6 && (profile.zemun || townStreet || seed % 5 < 3);
-    const wallHeight = survey?.height ?? (cottage ? 3.1 + seed % 5 * .16 : meters);
+    const houseFloors = pannonian && unmeasured ? (meters === 8.6 || !narrow && area >= 83 && (seed>>>7)%4 === 0 ? 2 : 1) : 0;
+    const wallHeight = survey?.height ?? (houseFloors ? (houseFloors === 2 ? 5.35 : 2.85) + (seed>>>3)%6*.15 :
+      cottage ? 3.1 + seed % 5 * .16 : meters);
     if (survey?.levels) profile.levels = survey.levels;
+    else if (houseFloors) profile.levels = houseFloors;
     else if (cottage || (lowRise && unmeasured && seed % 4 === 0)) profile.levels = cottage ? 1 : 2;
     const eaves = (Math.max(...heights) + bottom) / 2 + wallHeight - (form & 64 ? roofRise : 0);
     const apex = eaves + roofRise;
@@ -246,6 +278,11 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
       finish?.[1] ? color(finish[1]) : pitched ? townStreet && lowRise ? color(townTiles[townStreet][seed%4]) :
         roofColors[seed % roofColors.length] : concrete;
     const normal = signedArea > 0 ? -1 : 1;
+    const localShop = (a,b)=>profile.zemun && zemunShopEdges.has(edgeKey(a,b));
+    const commercial = use === 3 || profile.zemun && ring.some((a,i)=>localShop(a,ring[(i+1)%ring.length]));
+    const fitted = commercial && shops && ring.some((a,i)=>shops.has(edgeKey(a,ring[(i+1)%ring.length])));
+    const primary = pannonian || commercial && !fitted && !survey ?
+      primaryStreetWall(ring,normal,roadIndex,buildingIndex,pannonian ? 25 : 13,commercial ? localShop : undefined) : -1;
     let hasRelief = false;
 
     for (let i = 0; i < ring.length; i++) {
@@ -298,13 +335,14 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
         }
         continue;
       }
-      const mappedShop = profile.zemun && zemunShopEdges.has(edgeKey(a,b));
+      const mappedShop = localShop(a,b);
       const street = mappedShop || length >= 3 && profile.family !== 7 &&
-        streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal,
-          profile.family === 3 ? 36 : townStreet === 'surcin' ? 25 : 13);
-      const use = mappedShop ? 3 : form & 7;
+        (pannonian ? i === primary : streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal,
+          profile.family === 3 ? 36 : 13));
       const phase = (seed + i*5)%17;
-      const layout = facadeLayout(length,profile.family,phase,street,use);
+      // Narrow gables often address the street with windows and open from the yard.
+      const yardEntry = pannonian && narrow && length === Math.min(...sides) && (seed>>>9)%3 !== 0;
+      const layout = facadeLayout(length,profile.family,phase,street && !yardEntry,commercial ? 3 : use);
       const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
       const shop = shops?.get(edgeKey(a,b));
       if (shop && layout.family < 7 && layout.bays < 32 && eaves - Math.max(gradeA,gradeB) >= 2.4) {
@@ -313,7 +351,7 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
         layout.frontage = kind*32+bay;
         // The bake puts the display window at x=17..161 and y=96..218 in its bay.
         const recess = {left:bay+17/256,right:bay+161/256,high:1-96/256,low:1-218/256,depth:.20};
-        facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase,signedArea>0,recess);
+        facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase+(commercial ? 32 : 0),signedArea>0,recess);
         const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
         const grade = lerp(gradeA,gradeB,(bay+.5)/layout.bays);
         const floorY = y => lerp(grade,eaves,y/profile.levels);
@@ -329,7 +367,7 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
       const estateFront = slabFront && profile.estateBlock;
       const eligible = street && (!hasRelief || estateFront) && length >= 4.5 &&
         Math.abs(gradeA-gradeB) < (estateFront ? 2.6 : .85) &&
-        (lowRise || oldStreet || use === 3 || slabFront);
+        (lowRise || oldStreet || commercial || slabFront);
       const span = slabFront ? estateFront ? 84 : 352 : reliefSpan;
       const direction = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : 2 * Math.sign(dz);
       const reliefKey = eligible &&
@@ -337,19 +375,19 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
       const decorate = mappedShop || eligible && !reliefCells.has(reliefKey);
       let recess;
       const loggia = decorate && slabFront ? loggiaBay(layout.bays,phase) : -1;
-      const yardGate = street && townStreet === 'surcin' && cottage && length >= 5.3 &&
-        Math.abs(gradeA-gradeB) < .45 && layout.door >= 0 && phase%3 === 0;
-      if (yardGate) {
-        layout.frontage = 224 + layout.door;
-        recess = {left:layout.door+54/256,right:layout.door+225/256,high:1-63/256,low:0,depth:.16};
+      const entrance = commercial && i === primary && layout.bays <= 32 && eaves - Math.max(gradeA,gradeB) >= 2.4 ?
+        Math.floor(layout.bays/2) : -1;
+      if (entrance >= 0) {
+        layout.frontage = 224 + entrance;
+        if (decorate) recess = {left:entrance+17/256,right:entrance+161/256,high:1-96/256,low:1-218/256,depth:.20};
       } else if (loggia >= 0) {
         // Set one stack back into the shell. The other bays use baked reveals.
         recess = {left:loggia+.071,right:loggia+.906,low:1,high:profile.levels-.10,depth:.38};
-      } else if (decorate && (oldStreet || profile.zemun && use === 3 || lowRise && phase%3 === 0)) {
-        const bounds = use === 3 ? [17,161,103,215] : [163,221,57,250];
-        const bay = use === 3 ? Math.floor(layout.bays/2) : layout.door;
+      } else if (decorate && layout.door >= 0 && (oldStreet || lowRise && phase%3 === 0)) {
+        const bounds = [163,221,57,250];
+        const bay = layout.door;
         recess = {left:bay+bounds[0]/256,right:bay+bounds[1]/256,high:1-bounds[2]/256,
-          low:1-bounds[3]/256,depth:use === 3 ? .24 : .19};
+          low:1-bounds[3]/256,depth:.19};
       }
       facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase,signedArea>0,recess);
       if (!decorate) continue;
@@ -363,17 +401,18 @@ export function buildingMeshes(group, {buildings,roadIndex,storefronts}, height,
           const y = (gradeA+gradeB)/2 + floorHeight*.98;
           boxRelief(trim,front,.008,.992,y-.09,y+.04,0,.15,stoneSill);
         }
-      } else if (use === 3 && length >= 6) {
-        const y = (gradeA+gradeB)/2 + floorHeight*.82;
-        if (phase % 3 !== 0) {
-          boxRelief(trim,front,.06,.94,y-.13,y+.07,0,.54,canopy);
-        }
-      } else if (lowRise || oldStreet) {
+      } else if (entrance >= 0) {
+        const u = fraction=>(entrance+fraction)/layout.bays;
+        const grade = lerp(gradeA,gradeB,u(.75));
+        const y = grade + floorHeight*.67;
+        boxRelief(trim,front,u(.048),u(.95),y-.04,y+.08,0,.28,canopy);
+      } else if (layout.door >= 0 && (lowRise || oldStreet)) {
         const {bays,door} = layout;
         const u = fraction => (door + fraction) / bays;
         const grade = lerp(gradeA,gradeB,u(.75));
-        const groundY = ratio => lerp(grade,eaves,ratio/profile.levels);
-        if (!yardGate) boxRelief(trim,front,u(.595),u(.92),groundY(.018),groundY(.065),0,.25,stoneSill);
+        const threshold = pannonian ? .08 : floorHeight*.065;
+        boxRelief(trim,front,u(.595),u(.92),grade+(pannonian ? -.035 : floorHeight*.018),grade+threshold,0,.25,stoneSill);
+        if (pannonian) addHouseEntrance(trim,front,u,grade,floorHeight,seed,roadIndex,buildingIndex);
         if (oldStreet && !roofRise && length > 7) {
           boxRelief(trim,front,.01,.99,eaves-.19,eaves+.025,0,.25,stoneSill);
         }

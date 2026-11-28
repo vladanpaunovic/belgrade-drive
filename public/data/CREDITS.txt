@@ -528,4 +528,8 @@ Outer-town façade atlas (textures/landmarks/town-frontages.webp)
 - Тајга, Сурчин - Војвођанска улица.jpg (2010), CC BY-SA 3.0. Reference for the modeled roadside tree, shoulders and frontage character. The photo itself is not bundled.
   https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D1%80%D1%87%D0%B8%D0%BD_-_%D0%92%D0%BE%D1%98%D0%B2%D0%BE%D1%92%D0%B0%D0%BD%D1%81%D0%BA%D0%B0_%D1%83%D0%BB%D0%B8%D1%86%D0%B0.jpg
   https://creativecommons.org/licenses/by-sa/3.0/
+- Marija Daković, Marije Kiri street, Dobanovci (1) and (2) (2017), CC BY-SA 4.0. References for low plinths, metal fences and neighboring gable and hip roofs. The photos are not bundled.
+  https://commons.wikimedia.org/wiki/File:Marije_Kiri_street,_Dobanovci_(1).jpg
+  https://commons.wikimedia.org/wiki/File:Marije_Kiri_street,_Dobanovci_(2).jpg
+  https://creativecommons.org/licenses/by-sa/4.0/
 - Mapped shop premises come from OpenStreetMap contributors (ODbL). Shop-window graphics and category signs are original scenery artwork.

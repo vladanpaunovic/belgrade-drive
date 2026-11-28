@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import {restoreCityTile} from '../src/city-tile-builder.js';
-import {buildCityTile} from '../src/city-tile-mesh.js';
+import {buildCityTile,buildingMeshes} from '../src/city-tile-mesh.js';
 import {readTile,blendElevation,rasterSample} from '../src/city-tile-data.js';
 import {createTerrain} from '../src/terrain.js';
 import surveyed from '../src/zemun-frontages.json' with {type:'json'};
@@ -107,6 +107,25 @@ test('mapped shops decorate real walls on both sides of the city', () => {
       assert(edges.has([[ax,az],[bx,bz]].sort().join('|')),key);
       assert(fraction >= 0 && fraction <= 99 && kind >= 1 && kind <= 6,key);
     }
+  }
+});
+
+test('a corner retail footprint uses one entrance and keeps the side elevation unsigned', () => {
+  const ring = [[0,0],[12,0],[12,9],[0,9]];
+  const road = (a, dx, dz) => ({a,dx,dz,length:30,mode:0,width:7});
+  const roads = [road([-5,-6],1,0),road([20,-5],0,1)];
+  const materials = Object.fromEntries(['walls','roofs','details','cityFacade'].map(name=>
+    [name,new THREE.MeshBasicMaterial()]));
+  for (const mapped of [undefined,[[0,0,24,0,50,2]]]) {
+    const group = new THREE.Group();
+    buildingMeshes(group,{
+      buildings:[{ring,meters:3.9,style:1,form:3}],
+      roadIndex:{at:()=>roads},buildingIndex:{at:()=>[]},storefronts:mapped,
+    },()=>0,materials,()=>false);
+    const {facadeStyle} = group.children.find(mesh=>mesh.material===materials.cityFacade).geometry.attributes;
+    const frontage = Array.from({length:facadeStyle.count},(_,i)=>facadeStyle.getZ(i));
+    assert.deepEqual(new Set(frontage.slice(0,-12)),new Set([mapped ? 65 : 225]));
+    assert.deepEqual(frontage.slice(-12),[1,1,1,1,0,0,0,0,0,0,0,0]);
   }
 });
 

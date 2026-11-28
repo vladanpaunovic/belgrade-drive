@@ -88,9 +88,11 @@ export function facadeMaterial(map) {
       .replace('#include <map_fragment>', `
         #ifdef USE_MAP
         float family = floor(vFacadeStyle.x + .5);
-        float phase = floor(vFacadeStyle.y + .5);
+        float style = floor(vFacadeStyle.y + .5);
+        float phase = mod(style,32.0);
         float frontage = floor(vFacadeStyle.z + .5);
         float shop = floor(frontage / 32.0);
+        bool commercial = frontage == 1.0 || shop == 7.0 || (style >= 32.0 && shop > 0.0);
         vec2 facadeUV = vMapUv;
         vec2 scale = vec2(240.0,112.0) / vec2(2048.0,1024.0);
         // Evaluate gradients before wrapping and fade before a mip can span atlas cells.
@@ -110,14 +112,13 @@ export function facadeMaterial(map) {
         }
         if (storey <= 0.0) {
           bool entrance = shop == 0.0 && frontage > 1.5 && bay == frontage - 2.0;
-          row = frontage == 1.0 ? 4.0 + step(.74,fract((bay+phase)*.381)) : entrance ? 3.0 : 2.0;
-          if ((family < 1.5 || (family == 2.0 && !entrance)) && frontage != 1.0) row += variant * 4.0;
+          row = commercial ? 4.0 + step(.70,fract(bay*.618+phase*.381)) : entrance ? 3.0 : 2.0;
+          if (!commercial && (family < 1.5 || (family == 2.0 && !entrance))) row += variant * 4.0;
         }
         bool fittedBay = shop > 0.0 && storey == 0.0 && bay == mod(frontage,32.0);
         bool mappedDisplay = fittedBay && shop < 7.0;
-        if (fittedBay && !mappedDisplay) row = 6.0 + mod(phase,2.0);
-        float column = fittedBay ? (mappedDisplay ? 7.0 : 4.0) : family;
-        vec2 cell = vec2(column / 8.0, 1.0 - ((mappedDisplay ? shop : row)+1.0) / 8.0);
+        float column = fittedBay ? 7.0 : family;
+        vec2 cell = vec2(column / 8.0, 1.0 - ((fittedBay ? shop : row)+1.0) / 8.0);
         vec2 fraction = vec2(fract(facadeUV.x), fract(max(0.0,facadeUV.y)));
         vec2 texelFootprint = footprint * vec2(240.0,112.0);
         float inset = clamp(max(texelFootprint.x,texelFootprint.y)*.7 - 8.0,0.0,28.0);
@@ -133,8 +134,8 @@ export function facadeMaterial(map) {
         float patina = family == 3.0 ? .91 + .16 * fract(bay*.618 + storey*.382 + phase*.137) : 1.0;
         if (mappedDisplay) diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.),.45);
         diffuseColor.rgb *= mix(facadeColor * patina,distant,minified) * ground;
-        bool legacyDisplay = frontage == 1.0 && row == 4.0 && storey == 0.0;
-        float displayGlass = float((mappedDisplay || legacyDisplay) &&
+        bool plainDisplay = commercial && row == 4.0 && storey == 0.0;
+        float displayGlass = float((fittedBay || plainDisplay) &&
           fraction.x > .064 && fraction.x < .942 && fraction.y > .15 && fraction.y < .61);
         #endif
       `)
@@ -159,6 +160,36 @@ export function streetFront(roads, x, z, nx, nz, setback = 13) {
   });
 }
 
+// Choose one accessible elevation. Side walls and walls facing a neighbor stay unsigned.
+export function primaryStreetWall(ring, normal, roads, buildings, setback, authored) {
+  let selected = -1, best = -Infinity;
+  for (let i=0;i<ring.length;i++) {
+    const a = ring[i], b = ring[(i+1)%ring.length];
+    const dx = b[0]-a[0], dz = b[1]-a[1], length = Math.hypot(dx,dz);
+    if (length < 3.8) continue;
+    const nx = -dz/length*normal, nz = dx/length*normal;
+    const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+    const probeX = x+nx*1.25, probeZ = z+nz*1.25;
+    if (buildings.at(probeX,probeZ).some(other=>other.distance(probeX,probeZ)<.25)) continue;
+    if (authored?.(a,b)) return i;
+    for (const road of roads.at(x,z)) {
+      if (road.mode === 2 || road.startY != null || road.layer) continue;
+      const t = THREE.MathUtils.clamp((x-road.a[0])*road.dx+(z-road.a[1])*road.dz,0,road.length);
+      const ox = road.a[0]+road.dx*t-x, oz = road.a[1]+road.dz*t-z;
+      const gap = Math.hypot(ox,oz);
+      const facing = (ox*nx+oz*nz)/gap;
+      const alignment = Math.abs(road.dx*dx+road.dz*dz)/length;
+      if (gap < .25 || facing < .65 || alignment < .67 || gap > road.width/2+setback) continue;
+      const score = Math.min(length,18)*.38 - gap + alignment*3 + (road.mode === 0 ? 9 : 0);
+      if (score > best) {
+        selected = i;
+        best = score;
+      }
+    }
+  }
+  return selected;
+}
+
 export function facadeLayout(length, family, phase, street, use) {
   const plain = length < 2.65;
   const bays = plain ? 1 : Math.max(1,Math.round(length/baysInMeters[family]));
@@ -167,7 +198,7 @@ export function facadeLayout(length, family, phase, street, use) {
   return {bays,door,frontage,family:plain ? blank : family};
 }
 
-// One indexed shell quad per wall. The shared atlas supplies the full floor grid.
+// The atlas supplies the full floor grid. A storefront packs its atlas row and bay into one byte.
 export function facadeBatch() {
   const positions = [], colors = [], uv = [], styles = [], indices = [];
   return {

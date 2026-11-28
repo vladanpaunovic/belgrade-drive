@@ -94,35 +94,20 @@ def draw_facade(family, row):
             rect(l-11,b+3,r+11,b+9,light)
             rect(l-9,b+9,r+11,b+15,dark)
 
-    def shopfront():
-        colors = [(63,91,81),(112,68,48),(72,82,97),(111,99,73)]
-        paint = colors[(family+row)%len(colors)]
-        rect(5,45,250,246,tone(paint,.7))
-        rect(9,55,246,243,paint)
-        rect(14,51,242,89,tone(paint,1.32))
-        rect(14,86,242,92,tone(paint,.68))
-        text = ('LOKAL','RADNJA')[row-4]
-        d.text((128,70),text,fill=(245,224,179),font=SIGN_FONT,anchor='mm',stroke_width=1)
-        rect(15,99,163,217,(42,57,57))
-        rect(176,99,241,250,tone(paint,.60))
-        rect(183,105,234,219,(62,76,75))
-        d.polygon([(20,104),(154,104),(20,158)],fill=(104,124,126))
+    def display():
+        paint = [(74,79,73),(101,78,61),(75,82,87),(102,94,79)][family % 4]
+        rect(13,89,243,225,tone(paint,.64))
         if row == 4:
-            for y in (175,195,211):
-                rect(20,y,156,y+3,(126,105,77))
-                for x in range(24,150,16):
-                    rect(x,y-10,x+9,y,random.choice([(157,127,86),(120,127,104),(183,149,107)]))
-            rect(191,139,223,156,(171,155,116))
+            for i, x in enumerate((21,94,167)):
+                rect(x,99,x+67,215,tone((65,80,85),1+i*.09))
+                rect(x+3,100,x+63,146+i*11,(102,119,121))
+                rect(x+3,189,x+62,211,(93,90,81))
+            rect(20,158,235,161,tone(paint,1.23))
         else:
-            rect(20,110,157,213,(144,137,119))
-            for y in range(112,213,8):
-                rect(20,y,157,y+2,(94,99,93))
-        for x in (15,85,160,175,238):
-            rect(x,94,x+4,238,tone(paint,1.55))
-        rect(18,156,158,160,paint)
-        rect(177,222,238,246,paint)
-        rect(187,188,198,191,(183,174,149))
-        rect(5,249,251,255,stone)
+            rect(21,100,235,219,(140,136,122))
+            for y in range(105,219,8):
+                rect(21,y,235,y+2,(99,101,94))
+        rect(13,221,243,225,stone)
 
     def low_rise():
         historic = family == 1
@@ -184,7 +169,7 @@ def draw_facade(family, row):
         rect(0,226,255,255,dark)
         joint(221)
     if 4 <= row <= 5 and family not in (5,6,7):
-        shopfront()
+        display()
     elif family <= 1:
         low_rise()
     elif family == 5:
@@ -238,10 +223,8 @@ def draw_facade(family, row):
 
 
 def facade(family, row):
-    if family == 7 and 1 <= row <= 6:
+    if family == 7 and 1 <= row <= 7:
         image = mapped_shop(row)
-    elif family == 4 and row >= 6:
-        image = surcin_front(row)
     elif family == 3:
         image = architectural_crop(MODERN, SLAB_COURSES[row], (SIZE,SIZE))
     elif family in (1, 2) and row in (0, 1, 2, 6):
@@ -257,10 +240,7 @@ def facade(family, row):
         image = architectural_crop(MODERN, BRICK_COURSES[row], (SIZE,SIZE))
     else:
         image = draw_facade(family,row)
-        if family in (0, 1, 2, 4) and row == 4:
-            # The recess, door, sign and steel frame keep the procedural layout.
-            image.paste(architectural_crop(MODERN, (243,165,292,209), (130,87)), (23,112))
-        elif family == 1 and row in (3,7):
+        if family == 1 and row in (3,7):
             source = (587,234,632,291) if row == 3 else (556,227,598,291)
             image.paste(architectural_crop(HERITAGE, source, (62,196)), (160,55))
     # Repeat the edge pixels into the gutter so sampled mips stay inside the tile.
@@ -273,28 +253,8 @@ def facade(family, row):
     return image
 
 
-def surcin_front(row):
-    base = (212,201,181)
-    paint = (86,102,96) if row == 6 else (105,80,64)
-    image = Image.new('RGB',(SIZE,SIZE),base)
-    d = ImageDraw.Draw(image)
-    d.rectangle((0,208,255,255),fill=(133,131,119))
-    d.line((0,206,255,206),fill=(167,159,138),width=3)
-    d.rounded_rectangle((49,55,230,268),radius=18,fill=(161,151,126))
-    d.rounded_rectangle((54,63,225,268),radius=15,fill=(53,57,51))
-    d.rectangle((61,74,218,252),fill=paint)
-    for x in range(65,218,8):
-        d.line((x,77,x,251),fill=tone(paint,.8),width=2)
-    for x in (64,139,214):
-        d.line((x,73,x,251),fill=tone(paint,1.3),width=5)
-    for y in (76,154,245):
-        d.line((62,y,218,y),fill=tone(paint,.78),width=6)
-    d.line((130,159,150,159),fill=(49,48,41),width=5)
-    return image
-
-
 def mapped_shop(kind):
-    # A point in OSM gives a use, so lettering describes the use and omits the business name.
+    # A mapped use can get category lettering. An inferred entrance has a blank lintel.
     letter, paint, goods = [
         ('PEKARA', (107,59,37), (196,151,88)),
         ('MARKET', (66,92,67), (171,132,83)),
@@ -302,6 +262,7 @@ def mapped_shop(kind):
         ('', (77,83,89), (126,135,127)),
         ('KAFE', (93,51,45), (159,122,90)),
         ('APOTEKA', (43,99,76), (176,185,158)),
+        ('', (76,83,81), (144,142,124)),
     ][kind-1]
     rng = Random(2107+kind)
     image = Image.new('RGB', (SIZE,SIZE), (198,183,161))
@@ -323,7 +284,7 @@ def mapped_shop(kind):
     elif kind == 3:
         for x in (46,100,131):
             d.rounded_rectangle((x-9,138,x+8,196),radius=5,fill=tone(goods,rng.uniform(.8,1.3)))
-    else:
+    elif kind == 5:
         d.ellipse((36,176,139,189),fill=(155,124,94))
         d.line((87,187,87,217),fill=(109,85,67),width=7)
         for x in (42,121):
@@ -341,6 +302,6 @@ def mapped_shop(kind):
 SIGN_FONT = ImageFont.load_default(size=22)
 atlas = Image.new('RGB',(SIZE*8,ROW*8))
 for family in range(8):
-    for row in range(8 if family in (0,1,2,3,4) else 7 if family == 7 else 6):
+    for row in range(8 if family in (0,1,2,3,4,7) else 6):
         atlas.paste(facade(family,row),(family*SIZE,row*ROW))
 atlas.save(ROOT/'public/textures/city-facades.webp',quality=91,method=6)

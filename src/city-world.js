@@ -148,7 +148,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
         fallback = new THREE.Group();
         fallback.name = 'Mapped Gardoš footprint';
         buildingMeshes(fallback, { buildings: tile.buildings.filter(b => b.landmark === 'gardos'),
-          roadIndex: tile.roadIndex }, elevation, materials, () => false);
+          buildingIndex: tile.buildingIndex, roadIndex: tile.roadIndex }, elevation, materials, () => false);
         tile.group.add(fallback);
       }
       landmarks.show(key,elevation,fallback);

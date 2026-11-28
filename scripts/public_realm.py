@@ -50,7 +50,7 @@ def local_sources(pbf, bounds, xy):
         x, z = xy(loc.lon, loc.lat)
         return west <= x <= east and north <= z <= south
 
-    barriers, surfaces, residential, bays = [], [], [], []
+    barriers, surfaces, residential, surcin_arterial, bays = [], [], [], [], []
     factory = osmium.geom.WKBFactory()
     source = osmium.FileProcessor(str(pbf)).with_locations().with_areas(osmium.filter.TagFilter(*SURFACES))
     source = source.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.AREA))
@@ -75,7 +75,8 @@ def local_sources(pbf, bounds, xy):
             continue
         kind = BARRIERS.get(tags.get('barrier'))
         street = tags.get('highway') in {'residential', 'unclassified', 'living_street'} and tags.get('area') != 'yes'
-        if (kind is None and not street) or not ground(tags) or len(obj.nodes) < 2:
+        surcin = tags.get('ref:RS:ulica') == '703907084422' and tags.get('highway') == 'secondary'
+        if (kind is None and not street and not surcin) or not ground(tags) or len(obj.nodes) < 2:
             continue
         if not all(node.location.valid() for node in obj.nodes) or not any(local(node.location) for node in obj.nodes):
             continue
@@ -86,7 +87,11 @@ def local_sources(pbf, bounds, xy):
             barriers.append((kind, line))
         if street:
             residential.append(line)
-    return barriers, surfaces, residential, bays
+        if surcin:
+            # Vojvođanska continues past the surveyed neighborhood.
+            surcin_arterial.extend(part for part in get_parts(line.intersection(box(-14630,2430,-12980,2970)))
+                                   if part.geom_type == 'LineString')
+    return barriers, surfaces, residential, surcin_arterial, bays
 
 
 def tile_keys(shape, size):
@@ -110,9 +115,10 @@ def hit(tree, shape, predicate='intersects', **kwargs):
     return len(tree.query(shape, predicate=predicate, **kwargs)) > 0
 
 
-def fit_frontages(homes, residential, roads, widths, occupied, mapped_trees, mapped_barriers, protected, size, add):
+def fit_frontages(homes, residential, surcin_arterial, roads, widths, occupied, mapped_trees, mapped_barriers, protected, size, add):
     road_index = STRtree(roads)
-    residential_index = STRtree(residential)
+    streets = residential + surcin_arterial
+    residential_index = STRtree(streets)
     occupied_index = STRtree(occupied)
     tree_index = STRtree(mapped_trees)
     barrier_index = STRtree(mapped_barriers)
@@ -123,7 +129,8 @@ def fit_frontages(homes, residential, roads, widths, occupied, mapped_trees, map
         idx = residential_index.nearest(center)
         if idx is None:
             break
-        street = residential[idx]
+        street = streets[idx]
+        surcin = idx >= len(residential)
         at = street.project(center)
         if street.length < 6 or home.distance(street) > 27:
             continue
@@ -144,11 +151,28 @@ def fit_frontages(homes, residential, roads, widths, occupied, mapped_trees, map
             continue
         width = widths[nearest][0]
         offset = width/2 + 3.5
+        if surcin:
+            offset = max(offset, min(edge-1.55, width/2+9))
+            # A separate footway can be deeper than the carriageway's sidewalk reserve.
+            for k in road_index.query(foot,predicate='dwithin',distance=27):
+                if widths[k][2] != 1:
+                    continue
+                path = roads[k]
+                along_path = path.project(foot)
+                near = path.interpolate(along_path)
+                lateral = (near.x-foot.x)*nx + (near.y-foot.y)*nz
+                if not width/2+.8 < lateral < edge+.8 or abs((near.x-foot.x)*dx+(near.y-foot.y)*dz) > 2:
+                    continue
+                first, last = path.interpolate(max(0,along_path-2)), path.interpolate(min(path.length,along_path+2))
+                tx, tz = last.x-first.x, last.y-first.y
+                if abs(tx*dx+tz*dz) >= math.hypot(tx,tz)*.81:
+                    offset = max(offset,lateral+widths[k][1]+.65)
         depth = edge-offset
         if depth > 22 or edge < width/2-.5:
             continue
         # Match the house width loosely, leaving an access gap at one end.
-        span = max(4.5, min(8, math.sqrt(home.area)*.64))
+        along = [(px-foot.x)*dx+(pz-foot.y)*dz for px,pz in home.exterior.coords]
+        span = max(4.5, min(8, (max(along)-min(along))*.58+1.2 if surcin else math.sqrt(home.area)*.64))
         seed = (round(center.x)*73856093) ^ (round(center.y)*19349663)
         handed = 1 if seed & 1 else -1
         x, z = foot.x+offset*nx, foot.y+offset*nz
@@ -167,11 +191,12 @@ def fit_frontages(homes, residential, roads, widths, occupied, mapped_trees, map
                     and not hit(barrier_index,line,'dwithin',distance=5) \
                     and not any(line.distance(roads[k]) < widths[k][1] + BARRIER_HALF_WIDTH
                                 for k in road_index.query(line, predicate='dwithin', distance=15)):
-                kind = 5 if seed % 5 == 0 else 4 if seed % 5 < 4 else 3
+                kind = [6,4,7,6,4,7][seed % 6] if surcin else 5 if seed % 5 == 0 else 4 if seed % 5 < 4 else 3
                 if add(line.centroid, 'barriers', [kind, outline]):
                     accepted[i,j].append(line)
                     # Keep the paved apron inside the access gap and off the carriageway.
-                    pad = stamp([point(handed*p,q) for p,q in ((span-3.1,-2.86),(span-.2,-2.86),
+                    apron_start = width/2+.64-offset if surcin else -2.86
+                    pad = stamp([point(handed*p,q) for p,q in ((span-3.1,apron_start),(span-.2,apron_start),
                                                               (span-.2,min(depth-.5,8)),(span-3.1,min(depth-.5,8)))])
                     apron = polygon([pad])
                     if not protected.intersects(apron) and not hit(occupied_index,apron) \
@@ -182,7 +207,6 @@ def fit_frontages(homes, residential, roads, widths, occupied, mapped_trees, map
 
         # Look beside the house as well as in front when the road-facing setback is shallow.
         # A shrub fits a smaller gap than a small tree. Both are visual planting.
-        along = [(px-foot.x)*dx+(pz-foot.y)*dz for px,pz in home.exterior.coords]
         for radius in (2.3,.95):
             if radius > 1 and seed % 7 == 0:
                 continue
@@ -215,7 +239,7 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
     counts = Counter()
     west,east,north,south = core
     protected = box(west,north,east,south).buffer(12).union(pilot.buffer(15))
-    barriers, surfaces, residential, bays = local_sources(pbf, playable.bounds, xy)
+    barriers, surfaces, residential, surcin_arterial, bays = local_sources(pbf, playable.bounds, xy)
     roads, widths, occupied, homes, trees = [], [], [], [], []
 
     def add(point, field, row):
@@ -233,7 +257,7 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
             # Reserve the full widest sidewalk plus quantization clearance.
             margin = width/2 + (2.85 if mode != 1 else .8)
             roads.append(line)
-            widths.append((width,margin))
+            widths.append((width,margin,mode))
         for height,style,ring,*extra in tile['buildings']:
             shape = polygon([ring])
             if shape.is_empty:
@@ -298,13 +322,13 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
                 if kind in {0,1,4}:
                     occupied.append(part)
 
-    fit_frontages(homes, residential, roads, widths, occupied, trees, mapped, protected, size, add)
+    fit_frontages(homes, residential, surcin_arterial, roads, widths, occupied, trees, mapped, protected, size, add)
     parking = fit_parking(tiles, size, protected, playable, bays)
     return {
         'parking': parking,
         'mappedBarriers': sum(counts['barriers',k] for k in range(3)),
         'mappedSurfaces': sum(counts['surfaces',k] for k in range(5)),
-        'inferredFrontages': sum(counts['barriers',k] for k in range(3,6)),
+        'inferredFrontages': sum(counts['barriers',k] for k in range(3,8)),
         'inferredAprons': counts['surfaces',5],
         'inferredTrees': counts['planting',0],
         'inferredShrubs': counts['planting',1],
