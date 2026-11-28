@@ -582,6 +582,8 @@ function walkWidth(road, walks, side, t) {
 
 function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surface, shade, paths, pathShade, details) {
   const {direction,next,nextDirection} = join;
+  const walks = sidewalks.get(road), nextWalks = sidewalks.get(next);
+  if (!walks && !nextWalks) return;
   const turn = (road.dx*next.dz-road.dz*next.dx)*direction*nextDirection;
   if (Math.abs(turn) < .002 || (road.form & 48) !== (next.form & 48)) return;
   const t = direction === 1 ? 1 : 0, nextT = nextDirection === 1 ? 0 : 1;
@@ -589,7 +591,6 @@ function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surfac
   const near = t===1 ? 1-1e-8 : 1e-8, far = nextT===1 ? 1-1e-8 : 1e-8;
   const outside = -Math.sign(turn);
   const outerSide = outside*direction, nextOuterSide = outside*nextDirection;
-  const walks = sidewalks.get(road), nextWalks = sidewalks.get(next);
   const outerWidth = Math.min(walkWidth(road,walks,outerSide,near),walkWidth(next,nextWalks,nextOuterSide,far));
   if (!outerWidth && !(walkWidth(road,walks,-outerSide,near) && walkWidth(next,nextWalks,-nextOuterSide,far))) return;
 
