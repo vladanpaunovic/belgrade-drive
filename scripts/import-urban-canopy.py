@@ -84,17 +84,21 @@ def window(cache, x, z, size):
     return height
 
 
-def polygon(rings):
-    outer, *holes = [np.asarray(ring)/2 for ring in rings]
+def polygon(rings, units_per_meter=2):
+    outer, *holes = [np.asarray(ring)/units_per_meter for ring in rings]
     shape = Polygon(outer, holes)
     return shape if shape.is_valid else make_valid(shape)
 
 
 def scenery(raw, x, z, size):
-    buildings, homes, roads, streets, blocked, planted, low_clearances = [], [], [], [], [], [], []
-    for meters, _, ring, *details in raw['buildings']:
+    massing = raw.get('buildingMassing', {})
+    buildings = [polygon(rings, 4) for rings in massing.get('ground', [])]
+    replaced = set(massing.get('omit', []))
+    homes, roads, streets, blocked, planted, low_clearances = [], [], [], [], [], []
+    for index, (meters, _, ring, *details) in enumerate(raw['buildings']):
         shape = polygon([ring])
-        buildings.append(shape)
+        if index not in replaced:
+            buildings.append(shape)
         landmark = details[0] if details else None
         use = details[2] & 7 if len(details) > 2 else 0
         if not landmark and (use in (1, 2) or (use == 0 and 3.8 <= meters <= 13 and 45 <= shape.area <= 350)):
