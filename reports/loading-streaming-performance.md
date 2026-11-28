@@ -2,7 +2,7 @@
 
 ## Startup changes
 
-- Load the 2,091,708-byte Gardoš scan with its Zemun tile. The tile keeps the mapped tower if the scan fails. A completed scan replaces the mapped building mesh when the tile is active. The tile's collision footprints stay available in both cases.
+- Load the 2,091,708-byte Gardoš scan with its Zemun tile. The tile keeps the mapped tower if the scan fails. The street and its mapped tower enter the scene immediately. When the scan is ready and the tile is still resident, it replaces the footprint model. A delayed-scan replay verified that keyboard input worked before the scan finished. The tile's collision footprints stay available in both cases.
 - Store 17 startup GLBs as gzip files, saving 3,063,454 bytes. Each decompresses byte-for-byte to the baseline file, including geometry, materials, texture data, skeletons and animations. The client handles raw gzip files, hosts that set `Content-Encoding: gzip` and browsers without native stream decompression.
 - Encode seven facade, roof and sky JPEGs as WebP at their original dimensions, saving 1,218,446 bytes. Decoded-image SSIM ranged from 0.985 to 0.994. The photographic survey atlases, normal maps and HDR environment retain their existing encodings.
 - Start downtown geometry and the first city tile as soon as map data is ready. The texture objects are already available for material assignment while their images download. The client still waits for the startup assets and spawn tile preparation before letting the player enter.
@@ -25,7 +25,7 @@ Baseline `a77c487` and the optimized working tree were built with Vite in produc
 | 4× CPU, 10 Mbit/s | 34.775 s | **27.903 s (−19.8%)** | 38,055,686 → 31,684,767 (−16.7%) |
 | Local network | 2.362 s | 2.525 s (+0.163 s) | 39,791,581 → 33,420,662 (−16.0%) |
 
-Constrained baseline samples were 34,599, 34,891 and 34,775 ms. Optimized samples were 28,365, 27,792 and 27,903 ms. One optimized attempt hit the loading screen's generic error and was rerun. The first optimized sample completed the scheduled transit download before the frame, so its byte count was 32,688,854. All successful samples completed four city tiles.
+Constrained baseline samples were 34,599, 34,891 and 34,775 ms. Optimized samples were 28,365, 27,792 and 27,903 ms. One optimized attempt hit the loading screen’s generic error. A subsequent integration run reproduced connection resets while several character models were being requested. The integrated loader caps model concurrency at six and retries an interrupted fetch or body read once. An injected reset on Ćaci’s model recovered on the second request and reached keyboard control. The first optimized sample completed the scheduled transit download before the frame, so its byte count was 32,688,854. All successful samples completed four city tiles.
 
 Local-network baseline samples were 2,381, 2,362, 2,298, 2,298 and 2,369 ms. Optimized samples were 2,451, 2,525, 2,514, 2,548 and 2,544 ms.
 
@@ -64,6 +64,7 @@ export GAME_URL=http://127.0.0.1:4173
 RUNS=5 node scripts/benchmark-startup.mjs
 CONSTRAINED=1 RUNS=3 STARTUP_PROFILE=/tmp/belgrade-startup node scripts/benchmark-startup.mjs
 FIRST_RUN=1 RUNS=1 node scripts/benchmark-startup.mjs
+RESET_MODEL=1 RUNS=1 node scripts/benchmark-startup.mjs
 FULL_ROUTE=1 STREAM_ROUTE=1 PROFILE=mobile CONSTRAINED=1 node scripts/benchmark-courier.mjs
 npm test
 ```
