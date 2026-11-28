@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import sites from '../src/landmark-sites.json' with {type:'json'};
 import skyline from '../src/skyline-sites.json' with {type:'json'};
 
-// CPU-only audit of the shipped mesh worker. Browser replays measure rendering and frame times.
+// In-process worker audit. Thread CPU separates compute from scheduling delays on shared hosts.
 const root=new URL('../public/data/',import.meta.url);
 const read=path=>JSON.parse(readFileSync(new URL(path,root)));
 const {tiles,tileSize:size,step}=read('city/manifest.json');
@@ -14,7 +14,7 @@ let result;
 globalThis.self={postMessage:data=>{result=data;}};
 await import('../src/city-tile-worker.js');
 self.onmessage({data:{config:{size,step,core,elevations}}});
-const times=[], sizes=[], triangles=[];
+const times=[], cpuTimes=[], sizes=[], triangles=[], batches=[];
 for (const key of tiles) {
   const [i,j]=key.split('_').map(Number), neighbours=[];
   for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
@@ -23,9 +23,13 @@ for (const key of tiles) {
   }
   const raw=read('city/'+key+'.json');
   if (process.env.NO_URBAN_CANOPY === '1') delete raw.urbanCanopy;
+  const cpuStart=process.threadCpuUsage();
   const start=performance.now();
   self.onmessage({data:{key,raw,neighbours,hidden}});
-  times.push({key,value:performance.now()-start});
+  const elapsed=performance.now()-start;
+  const {user,system}=process.threadCpuUsage(cpuStart);
+  times.push({key,value:elapsed});
+  cpuTimes.push({key,value:(user+system)/1000});
   assert.equal(result.key,key);
   assert.ifError(result.error);
   let bytes=0, visibleTriangles=0;
@@ -41,6 +45,7 @@ for (const key of tiles) {
     }
   }
   sizes.push({key,value:bytes}); triangles.push({key,value:visibleTriangles});
+  batches.push({key,value:result.meshes.length});
 }
 function distribution(data) {
   data.sort((a,b)=>a.value-b.value);
@@ -48,4 +53,5 @@ function distribution(data) {
   return {median:percentile(.5),p95:percentile(.95),max:percentile(1),maxTile:data.at(-1).key};
 }
 console.log(JSON.stringify({tiles:tiles.length,node:process.version,workerBuildMs:distribution(times),
-  geometryBytes:distribution(sizes),tileTriangles:distribution(triangles)}));
+  workerThreadCpuMs:distribution(cpuTimes),geometryBytes:distribution(sizes),
+  tileTriangles:distribution(triangles),tileMeshBatches:distribution(batches)}));

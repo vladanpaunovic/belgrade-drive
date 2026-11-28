@@ -14,17 +14,17 @@ materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0),materials.treeS
 
 let config, centerHeight;
 
-// Positions and texture coordinates need their full range. Unit normals and
-// vertex tints can travel directly to the GPU in normalized 16-bit attributes.
+// Keep positions and UVs exact. WebGL reads byte normals and tints directly
+// as normalized values, with at most half a quantization step per component.
 function packAttribute(name, attribute) {
   const {array,itemSize,normalized} = attribute;
   if (name !== 'normal' && name !== 'color' || !(array instanceof Float32Array)) {
     return {name,array,itemSize,normalized};
   }
   const signed = name === 'normal';
-  const packed = signed ? new Int16Array(array.length) : new Uint16Array(array.length);
+  const packed = signed ? new Int8Array(array.length) : new Uint8Array(array.length);
   const minimum = signed ? -1 : 0;
-  const scale = signed ? 32767 : 65535;
+  const scale = signed ? 127 : 255;
   for (let i=0;i<array.length;i++) {
     const value = array[i];
     if (!(value >= minimum && value <= 1)) return {name,array,itemSize,normalized};

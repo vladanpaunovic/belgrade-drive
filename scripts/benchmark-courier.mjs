@@ -19,12 +19,14 @@ const approaches = [[[-1210,316],[-1530,91]], [[-1540,94],[-1210,330]]];
 const fullRoute = process.env.FULL_ROUTE === '1';
 const activeDriver = process.env.ACTIVE_DRIVER === '1';
 const borcaDrive = activeDriver && process.env.CITY_ROUTE === 'borca';
+const denseRoute = process.env.CITY_ROUTE === 'dense';
+const denseDrive = activeDriver && denseRoute;
 const coldDrive = process.env.COLD_DRIVE === '1';
 const constrained = process.env.CONSTRAINED === '1';
 const entryDrive = process.env.ENTRY_DRIVE === '1';
 if (coldDrive) assert(activeDriver && constrained, 'COLD_DRIVE requires ACTIVE_DRIVER=1 and CONSTRAINED=1');
 if (entryDrive) assert(activeDriver, 'ENTRY_DRIVE requires ACTIVE_DRIVER=1');
-const activeDuration = entryDrive ? 6500 : borcaDrive ? 110_000 : 38_000;
+const activeDuration = entryDrive ? 6500 : denseDrive ? 131_000 : borcaDrive ? 110_000 : 38_000;
 const cpuProfile = process.env.CPU_PROFILE;
 const chromeTrace = process.env.CHROME_TRACE;
 const engineRetry = process.env.ENTRY_ENGINE_RETRY === '1';
@@ -34,6 +36,7 @@ const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
 const districtRoutes = {
   borca:{name:'Zrenjaninski put through Borča',points:[[44.5,-8144.2],[-572.2,-9445]],streets:['Zrenjaninski put']},
+  dense:{name:'Tašmajdan to Đeram',points:[[590,755],[1951,1718]],streets:['Bulevar kralja Aleksandra']},
   vracar:{name:'Slavija to Vračar',points:[[460,1720],[1660,2070]],streets:['Trg Slavija','Makenzijeva']},
   novi:{name:'Novi Beograd blocks',points:[[-3800,400],[-2950,-530]],streets:['Bulevar umetnosti','Trešnjinog cveta']},
   zemun:{name:'Zemun old town',points:[[-4090,-2650],[-3610,-3500]],streets:['Gundulićeva','Zmaj Jovina']},
@@ -62,7 +65,8 @@ assert(!(sample && (process.env.CITY_ROUTE || fullRoute)),'Choose one district, 
 const district = sample ? sampleResidentialRoute(sample,roadGraph) : districtRoutes[process.env.CITY_ROUTE];
 if (sample) console.log(JSON.stringify({sample,...district}));
 if (process.env.CITY_ROUTE) assert(district && !fullRoute,'Choose one district replay or FULL_ROUTE');
-if (activeDriver) assert((!district || borcaDrive) && !fullRoute && !screenshot, 'The active driver supports Ušće or CITY_ROUTE=borca');
+if (activeDriver) assert((!district || borcaDrive || denseDrive) && !fullRoute && !screenshot,
+  'The active driver supports Ušće, Borča and Tašmajdan to Đeram');
 const checkpoints = district?.streets ?? (activeDriver ? ['Bulevar Nikole Tesle'] : ['Bulevar Nikole Tesle','Bulevar Mihajla Pupina']);
 const speed = fullRoute || district ? 25 : 15;
 const trips = fullRoute ? [[courierPickup,courierHandoff]] : (district ? [district.points] : activeDriver ? [[[-1479,305],[-1560,35]]] : approaches).map(pair => pair.map(([x,z]) => ({x,z})));
@@ -96,7 +100,7 @@ const routes = trips.map(([a,b]) => {
   }};
 });
 const stream = process.env.STREAM_ROUTE === '1';
-const observeTileDraws = stream || borcaDrive || process.env.VERIFY_TILE_DRAWS === '1';
+const observeTileDraws = stream || borcaDrive || denseRoute || process.env.VERIFY_TILE_DRAWS === '1';
 if (stream) assert(fullRoute,'STREAM_ROUTE uses the first 3 km of FULL_ROUTE');
 const mobile = process.env.PROFILE === 'mobile';
 const trafficMap = activeDriver && createCityCollision();
@@ -247,26 +251,69 @@ try {
       }
     }, {capture:true});
   });
-  if (observeTileDraws) await page.addInitScript(() => {
+  if (observeTileDraws) await page.addInitScript(watchDenseTile => {
     const draws = window.replayTileDraws = new Map();
+    const details = window.replayDenseTile = {};
+    const buffers = new WeakSet();
+    if (watchDenseTile) {
+      const gl = WebGL2RenderingContext.prototype;
+      const upload = gl.bufferData;
+      const uploads = details.uploads = {calls:0,bytes:0,totalCpuMs:0,maxCpuMs:0};
+      gl.bufferData = function(target, data, usage) {
+        if (!buffers.has(data)) return upload.apply(this, arguments);
+        const start = performance.now();
+        const result = upload.apply(this, arguments);
+        const elapsed = performance.now()-start;
+        uploads.calls++;
+        uploads.bytes += data.byteLength;
+        uploads.totalCpuMs += elapsed;
+        uploads.maxCpuMs = Math.max(uploads.maxCpuMs,elapsed);
+        return result;
+      };
+    }
     (window.__THREE_DEVTOOLS__ ??= new EventTarget()).addEventListener('observe', ({detail: scene}) => {
       if (!scene.isScene) return;
       scene.addEventListener('childadded', ({child}) => {
         const match = /^Belgrade tile (-?\d+_-?\d+)$/.exec(child.name);
         if (!match) return;
         const meshes = child.children.filter(object => object.isMesh);
-        // Restore the original render hooks as soon as any mesh in this tile is drawn.
         const original = meshes.map(mesh => mesh.onAfterRender);
+        const dense = watchDenseTile && match[1] === '1_1';
+        if (dense) for (const mesh of meshes) {
+          if (mesh.isInstancedMesh) buffers.add(mesh.instanceMatrix.array);
+          else {
+            for (const attribute of Object.values(mesh.geometry.attributes)) buffers.add(attribute.array);
+            if (mesh.geometry.index) buffers.add(mesh.geometry.index.array);
+          }
+        }
+        const kindOf = mesh => !dense ? null : mesh.userData.streetCenter ? 'nearStreet' :
+          mesh.geometry.hasAttribute('facadeStyle') ? 'facades' : null;
         meshes.forEach((mesh, index) => {
           mesh.onAfterRender = function(...args) {
-            if (!draws.has(match[1])) draws.set(match[1], performance.now());
-            meshes.forEach((entry, i) => { entry.onAfterRender = original[i]; });
+            if (!draws.has(match[1])) {
+              draws.set(match[1], performance.now());
+              meshes.forEach((entry, i) => { if (!kindOf(entry)) entry.onAfterRender = original[i]; });
+            }
+            const kind = kindOf(mesh);
+            if (kind) {
+              const [renderer,,camera,geometry] = args;
+              const center = mesh.userData.streetCenter;
+              if (!details[kind] && (!center || Math.hypot(center[0]-camera.position.x,center[1]-camera.position.z)<250)) {
+                const sample = details[kind] = {at:performance.now(),
+                  meshTriangles:(geometry.index?.count ?? geometry.attributes.position.count)/3};
+                queueMicrotask(() => {
+                  sample.frameDrawCalls = renderer.info.render.calls;
+                  sample.frameTriangles = renderer.info.render.triangles;
+                });
+                meshes.forEach((entry, i) => { if (kindOf(entry) === kind) entry.onAfterRender = original[i]; });
+              }
+            }
             original[index].apply(this, args);
           };
         });
       });
     });
-  });
+  }, denseRoute);
   if (fullRoute) await page.addInitScript(() => {
     const counts = {Buffer:0,Texture:0};
     window.replayResources = counts;
@@ -375,7 +422,7 @@ try {
         const distance = route.nearest(driver.x, driver.z);
         const target = route.at(distance + 7 + driverState.speed * .6);
         const headingError = angleDelta(Math.atan2(target.x - driver.x, target.z - driver.z), driver.heading);
-        const speedLimit = Math.abs(headingError) > .21 ? 5 : borcaDrive ? 16 : 9;
+        const speedLimit = Math.abs(headingError) > .21 ? 5 : borcaDrive || denseDrive ? 16 : 9;
         await hold('KeyA', headingError > .05);
         await hold('KeyD', headingError < -.05);
         await hold('KeyW', distance < route.length - 7 && driverState.speed < speedLimit);
@@ -470,6 +517,7 @@ try {
             renderCpuP50Ms:percentile(renderCpu,.5),renderCpuP95Ms:percentile(renderCpu,.95),renderCpuSamples:renderCpu.length,
             ...(gpu && {gpuP50Ms:percentile(gpu,.5),gpuP95Ms:percentile(gpu,.95),gpuSamples:gpu.length}),
             streamedTiles:fetchedTiles.length, ...(drawnTiles && {drawnStreamedTiles:drawnTiles}),
+            ...(window.replayDenseTile?.nearStreet && {denseTile:window.replayDenseTile}),
             blocking,worstStalls:stalls.sort((a,b)=>b.ms-a.ms),streets:[...streets],
             heapMB:Math.round(performance.memory.usedJSHeapSize/1048576),
             transferredBytes:resources.filter(r=>r.startTime>=first).reduce((sum,r)=>sum+r.transferSize,0),
@@ -526,6 +574,13 @@ try {
       if (borcaDrive && !entryDrive) {
         assert(driver.z < -9216, 'Keyboard driving crossed the northern tile boundary in Borča');
         assert(result.drawnStreamedTiles.includes('-1_-7'), 'The newly entered destination tile reached the renderer');
+      }
+      if (denseDrive && !entryDrive) {
+        assert(driver.x > 1536 && driver.z > 1536, 'Keyboard driving entered tile 1_1');
+        assert(result.drawnStreamedTiles.includes('1_1'), 'Tile 1_1 streamed and reached the renderer during driving');
+        assert(result.denseTile?.nearStreet?.meshTriangles > 0, 'Nearby street geometry from tile 1_1 reached the renderer');
+        assert(result.denseTile?.facades?.meshTriangles > 0, 'Façades from tile 1_1 reached the renderer');
+        assert(result.denseTile.uploads.bytes > 0, 'Geometry from tile 1_1 was uploaded');
       }
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
       if (observeTileDraws && !entryDrive) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
@@ -592,6 +647,7 @@ try {
           await page.screenshot({path:screenshot.replace(/(\.[^.]+)$/, `-${meters}$1`)});
         }
       } else await page.screenshot({path:screenshot});
+      if (denseRoute) console.log(JSON.stringify({denseTile:await page.evaluate(()=>window.replayDenseTile)}));
       if (!fullRoute && !district) {
         leg = 1;
         parkedMeters = 158;

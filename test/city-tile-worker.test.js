@@ -71,8 +71,10 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
       if (actual.normalized && !attr.normalized) {
         assert(['color','normal'].includes(name));
         packedTypes.add(name);
-        const scale = name === 'normal' ? 32767 : 65535;
-        assert.equal(actual.array.byteLength,attr.array.byteLength / 2);
+        const signed = name === 'normal';
+        assert(actual.array instanceof (signed ? Int8Array : Uint8Array));
+        const scale = signed ? 127 : 255;
+        assert.equal(actual.array.byteLength,attr.array.byteLength / 4);
         let maxError = 0;
         for (let offset=0;offset<attr.array.length;offset++) {
           maxError = Math.max(maxError,Math.abs(actual.array[offset]/scale-attr.array[offset]));

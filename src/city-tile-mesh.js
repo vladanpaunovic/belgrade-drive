@@ -59,18 +59,34 @@ function nearbyTown(x,z) {
   if (x > -14630 && x < -12980 && z > 2430 && z < 2970) return 'surcin';
 }
 
-const edgeKey = (a,b) => a+'|'+b;
-const frontageSites = new Map([...zemunFrontages,...townFrontages].flatMap(site=>site.faces.flatMap(face=>[
-  [edgeKey(...face.edge),{site,face,reverse:false}],
-  [edgeKey(...face.edge.toReversed()),{site,face,reverse:true}],
-])));
+// Look up the sparse authored edges without building a string for every mapped wall.
+function edgeLookup(entries) {
+  const columns = new Map();
+  for (const [[ax,az],b,value] of entries) {
+    if (!columns.has(ax)) columns.set(ax,new Map());
+    const column = columns.get(ax);
+    if (!column.has(az)) column.set(az,[]);
+    const edges = column.get(az);
+    const previous = edges.find(([x,z]) => x === b[0] && z === b[1]);
+    if (previous) previous[2] = value;
+    else edges.push([b[0],b[1],value]);
+  }
+  return ([ax,az],[bx,bz]) => {
+    const edges = columns.get(ax)?.get(az);
+    if (edges) for (const [x,z,value] of edges) if (x === bx && z === bz) return value;
+  };
+}
+const frontageSites = edgeLookup([...zemunFrontages,...townFrontages].flatMap(site=>site.faces.flatMap(face=>{
+  const [a,b] = face.edge;
+  return [[a,b,{site,face,reverse:false}],[b,a,{site,face,reverse:true}]];
+})));
 // Mapped addresses and shop points place mixed-use ground floors on the entrance side.
-const zemunShopEdges = new Set([
+const zemunShopEdges = edgeLookup([
   [[-3923,-2896.5],[-3915.5,-2904.5]], // Gundulićeva 10
   [[-3643.5,-3232],[-3653,-3230]], // Karamatina 26
   [[-3665.5,-3227.5],[-3673,-3226.5]],
   [[-3681.5,-3225.5],[-3693.5,-3224]],
-].flatMap(edge=>[edgeKey(...edge),edgeKey(...edge.toReversed())]));
+].flatMap(([a,b])=>[[a,b,true],[b,a,true]]));
 
 export function cityMaterials(textures, wetness) {
   const material = (map, properties = {}) =>
@@ -218,9 +234,9 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
   const reliefCells = new Set();
   const reliefSpan = buildings.length > 1000 ? 192 : 144; // sums of two endpoints, in metres
   const surveyed = new Map();
-  const shops = storefronts && new Map(storefronts.flatMap(([ax,az,bx,bz,fraction,kind]) => {
+  const shops = storefronts && edgeLookup(storefronts.flatMap(([ax,az,bx,bz,fraction,kind]) => {
     const a = [ax/2,az/2], b = [bx/2,bz/2];
-    return [[edgeKey(a,b),[fraction/100,kind]], [edgeKey(b,a),[1-fraction/100,kind]]];
+    return [[a,b,[fraction/100,kind]], [b,a,[1-fraction/100,kind]]];
   }));
   let usce;
   for (const building of buildings) {
@@ -246,7 +262,7 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
     const lowRise = profile.family <= 1 && meters < 11;
     const pannonian = townStreet === 'surcin' && lowRise && use <= 1 && area >= 34;
     const photos = (profile.zemun || town === 'mladenovac' || town === 'obrenovac') &&
-      ring.map((a,i)=>frontageSites.get(edgeKey(a,ring[(i+1)%ring.length])));
+      ring.map((a,i)=>frontageSites(a,ring[(i+1)%ring.length]));
     const survey = photos && photos.find(Boolean)?.site;
     const palette = townPlaster[townStreet];
     const neighborhoodFinish = palette && use !== 4 && area > 35 && meters < 12 && palette[seed%palette.length];
@@ -281,9 +297,9 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
       finish?.[1] ? color(finish[1]) : pitched ? townStreet && lowRise ? color(townTiles[townStreet][seed%4]) :
         roofColors[seed % roofColors.length] : concrete;
     const normal = signedArea > 0 ? -1 : 1;
-    const localShop = (a,b)=>profile.zemun && zemunShopEdges.has(edgeKey(a,b));
+    const localShop = (a,b)=>profile.zemun && zemunShopEdges(a,b);
     const commercial = use === 3 || profile.zemun && ring.some((a,i)=>localShop(a,ring[(i+1)%ring.length]));
-    const fitted = commercial && shops && ring.some((a,i)=>shops.has(edgeKey(a,ring[(i+1)%ring.length])));
+    const fitted = commercial && shops && ring.some((a,i)=>shops(a,ring[(i+1)%ring.length]));
     const primary = pannonian || commercial && !fitted && !survey ?
       primaryStreetWall(ring,normal,roadIndex,buildingIndex,pannonian ? 25 : 13,commercial ? localShop : undefined) : -1;
     let hasRelief = false;
@@ -347,7 +363,7 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
       const yardEntry = pannonian && narrow && length === Math.min(...sides) && (seed>>>9)%3 !== 0;
       const layout = facadeLayout(length,profile.family,phase,street && !yardEntry,commercial ? 3 : use);
       const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
-      const shop = shops?.get(edgeKey(a,b));
+      const shop = shops?.(a,b);
       if (shop && layout.family < 7 && layout.bays < 32 && eaves - Math.max(gradeA,gradeB) >= 2.4) {
         const [fraction,kind] = shop;
         const bay = Math.min(layout.bays-1,Math.floor(fraction*layout.bays));
