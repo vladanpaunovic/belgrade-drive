@@ -95,6 +95,9 @@ def scenery(raw, x, z, size):
     buildings = [polygon(rings, 4) for rings in massing.get('ground', [])]
     replaced = set(massing.get('omit', []))
     homes, roads, streets, blocked, planted, low_clearances = [], [], [], [], [], []
+    for _, track, *_ in raw.get('tramTracks', []):
+        # At-grade tracks can follow a separate reservation outside the street.
+        blocked.append(LineString(np.asarray(track)/100).buffer(1.34))
     for index, (meters, _, ring, *details) in enumerate(raw['buildings']):
         shape = polygon([ring])
         if index not in replaced:
