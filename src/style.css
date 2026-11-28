@@ -290,6 +290,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   justify-self: end;
 }
 .dashboard { width: clamp(210px, 21vw, 296px); }
+#dashboard-toggle { display: none; }
 .drive-readout {
   position: relative;
   display: flex;
@@ -643,18 +644,35 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .city-services-panel { bottom: 78px; }
 }
 
-/* The lower-left map otherwise covers the player's torso and the contact point. */
+/* Keep the middle of the chase view clear of the map and dashboard. */
 @media (pointer: coarse) and (max-width: 540px) and (orientation: portrait) {
-  .lower-hud:has(#dashboard[hidden]) .minimap {
+  .lower-hud .minimap {
     position: fixed;
     top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--phone-launch-height) + 6px);
     left: max(var(--edge), env(safe-area-inset-left));
     width: var(--map-width);
   }
-  .lower-hud:has(#dashboard[hidden]) .city-services-panel {
+  .lower-hud .city-services-panel {
     position: static;
     width: auto;
   }
+  .dashboard { width: min(172px, 47vw); }
+  .drive-readout { margin-bottom: 0; padding: 0 0 0 6px; gap: 3px; }
+  #dashboard-toggle {
+    display: block;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 5px;
+    border: 0;
+    border-left: 1px solid var(--stroke);
+    color: var(--mint);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .dashboard:has(#dashboard-toggle[aria-expanded="false"]) :is(.instrument-housing, .fm-deck),
+  .touch-actions button:disabled { display: none; }
 }
 
 @media (max-height: 560px) and (min-width: 541px) {

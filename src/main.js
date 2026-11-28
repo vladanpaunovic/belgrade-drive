@@ -348,7 +348,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const firstCarMarker = document.getElementById('starter-car-marker');
   const touch = window.matchMedia('(pointer: coarse)');
   let firstDrive = firstVisit;
-  let firstDriveUntil;
+  const dashboardToggle = document.getElementById('dashboard-toggle');
+  dashboardToggle.addEventListener('click', () => {
+    dashboardToggle.setAttribute('aria-expanded', String(dashboardToggle.getAttribute('aria-expanded') !== 'true'));
+  });
   const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
   const meleeBlocked = (x, z, radius) => cityWorld.colliderAt(x, z, radius) || scenery.colliderAt(x, z, radius) ||
     multiplayer?.carColliderAt(x, z, radius);
@@ -955,14 +958,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       if (ui['drive-hint'].textContent !== hint) ui['drive-hint'].textContent = hint;
     }
     const activity = multiplayer.activityGuide();
-    if (firstDrive && multiplayer.ready) {
-      firstDriveUntil ??= time + 75;
-      if (role === 'passenger' || (role === 'driver' && Math.abs(state.speed) > 1)) {
-        firstDrive = false;
-        playerSetup.setFirstRide(undefined);
-      }
+    if (firstDrive && multiplayer.ready && (role === 'passenger' || (role === 'driver' && Math.abs(state.speed) > 1))) {
+      firstDrive = false;
+      playerSetup.setFirstRide(undefined);
     }
-    const guide = firstDrive && multiplayer.ready && time < firstDriveUntil && !activity;
+    const guide = firstDrive && multiplayer.ready && !activity;
     const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
     const owned = multiplayer.own?.owned;
     if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
@@ -988,7 +988,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const interaction = state.driving ? 'Exit car' : 'Take a seat';
     const title = activity?.title ?? welcomeTitle ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
-    const detail = activity?.detail ?? welcomeDetail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
+    const driverDetail = navigation.destination ? 'Follow the route on your map.' : 'Open Map to choose a destination.';
+    const detail = activity?.detail ?? welcomeDetail ?? (role === 'driver' ? driverDetail :
+      state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
     if (!ui.notice.hidden && (knockdownNotice ? !isDown(performance.now()) : time - lastNotice > 4.5)) ui.notice.hidden = true;

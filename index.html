@@ -239,9 +239,10 @@
             <div class="drive-readout">
               <span><output id="speed" aria-label="Speed in kilometers per hour" aria-live="off">00</output> km/h</span>
               <output id="drive-gear" aria-label="Selected gear" aria-live="off">Gear 1</output>
+              <button id="dashboard-toggle" type="button" aria-label="Dashboard" aria-controls="instrument-panel yugo-radio" aria-expanded="false">Dash</button>
               <p id="drive-hint" role="status"></p>
             </div>
-            <div class="instrument-housing">
+            <div id="instrument-panel" class="instrument-housing">
               <canvas id="instrument-cluster" width="704" height="332" aria-hidden="true"></canvas>
               <p class="car-name">YUGO KORAL 55</p>
               <output id="yugo-warnings" class="visually-hidden" aria-label="Dashboard warning lights" aria-live="off"></output>
