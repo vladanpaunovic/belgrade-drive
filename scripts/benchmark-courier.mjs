@@ -20,8 +20,15 @@ const activeDriver = process.env.ACTIVE_DRIVER === '1';
 const borcaDrive = activeDriver && process.env.CITY_ROUTE === 'borca';
 const coldDrive = process.env.COLD_DRIVE === '1';
 const constrained = process.env.CONSTRAINED === '1';
+const entryDrive = process.env.ENTRY_DRIVE === '1';
 if (coldDrive) assert(activeDriver && constrained, 'COLD_DRIVE requires ACTIVE_DRIVER=1 and CONSTRAINED=1');
-const activeDuration = borcaDrive ? 110_000 : 38_000;
+if (entryDrive) assert(activeDriver, 'ENTRY_DRIVE requires ACTIVE_DRIVER=1');
+const activeDuration = entryDrive ? 6500 : borcaDrive ? 110_000 : 38_000;
+const cpuProfile = process.env.CPU_PROFILE;
+const chromeTrace = process.env.CHROME_TRACE;
+const engineRetry = process.env.ENTRY_ENGINE_RETRY === '1';
+if (chromeTrace) assert(entryDrive && cpuProfile, 'CHROME_TRACE requires a short entry CPU profile');
+if (engineRetry) assert(entryDrive && cpuProfile, 'ENTRY_ENGINE_RETRY requires a short entry CPU profile');
 const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
 const districtRoutes = {
@@ -129,7 +136,7 @@ try {
       else callback(now);
       if (drawing) {
         drawCallback = callback;
-        renderCpu.push([now, performance.now() - start]);
+        renderCpu.push([now, performance.now() - start, start]);
       }
     });
     const observer = new MutationObserver(()=>{
@@ -140,28 +147,106 @@ try {
     });
     observer.observe(document,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
   });
-  if (process.env.CPU_PROFILE) await page.addInitScript(() => {
+  if (cpuProfile) await page.addInitScript(() => {
+    const operations = window.replayRenderStalls = [];
     const calls = window.replayGLStalls = [];
+    let stage, object, material;
+    const objectLabel = () => object && {
+      id: object.id, path: [object.name, object.parent?.name, object.parent?.parent?.name].filter(Boolean),
+      geometry: object.geometry?.type, material: material?.name, type: material?.type, materialId: material?.id,
+    };
+    (window.__THREE_DEVTOOLS__ ??= new EventTarget()).addEventListener('observe', ({detail: renderer}) => {
+      if (!renderer.isWebGLRenderer) return;
+      const draw = renderer.renderBufferDirect;
+      renderer.renderBufferDirect = function(camera, scene, geometry, mat, mesh, group) {
+        object = mesh;
+        material = mat;
+        try { return draw.apply(this, arguments); }
+        finally { object = material = undefined; }
+      };
+      for (const method of ['render', 'compile', 'initTexture', 'copyTextureToTexture', 'setRenderTarget']) {
+        const native = renderer[method];
+        renderer[method] = function(...args) {
+          const previous = stage;
+          const target = method === 'setRenderTarget' ? args[0] : this.getRenderTarget();
+          stage = target ? target.depthTexture ? 'city' : 'offscreen' : 'screen';
+          stage += `.${method}`;
+          const start = performance.now();
+          try { return native.apply(this, args); }
+          finally {
+            const ms = performance.now() - start;
+            if (ms > 20) operations.push({stage, start, ms, label: args[0]?.name || args[0]?.type});
+            stage = previous;
+          }
+        };
+      }
+    });
     const gl = WebGL2RenderingContext.prototype;
+    const shaders = new WeakMap(), attached = new WeakMap(), programs = new WeakMap();
+    for (const name of ['shaderSource', 'attachShader', 'linkProgram']) {
+      const native = gl[name];
+      gl[name] = function(program, value) {
+        if (name === 'shaderSource') shaders.set(program, value);
+        if (name === 'attachShader') {
+          if (!attached.has(program)) attached.set(program, []);
+          attached.get(program).push(shaders.get(value));
+        }
+        if (name === 'linkProgram') programs.set(program, {start:performance.now(), stage, shaders:attached.get(program)});
+        return native.apply(this, arguments);
+      };
+    }
     for (const name of ['getProgramParameter','getProgramInfoLog','getShaderInfoLog','getUniformLocation',
-      'getActiveUniform','getAttribLocation','texSubImage2D','texImage2D','generateMipmap','bufferData']) {
+      'getActiveUniform','getAttribLocation','useProgram','texSubImage2D','texImage2D',
+      'texStorage2D','generateMipmap','bufferData','bufferSubData','blitFramebuffer','bindFramebuffer',
+      'drawElements','drawElementsInstanced','drawArrays','drawArraysInstanced','flush','finish']) {
       const native = gl[name];
       gl[name] = function(...args) {
         const start = performance.now();
         const value = native.apply(this,args);
         const ms = performance.now()-start;
         if (ms>6) {
-          const source = name==='texSubImage2D' && args.at(-1);
-          calls.push({name,start,ms,texture:source?.src || undefined,width:source?.width,height:source?.height});
+          const source = name.startsWith('tex') && args.at(-1);
+          const program = programs.get(args[0]);
+          calls.push({name,start,ms,stage,object:objectLabel(),query:name==='getProgramParameter' ? args[1] : undefined,
+            texture:source?.src || undefined,width:source?.width,height:source?.height,stack:new Error().stack,
+            linked:program && {start:program.start,stage:program.stage,
+              defines:program.shaders?.[0]?.match(/^#define (?:SHADER_\w+|(?:USE|IS)_\w+).*$/gm)}});
         }
         return value;
       };
     }
   });
+  if (entryDrive && cpuProfile) await page.addInitScript(() => {
+    const audio = window.replayAudio = {contexts:[], resumes:[], synth:[], loops:[]};
+    const Audio = window.AudioContext;
+    window.AudioContext = new Proxy(Audio, {construct(target, args) {
+      const start = performance.now();
+      const context = new target(...args);
+      audio.contexts.push({start, ms:performance.now() - start, state:context.state});
+      return context;
+    }});
+    const resume = Audio.prototype.resume;
+    Audio.prototype.resume = function() {
+      const start = performance.now();
+      const result = resume.call(this);
+      audio.resumes.push({start, ms:performance.now() - start});
+      return result;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      if (this.loop && this.buffer?.duration === 2 && this.buffer.sampleRate === 16000) audio.synth.push(performance.now());
+      else if (this.loop) audio.loops.push({start:performance.now(), duration:this.buffer.duration});
+      return start.apply(this, args);
+    };
+    window.addEventListener('keydown', event => {
+      if (event.code === 'KeyW' && audio.firstThrottle === undefined) {
+        audio.firstThrottle = performance.mark('courier-first-throttle').startTime;
+      }
+    }, {capture:true});
+  });
   if (observeTileDraws) await page.addInitScript(() => {
     const draws = window.replayTileDraws = new Map();
-    window.__THREE_DEVTOOLS__ = new EventTarget();
-    window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail: scene}) => {
+    (window.__THREE_DEVTOOLS__ ??= new EventTarget()).addEventListener('observe', ({detail: scene}) => {
       if (!scene.isScene) return;
       scene.addEventListener('childadded', ({child}) => {
         const match = /^Belgrade tile (-?\d+_-?\d+)$/.exec(child.name);
@@ -199,7 +284,11 @@ try {
     showers:0, snowfall:0, wind_speed_10m:10, wind_direction_10m:130,
   }}}));
   await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*', route => route.fulfill({status:503,body:''}));
+  let engineWorkerRequests = 0;
+  if (engineRetry) await page.route('**/assets/vehicle-engine-worker-*.js', route => ++engineWorkerRequests === 1
+    ? route.fulfill({status:503, body:''}) : route.continue());
   let leg = 0, started, timer, parkedMeters = 0, captureTarget, capturePosition;
+  let firstThrottleKey, firstForwardMs;
   const drive = packDrive({...makeDriveState(),speed});
   await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
     let ack = 0;
@@ -231,6 +320,7 @@ try {
       if (msg.t === 'input') {
         ack = msg.input[0];
         if (activeDriver) {
+          if (entryDrive && msg.input[1] > 0) firstForwardMs ??= Math.round(performance.now() - firstThrottleKey);
           inputs.throttle += Number(msg.input[1] > 0);
           inputs.steering += Number(msg.input[2] !== 0);
           simulateDrive(driver, driverState, msg.input, trafficMap.collide, vehicleSpecs('yugo').drive);
@@ -247,7 +337,18 @@ try {
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:50,
         downloadThroughput:1250000,uploadThroughput:250000});
     }
+    async function startProfiler() {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Performance.enable');
+      await session.send('Profiler.enable');
+      await session.send('Profiler.start');
+      return session;
+    }
     if (coldDrive) await throttleDevice();
+    const entryProfiler = entryDrive && cpuProfile && await startProfiler();
+    const tracer = chromeTrace && await browser.newBrowserCDPSession();
+    if (tracer) await tracer.send('Tracing.start', {transferMode:'ReturnAsStream',
+      categories:'devtools.timeline,disabled-by-default-devtools.timeline,toplevel,blink.user_timing,cc,viz,gpu'});
     await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:4173');
     await page.waitForSelector('#game:not(.city-pending)',{timeout:90000});
     await page.locator('#loading').waitFor({state:'hidden',timeout:90000});
@@ -258,6 +359,7 @@ try {
     }
     async function hold(key, down) {
       if (down && !held.has(key)) {
+        if (entryDrive && key === 'KeyW') firstThrottleKey ??= performance.now();
         await page.keyboard.down(key);
         held.add(key);
       } else if (!down && held.has(key)) {
@@ -316,23 +418,23 @@ try {
       started = undefined;
       if (!activeDriver) await page.waitForTimeout(2200);
       let profiler, navigationStart;
-      if (process.env.CPU_PROFILE) {
-        profiler = await page.context().newCDPSession(page);
-        await profiler.send('Performance.enable');
+      if (cpuProfile) {
+        profiler = entryProfiler || await startProfiler();
         navigationStart = (await profiler.send('Performance.getMetrics')).metrics.find(m=>m.name==='NavigationStart').value;
-        await profiler.send('Profiler.enable');
-        await profiler.send('Profiler.start');
       }
-      started = performance.now();
       const routeMeters = stream ? 3000 : route.length;
-      const steering = activeDriver && steer(route);
-      const result = await page.evaluate(duration => new Promise(resolve => {
+      if (!entryDrive) started = performance.now();
+      let steering = activeDriver && !entryDrive && steer(route);
+      const replay = page.evaluate(duration => new Promise(resolve => {
         let first, last;
         const frames = [], stalls = [];
         const streets = new Set();
         const street = document.getElementById('street');
         function sample(now) {
-          first ??= now;
+          if (first === undefined) {
+            first = now;
+            window.replaySamplingStarted = true;
+          }
           if (!(frames.length % 30)) streets.add(street.textContent);
           if (last !== undefined) {
             frames.push(now-last);
@@ -373,29 +475,57 @@ try {
         }
         requestAnimationFrame(sample);
       }), activeDriver ? activeDuration : routeMeters/speed*1000);
+      if (entryDrive) {
+        await page.waitForFunction(() => window.replaySamplingStarted);
+        started = performance.now();
+        steering = steer(route);
+      }
+      const result = await replay;
       if (steering) {
         await steering;
       }
+      if (tracer) {
+        const complete = new Promise(resolve => tracer.once('Tracing.tracingComplete', resolve));
+        await tracer.send('Tracing.end');
+        const {stream: handle} = await complete;
+        const chunks = [];
+        for (;;) {
+          const {data, eof, base64Encoded} = await tracer.send('IO.read', {handle});
+          chunks.push(Buffer.from(data, base64Encoded ? 'base64' : 'utf8'));
+          if (eof) break;
+        }
+        await tracer.send('IO.close', {handle});
+        await writeFile(chromeTrace, Buffer.concat(chunks));
+      }
       if (profiler) {
         const {profile} = await profiler.send('Profiler.stop');
-        const glStalls = await page.evaluate(()=>window.replayGLStalls);
-        await writeFile(process.env.CPU_PROFILE+'.'+index+'.json',JSON.stringify({profile,navigationStart,result,glStalls}));
+        const timings = await page.evaluate(() => ({glStalls:window.replayGLStalls, renderStalls:window.replayRenderStalls,
+          audio:window.replayAudio,
+          callbacks:window.replayRenderCpu.filter(([,ms]) => ms > 20)}));
+        await writeFile(cpuProfile+'.'+index+'.json',JSON.stringify({profile,navigationStart,readyMs,firstForwardMs,result,...timings}));
+        if (entryDrive) {
+          assert.equal(timings.audio.synth.length, 6, 'All six engine loops started');
+          assert(Number.isFinite(firstForwardMs), 'The first real throttle reached the room');
+          if (engineRetry) assert.equal(engineWorkerRequests, 2, 'The engine recovered from the failed worker request');
+        }
         await profiler.detach();
       }
       assert(result.frames>60);
       console.log(JSON.stringify({browser:browser.version(),profile:mobile?'phone viewport':'desktop',
         ...display,readyMs,constrained,coldDrive,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(activeDriver ? route.nearest(driver.x, driver.z) - activeStart : routeMeters),
-        ...(activeDriver && { driver:inputs, finish:[driver.x, driver.z] }), ...result}));
+        ...(activeDriver && { driver:inputs, finish:[driver.x, driver.z] }), ...(entryDrive && { firstForwardMs }), ...result}));
       if (activeDriver) {
-        assert(inputs.throttle > 100 && inputs.steering > 20, 'The production client sent throttle and steering');
-        assert(route.nearest(driver.x, driver.z) - activeStart >= 160, 'The keyboard-driven car covered at least 160 m');
+        assert(inputs.throttle > (entryDrive ? 10 : 100) && (entryDrive || inputs.steering > 20),
+          'The production client sent the expected driving inputs');
+        assert(route.nearest(driver.x, driver.z) - activeStart >= (entryDrive ? 10 : 160),
+          'The keyboard-driven car advanced along the route');
       }
-      if (borcaDrive) {
+      if (borcaDrive && !entryDrive) {
         assert(driver.z < -9216, 'Keyboard driving crossed the northern tile boundary in Borča');
         assert(result.drawnStreamedTiles.includes('-1_-7'), 'The newly entered destination tile reached the renderer');
       }
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
-      if (observeTileDraws) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
+      if (observeTileDraws && !entryDrive) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
       if (process.env.MAX_FRAME_MS) assert(result.maxMs<=Number(process.env.MAX_FRAME_MS),
         `Slowest frame was ${result.maxMs} ms (budget ${process.env.MAX_FRAME_MS} ms)`);
     }

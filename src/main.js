@@ -47,7 +47,7 @@ import { createTransit } from './transit.js';
 import { vehicleSpecs } from './vehicles.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
-import { createWorldAudio } from './world-audio.js';
+import { createWorldAudio, prepareWorldAudio } from './world-audio.js';
 import { createVehicleInstruments } from './vehicle-instruments.js';
 import { createYugoWarningLights } from './yugo-warning-lights.js';
 
@@ -329,7 +329,7 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, afterFirstControl }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const screenReady = cityRenderer.prepareScreen();
   const wallet = localWallet();
@@ -355,7 +355,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const sound = createWorldAudio({
     button: ui['city-sound'], car, traffic: () => multiplayer.movingCars, transit, sidewalk, cafePatrons, cityWorld, groundLevel,
     onSpeech: radio.setDialogue,
-  });
+  }, audio);
   const avatar = { pedestrian, animate, pose };
   const fightButtons = document.querySelectorAll('[data-key="KeyJ"], [data-key="KeyK"], [data-key="KeyL"]');
   const guardButtons = document.querySelectorAll('[data-key="KeyK"]');
@@ -1263,6 +1263,8 @@ async function init() {
     });
     const modelsReady = Promise.all(common.map(model => sourceModels.load(model, { priority: false }).then(trackModel)));
     const { textures, ready: materialsReady, refine } = loadMaterials(renderer, scene, fraction => loading.report('materials', fraction));
+    // Audio device initialization can block. Run it while the startup downloads are in flight.
+    const audioReady = new Promise(resolve => setTimeout(() => resolve(prepareWorldAudio()), 0));
     const wetness = { value: 0 };
     const vehicleWeather = { wetness, snow: { value: 0 } };
     const cityReady = Promise.all(mapFiles.map(file => file.then(trackMap))).then(async ([map, elevations, manifest]) => {
@@ -1282,8 +1284,8 @@ async function init() {
       ]);
       return { map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress };
     });
-    const [{ map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress }, profile] = await Promise.all([
-      cityReady, selectedReady, modelsReady, materialsReady,
+    const [{ map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress }, profile, audio] = await Promise.all([
+      cityReady, selectedReady, audioReady, modelsReady, materialsReady,
     ]);
     loading.report('city', .5);
     const { terrain, blocked: worldBlocked } = cityWorld;
@@ -1312,7 +1314,7 @@ async function init() {
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
     await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, afterFirstControl });
+      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl });
     loading.complete();
   } catch (error) {
     console.error(error);

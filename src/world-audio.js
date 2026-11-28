@@ -17,12 +17,26 @@ const impactSounds = {
   street: { pitch: 204, noise: 1120, decay: .14 },
 };
 
-export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech }) {
+function openAudioContext() {
+  const Audio = window.AudioContext ?? window.webkitAudioContext;
+  if (Audio) {
+    try { return new Audio(); } catch { /* A later gesture can retry. */ }
+  }
+}
+
+export function prepareWorldAudio() {
+  let muted = false;
+  try { muted = localStorage.getItem(muteKey) === 'off'; } catch { /* Session setting still works. */ }
+  return { context: muted ? undefined : openAudioContext(), muted };
+}
+
+export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech }, prepared) {
   const files = new Map();
   const decoding = new Map();
   const buffers = new Map();
   const loops = new Map();
   const passing = new Map();
+  let { muted } = prepared;
   let context;
   let master;
   let exterior;
@@ -35,8 +49,6 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   let doorSounds = [];
   const speech = new Map();
   let impactNoise;
-  let muted = false;
-  try { muted = localStorage.getItem(muteKey) === 'off'; } catch { /* Session setting still works. */ }
 
   function fetchClip(name) {
     if (!files.has(name)) {
@@ -65,10 +77,10 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   }
 
   function unlock() {
-    const Audio = window.AudioContext ?? window.webkitAudioContext;
-    if (!Audio) return;
+    if (muted) return;
     if (!context) {
-      try { context = new Audio(); } catch { return; }
+      context = prepared.context ?? openAudioContext();
+      if (!context) return;
       const limiter = context.createDynamicsCompressor();
       limiter.threshold.value = -10;
       limiter.knee.value = 12;
