@@ -29,7 +29,6 @@ SOURCE = ('https://dataforgood-fb-data.s3.amazonaws.com/'
           'forests/v2/global/dinov3_global_chm_v2_ml3/chm')
 STEP = 2
 PAD = 16
-SHARD = 4
 CELL = 24
 STAND_RADIUS = [0, 6.5, 10.5, 15]
 SPORTS = [('leisure', kind) for kind in ('pitch', 'playground', 'track', 'golf_course')]
@@ -40,7 +39,7 @@ def read(path):
 
 
 def write(path, data):
-    path.write_text(json.dumps(data, separators=(',', ':')) + '\n')
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
 def tile_at(x, z, size):
@@ -291,17 +290,15 @@ def main():
         write(args.cache/'sample.json', {keys[key]:rows for key,rows in picked.items()})
         print(counts)
         return
-    shards = defaultdict(dict)
-    for (i,j), trees in sorted(picked.items()):
-        shards[f'{i//SHARD}_{j//SHARD}'][f'{i}_{j}'] = pack(trees)
-    output = data/'urban-canopy'
-    output.mkdir(exist_ok=True)
-    for shard, trees in shards.items():
-        write(output/f'{shard}.json', trees)
-    for path in output.glob('*.json'):
-        if path.stem not in shards:
-            path.unlink()
-    write(ROOT/'src/urban-canopy-index.json', sorted(shards))
+    for tile_key, filename in keys.items():
+        path = data/'city'/f'{filename}.json'
+        raw = read(path)
+        previous = raw.pop('urbanCanopy', None)
+        trees = picked.get(tile_key)
+        if trees:
+            raw['urbanCanopy'] = pack(trees)
+        if previous != raw.get('urbanCanopy'):
+            write(path, raw)
 
 
 if __name__ == '__main__':

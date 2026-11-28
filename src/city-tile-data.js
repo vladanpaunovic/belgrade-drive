@@ -78,7 +78,7 @@ export function readTileGeometry(raw, key, size, step) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
   return {left,top,key,inside:raw.inside,street,realm,heightData:raw.height,height,buildings,buildingIndex,roadIndex,water,roads,segments,
-    parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? [], cover:raw.cover};
+    parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
 export function readTile(raw, key, size, step) {

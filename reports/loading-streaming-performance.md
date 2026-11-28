@@ -1,5 +1,11 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated cold drive and Safari audio
+
+After integrating parking, reflection lighting, trackpad input, street frontages, canopy, and combat, the cold Borča keyboard replay at `b529c5f` covered 1,415 m in 110 seconds. The room received 1,584 forward and 549 steering commands. Both newly fetched tiles reached the renderer. On the M5 with the phone viewport, 4× CPU and 10 Mbit/s network setting, frame intervals were 16.8 ms p99 and 33.4 ms maximum with zero over 50 ms. The bridge keyboard replay covered 258 m with a 16.8 ms maximum. Five desktop cold starts had a 1.764 s median. Three constrained cold starts had a 13.004 s median and 13.35 MB completed at entry. The corresponding original medians were 2.659 and 37.594 s.
+
+Mobile Safari on the iPhone 17e simulator at `014f153` also opened a suspended audio context during entry. An XCTest press of **Forward** reached the room, resumed audio in 42 ms, and started the six generated engine layers. Both progressively upgraded street photos rendered with a WebGL error code of zero. This used a simulator and a local room fixture.
+
 ## First keyboard input in a cold drive
 
 The integrated `8162cd1` runs recorded isolated 166.6 ms and 233.3 ms frame gaps near entry, with no tile response near either gap. The diagnostic baseline was `953bf68`, whose production sources are identical. A quiet bridge replay reproduced a 166.7 ms gap. V8 sampled about 91 ms in the first W key’s audio unlock and 66 ms in `engineWave` during the following game callback. In the Borča trace the same two stacks took about 94 ms and 68 ms. Direct Web Audio instrumentation in a later Borča sample measured 91.0 ms in `new AudioContext` on the first key. The original runs recorded frame intervals only, so individual frames from those runs cannot be attributed retrospectively.

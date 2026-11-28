@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sites from '../src/landmark-sites.json' with {type:'json'};
 import skyline from '../src/skyline-sites.json' with {type:'json'};
-import shards from '../src/urban-canopy-index.json' with {type:'json'};
 
 // CPU-only audit of the shipped mesh worker. Browser replays measure rendering and frame times.
 const root=new URL('../public/data/',import.meta.url);
@@ -10,8 +9,6 @@ const read=path=>JSON.parse(readFileSync(new URL(path,root)));
 const {tiles,tileSize:size,step}=read('city/manifest.json');
 const core=read('stari-grad.json').bounds, elevations=read('elevation.json');
 const rasters=new Map(tiles.map(key=>[key,read('city/'+key+'.json').height]));
-const canopy = process.env.NO_URBAN_CANOPY === '1' ? {} :
-  Object.assign({}, ...shards.map(shard=>read('urban-canopy/'+shard+'.json')));
 const hidden=[...sites,...skyline].map(site=>site.id);
 let result;
 globalThis.self={postMessage:data=>{result=data;}};
@@ -25,8 +22,9 @@ for (const key of tiles) {
     if (other!==key && rasters.has(other)) neighbours.push([other,rasters.get(other)]);
   }
   const raw=read('city/'+key+'.json');
+  if (process.env.NO_URBAN_CANOPY === '1') delete raw.urbanCanopy;
   const start=performance.now();
-  self.onmessage({data:{key,raw,neighbours,hidden,urbanCanopy:canopy[key]}});
+  self.onmessage({data:{key,raw,neighbours,hidden}});
   times.push({key,value:performance.now()-start});
   assert.equal(result.key,key);
   assert.ifError(result.error);
