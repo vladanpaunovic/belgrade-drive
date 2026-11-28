@@ -50,7 +50,9 @@ export function restoreCityTile(key, packets, materials) {
       mesh.boundingSphere = sphere;
     } else {
       const geometry = new THREE.BufferGeometry();
-      for (const {name,array,itemSize} of packet.attributes) geometry.setAttribute(name,new THREE.BufferAttribute(array,itemSize));
+      for (const {name,array,itemSize,normalized} of packet.attributes) {
+        geometry.setAttribute(name,new THREE.BufferAttribute(array,itemSize,normalized));
+      }
       if (packet.index) geometry.setIndex(new THREE.BufferAttribute(packet.index,1));
       geometry.boundingSphere = sphere;
       mesh = new THREE.Mesh(geometry,materials[packet.material]);

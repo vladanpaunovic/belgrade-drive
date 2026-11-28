@@ -1,22 +1,32 @@
 export function spatialIndex(size) {
-  const cells = new Map();
+  const columns = new Map();
   const empty = [];
-  const key = (i,j) => `${i},${j}`;
   return {
     insert(item, points, margin = 0) {
-      const x = points.map(p => p[0]), z = points.map(p => p[1]);
-      const x0 = Math.floor((Math.min(...x)-margin)/size), x1 = Math.floor((Math.max(...x)+margin)/size);
-      const z0 = Math.floor((Math.min(...z)-margin)/size), z1 = Math.floor((Math.max(...z)+margin)/size);
-      for (let j=z0;j<=z1;j++) {
-        for (let i=x0;i<=x1;i++) {
-          const cell = key(i,j);
-          if (!cells.has(cell)) cells.set(cell, []);
-          cells.get(cell).push(item);
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const [x,z] of points) {
+        left = Math.min(left,x);
+        right = Math.max(right,x);
+        top = Math.min(top,z);
+        bottom = Math.max(bottom,z);
+      }
+      const x0 = Math.floor((left-margin)/size), x1 = Math.floor((right+margin)/size);
+      const z0 = Math.floor((top-margin)/size), z1 = Math.floor((bottom+margin)/size);
+      for (let i=x0;i<=x1;i++) {
+        let column = columns.get(i);
+        if (!column) {
+          column = new Map();
+          columns.set(i,column);
+        }
+        for (let j=z0;j<=z1;j++) {
+          const cell = column.get(j);
+          if (cell) cell.push(item);
+          else column.set(j,[item]);
         }
       }
     },
     at(x,z) {
-      return cells.get(key(Math.floor(x/size),Math.floor(z/size))) ?? empty;
+      return columns.get(Math.floor(x/size))?.get(Math.floor(z/size)) ?? empty;
     },
   };
 }

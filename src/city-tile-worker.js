@@ -11,6 +11,26 @@ for (const name of ['grass','walls','roofs','cityFacade','asphalt','paths','sett
 materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0),materials.treeSide,materials.treeFront];
 
 let config, centerHeight;
+
+// Positions and texture coordinates need their full range. Unit normals and
+// vertex tints can travel directly to the GPU in normalized 16-bit attributes.
+function packAttribute(name, attribute) {
+  const {array,itemSize,normalized} = attribute;
+  if (name !== 'normal' && name !== 'color' || !(array instanceof Float32Array)) {
+    return {name,array,itemSize,normalized};
+  }
+  const signed = name === 'normal';
+  const packed = signed ? new Int16Array(array.length) : new Uint16Array(array.length);
+  const minimum = signed ? -1 : 0;
+  const scale = signed ? 32767 : 65535;
+  for (let i=0;i<array.length;i++) {
+    const value = array[i];
+    if (!(value >= minimum && value <= 1)) return {name,array,itemSize,normalized};
+    packed[i] = Math.round(value * scale);
+  }
+  return {name,array:packed,itemSize,normalized:true};
+}
+
 self.onmessage = ({data}) => {
   if (data.config) {
     config = data.config;
@@ -41,9 +61,10 @@ self.onmessage = ({data}) => {
       } else {
         geometry.computeBoundingSphere();
         packet.sphere = geometry.boundingSphere;
-        packet.attributes = Object.entries(geometry.attributes).map(([name,{array,itemSize}])=>{
-          transfers.push(array.buffer);
-          return {name,array,itemSize};
+        packet.attributes = Object.entries(geometry.attributes).map(([name,attribute])=>{
+          const packed = packAttribute(name,attribute);
+          transfers.push(packed.array.buffer);
+          return packed;
         });
         packet.index = geometry.index?.array;
         if (packet.index) transfers.push(packet.index.buffer);

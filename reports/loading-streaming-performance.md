@@ -1,5 +1,13 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Worker-to-GPU geometry
+
+Across all 1,539 tiles, packing unit normals and vertex colors into normalized 16-bit attributes cut the p95 mesh payload from 8,666,628 to 6,284,448 bytes (27%). The largest tile fell from 24,386,434 to 17,737,546 bytes. Triangle counts matched for every tile. Positions, UVs, indices and tree transforms retain their original precision.
+
+A paired worker sweep ran each tile through the `d7936de` and revised workers in the same Node process, alternating their order by tile. Median build time was 8.53 and 8.75 ms respectively. P95 was 60.94 and 59.21 ms. This was a busy development machine. The payload figures are independent of host load. Reproduce the payload distributions with `node scripts/benchmark-city-tiles.mjs` on each checkout.
+
+Two matched Zemun captures used `CITY_ROUTE=zemun CAPTURE_METERS=66 CAPTURE_ONLY=1` with the production renderer. At least 99% of RGB channel values across the 1440 × 900 frame agreed within one level out of 255. Worker restoration tests also measure the maximum numeric error for each packed attribute and compare the original mesh bounds, geometry and instances.
+
 ## Integrated game with citywide street detail
 
 The original game at `42317eb` and the integrated streets at `e22a053` used the same Python static server, disabled browser cache, production build settings and benchmark scripts. Chrome 158 ran on an Apple M5 Mac. Desktop used a 1440 × 900 viewport. Constrained startup used 4× CPU throttling, 50 ms latency and a 10 Mbit/s connection.

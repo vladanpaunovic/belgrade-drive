@@ -32,6 +32,7 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   const original = buildCityTile(tile,height,materials,core,step,size,()=>false);
   const restored = restoreCityTile(key,response.meshes,materials);
   assert.equal(restored.children.length,original.children.length);
+  const packedTypes = new Set();
   for (const [i,mesh] of restored.children.entries()) {
     const expected = original.children[i];
     assert.equal(mesh.material,expected.material);
@@ -46,8 +47,22 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
       assert.deepEqual(mesh.instanceMatrix.array,expected.instanceMatrix.array);
     }
     for (const [name,attr] of Object.entries(expected.geometry.attributes)) {
-      assert.deepEqual(mesh.geometry.attributes[name].array,attr.array);
+      const actual = mesh.geometry.attributes[name];
+      if (actual.normalized && !attr.normalized) {
+        assert(['color','normal'].includes(name));
+        packedTypes.add(name);
+        const scale = name === 'normal' ? 32767 : 65535;
+        assert.equal(actual.array.byteLength,attr.array.byteLength / 2);
+        let maxError = 0;
+        for (let offset=0;offset<attr.array.length;offset++) {
+          maxError = Math.max(maxError,Math.abs(actual.array[offset]/scale-attr.array[offset]));
+        }
+        assert(maxError <= .50001/scale);
+      } else {
+        assert.deepEqual(actual.array,attr.array);
+      }
     }
     assert.deepEqual(mesh.geometry.index?.array,expected.geometry.index?.array);
   }
+  assert.deepEqual(packedTypes,new Set(['color','normal']));
 });
