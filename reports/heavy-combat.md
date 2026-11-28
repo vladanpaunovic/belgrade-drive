@@ -1,5 +1,15 @@
 # Heavy strike follow-up
 
+## Contact-driven knockdowns
+
+The 6.3 s comparison shows the previous and current knockdowns at the same raised street edge and facade. Both pairs use the regular follow camera, orbited through the mouse controls. At the street edge, the ground under the head is 8 cm higher than at the feet and the body reaches 87°. The facade stops the recorded fall at 14°. [Follow-camera comparison](contact-knockdown.mp4)
+
+The rendered rig tips in the incoming direction. Gravity continues the tip until the body meets the ground. A glancing wall contact removes the inward component and lets the fall slide along the facade. A direct contact stops the tip and folds the knees. The fall samples four points on the body against the existing city footprints and ground heights. Movement and hit eligibility still use the existing room state and foot collider. Reduced motion uses a crouch through the knockdown period.
+
+The NPC replay waits at least 110 ms after Miki recovers from breaking the guard. A quick lands the knockdown. With the same input delay, the NPC interrupts a second heavy during wind-up. In PvP, the defender can recover into a held guard and block a follow-up.
+
+Run `COMBAT_JITTER=1 COMBAT_RETRANSMIT=1 node scripts/check-heavy-combat.mjs --run` to exercise the real room with two Chromium clients. The test bridge delays a selected message by an additional 120 ms and holds subsequent messages behind it, preserving WebSocket order. The recorded run had 52 batches, with up to five messages per batch and four combat messages held. Both clients rendered the confirmed knockdown and recovery. The solo runs cover wall clearance and recoil reconciliation, the raised street edge, reduced motion, and Chromium touch controls.
+
 On `a669d6c`, a successful guard break left the attacker recovering for 720 ms. A stationary Student in reach could recover in 340 ms and land a 340 ms quick punch at 680 ms, 40 ms before the attacker could guard.
 
 | Outcome | Attacker recovery after wind-up | Defender stagger | Knockdown progress |
