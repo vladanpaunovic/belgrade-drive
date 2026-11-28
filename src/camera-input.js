@@ -1,7 +1,11 @@
+function modified(event) {
+  return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+}
+
 export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
   const touches = new Map();
   const hasGestureEvents = typeof window.GestureEvent === 'function';
-  let controlHeld = false;
+  let keyboardModified = false;
   let touchDistance;
   let gestureScale;
 
@@ -15,13 +19,22 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
     if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
   }
 
+  function endGesture() {
+    if (gestureScale === undefined) return;
+    gestureScale = undefined;
+    look.hold(performance.now());
+  }
+
   function cancel() {
+    endGesture();
+    if (touchDistance !== undefined) look.hold(performance.now());
+    touchDistance = undefined;
     const id = look.pointerId;
     if (id !== undefined && !touches.has(id)) release(id);
-    if (touchDistance !== undefined || gestureScale !== undefined) look.hold(performance.now());
-    touchDistance = gestureScale = undefined;
-    for (const id of touches.keys()) release(id);
-    touches.clear();
+    for (const id of touches.keys()) {
+      touches.delete(id);
+      release(id);
+    }
   }
 
   canvas.addEventListener('pointerdown', event => {
@@ -33,6 +46,7 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
       look.endDrag(look.pointerId, performance.now());
       touchDistance = distanceBetweenTouches();
     } else if (event.isPrimary && !touches.size && look.beginDrag(pointerId, clientX, clientY)) {
+      endGesture();
       startOrbit();
       if (pointerType === 'touch') touches.set(pointerId, event);
       canvas.setPointerCapture(pointerId);
@@ -62,31 +76,39 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
     }
     release(pointerId);
   }
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(name, endPointer);
+  canvas.addEventListener('pointerup', endPointer);
+  for (const name of ['pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(name, ({ pointerId }) => {
+      if (look.pointerId === pointerId || touches.has(pointerId)) cancel();
+    });
   }
 
-  // A Chromium pinch has ctrlKey but does not press a keyboard key.
-  function trackControl(event) { controlHeld = event.ctrlKey; }
-  window.addEventListener('keydown', trackControl, true);
-  window.addEventListener('keyup', trackControl, true);
-  window.addEventListener('pointermove', trackControl, true);
-  window.addEventListener('blur', () => {
-    controlHeld = false;
+  // Chromium adds Ctrl to pinch wheels, while macOS WebKit can omit modifiers on gestures.
+  function trackModifiers(event) {
+    keyboardModified = modified(event);
+    if (keyboardModified) endGesture();
+  }
+  window.addEventListener('keydown', trackModifiers, true);
+  window.addEventListener('keyup', trackModifiers, true);
+  window.addEventListener('pointermove', trackModifiers, true);
+  function loseFocus() {
+    keyboardModified = false;
     cancel();
-  });
+  }
+  window.addEventListener('blur', loseFocus);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancel();
+    if (document.hidden) loseFocus();
   });
 
   canvas.addEventListener('wheel', event => {
-    if (!active() || event.metaKey || event.altKey || event.shiftKey || event.buttons || touches.size) return;
+    if (!active() || keyboardModified || event.metaKey || event.altKey || event.shiftKey || event.buttons ||
+        look.pointerId !== undefined || touches.size || gestureScale !== undefined) return;
     const mode = event.deltaMode;
     const { deltaX, deltaY } = event;
     if ((!deltaX && !deltaY) || !Number.isFinite(deltaX) || !Number.isFinite(deltaY)) return;
     const now = performance.now();
     if (event.ctrlKey) {
-      if (controlHeld || hasGestureEvents || !canZoom() || mode !== 0 || deltaX || !event.cancelable) return;
+      if (hasGestureEvents || !canZoom() || mode !== 0 || deltaX || !event.cancelable) return;
       event.preventDefault();
       look.zoomBy(-deltaY / 100);
       look.hold(now);
@@ -99,25 +121,30 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
     look.swipe(dx, dy, now);
   }, { passive: false });
 
-  canvas.addEventListener('gesturestart', event => {
-    if (!canZoom() || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !event.cancelable) return;
+  document.addEventListener('gesturestart', event => {
+    endGesture();
+    if (event.target !== canvas || !canZoom() || keyboardModified || modified(event) ||
+        !event.cancelable || touches.size || look.pointerId !== undefined) return;
     event.preventDefault();
     gestureScale = 1;
     look.hold(performance.now());
   }, { passive: false });
-  canvas.addEventListener('gesturechange', event => {
-    if (gestureScale === undefined || !canZoom()) return;
+  document.addEventListener('gesturechange', event => {
+    if (gestureScale === undefined) return;
+    if (event.target !== canvas || !canZoom() || keyboardModified || modified(event) || !event.cancelable) {
+      endGesture();
+      return;
+    }
     event.preventDefault();
-    if (touches.size || !Number.isFinite(event.scale) || event.scale <= 0) return;
-    look.zoomBy(Math.log(event.scale / gestureScale));
+    if (!Number.isFinite(event.scale) || event.scale <= 0) return;
+    look.zoomBy(Math.log(event.scale) - Math.log(gestureScale));
     gestureScale = event.scale;
     look.hold(performance.now());
   }, { passive: false });
-  canvas.addEventListener('gestureend', event => {
+  document.addEventListener('gestureend', event => {
     if (gestureScale === undefined) return;
-    event.preventDefault();
-    gestureScale = undefined;
-    look.hold(performance.now());
+    if (event.target === canvas && canZoom() && !keyboardModified && !modified(event)) event.preventDefault();
+    endGesture();
   }, { passive: false });
 
   return { cancel, get pinching() { return touchDistance !== undefined || gestureScale !== undefined; } };

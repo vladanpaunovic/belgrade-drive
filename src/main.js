@@ -56,7 +56,7 @@ const settings = {
 const keyMap = {
   ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD',
 };
-const actions = new Set(['KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyL', 'KeyC', 'KeyV']);
+const actions = new Set(['KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyL', 'KeyC', 'KeyV', 'KeyZ', 'KeyX']);
 const heldKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyK', 'Space', 'ShiftLeft', 'ShiftRight']);
 const clamp = THREE.MathUtils.clamp;
 
@@ -411,6 +411,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const carName = document.querySelector('.car-name');
   const hornControls = document.querySelectorAll('[data-horn]');
   const talkControls = document.querySelectorAll('[data-talk]');
+  const zoomControls = document.querySelectorAll('[data-camera-zoom]');
   let nextHorn = 0;
   let tripDistance = 0;
   let handbrake = false;
@@ -431,9 +432,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (track) ui['sky-caption'].textContent = track.callsign;
   }
 
+  const canZoom = () => view.mode < 2 && !skyTrack && !worldPaused();
   const cameraInput = bindCameraInput(renderer.domElement, look, {
     active: () => view.mode < 2 && !worldPaused(),
-    canZoom: () => view.mode < 2 && !skyTrack && !worldPaused(),
+    canZoom,
     startOrbit() { if (skyTrack) setSkyTrack(); },
   });
   function resetCamera(heading) {
@@ -597,6 +599,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       if (skyTrack) setSkyTrack();
       else view.mode = (view.mode + 1) % (state.driving ? 3 : 4);
     }
+    if ((code === 'KeyZ' || code === 'KeyX') && canZoom()) look.zoomBy(code === 'KeyZ' ? .12 : -.12);
   }
 
   ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
@@ -732,6 +735,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   }
 
   function updateHUD(player, lightsAhead, warning) {
+    const zoomDisabled = !canZoom();
+    for (const button of zoomControls) {
+      if (button.disabled !== zoomDisabled) button.disabled = zoomDisabled;
+    }
     const { x, z } = player.position;
     const role = multiplayer.role;
     navigation.update(time, state.driving, player.position);
@@ -805,9 +812,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       camera = chase;
       chase.position.set(follow.x, follow.y + 2.65, follow.z);
       const skyFov = chase.aspect < .8 ? 38 : 29;
-      if (chase.fov !== skyFov || chase.zoom !== 1) {
+      if (chase.fov !== skyFov) {
         chase.fov = skyFov;
-        chase.zoom = 1;
         chase.updateProjectionMatrix();
       }
       camera.lookAt(skyTrack.position);
@@ -846,29 +852,31 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const sin = Math.sin(view.yaw);
       const cos = Math.cos(view.yaw);
       const pace = state.driving ? clamp(speed / 26, 0, 1) : clamp((footSpeed - 2.4) / 3.2, 0, 1);
-      const zoom = damp(chase.zoom, look.zoom, 14, dt);
-      if (chase.fov !== view.baseFov || Math.abs(chase.zoom - zoom) > .0001) {
+      if (chase.fov !== view.baseFov) {
         chase.fov = view.baseFov;
-        chase.zoom = zoom;
         chase.updateProjectionMatrix();
       }
       const reach = phoneView ? 2.65 : state.driving ? (wide ? 9.3 : 5.85) + pace * 1.65 : (wide ? 5.15 : 3.9) + pace * .36;
       const extraReach = portrait ? state.driving ? 1.65 : .72 : 0;
-      view.distance = damp(view.distance, reach + extraReach, 10, dt);
+      const distance = (reach + extraReach) / (phoneView ? 1 : look.zoom);
+      view.distance = damp(view.distance, distance, 10, dt);
       let arm = view.distance;
       const shoulder = phoneView ? -.56 : state.driving ? (wide || portrait ? 0 : .43) : wide ? .3 : portrait ? .4 : .72;
       view.shoulder = damp(view.shoulder, shoulder, 9, dt);
-      if (worldBlocked(follow.x + cos * view.shoulder, follow.z - sin * view.shoulder, .22)) view.shoulder = 0;
-      const offset = view.shoulder;
-      for (let check = .95; check < arm + .4; check += .4) {
-        const distance = Math.min(check, arm);
-        const x = follow.x + sin * distance + cos * offset;
-        const z = follow.z + cos * distance - sin * offset;
+      // Sweep from the player to the shoulder offset, including the desired endpoint.
+      const lateral = view.shoulder / view.distance;
+      const dx = sin + cos * lateral;
+      const dz = cos - sin * lateral;
+      for (let clearDistance = 0; clearDistance < arm;) {
+        const check = Math.min(clearDistance + .32, arm);
+        const x = follow.x + dx * check;
+        const z = follow.z + dz * check;
         const traffic = multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32);
         if (traffic || worldBlocked(x, z, .27)) {
-          arm = Math.max(.68, distance - .42);
+          arm = clearDistance;
           break;
         }
+        clearDistance = check;
       }
       view.arm = Math.min(arm, damp(view.arm, arm, 5.5, dt));
       arm = view.arm;
@@ -876,12 +884,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const height = state.driving ? wide ? 4.65 : 2.37 + pace * .42 : wide ? 2.8 : 2.04 + pace * .18;
       view.height = damp(view.height, height, 8, dt);
       const lift = tight * (state.driving ? .9 : .27);
-      const x = follow.x + sin * arm + cos * offset;
-      const z = follow.z + cos * arm - sin * offset;
+      const x = follow.x + dx * arm;
+      const z = follow.z + dz * arm;
       chase.position.set(x, Math.max(follow.y + view.height, terrain.height(x, z) + view.height - .22) + lift, z);
       view.gaze = damp(view.gaze, phoneView ? .9 : state.driving ? 5.8 + pace * 3.7 : 1.95 + pace * .65, 8, dt);
       view.focusHeight = damp(view.focusHeight, state.driving ? portrait ? .98 : 1.18 : 1.28, 8, dt);
       const lookAhead = THREE.MathUtils.lerp(view.gaze, .22, tight);
+      const offset = lateral * arm;
       target.set(follow.x - sin * lookAhead + cos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
         follow.z - cos * lookAhead - sin * offset * .64);
       const lookDistance = Math.hypot(target.x - x, target.z - z);

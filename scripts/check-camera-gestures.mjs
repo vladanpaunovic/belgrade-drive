@@ -22,7 +22,7 @@ async function check(engine) {
     await page.addInitScript(() => {
       localStorage.setItem('belgrade-drive.player-profile', JSON.stringify({ name: 'Replay', character: 'miki', carModel: 'yugo' }));
       window.cameraEvents = [];
-      for (const name of ['wheel', 'gesturechange', 'lostpointercapture', 'keydown']) {
+      for (const name of ['wheel', 'gesturestart', 'gesturechange', 'gestureend', 'lostpointercapture', 'keydown']) {
         window.addEventListener(name, event => {
           window.cameraEvents.push({
             name, target: event.target.tagName, id: event.target.id, ctrl: event.ctrlKey,
@@ -35,13 +35,31 @@ async function check(engine) {
       const response = await route.fetch();
       const source = await response.text();
       const render = 'cityRenderer.render(scene, camera);';
-      assert.ok(source.includes(render));
+      const sweep = 'const lateral = view.shoulder / view.distance;';
+      assert.ok(source.includes(render) && source.includes(sweep) && source.includes('worldBlocked(x, z, .27)'));
       // Sample the exact camera passed to the renderer without adding an app debug API.
-      await route.fulfill({ response, body: source.replace(render, `${render}
-        window.cameraFrame = { yaw: look.yaw, pitch: look.pitch, fov: camera.fov, zoom: camera.zoom,
+      await route.fulfill({ response, body: `import { polygonCollider as replayCollider } from '/src/world-collision.js';
+        ${source.replace('worldBlocked(x, z, .27)', '(window.cameraWall?.distance(x, z) < .27 || worldBlocked(x, z, .27))')
+        .replace(sweep, `${sweep}
+        const near = window.cameraWallNear;
+        if (near === undefined) window.cameraWall = undefined;
+        else {
+          const point = (depth, side) => [
+            follow.x + depth * Math.sin(look.yaw) + side * Math.cos(look.yaw),
+            follow.z + depth * Math.cos(look.yaw) - side * Math.sin(look.yaw),
+          ];
+          window.cameraWall = replayCollider([
+            point(near, -2), point(near, 2), point(near + .18, 2), point(near + .18, -2),
+          ]);
+        }
+        `).replace(render, `${render}
+        window.cameraFrame = { yaw: look.yaw, pitch: look.pitch, fov: camera.fov, lensZoom: camera.zoom,
+          zoom: look.zoom, arm: view.arm, distance: view.distance, pinching: cameraInput.pinching,
+          horizontalDistance: Math.hypot(camera.position.x - follow.x, camera.position.z - follow.z),
+          wallClearance: window.cameraWall?.distance(camera.position.x, camera.position.z),
           projection: camera.projectionMatrix.elements[5], heading: player.rotation.y, sky: !!skyTrack,
-          driving: state.driving, mode: view.mode, pointer: look.pointerId };
-      `) });
+          driving: state.driving, speed: state.speed, mode: view.mode, pointer: look.pointerId };
+      `)}` });
     });
     await page.route('**/api/flights', route => route.fulfill({ json: {
       observedAt: now, aircraft: [{ id: '1', callsign: 'REPLAY', lat: latitude, lon: longitude,
@@ -77,17 +95,48 @@ async function check(engine) {
 
     const frame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(window.cameraFrame))));
     const event = () => page.evaluate(() => window.cameraEvents.at(-1));
-    const wait = (condition, argument) => page.waitForFunction(condition, argument, { timeout: 12000 });
+    const wait = (condition, argument) => page.waitForFunction(condition, argument, { timeout: 12000 }).catch(async error => {
+      throw new Error(`${engine.name()} timed out waiting for ${condition}. ${JSON.stringify(await frame())}`, { cause: error });
+    });
     const close = (actual, expected, tolerance = .001) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`);
     const dispatchWheel = init => page.locator(world).evaluate((canvas, init) =>
       !canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init })), init);
+    const gesture = (type, options = {}, point = center) => page.evaluate(({ type, options, point }) => {
+      const target = document.elementFromPoint(point.x, point.y);
+      const { cancelable = true, ...properties } = options;
+      const event = Object.assign(new Event(type, { bubbles: true, cancelable }), { scale: 1, ...properties });
+      return !target.dispatchEvent(event);
+    }, { type, options, point });
     const pinch = isChromium
       ? (point, scaleFactor) => cdp.send('Input.synthesizePinchGesture', { ...point, scaleFactor, gestureSourceType: 'mouse' })
-      : (point, scale) => page.evaluate(({ point, scale }) => {
-        const target = document.elementFromPoint(point.x, point.y);
-        return ['gesturestart', 'gesturechange', 'gestureend'].map(type => !target.dispatchEvent(
-          Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale })));
-      }, { point, scale });
+      : async (point, scale) => [
+        await gesture('gesturestart', {}, point),
+        await gesture('gesturechange', { scale }, point),
+        await gesture('gestureend', {}, point),
+      ];
+    const settled = () => wait(() => Math.abs(window.cameraFrame.arm - window.cameraFrame.distance) < .02);
+    const sameLens = (a, b) => {
+      close(a.fov, b.fov);
+      close(a.lensZoom, b.lensZoom);
+      close(a.projection, b.projection);
+    };
+    const wall = async () => {
+      const open = await frame();
+      await page.evaluate(() => { window.cameraWallNear = .78; });
+      const blocked = await frame();
+      close(blocked.arm, .32);
+      assert(blocked.wallClearance >= .27, JSON.stringify(blocked));
+      await page.evaluate(() => { window.cameraWallNear = .55; });
+      const closest = await frame();
+      close(closest.arm, 0);
+      assert(closest.wallClearance >= .27, JSON.stringify(closest));
+      await page.evaluate(() => { delete window.cameraWallNear; });
+      const recovering = await frame();
+      assert(recovering.arm > 0 && recovering.arm < open.arm * .7, JSON.stringify(recovering));
+      await settled();
+      sameLens(await frame(), open);
+      return { arm: blocked.arm, clearance: blocked.wallClearance, closestClearance: closest.wallClearance };
+    };
 
     await page.goto(url);
     await page.waitForSelector('#game:not(.city-pending):not([inert])', { timeout: 90000 });
@@ -96,6 +145,7 @@ async function check(engine) {
     });
     assert(await page.locator(world).evaluate((canvas, { x, y }) => document.elementFromPoint(x, y) === canvas, center));
     await page.mouse.move(center.x, center.y);
+    await wait(() => Math.abs(window.cameraFrame.arm - 3.9) < .02);
     const initial = await frame();
     await page.mouse.wheel(40, 65);
     await wait(before => window.cameraFrame.yaw < before.yaw && window.cameraFrame.pitch > before.pitch, initial);
@@ -103,12 +153,18 @@ async function check(engine) {
       prevented: true, trusted: true, pointerId: undefined });
     const swiped = await frame();
     close(swiped.yaw - initial.yaw, -40 * .0036);
-    close(swiped.projection, initial.projection);
+    sameLens(swiped, initial);
+    close(swiped.horizontalDistance, initial.horizontalDistance, .03);
     for (const [deltaMode, deltaX] of [[0, 32], [1, 2], [2, 32 / width]]) {
       const before = await frame();
       assert(await dispatchWheel({ deltaMode, deltaX }));
       close((await frame()).yaw - before.yaw, -32 * .0036);
     }
+    const beforeLine = await frame();
+    assert(await dispatchWheel({ deltaMode: 1, deltaY: 2 }));
+    const afterLine = await frame();
+    close(afterLine.pitch - beforeLine.pitch, 32 * .0024);
+    close(afterLine.zoom, beforeLine.zoom);
 
     for (const modifier of ['Control', 'Meta', 'Alt', 'Shift']) {
       await page.keyboard.down(modifier);
@@ -120,22 +176,44 @@ async function check(engine) {
       close((await frame()).zoom, before.zoom);
       await page.keyboard.up(modifier);
     }
-    await page.keyboard.press('Meta+Equal');
-    assert.equal((await event()).prevented, false);
+    for (const modifier of ['Meta', 'Control']) {
+      for (const key of ['Equal', 'Minus', 'Digit0']) {
+        await page.keyboard.press(`${modifier}+${key}`);
+        assert.equal((await event()).prevented, false);
+      }
+    }
+    for (const deltaMode of [1, 2]) {
+      assert.equal(await dispatchWheel({ deltaMode, deltaY: -2, ctrlKey: true }), false);
+    }
+
+    const zoomIn = page.getByRole('button', { name: /Zoom in/ });
+    const zoomOut = page.getByRole('button', { name: /Zoom out/ });
+    await zoomIn.click();
+    await wait(() => window.cameraFrame.arm < 3.7);
+    await page.keyboard.press('KeyX');
+    await wait(() => window.cameraFrame.arm > 3.88);
+    await page.keyboard.press('KeyZ');
+    await wait(() => window.cameraFrame.arm < 3.7);
+    await zoomOut.click();
+    await wait(() => window.cameraFrame.arm > 3.88);
+    await page.mouse.move(center.x, center.y);
 
     const beforePinch = await frame();
     const scaleBefore = await page.evaluate(() => visualViewport.scale);
     const handled = await pinch(center, 1.8);
     if (!isChromium) assert.deepEqual(handled, [true, true, true]);
     await wait(() => window.cameraFrame.zoom > 1.44);
+    await wait(() => Math.abs(window.cameraFrame.arm - 3.9 / 1.45) < .02);
     const zoomed = await frame();
     close(zoomed.yaw, beforePinch.yaw);
     close(zoomed.pitch, beforePinch.pitch);
-    close(zoomed.fov, beforePinch.fov);
+    sameLens(zoomed, beforePinch);
     close(await page.evaluate(() => visualViewport.scale), scaleBefore);
-    assert(zoomed.projection > beforePinch.projection * 1.44);
+    assert(zoomed.horizontalDistance < beforePinch.horizontalDistance * .75);
+    const walkWall = await wall();
     await pinch(center, .35);
-    await wait(() => window.cameraFrame.zoom < .81);
+    await wait(() => window.cameraFrame.zoom === .8 && Math.abs(window.cameraFrame.arm - 3.9 / .8) < .02);
+    const walkFar = await frame();
 
     if (isChromium) {
       const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type,
@@ -149,30 +227,98 @@ async function check(engine) {
       await touch('touchMove', [1, 360, 270], [2, 560, 270]);
       await wait(() => Math.abs(window.cameraFrame.zoom - 4 / 3) < .01);
       close((await frame()).yaw, dragged.yaw);
+      assert.equal(await gesture('gesturestart'), false);
+      assert.equal(await dispatchWheel({ deltaY: -15, ctrlKey: true }), false);
+      await touch('touchEnd', [2, 560, 270]);
+      await wait(() => !window.cameraFrame.pinching && window.cameraFrame.pointer !== undefined);
+      close((await frame()).yaw, dragged.yaw);
+      await touch('touchMove', [1, 380, 270]);
+      await wait(yaw => window.cameraFrame.yaw < yaw - .06, dragged.yaw);
+      await touch('touchStart', [1, 380, 270], [2, 560, 270]);
+      await wait(() => window.cameraFrame.pinching);
       await touch('touchCancel');
-      await wait(() => window.cameraFrame.pointer === undefined);
+      await wait(() => !window.cameraFrame.pinching && window.cameraFrame.pointer === undefined);
+      assert((await page.evaluate(() => window.cameraEvents.filter(event => event.name === 'lostpointercapture'))).length >= 2);
       close(await page.evaluate(() => visualViewport.scale), scaleBefore);
     }
+
+    for (const [key, field] of [['Control', 'ctrlKey'], ['Meta', 'metaKey'], ['Shift', 'shiftKey'], ['Alt', 'altKey']]) {
+      assert.equal(await gesture('gesturestart', { [field]: true }), false);
+      await page.keyboard.down(key);
+      assert.equal(await gesture('gesturestart'), false, key);
+      await page.keyboard.up(key);
+    }
+    const mixed = await frame();
+    assert(await gesture('gesturestart'));
+    assert.equal(await dispatchWheel({ deltaX: 32 }), false);
+    await page.keyboard.down('Alt');
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    await page.keyboard.up('Alt');
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    assert.equal(await gesture('gestureend'), false);
+    assert(await gesture('gesturestart'));
+    assert.equal(await gesture('gesturechange', { scale: 2, metaKey: true }), false);
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    assert(await gesture('gesturestart'));
+    assert.equal(await gesture('gesturechange', { scale: 2, cancelable: false }), false);
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    assert(await gesture('gesturestart'));
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    assert(await gesture('gesturestart'));
+    await page.mouse.down();
+    await wait(() => !window.cameraFrame.pinching && window.cameraFrame.pointer !== undefined);
+    const { pointer } = await frame();
+    assert.equal(await gesture('gesturechange', { scale: 2 }), false);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await wait(() => window.cameraFrame.pointer === undefined);
+    assert.equal(await page.locator(world).evaluate((canvas, id) => canvas.hasPointerCapture(id), pointer), false);
+    await page.mouse.up();
+    close((await frame()).zoom, mixed.zoom);
+    close((await frame()).yaw, mixed.yaw);
+    assert(await gesture('gesturestart'));
+    assert(await gesture('gesturechange', { scale: 1.08 }));
+    assert(await gesture('gestureend'));
+    close((await frame()).zoom, Math.min(1.45, 1.08 * mixed.zoom), .002);
 
     await page.keyboard.press('KeyF');
     await wait(() => window.cameraFrame.sky);
     const sky = await frame();
     close(sky.fov, 29);
-    close(sky.zoom, 1);
+    close(sky.lensZoom, 1);
+    assert(await zoomIn.isDisabled());
     await page.keyboard.press('KeyF');
     await wait(() => !window.cameraFrame.sky);
     await page.keyboard.press('KeyC');
     await wait(() => window.cameraFrame.mode === 1);
+    assert(await zoomIn.isEnabled());
     assert(await dispatchWheel({ deltaX: 18 }));
     await page.keyboard.press('KeyC');
     await wait(() => window.cameraFrame.mode === 2);
+    assert(await zoomIn.isDisabled());
     assert.equal(await dispatchWheel({ deltaX: 18 }), false);
+    assert.equal(await gesture('gesturestart'), false);
     await page.keyboard.press('KeyC');
     await wait(() => window.cameraFrame.mode === 3);
     assert.equal(await dispatchWheel({ deltaX: 18 }), false);
 
     await page.keyboard.press('KeyE');
     await wait(() => window.cameraFrame.driving);
+    const driveSettled = async zoom => {
+      await wait(zoom => {
+        const { speed, zoom: current, arm } = window.cameraFrame;
+        const expected = (5.85 + Math.min(1, Math.abs(speed) / 26) * 1.65) / zoom;
+        return current === zoom && Math.abs(arm - expected) < .12;
+      }, zoom);
+      return frame();
+    };
+    await pinch(center, 1.85);
+    const driveNear = await driveSettled(1.45);
+    const driveWall = await wall();
+    await pinch(center, .35);
+    const driveFar = await driveSettled(.8);
+    assert(driveFar.horizontalDistance > driveNear.horizontalDistance * 1.6);
+    sameLens(driveFar, driveNear);
     for (const finish of ['release', 'cancel']) {
       await page.mouse.move(center.x, center.y);
       await page.mouse.down();
@@ -205,6 +351,9 @@ async function check(engine) {
     assert(steeringCommands > 0);
 
     await page.mouse.move(center.x, center.y);
+    const beforeTilt = await frame();
+    await page.mouse.wheel(0, 80);
+    await wait(pitch => window.cameraFrame.pitch > pitch + .12, beforeTilt.pitch);
     const beforeMomentum = await frame();
     await page.mouse.wheel(-60, 0);
     await wait(yaw => window.cameraFrame.yaw > yaw + .1, beforeMomentum.yaw);
@@ -213,6 +362,7 @@ async function check(engine) {
     for (const delta of [12, 5, 2]) {
       await page.waitForTimeout(440);
       close((await frame()).yaw, momentum.yaw);
+      close((await frame()).pitch, momentum.pitch);
       await page.mouse.wheel(-delta, 0);
       await wait(yaw => window.cameraFrame.yaw > yaw, momentum.yaw);
       momentum = await frame();
@@ -221,7 +371,7 @@ async function check(engine) {
     await page.keyboard.up('KeyD');
     await page.waitForTimeout(900);
     close((await frame()).yaw, momentum.yaw);
-    await wait(yaw => Math.abs(window.cameraFrame.yaw - yaw) > .05, momentum.yaw);
+    await wait(pitch => window.cameraFrame.pitch < pitch - .04, momentum.pitch);
 
     const phone = await page.locator('#open-phone').boundingBox();
     const outside = { x: phone.x + phone.width / 2, y: phone.y + phone.height / 2 };
@@ -232,9 +382,10 @@ async function check(engine) {
     close((await frame()).zoom, outsideStart.zoom, .003);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ engine: engine.name(), version: browser.version(), swipeYawRadians: swiped.yaw - initial.yaw,
-      fovDegrees: swiped.fov, maxZoom: zoomed.zoom, steeringCommands, dragHoldMs: 1550, momentumIntervalsMs: 440,
+      fovDegrees: swiped.fov, walkArmMeters: [zoomed.arm, walkFar.arm], driveArmMeters: [driveNear.arm, driveFar.arm],
+      walkWall, driveWall, steeringCommands, dragHoldMs: 1550, momentumIntervalsMs: 440,
       outsideBrowserScale: await page.evaluate(() => visualViewport.scale),
-      pinchInput: isChromium ? 'browser-generated trackpad and touchscreen input' : 'DOM GestureEvent replay' }));
+      pinchInput: isChromium ? 'CDP trackpad pinch and touchscreen contacts' : 'in-page GestureEvent replay' }));
   } finally {
     await browser.close();
   }
