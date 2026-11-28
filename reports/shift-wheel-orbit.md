@@ -35,3 +35,9 @@ On macOS 27.0.1 (26A434, WebKit framework 22625), an AppKit harness loaded the b
 | Shift alone with scroll | (−30, −10) | 0.97790 | 0.25880 | 0, 0, 1 |
 
 All delivered wheel samples had `shiftKey: true` and `deltaMode: 0`. The game prevented the default action for all 14 samples during movement and left the Shift-only sample to the browser. Page scale stayed at 1.0 and the camera lens stayed at 53°. These were injected native events. Physical trackpad feel remains unverified.
+
+## Rendered motion from grouped wheel input
+
+A grouped 162-pixel horizontal update previously applied 33.41° in one render update, even though differently grouped deliveries of the complete gesture both reached 46.62°. Pixel deltas now accumulate between frames. The follow camera consumes small motions on the next frame and limits larger steps to 360° per second. Taking over with pointer drag, losing focus or resetting the camera discards pending motion. On-foot movement and steering keep the original sensitivity.
+
+The automated camera tests replay both native event groupings at 30, 60 and 120 Hz and verify the final angle and maximum frame step. In the actual muted renderer, a single grouped 216-pixel horizontal, 36-pixel vertical wheel event reached its full turn. Its largest horizontal frame step measured 5.98° in Chromium 159 and 6.44° in WebKit 27.2 in that run. Both retained sprint during orbit. OS-supplied momentum still contributes to the requested angle. Hardware feel has not been measured.
