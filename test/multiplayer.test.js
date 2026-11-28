@@ -8,7 +8,7 @@ import { createActivities } from '../server/multiplayer/activities.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
-import { blockedRecovery, heavyPace, heavyStagger, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
+import { blockedRecovery, guardBreakRecovery, heavyPace, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -345,16 +345,47 @@ test('a committed heavy breaks a guard once, ignores claimed bonuses, and locks 
   assert.deepEqual(impacts(a), [impact]);
   assert.equal(b.player.hits, 1);
   assert.equal(b.player.counterUntil, 0);
-  assert.equal(b.player.staggerUntil - b.player.lastHit, heavyStagger);
+  assert.equal(b.player.staggerUntil - b.player.lastHit, hitStagger(true, true));
+  assert.equal(impact.recovery, guardBreakRecovery);
   strike(false, 3);
   send(a, { t:'input', input:[1,1,0,1,0,1] });
   tick(220);
   assert.equal(a.player.heading, Math.PI/2);
   assert(a.player.speed > 0 && a.player.speed <= heavyPace);
   assert.equal(a.messages.filter(({ t }) => t === 'punch').length, 1);
-  tick(style.recovery - 220);
+  tick(guardBreakRecovery - 220);
   assert.equal(strike('true', 4).heavy, undefined);
   assert.equal(a.player.strike.at, a.player.lastActions.get('punch') + meleeStyle('student').windup);
+});
+
+test('either heavy contact leaves time to guard the fastest stationary retaliation', () => {
+  for (const breakGuard of [false, true]) {
+    const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+    const { ws:a } = setup('Ana');
+    const { ws:b } = setup('Bojan', { character:'student' });
+    Object.assign(a.player, { x:0, z:0 });
+    Object.assign(b.player, { x:.95, z:0 });
+    const heavy = meleeStyle('miki', true);
+    send(a, { t:'punch', target:b.player.id, heading:Math.PI/2, heavy:true, action:1 });
+    if (breakGuard) send(b, { t:'input', input:[1,0,0,0,0,0,-Math.PI/2] });
+    tick(heavy.windup);
+    assert.equal(b.player.hits, breakGuard ? 1 : 2);
+    assert.equal(a.player.punchAt - b.player.lastHit, breakGuard ? guardBreakRecovery : heavy.recovery);
+    const stagger = hitStagger(true, breakGuard);
+    tick(stagger);
+    const jab = send(b, { t:'punch', target:a.player.id, heading:-Math.PI/2, action:2 });
+    assert.equal(jab.t, 'punch');
+    assert.equal(jab.counter, undefined);
+    for (let seq = 1; seq <= 10; seq++) {
+      send(a, { t:'input', input:[seq,0,0,0,0,0,Math.PI/2] });
+      tick(34);
+    }
+    assert.equal(impacts(a).length, 2);
+    const retaliation = impacts(a).at(-1);
+    assert.equal(retaliation.action, 2);
+    assert.equal(retaliation.blocked, true);
+    assert.deepEqual(impacts(b), impacts(a));
+  }
 });
 
 test('a heavy can be interrupted or evaded and punished without a guard counter', () => {

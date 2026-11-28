@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+import { WebSocketServer } from 'ws';
+import { createSharedCity } from '../server/multiplayer/city.js';
+import { createCityCollision } from '../server/multiplayer/map.js';
+
+const port = Number(process.env.COMBAT_PORT ?? 5338);
+const latency = 50;
+const poses = [{ x: 166.1, z: 65 }, { x: 166.38, z: 65.90 }];
+for (const [i, from] of poses.entries()) {
+  const to = poses[1 - i];
+  from.heading = Math.atan2(to.x - from.x, to.z - from.z);
+}
+const map = createCityCollision();
+const sockets = new WebSocketServer({ noServer: true });
+const clients = new Map();
+const events = [];
+let side = 0;
+map.spawnNear = (_x, _z, foot) => foot ? { ...poses[side] } : undefined;
+const city = createSharedCity({ map, trafficEnabled: false });
+const start = Date.now();
+const elapsed = () => Date.now() - start;
+setInterval(() => city.tick(), 1000 / 30);
+
+async function replay(name) {
+  const qa = window.combatQA;
+  const student = new URLSearchParams(location.search).get('side') === 'b';
+  const mark = qa.history.length;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function until(predicate) {
+    const deadline = performance.now() + 4000;
+    while (!predicate()) {
+      if (performance.now() >= deadline) throw Error(JSON.stringify(qa.history.slice(mark)));
+      await wait(10);
+    }
+  }
+  const feedback = text => until(() => qa.history.slice(mark).some(entry => entry.text === text));
+  const tap = code => { qa.key(code, true); qa.key(code, false); };
+  async function sprint(code, time) {
+    qa.key('ShiftLeft', true);
+    qa.key(code, true);
+    await wait(time);
+    qa.key(code, false);
+    qa.key('ShiftLeft', false);
+  }
+  try {
+    if (name === 'hitch' || name === 'reduced') {
+      if (!qa.placeNpc(name === 'reduced')) throw Error('No ambient actor available');
+      if (name === 'hitch') {
+        const firstFrame = qa.frames.length;
+        qa.hitch = true;
+        tap('KeyL');
+        await feedback('Heavy hit');
+        if (!qa.frames.slice(firstFrame).includes(106)) throw Error('Hitch was not injected');
+      } else {
+        qa.key('KeyK', true);
+        await feedback('Your guard broke');
+        await wait(100);
+        const state = qa.state();
+        if (!state.reduced || !state.stagger || state.guard || qa.impact?.hold !== false || qa.impact.pitch !== 0) {
+          throw Error('Unexpected reduced-motion reaction');
+        }
+        await until(() => qa.state().guard);
+      }
+    } else if (!student) {
+      tap(name === 'counter' ? 'KeyJ' : 'KeyL');
+      if (name !== 'counter') qa.key('KeyK', true);
+      await feedback({ break: 'Guard broken', clean: 'Heavy hit', miss: 'Heavy missed', counter: 'Punch blocked' }[name]);
+      await feedback(name === 'miss' || name === 'counter' ? 'Hit taken' : 'Blocked · Counter ready');
+    } else if (name === 'miss') {
+      await feedback('Heavy incoming · Move');
+      await sprint('KeyS', 230);
+      await wait(390);
+      await sprint('KeyW', 215);
+      tap('KeyJ');
+      await feedback('Hit');
+    } else {
+      if (name === 'break') await feedback('Heavy incoming · Move');
+      if (name !== 'clean') qa.key('KeyK', true);
+      await feedback({ break: 'Your guard broke', clean: 'Heavy hit taken', counter: 'Blocked · Counter ready' }[name]);
+      qa.key('KeyK', false);
+      await until(() => !qa.state().stagger);
+      tap('KeyJ');
+      await feedback(name === 'counter' ? 'Counter' : 'Punch blocked');
+    }
+    return { history: qa.history.slice(mark), state: qa.state(), impact: qa.impact, frames: qa.frames };
+  } finally {
+    for (const code of ['KeyK', 'KeyW', 'KeyS', 'ShiftLeft']) qa.key(code, false);
+  }
+}
+
+sockets.on('connection', (socket, request) => {
+  const playerSide = new URL(request.url, 'http://localhost').searchParams.get('side') === 'b' ? 1 : 0;
+  const connection = {
+    readyState: 1, bufferedAmount: 0, close: () => socket.close(),
+    send(raw) {
+      const event = JSON.parse(raw);
+      if (['punch', 'impact', 'miss', 'punch-denied'].includes(event.t)) {
+        events.push({ ms: elapsed(), to: playerSide, ...event });
+      }
+      setTimeout(() => { if (socket.readyState === 1) socket.send(raw); }, latency);
+    },
+  };
+  clients.set(playerSide, connection);
+  socket.on('message', raw => setTimeout(() => {
+    if (connection.readyState !== 1) return;
+    side = playerSide;
+    city.receive(connection, raw);
+  }, latency));
+  socket.on('close', () => {
+    connection.readyState = 3;
+    city.close(connection);
+    if (clients.get(playerSide) === connection) clients.delete(playerSide);
+  });
+});
+
+const server = await createServer({
+  configFile: false, server: { host: '127.0.0.1', port, strictPort: true, cors: false },
+  plugins: [{
+    name: 'combat-replay',
+    configureServer(vite) {
+      vite.httpServer.on('upgrade', (request, socket, head) => {
+        if (!request.url.startsWith('/city-ws?')) return;
+        sockets.handleUpgrade(request, socket, head, ws => sockets.emit('connection', ws, request));
+      });
+      vite.middlewares.use((req, res, next) => {
+        if (req.url.startsWith('/api/')) return res.writeHead(503).end();
+        if (req.url !== '/__combat') return next();
+        if (req.method === 'POST') {
+          events.length = 0;
+          for (const [i, connection] of clients) {
+            const player = connection.player;
+            if (!player) continue;
+            Object.assign(player, poses[i], {
+              vx: 0, vz: 0, speed: 0, kickX: 0, kickZ: 0, hits: 0, police: undefined,
+              punchAt: 0, downUntil: 0, staggerUntil: 0, guardUntil: 0, counterUntil: 0,
+              strike: undefined, heavyCommit: undefined,
+            });
+          }
+        }
+        const sinceStart = time => time >= start ? time - start : undefined;
+        const players = [...clients.values()].map(client => client.player).filter(Boolean).map(p => ({
+          id: p.id, x: p.x, z: p.z, hits: p.hits, staggerUntil: sinceStart(p.staggerUntil), punchAt: sinceStart(p.punchAt),
+        }));
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ ms: elapsed(), players, events }));
+      });
+    },
+    transformIndexHtml() {
+      return [{ tag: 'script', injectTo: 'head-prepend', children: `
+        const params = new URLSearchParams(location.search);
+        const student = params.get('side') === 'b';
+        const request = window.fetch.bind(window);
+        window.fetch = (url, ...args) => String(url).includes('api.open-meteo.com') ?
+          Promise.resolve(Response.json({ current: { time: 1795863600, temperature_2m: 19, weather_code: 0, cloud_cover: 6 } })) :
+          request(url, ...args);
+        Date.now = () => Date.parse('2026-11-28T11:00:00Z');
+        localStorage.setItem('belgrade-drive.player-profile', JSON.stringify({
+          name: student ? 'QA Student' : 'QA Miki', character: student ? 'student' : 'miki', carModel: 'yugo',
+        }));
+      ` }];
+    },
+    transform(source, id) {
+      if (id.endsWith('/src/multiplayer.js')) {
+        const marker = 'return new URL(path, location.href.replace(/^http/,\'ws\')).href;';
+        assert(source.includes(marker));
+        return source.replace(marker, 'return new URL(path + location.search, location.href.replace(/^http/,\'ws\')).href;');
+      }
+      if (!id.endsWith('/src/main.js')) return;
+      const marker = 'await cityRenderer.prepare(scene, camera);';
+      const render = 'cityRenderer.render(scene, camera);\n    requestAnimationFrame(loop);';
+      assert(source.includes(marker) && source.includes(render));
+      return source
+        .replace("window.matchMedia('(prefers-reduced-motion: reduce)');",
+          "location.search.includes('reduce=1') ? { matches: true } : window.matchMedia('(prefers-reduced-motion: reduce)');")
+        .replace(marker, `
+        window.combatQA = {
+          history: [], hitch: false, frames: [], impact: null,
+          replay: ${replay.toString()},
+          ready: () => multiplayer.ready && !worldPaused(),
+          state: () => ({
+            x: pedestrian.position.x, z: pedestrian.position.z, guard: guardHeading(performance.now()) !== undefined,
+            stagger: Boolean(isStaggered(performance.now())), effect: fightEffect?.kind,
+            remaining: nextPunch - performance.now(), heavy: fightEffect?.heavy, reduced: reducedMotion.matches,
+            targets: [...multiplayer.meleeTargets(performance.now())].length,
+          }),
+          key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code })); },
+          placeNpc(provoke) {
+            const actor = sidewalk.walkers.find(actor => actor.route && actor.pedestrian.visible && !actor.fighting);
+            if (!actor) return false;
+            actor.fighting = true;
+            const { x, z } = pedestrian.position;
+            actor.pedestrian.position.set(x + .28, walkGround(x + .28, z + .90), z + .90);
+            actor.pedestrian.rotation.y = Math.PI;
+            if (provoke) npcMelee.hit(actor, performance.now(), Math.PI, 0);
+            return true;
+          },
+        };
+        new MutationObserver(() => {
+          if (!combatResult.hidden) combatQA.history.push({ ms: performance.now(), text: combatResult.textContent });
+        }).observe(combatResult, { attributes: true, childList: true });
+        ${marker}`)
+        .replace('function loop(now) {', `function loop(now) {
+          const due = localStrike?.at;
+          const hitch = combatQA.hitch && due !== undefined && due - now >= 5 && due - now < 28;
+          if (hitch) { combatQA.hitch = false; now = due - 5; }`)
+        .replace('const frameGap = now - (lastTime ?? now);', `
+          const frameGap = now - (lastTime ?? now);
+          if (frameGap >= 95) combatQA.frames.push(frameGap);`)
+        .replace('const impactPitch = impactAccent.update(now, paused);', `
+          const impactPitch = impactAccent.update(now, paused);
+          if (fightEffect && now < fightEffect.at + 200 && fightEffect.kind !== 'swing' && !combatResult.hidden) {
+            combatQA.impact = { pitch: impactPitch, hold: Boolean(fightEffect.hold) };
+          }`)
+        .replace(render, `cityRenderer.render(scene, camera);
+          if (hitch) setTimeout(() => loop(now + 106), Math.max(0, now + 106 - performance.now()));
+          else requestAnimationFrame(loop);`);
+    },
+  }],
+});
+await server.listen();
+console.log(`Combat QA listening on http://localhost:${port}/?side=a and /?side=b`);

@@ -1,12 +1,12 @@
 import { MathUtils } from 'three';
 import { angleDelta } from './driving.js';
-import { knockdownTime, meleeStyle, punchDuration, punchWindup } from './melee.js';
+import { hitStagger, knockdownTime, meleeStyle, punchDuration, punchWindup } from './melee.js';
 
 export function holdMeleePose(effect, now, kind) {
   const duration = kind === 'block' ? 40 : kind === 'down' || kind === 'break' || kind === 'heavy' ? 76 : 58;
   const contact = effect.kind === 'swing'
     ? punchWindup(meleeStyle(effect.character, effect.heavy), effect.counter)
-    : effect.kind === 'down' ? 86 : 36;
+    : effect.kind === 'down' ? 86 : kind === 'break' ? 68 : 36;
   effect.hold = { until: now + duration, at: effect.at + contact };
 }
 
@@ -17,7 +17,7 @@ export function poseMelee(actor, effect, now, guardHeading) {
   const { pedestrian, pose } = actor;
   pedestrian.rotation.x = 0;
   const style = effect?.kind === 'swing' ? meleeStyle(effect.character, effect.heavy) : undefined;
-  const end = style ? punchDuration(style, effect.counter, effect.blocked) / 1000 : 0;
+  const end = style ? punchDuration(style, effect.counter, effect) / 1000 : 0;
   const swinging = style && elapsed >= 0 && elapsed < end;
   const blocking = effect?.kind === 'block' && elapsed >= 0 && elapsed < .24;
   if (!swinging && (guardHeading !== undefined || blocking)) {
@@ -41,6 +41,11 @@ export function poseMelee(actor, effect, now, guardHeading) {
     const side = effect.left ? 1 : -1;
     const weight = load + recovery;
     pedestrian.rotation.y = effect.heading + side * (style.coil * load - .17 * recovery);
+    if (effect.heavy) {
+      const transfer = release * (1 - smooth(elapsed, contact + .04, end));
+      pose.brace(side * (.13 * load - .06 * transfer), -.14 * load - .11 * transfer,
+        -.09 * load + .23 * transfer, .24, -side * .23, weight);
+    }
     pose.lean((effect.blocked ? -.15 : style.drive) * recovery - (effect.heavy ? .32 : .20) * load);
     pose.bank(side * (style.coil * .72 * load - .20 * recovery));
     pose.nod(.12 * load + .08 * recovery);
@@ -51,7 +56,7 @@ export function poseMelee(actor, effect, now, guardHeading) {
     return;
   }
   const down = effect.kind === 'down';
-  const duration = down ? knockdownTime / 1000 : .34;
+  const duration = down ? knockdownTime / 1000 : effect.heavy ? hitStagger(true, effect.guardBroken) / 1000 : .34;
   if (elapsed >= duration) return;
   const smooth = MathUtils.smoothstep;
   if (down) {
@@ -69,10 +74,28 @@ export function poseMelee(actor, effect, now, guardHeading) {
     pose.reach('right', -.25, .82, .31, brace);
     return;
   }
-  const recoil = smooth(elapsed, 0, .036) * (1 - smooth(elapsed, .085, duration));
   const angle = (effect.heading ?? pedestrian.rotation.y + Math.PI) - pedestrian.rotation.y;
-  pose.lean(Math.cos(angle) * .43 * recoil);
-  pose.bank(Math.sin(angle) * .30 * recoil);
+  const forward = Math.cos(angle), lateral = Math.sin(angle);
+  if (effect.heavy) {
+    const broken = effect.guardBroken;
+    const recoil = smooth(elapsed, 0, broken ? .068 : .036) * (1 - smooth(elapsed, .11, duration));
+    const settle = smooth(elapsed, .055, .24) * (1 - smooth(elapsed, .26, duration));
+    const sway = lateral * .17 + (broken ? .09 : 0);
+    pose.brace(sway * recoil, -.12 * recoil - .13 * settle, forward * .22 * recoil,
+      broken ? .27 : .22, forward * .22, Math.max(recoil, settle));
+    pose.lean(forward * .53 * recoil + .31 * settle);
+    pose.bank((lateral * .44 + (broken ? .20 : 0)) * recoil);
+    pose.nod(-.26 * recoil + .18 * settle);
+    for (const side of ['left', 'right']) {
+      const sign = side === 'left' ? 1 : -1;
+      pose.reach(side, sign * (broken ? .47 : .39), (broken ? 1.55 : 1.18) - .49 * settle,
+        broken ? .11 : .34, Math.max(recoil, settle * .65));
+    }
+    return;
+  }
+  const recoil = smooth(elapsed, 0, .036) * (1 - smooth(elapsed, .085, duration));
+  pose.lean(forward * .43 * recoil);
+  pose.bank(lateral * .30 * recoil);
   pose.nod(-.15 * recoil);
   pose.reach('left', .34, 1.17, -.12, .7 * recoil);
   pose.reach('right', -.34, 1.17, -.12, .7 * recoil);

@@ -26,7 +26,7 @@ import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
-import { counterWindow, heavyStagger, knockdownTime, meleeActiveTime, meleeStagger, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup, sampleMeleeStrike } from './melee.js';
+import { counterWindow, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup, sampleMeleeStrike } from './melee.js';
 import { createMeleeImpact } from './melee-impact.js';
 import { holdMeleePose, poseMelee } from './melee-poses.js';
 import { neighborhoodFootTraffic } from './neighborhood-sites.js';
@@ -247,10 +247,14 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const isDown = now => multiplayer.own?.down ||
     (fightEffect?.kind === 'down' && now - (fightEffect.hitAt ?? fightEffect.at) < knockdownTime);
   const isStaggered = now => multiplayer.own?.stagger ||
-    (fightEffect?.kind === 'hit' && now - (fightEffect.hitAt ?? fightEffect.at) < (fightEffect.heavy ? heavyStagger : meleeStagger));
+    (fightEffect?.kind === 'hit' && now - (fightEffect.hitAt ?? fightEffect.at) < hitStagger(fightEffect.heavy, fightEffect.guardBroken));
+  function guardIntent() {
+    if (!state.driving && !localPolice?.warned && multiplayer.own?.police !== 'warning' && pressed('KeyK')) {
+      return angleDelta(view.yaw + Math.PI, 0);
+    }
+  }
   function guardHeading(now) {
-    if (!state.driving && !isDown(now) && !isStaggered(now) && now >= nextPunch &&
-        !localPolice?.warned && multiplayer.own?.police !== 'warning' && pressed('KeyK')) return angleDelta(view.yaw + Math.PI, 0);
+    if (!isDown(now) && !isStaggered(now) && now >= nextPunch) return guardIntent();
   }
 
   function combatFeedback(kind, text, duration = 720) {
@@ -283,7 +287,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       combatFeedback('hurt', guardBroken ? 'Your guard broke' : down ? 'Knocked down' : heavy ? 'Heavy hit taken' : 'Hit taken');
       if (down) notice('Knocked down. Getting back up…');
     }
-    fightEffect = { kind, at: now, hitAt, heading, heavy };
+    fightEffect = { kind, at: now, hitAt, heading, heavy, guardBroken };
     if (!reducedMotion.matches) holdMeleePose(fightEffect, now, accent);
     impactAccent.show(pedestrian.position, heading, accent, now, force, true);
   }
@@ -678,12 +682,18 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         if (blocked) {
           if (ownSwing) {
             fightEffect.blocked = true;
-            nextPunch = Math.max(fightEffect.at + punchDuration(meleeStyle(profile.character), fightEffect.counter, true),
+            nextPunch = Math.max(fightEffect.at + punchDuration(meleeStyle(profile.character), fightEffect.counter, fightEffect),
               at + (recovery ?? 0) - rtt);
           }
           sound.combatBlock();
         }
-        else sound.scuffle(down, .66 + force * .11);
+        else {
+          if (ownSwing && guardBroken) {
+            fightEffect.guardBroken = true;
+            if (recovery !== undefined) nextPunch = at + recovery - rtt / 2;
+          }
+          sound.scuffle(down, .66 + force * .11);
+        }
         if (ownSwing && !reducedMotion.matches) holdMeleePose(fightEffect, at, kind);
         impactAccent.show(origin, heading, kind, at, force, true);
         combatFeedback(kind, blocked ? 'Punch blocked' : guardBroken ? 'Guard broken' : down ? 'Knockdown' :
@@ -923,10 +933,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
         (-right*Math.sin(yaw)-throttle*Math.cos(yaw))/speed,
       ];
-      if (guard !== undefined) controls.push(guard);
+      // The server can start a held guard on the recovery tick, before its next input arrives.
+      const aim = guardIntent();
+      if (aim !== undefined) controls.push(aim);
       return controls;
     };
-    multiplayer.update(dt,now,readControls);
+    multiplayer.update(dt,now,readControls,guard);
     const net=multiplayer.view();
     if (!net) return;
     const inside=net.role!=='foot';

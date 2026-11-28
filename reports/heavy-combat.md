@@ -1,0 +1,35 @@
+# Heavy strike follow-up
+
+On `a669d6c`, a successful guard break left the attacker recovering for 720 ms. A stationary Student in reach could recover in 340 ms and land a 340 ms quick punch at 680 ms, 40 ms before the attacker could guard.
+
+| Outcome | Attacker recovery after wind-up | Defender stagger | Knockdown progress |
+| --- | ---: | ---: | ---: |
+| Clean heavy | 720 ms | 490 ms | 2 of 4 |
+| Guard broken | 430 ms from contact | 580 ms | 1 of 4 |
+| Heavy whiff | 720 ms | — | 0 |
+| Clean quick | 275–500 ms by character | 220 ms | 1 of 4 |
+
+All heavies retain the 640 ms tell and short reach. A clean hit puts more pressure on knockdown. A break lets the attacker act first and clears the defender’s counter opportunity. The defender can still recover before the attacker’s fastest follow-up lands. A held guard now reaches the server as intent during recovery and activates when the server allows it. Prediction keeps the guard pose and pace tied to actual recovery.
+
+NPCs commit to a heavy when they read a close, correctly facing guard held for 220 ms. A late guard or a wider opening gets a quick. The tests cover two consecutive heavy answers and a late-guard quick. Heavy wind-up shifts weight onto the back leg, then transfers it forward. A clean hit bends and settles the defender, and a broken guard throws the arms outward before the defender regains their stance.
+
+## Browser replay
+
+[Split-screen capture](heavy-combat.mp4) · 9.47 s · 1280 × 400 · 0.93 MB. Miki is left and Student is right until the two local NPC runs.
+
+| Clip time | Result |
+| --- | --- |
+| 0:00–0:02 | Guard break. Both clients received the same impact. The Student’s first quick after stagger was blocked. |
+| 0:02–0:04 | Clean heavy. Server recorded two points of knockdown progress. The Student’s first quick after stagger was blocked. |
+| 0:04–0:06 | Student stepped out, re-entered, and landed a quick 53 ms before the heavy attacker’s guard recovered. The heavy produced a miss and zero damage. |
+| 0:06–0:07.5 | Student blocked a quick and landed a counter. Both clients received the same counter event. |
+| 0:07.5–0:09.47 | Left shows a single local Heavy hit across an injected 106 ms frame interval. Right shows the NPC breaking a held guard with reduced motion, zero impact camera pitch, and no pose hold. |
+
+The two-client run used the regular browser controls, the real room simulation and a symmetric 50 ms delay on each direction of the room socket. It exercises simulated 100 ms RTT without added jitter or loss. The NPC hitch pauses browser rendering and advances the game frame timestamp by exactly 106 ms, from 5 ms before contact to 6 ms after the 95 ms contact window. Ambient NPC fights run locally, including their pose reactions. The reduced-motion replay overrides the game’s media-query result in the harness. The impact unit test checks that the flash remains visible while moving shards and camera motion are removed.
+
+## Reproduce
+
+1. Run `node scripts/check-heavy-combat.mjs` from the repo root. Open `http://localhost:5338/?side=a` and `http://localhost:5338/?side=b` in separate browser profiles, ideally at 960 × 600. Wait for `combatQA.ready()` and `combatQA.state().targets === 1` on both.
+2. Before each PvP phase, run `await fetch('/__combat', {method:'POST'})` to restore the marked positions. Wait for the players to settle. In B start `window.trial = combatQA.replay('break')` without awaiting it, then start the same phase in A. Inspect `await trial` in each tab and `await fetch('/__combat').then(r => r.json())` for room timings. Repeat with `clean`, `miss`, and `counter`. The miss sequence times the return against the heavy’s contact window.
+3. Close B. When A has zero player targets, reload A and run `await combatQA.replay('hitch')`. For the NPC guard break, reload A with `&reduce=1` and run `await combatQA.replay('reduced')`.
+4. Run `npm test` and `npm run build` for the suite and production bundle.

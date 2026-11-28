@@ -5,7 +5,7 @@ import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
-import { blockedRecovery, blocksMelee, counterWindow, heavyStagger, meleeActiveTime, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeStrike, takeMeleeHit } from '../../src/melee.js';
+import { blockedRecovery, blocksMelee, counterWindow, guardBreakRecovery, hitStagger, meleeActiveTime, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeStrike, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
 import { garage, vehicleSpecs } from '../../src/vehicles.js';
@@ -115,7 +115,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const guarded=blocksMelee(guard,heading);
     const blocked=guarded && !heavy;
     const guardBroken=guarded && heavy;
-    const down=!blocked && takeMeleeHit(target,now);
+    const down=!blocked && takeMeleeHit(target,now,heavy,guardBroken);
     const force=blocked ? style.force*.24 : punchForce(style,counter);
     const retaliation=player.provokedBy===target.id && now<player.provokedUntil;
     const instigator=retaliation ? target : player;
@@ -129,7 +129,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     } else {
       target.strike=undefined;
       target.counterUntil=0;
-      target.staggerUntil=now+(heavy ? heavyStagger : meleeStagger);
+      if (guardBroken) player.punchAt=now+guardBreakRecovery;
+      target.staggerUntil=now+hitStagger(heavy,guardBroken);
       target.vx=target.vz=target.speed=0;
     }
     pushMelee(target,heading,force,down);
@@ -139,7 +140,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
     const sentAt=clock();
     broadcastCombat(player,{t:'impact',attacker:player.id,target:target.id,down,heading,force,action,
-      age:Math.max(0,sentAt-now)||undefined,recovery:blocked ? Math.max(0,player.punchAt-sentAt) : undefined,
+      age:Math.max(0,sentAt-now)||undefined,recovery:blocked||guardBroken ? Math.max(0,player.punchAt-sentAt) : undefined,
       blocked:blocked||undefined,counter:!blocked&&counter||undefined,heavy:heavy||undefined,guardBroken:guardBroken||undefined});
   }
 

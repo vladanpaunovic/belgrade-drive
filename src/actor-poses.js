@@ -6,7 +6,7 @@ export function gestureWeight(elapsed, duration) {
   return smoothstep(elapsed, 0, .24) * (1 - smoothstep(elapsed, duration - .3, duration));
 }
 
-export function actorPose(pedestrian, face) {
+export function actorPose(pedestrian, face, body) {
   const bone = name => pedestrian.getObjectByName(`Bip01_${name}`);
   const arms = {
     left: [bone('L_UpperArm'), bone('L_Forearm'), bone('L_Hand')],
@@ -35,6 +35,8 @@ export function actorPose(pedestrian, face) {
   const rotation = new THREE.Quaternion();
   const neutral = new THREE.Quaternion();
   const axis = new THREE.Vector3();
+  const bodyRest = new THREE.Vector3();
+  let shifted = false;
   const animatedBones = [spine, head, jaw, ...arms.left, ...arms.right, ...legs.left, ...legs.right].filter(Boolean);
   const rest = new Map(animatedBones.map(joint => [joint, joint.quaternion.clone()]));
   const changed = new Set();
@@ -88,6 +90,8 @@ export function actorPose(pedestrian, face) {
     reset() {
       for (const joint of changed) joint.quaternion.copy(rest.get(joint));
       changed.clear();
+      if (shifted) body.position.copy(bodyRest);
+      shifted = false;
     },
     lean(radians) {
       axis.set(1, 0, 0).applyQuaternion(pedestrian.quaternion);
@@ -132,6 +136,14 @@ export function actorPose(pedestrian, face) {
     placeFoot(side, x, y, z, pitch = 0) {
       reachLimb(legs[side], x, y, z, 1, side === 'left' ? .12 : -.12, 1, .67);
       aimEnd(legs[side][2], toes[side], 0, pitch, 1);
+    },
+    brace(x, y, z, width, step, weight) {
+      if (weight <= 0) return;
+      if (!shifted) bodyRest.copy(body.position);
+      shifted = true;
+      body.position.set(bodyRest.x + x, bodyRest.y + y, bodyRest.z + z);
+      reachLimb(legs.left, width, .08, step, weight, .12, 1, .67);
+      reachLimb(legs.right, -width, .08, -step, weight, -.12, 1, .67);
     },
     wave(elapsed, duration) {
       const weight = gestureWeight(elapsed, duration);

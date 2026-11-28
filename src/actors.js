@@ -21,7 +21,7 @@ export function makePedestrian(scene, asset, { expressive = false } = {}) {
   const mixer = new THREE.AnimationMixer(body);
   const actions = new Map(asset.clips.map(clip => [clip.name.toLowerCase(), mixer.clipAction(clip)]));
   const face = expressive ? createMikiFace(pedestrian) : undefined;
-  const pose = actorPose(pedestrian, face);
+  const pose = actorPose(pedestrian, face, body);
   let active;
   function animate(name, dt, speed) {
     pose.reset();

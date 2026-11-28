@@ -332,13 +332,14 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         const accent=message.guardBroken?'break':message.heavy && !message.down?'heavy':kind;
         if (swing?.kind==='swing' && swing.action===message.action) {
           if (message.blocked) swing.blocked=true;
+          if (message.guardBroken) swing.guardBroken=true;
           if (hitLocal && !reducedMotion.matches) holdMeleePose(swing,at,accent);
         }
         if (target) {
           const targetSwing=target.nextFight ?? target.fight;
           const interruptedHeavy=!message.blocked && targetSwing?.kind==='swing' && targetSwing.heavy;
           const playbackAt=landed || interruptedHeavy ? at : at+nearbyPlaybackDelay;
-          target.nextFight={kind,at:playbackAt,heading:message.heading};
+          target.nextFight={kind,at:playbackAt,heading:message.heading,heavy:message.heavy,guardBroken:message.guardBroken};
           if (landed && !reducedMotion.matches) holdMeleePose(target.nextFight,playbackAt,accent);
         }
         if (hitLocal) {
@@ -506,9 +507,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
   }
 
-  function simulate({command,windupHeading,heavy}) {
+  function simulate({command,windupHeading,heavy,guard}) {
     if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive,own.grade);
-    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6],windupHeading,heavy);
+    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,guard,windupHeading,heavy);
   }
 
   function reconcile(next,hard=false) {
@@ -719,7 +720,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
   }
 
-  function update(dt,now,readControls) {
+  function update(dt,now,readControls,guard) {
     if (!joined || !own) return;
     telemetry.frames++;
     if (lastFrame!==undefined) collect(telemetry.frameMs,now-lastFrame);
@@ -732,7 +733,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
           const command=[++seq,...readControls()];
           if (!send({t:'input',input:command})) break;
           const {heading:windupHeading,heavy}=strikeMotion(now) ?? {};
-          const input={command,windupHeading,heavy};
+          const input={command,windupHeading,heavy,guard};
           if (pending.length < 90) pending.push(input);
           previousMotion={...predicted};
           simulate(input);

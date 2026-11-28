@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { meleeActiveTime, meleeContact, meleeStyle, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
+import { guardBreakRecovery, meleeActiveTime, meleeContact, meleeStyle, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
 import { createMeleeImpact } from '../src/melee-impact.js';
 import { replayPendingInputs, simulateWalk } from '../src/multiplayer-motion.js';
 import { createNpcMelee } from '../src/npc-melee.js';
@@ -77,24 +77,25 @@ test('reduced motion keeps the contact flash and removes moving shards and camer
   assert.equal(flash.scale.x, scale);
 });
 
-test('a delayed snapshot replays the original movement across punch, heavy and sprint phases', () => {
+test('a delayed snapshot replays the original movement across punch, heavy and held guard phases', () => {
   const fresh = () => ({ x: 0, z: 0, vx: 0, vz: 0, heading: 0 });
   const predicted = fresh();
   const rebased = fresh();
   const open = () => false;
   const pending = Array.from({ length: 7 }, (_, index) => ({
-    command: [index + 1, 1, 0, 1, 0, 1], windupHeading: index < 6 ? Math.PI / 2 : undefined,
-    heavy: index >= 3 && index < 6,
+    command: [index + 1, 1, 0, 1, 0, 1, ...(index >= 3 ? [0] : [])],
+    windupHeading: index < 6 ? Math.PI / 2 : undefined,
+    heavy: index >= 3 && index < 6, guard: index === 6 ? 0 : undefined,
   }));
-  function walk(body, { command, windupHeading, heavy }) {
-    simulateWalk(body, command, open, false, command[6], windupHeading, heavy);
+  function walk(body, { command, windupHeading, heavy, guard }) {
+    simulateWalk(body, command, open, false, guard, windupHeading, heavy);
   }
   for (const input of pending.slice(1)) {
     walk(predicted, input);
   }
   assert.equal(replayPendingInputs(pending, 1, input => walk(rebased, input)).length, 6);
   assert.deepEqual(rebased, predicted);
-  assert.equal(rebased.z.toFixed(2), '0.16');
+  assert.equal(rebased.z.toFixed(2), '0.13');
 });
 
 test('an NPC strike survives a 106 ms gap once, and expires across a pause', () => {
@@ -161,8 +162,8 @@ test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () 
   assert.equal(swings, 2);
 });
 
-test('an NPC answers a held guard with a telegraphed heavy and alternates back to quick punches', () => {
-  const actor = { pedestrian: new Group(), animate() {}, pose: { lean() {}, bank() {}, nod() {}, reach() {} } };
+test('an NPC reads a sustained close guard, can break it twice, and checks a late guard with a quick', () => {
+  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
   const player = new Group();
   player.position.z = 1.3;
   const hits = [], swings = [];
@@ -171,15 +172,34 @@ test('an NPC answers a held guard with a telegraphed heavy and alternates back t
     onSwing: heavy => swings.push(heavy),
     onHit: (down, now, heading, blocked, attacker, at, force, heavy, guardBroken) => hits.push({ blocked, heavy, guardBroken, force }),
   });
-  const update = (now, guard = Math.PI) => fight.update(now, 0, player, true, false, false, guard);
+  const update = (now, guard) => fight.update(now, 0, player, true, false, false, guard);
   fight.hit(actor, 1000, Math.PI, 0);
   const style = meleeStyle('npc', true);
-  update(1580);
+  update(1340, Math.PI);
+  update(1580, Math.PI);
   assert.deepEqual(swings, [true]);
-  update(1580 + style.windup - 1);
+  update(1580 + style.windup - 1, Math.PI);
   assert.equal(hits.length, 0);
-  update(1580 + style.windup);
+  update(1580 + style.windup, Math.PI);
   assert.deepEqual(hits.at(-1), { blocked: false, heavy: true, guardBroken: true, force: style.force });
-  update(1580 + style.windup + style.recovery + 270);
-  assert.deepEqual(swings, [true, false]);
+  const second = 1580 + style.windup + guardBreakRecovery + 270;
+  update(second - 1, Math.PI);
+  assert.deepEqual(swings, [true]);
+  update(second, Math.PI);
+  assert.deepEqual(swings, [true, true]);
+  const contact = second + style.windup;
+  update(contact, Math.PI);
+  update(contact + 400);
+  const third = contact + guardBreakRecovery + 460;
+  update(third - 10, Math.PI);
+  update(third, Math.PI);
+  assert.deepEqual(swings, [true, true, false]);
+});
+
+test('two clean heavy contacts knock down an NPC', () => {
+  const actor = { pedestrian: new Group() };
+  const fight = createNpcMelee({ sidewalk: { walkers: [actor] }, cafes: { patrons: [] } });
+  assert.equal(fight.hit(actor, 1000, 0, 4, 1000, true), 'hit');
+  assert.equal(fight.hit(actor, 2400, 0, 4, 2400, true), 'down');
+  assert.deepEqual([...fight.targets(2400)], []);
 });

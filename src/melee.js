@@ -3,14 +3,17 @@ export const meleeActiveTime = 95;
 const maxMeleeSampleGap = 120;
 export const knockdownTime = 1800;
 export const meleeStagger = 220;
-export const heavyStagger = 340;
+export const heavyStagger = 490;
+const guardBreakStagger = 580;
+export const guardBreakRecovery = 430;
 export const heavyPace = .60;
 export const counterWindow = 520;
 export const blockedRecovery = 240;
 export const punchWindup = (style, counter) => counter ? Math.round(style.windup * .78) : style.windup;
-export const punchDuration = (style, counter, blocked) =>
-  punchWindup(style, counter) + style.recovery + (blocked ? blockedRecovery : 0);
+export const punchDuration = (style, counter, { blocked, guardBroken } = {}) =>
+  punchWindup(style, counter) + (guardBroken ? guardBreakRecovery : style.recovery) + (blocked ? blockedRecovery : 0);
 export const punchForce = (style, counter) => counter ? style.force * 1.24 : style.force;
+export const hitStagger = (heavy, guardBroken) => guardBroken ? guardBreakStagger : heavy ? heavyStagger : meleeStagger;
 
 export function blocksMelee(heading, impactHeading) {
   return heading !== undefined && Math.cos(heading - impactHeading) <= -.5;
@@ -37,8 +40,9 @@ export function clearMeleePath(a, b, blocked) {
   return true;
 }
 
-export function takeMeleeHit(state, now) {
-  state.hits = now - (state.lastHit ?? -Infinity) > 6500 ? 1 : (state.hits ?? 0) + 1;
+export function takeMeleeHit(state, now, heavy, guardBroken) {
+  const weight = heavy && !guardBroken ? 2 : 1;
+  state.hits = (now - (state.lastHit ?? -Infinity) > 6500 ? 0 : (state.hits ?? 0)) + weight;
   state.lastHit = now;
   if (state.hits < 4) return false;
   state.hits = 0;
