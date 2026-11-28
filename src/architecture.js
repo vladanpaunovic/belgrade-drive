@@ -181,7 +181,7 @@ export function outlineProjection(start, end, ground, offset) {
   };
 }
 
-export function hippedRoof(layer, ring, faces, y, depth, color) {
+export function hippedRoof(layer, ring, faces, y, depth, color, spacing = 5) {
   const info = ring.map(([x, z], i) => {
     const [xx, zz] = ring[(i + 1) % ring.length];
     const dx = xx - x;
@@ -206,7 +206,7 @@ export function hippedRoof(layer, ring, faces, y, depth, color) {
     const bc = (b[0] - c[0]) ** 2 + (b[1] - c[1]) ** 2;
     const ca = (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2;
     const longest = Math.max(ab, bc, ca);
-    if (longest > 25) {
+    if (longest > spacing * spacing) {
       if (longest === bc) [a, b, c] = [b, c, a];
       if (longest === ca) [a, b, c] = [c, a, b];
       const middle = midpoint(a, b);

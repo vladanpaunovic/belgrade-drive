@@ -14,22 +14,8 @@ PAD = 8
 ROW = 128
 ROOT = Path(__file__).resolve().parents[1]
 PLASTER = ImageOps.autocontrast(Image.open(ROOT/'public/textures/stucco.jpg').convert('L').resize((640,640)))
-MODERN = Image.open(ROOT/'public/textures/modern-facades.webp')
-# Reuse individual bays from the bundled art at one storey per sample.
-BAYS = {
-    (2,0): (MODERN,(445,88,604,173)),
-    (2,1): (MODERN,(462,373,589,528)),
-    (3,0): (MODERN,(8,361,103,468)),
-    (3,1): (MODERN,(102,88,258,177)),
-    (3,2): (MODERN,(8,567,105,694)),
-    (3,3): (MODERN,(225,568,343,698)),
-    (4,0): (MODERN,(804,89,973,174)),
-    (4,1): (MODERN,(710,171,812,252)),
-    (4,2): (MODERN,(703,254,817,359)),
-    (4,3): (MODERN,(849,250,985,359)),
-}
 # House, historic plaster, interwar, concrete slab, brick infill, office, service, blind wall.
-MATERIALS = [(212,203,184), (217,205,182), (205,204,191), (186,182,170),
+MATERIALS = [(212,203,184), (217,205,182), (205,204,191), (215,212,198),
              (196,151,128), (119,145,154), (180,177,163), (199,193,178)]
 
 
@@ -56,7 +42,7 @@ def draw_facade(family, row):
         rect(0,y,255,y+2,light)
 
     def opening(l,t,r,b,*,arch=False,door=False,shutter=False):
-        frame = random.choice([(220,219,205),(165,158,144),(177,151,129),(208,193,173)])
+        frame = random.choice([(240,233,215),(172,173,149),(181,143,112),(239,234,226)])
         shape = d.rounded_rectangle if arch else d.rectangle
         radius = {'radius':(r-l)//5,'corners':(True,True,False,False)} if arch else {}
         shape((l-9,t-8,r+10,b+7),fill=stone,**radius)
@@ -64,8 +50,8 @@ def draw_facade(family, row):
         shape((l-2,t-2,r+3,b+3),fill=(64,60,52),**radius)
         shape((l,t,r,b),fill=(46,54,55),**radius)
         for x in range(l+5,r-4,4):
-            rect(x,t+8,x+3,b-4,random.choice([(75,90,96),(71,83,89),(77,91,97),(74,87,95)]))
-        d.polygon([(l+6,t+8),(r-6,t+8),(r-6,t+18),(l+6,t+(b-t)//2)],fill=(101,117,123))
+            rect(x,t+8,x+3,b-4,random.choice([(100,118,122),(96,109,113),(105,117,125),(118,123,121)]))
+        d.polygon([(l+6,t+8),(r-6,t+8),(r-6,t+22),(l+6,t+(b-t)//2)],fill=(137,155,164))
         if door:
             timber = random.choice([(115,79,58),(88,103,90),(122,104,83)])
             rect(l+5,t+10,r-5,b-4,timber)
@@ -77,8 +63,8 @@ def draw_facade(family, row):
                 rect(l+13,y0+3,r-13,y1-3,tone(timber,.91))
             rect(r-19,t+(b-t)//2+9,r-10,t+(b-t)//2+13,(184,171,139))
         elif shutter:
-            blind = random.choice([(156,151,124),(126,132,119),(177,171,155)])
-            bottom = random.choice([t+14,t+(b-t)//2,b-1])
+            blind = random.choice([(194,185,151),(156,165,142),(196,188,168)])
+            bottom = random.choice([t+(b-t)//3,t+(b-t)*2//3,b-1])
             rect(l+3,t+5,r-3,bottom,blind)
             for y in range(t+8,bottom,6):
                 rect(l+3,y,r-3,y,tone(blind,.83))
@@ -86,6 +72,10 @@ def draw_facade(family, row):
         rect(x-2,t+5,x+2,b-1,frame)
         if not door:
             rect(l+4,t+30,r-4,t+33,frame)
+            if b-t > 100 and random.random() < .48:
+                curtains = random.choice([(198,188,162),(202,191,178),(167,160,141)])
+                rect(l+9,t+37,l+16,b-7,curtains)
+                rect(r-18,t+37,r-9,b-7,tone(curtains,.88))
             rect(l-11,b+3,r+11,b+9,light)
             rect(l-9,b+9,r+11,b+15,dark)
 
@@ -96,8 +86,7 @@ def draw_facade(family, row):
         rect(9,55,246,243,paint)
         rect(14,51,242,89,tone(paint,1.32))
         rect(14,86,242,92,tone(paint,.68))
-        labels = [('PEKARA','RADNJA'),('OPTIKA','KAFE'),('MARKET','SERVIS')]
-        text = labels[family%3][row-4]
+        text = ('LOKAL','RADNJA')[row-4]
         d.text((128,70),text,fill=(245,224,179),font=SIGN_FONT,anchor='mm',stroke_width=1)
         rect(15,99,163,217,(42,57,57))
         rect(176,99,241,250,tone(paint,.60))
@@ -129,7 +118,7 @@ def draw_facade(family, row):
             rect(3,17,16,224,stone)
             rect(6,17,10,218,light)
         if ground:
-            rect(0,214,255,255,tone(base,.70))
+            rect(0,214,255,255,tone(base,.73 if alternate else .67))
             for y in (220,240):
                 rect(0,y,255,y+1,tone(base,.54))
                 for x in range(10 if y==220 else 49,256,54):
@@ -144,14 +133,15 @@ def draw_facade(family, row):
             for x in (43,150):
                 opening(x,51 if ground else 38,x+62,173,arch=not alternate,shutter=alternate)
         elif alternate:
-            opening(35,59,101,171,shutter=True)
-            opening(151,59,217,171)
+            opening(61,49,192,177,shutter=True)
+            for x in (34,194):
+                paint = (105,130,103) if row % 2 else (148,106,78)
+                rect(x,47,x+26,175,paint)
+                for y in range(54,174,8):
+                    rect(x+3,y,x+23,y+2,tone(paint,.68))
         else:
-            opening(53,54,203,176)
-            for x in (33,207):
-                rect(x,56,x+15,179,(109,112,99) if not ground else (129,121,104))
-                for y in range(60,179,7):
-                    rect(x+2,y,x+13,y+1,(88,91,80))
+            opening(22,59,98,169)
+            opening(153,59,229,169)
         if not ground and alternate:
             rect(41,186,216,195,stone)
             rect(45,195,211,208,dark)
@@ -162,10 +152,10 @@ def draw_facade(family, row):
             for x in range(((y//15)%2)*19,256,38):
                 d.line((x,y-14,x,y),fill=tone(base,.91))
     elif family == 3:
-        joint(11,15)
-        joint(238,15)
-        rect(12,0,15,255,stone)
-        rect(242,0,245,255,dark)
+        joint(3,17)
+        joint(240,15)
+        rect(235,0,242,255,tone(base,.72))
+        rect(243,0,246,255,light)
     elif family in (1,2):
         joint(13 if family == 1 else 6,9)
         if family == 1:
@@ -217,20 +207,30 @@ def draw_facade(family, row):
         opening(32,64,112,178,shutter=True)
         opening(152,55,223,255,arch=family==1,door=True)
     elif family == 3:
-        if row == 1:
-            rect(25,30,231,218,(102,100,89))
-            rect(35,38,221,211,(131,127,112))
-            opening(52,54,202,183,shutter=True)
-            rect(27,167,228,212,(151,146,129))
-            for x in range(35,226,12):
-                rect(x,173,x+2,209,(111,112,102))
-            rect(25,165,231,170,(96,101,93))
+        if row in (1,6):
+            rect(9,20,229,224,(82,82,76))
+            rect(23,30,217,215,(125,122,108))
+            opening(32,45,196,183,shutter=row == 1)
+            parapet = (166,157,132) if row == 1 else (177,169,149)
+            rect(9,161,229,219,parapet)
+            for x in range(18,226,18):
+                rect(x,168,x+4,211,tone(parapet,.78))
+            rect(7,157,231,164,tone(parapet,1.19))
+        elif row == 7:
+            rect(28,18,216,235,(148,114,90))
+            opening(61,48,182,152)
+            joint(218,12)
         else:
-            opening(36,58,218,179,shutter=True)
             if row == 0:
-                rect(187,181,222,206,(172,172,160))
-                for y in range(184,203,4):
-                    rect(192,y,217,y,(124,126,118))
+                rect(0,42,255,150,(91,101,102))
+                for x in (4,68,132,196):
+                    rect(x+2,46,x+58,149,(131,149,157))
+                    rect(x+2,112,x+58,149,(108,124,128))
+                    rect(x,42,x+3,150,(224,216,193))
+                rect(0,152,255,198,(171,164,145))
+                joint(199,8)
+            else:
+                opening(34,61,183,163,shutter=True)
     elif family == 2:
         opening(58,47,194,185,shutter=row == 1)
         joint(199,10)
@@ -253,11 +253,7 @@ def draw_facade(family, row):
 
 
 def facade(family, row):
-    if (family,row) in BAYS:
-        source, bounds = BAYS[family,row]
-        image = source.crop(tuple(round(value*source.height/700) for value in bounds))
-    else:
-        image = draw_facade(family,row)
+    image = draw_facade(family,row)
     # Repeat the edge pixels into the gutter so sampled mips stay inside the tile.
     inner = image.resize((SIZE-2*PAD,ROW-2*PAD),Image.Resampling.LANCZOS)
     image = Image.new('RGB',(SIZE,ROW))
@@ -271,6 +267,6 @@ def facade(family, row):
 SIGN_FONT = ImageFont.load_default(size=22)
 atlas = Image.new('RGB',(SIZE*8,ROW*8))
 for family in range(8):
-    for row in range(8 if family < 2 else 6):
+    for row in range(8 if family in (0,1,3) else 6):
         atlas.paste(facade(family,row),(family*SIZE,row*ROW))
 atlas.save(ROOT/'public/textures/city-facades.webp',quality=91,method=6)

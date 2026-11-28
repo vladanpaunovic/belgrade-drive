@@ -28,6 +28,7 @@ const districtRoutes = {
   novi:{name:'Novi Beograd blocks',points:[[-3800,400],[-2950,-530]],streets:['Bulevar umetnosti','Trešnjinog cveta']},
   zemun:{name:'Zemun old town',points:[[-4090,-2650],[-3610,-3500]],streets:['Gundulićeva','Zmaj Jovina']},
   'zemun-shops':{name:'Zemun retail frontage',points:[[-3648,-3237.5],[-3578,-3249.8]],streets:['Karamatina']},
+  'zemun-glavna':{name:'Glavna in Zemun',points:[[-3538,-2760.5],[-3691.5,-3006]],streets:['Glavna']},
   mladenovac:{name:'Mladenovac town centre',points:[[18390,41430],[18950,42500]],streets:['Kralja Petra prvog','Nikole Pašića']},
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
@@ -191,7 +192,7 @@ try {
     showers:0, snowfall:0, wind_speed_10m:10, wind_direction_10m:130,
   }}}));
   await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*', route => route.fulfill({status:503,body:''}));
-  let leg = 0, started, timer, parkedMeters = 0, captureTarget;
+  let leg = 0, started, timer, parkedMeters = 0, captureTarget, capturePosition;
   const drive = packDrive({...makeDriveState(),speed});
   await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
     let ack = 0;
@@ -201,6 +202,7 @@ try {
       const tick = Math.floor((now - connectedAt) / (motionStep * 1000));
       const meters = started ? (now-started)*speed/1000 : parkedMeters;
       const pos = activeDriver ? { x:driver.x, z:driver.z, h:driver.heading } : routes[leg].at(meters);
+      if (capturePosition) [pos.x,pos.z] = capturePosition;
       if (captureTarget) pos.h = Math.atan2(captureTarget[0]-pos.x,captureTarget[1]-pos.z);
       const currentSpeed = activeDriver ? driverState.speed : started ? speed : 0;
       const own = {...pos,car:2,owned:2,role:activeDriver ? 'driver' : 'passenger',model:'yugo',garageModel:'yugo',ack,speed:currentSpeed,vx:0,vz:0,drive:activeDriver ? packDrive(driverState) : drive};
@@ -412,6 +414,11 @@ try {
     if (screenshot) {
       leg = 0;
       parkedMeters = Number(process.env.CAPTURE_METERS ?? district?.captureMeters ?? 140);
+      if (process.env.CAPTURE_POSITION) {
+        assert(captureOnly && process.env.CAPTURE_TARGET,'A fixed capture position requires CAPTURE_ONLY and CAPTURE_TARGET');
+        capturePosition = process.env.CAPTURE_POSITION.split(',').map(Number);
+        assert(capturePosition.length===2 && capturePosition.every(Number.isFinite),'CAPTURE_POSITION is x,z');
+      }
       if (process.env.CAPTURE_TARGET) {
         captureTarget = process.env.CAPTURE_TARGET.split(',').map(Number);
         assert(captureTarget.length===2 && captureTarget.every(Number.isFinite),'CAPTURE_TARGET is x,z');

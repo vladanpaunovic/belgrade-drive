@@ -14,6 +14,20 @@ Citywide street detail uses the same Geofabrik Serbia OSM snapshot of 2026-11-26
 Mapped features include public-transport platforms, shelters, signal nodes, crossings, lamps, benches, bins, carriageway lane tags, roundabouts and tagged building finishes. Paint, fixture dimensions and curb offsets are modelled. Named stop panels use original layouts. Generic crossings have modelled markings unless the source explicitly identifies an unmarked crossing.
 The same extract supplies building-use and roof-shape tags, sidewalk sides, stone paving and tree rows. Tree spacing, façades, untagged roofs and selected sidewalk widths are modelled. The original shared façade atlas uses surface grain from Poly Haven's Grey Plaster 02 (CC0).
 The same extract supplies mapped ground parking, pedestrian paving, greens, gardens, allotments, scrub, fences, walls and hedges. Barrier styles and dimensions are modelled. Yard frontages, aprons and planting are inferred from mapped low-rise footprints and street setbacks.
+Streamed Zemun atlases use rectified and colour-adjusted crops of original photographs. The CC BY-SA 3.0 and 4.0 textures are shipped in separate sheets under their respective licenses. Photographs document the streets on their capture dates.
+- zemun-frontages-3.webp: Pavle Marjanović, Kuća porodice Karamata, panorama (Institute for the Protection of Cultural Monuments of Serbia, VRT permission), way 403118336. Matija, Franjo Jenc 8, way 380781934. CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Ku%C4%87a_porodice_Karamata,_panorama.jpg
+  https://commons.wikimedia.org/wiki/File:Franjo_Jenc_8.jpg
+  https://creativecommons.org/licenses/by-sa/3.0/
+- zemun-frontages-4.webp: BrankaVV, Kuca u Ul. Glavnoj 7, Zemun; Spirtina kuca, Zemun; and Zemunska pošta (ways 395354644, 395354645 and 380972114). Milica Buha, Magistrat - Zemun, way 380570474. CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Kuca_u_Ul._Glavnoj_7,_Zemun.jpg
+  https://commons.wikimedia.org/wiki/File:Spirtina_kuca,_Zemun.jpg
+  https://commons.wikimedia.org/wiki/File:Zemunska_po%C5%A1ta.jpg
+  https://commons.wikimedia.org/wiki/File:Magistrat_-_Zemun.jpg
+- Modelled commercial openings use the documented ground-floor use at Gundulićeva 10 and OpenStreetMap shop and pub nodes 12770975400, 12770975398 and 9091313446 on Karamatina. Signs, window proportions and interiors are original set dressing.
+  https://gunduliceva.rs/
+- Cobblestone Square material is reused on the mapped paving of Magistratski trg and Gospodska. Roadside Gravel adapts Gravel Ground 01 by Rob Tuytel, Poly Haven, CC0.
+  https://polyhaven.com/a/gravel_ground_01
 The importer estimates terrain under selected large buildings from nearby mapped surface roads and the Copernicus elevation grid. The estimates are modelled bare-ground grades.
 
 City skyline additions — original modeled approximations.

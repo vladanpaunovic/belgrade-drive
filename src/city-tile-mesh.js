@@ -6,15 +6,17 @@ import { hippedRoof, panelLayer } from './architecture.js';
 import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
-import { boxRelief } from './frontages.js';
+import { boxRelief, photographicSurface } from './frontages.js';
+import { barrierSegments } from './realm-barriers.js';
+import zemunFrontages from './zemun-frontages.json' with {type:'json'};
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
 import { addWoodland, woodlandMaterial } from './woodland.js';
 
 const { lerp } = THREE.MathUtils;
 const color = hex => new THREE.Color(hex);
 const wallColors = ['#ded7c6', '#d2c6b7', '#dfc5af', '#cbd0cd', '#ccc9bb', '#d7bba3', '#e0dbcd'].map(color);
-const roofColors = ['#a16c58', '#a87562', '#8b7165', '#7c776f', '#9a6951'].map(color);
-const grassColors = ['#a1a990', '#a6ad90', '#94a786'].map(color);
+const roofColors = ['#c47d5b', '#bc785d', '#a27a64', '#827873', '#ac684b'].map(color);
+const grassColors = ['#9aa783', '#a0ab86', '#8fa77e'].map(color);
 const forest = color('#849b7c');
 const roadColor = color('#b5b3ad');
 const pathColor = color('#aba696');
@@ -24,8 +26,22 @@ const curb = color('#89857a');
 const canopy = color('#777169');
 const stoneSill = color('#b7ab97');
 const verge = color('#ada491');
+const brick = color('#a67259');
+const flashing = color('#77766d');
 const railColor = color('#747e82');
 const white = color('#d5d1c1');
+const edgeKey = (a,b) => a+'|'+b;
+const frontageSites = new Map(zemunFrontages.flatMap(site=>site.faces.flatMap(face=>[
+  [edgeKey(...face.edge),{site,face,reverse:false}],
+  [edgeKey(...face.edge.toReversed()),{site,face,reverse:true}],
+])));
+// Mapped addresses and shop points place mixed-use ground floors on the entrance side.
+const zemunShopEdges = new Set([
+  [[-3923,-2896.5],[-3915.5,-2904.5]], // Gundulićeva 10
+  [[-3643.5,-3232],[-3653,-3230]], // Karamatina 26
+  [[-3665.5,-3227.5],[-3673,-3226.5]],
+  [[-3681.5,-3225.5],[-3693.5,-3224]],
+].flatMap(edge=>[edgeKey(...edge),edgeKey(...edge.toReversed())]));
 
 export function cityMaterials(textures, wetness) {
   const material = (map, properties = {}) =>
@@ -40,8 +56,11 @@ export function cityMaterials(textures, wetness) {
     roofs: material(textures.tiles, { roughness: 0.92 }),
     cityFacade: facadeMaterial(textures.cityFacade),
     asphalt: roadSurface(textures, wetness),
-    paths: material(textures.paving, { roughness: 0.95 }),
-    setts: material(textures.setts, { roughness: 0.96 }),
+    paths: material(textures.paving, { roughness: 0.95, normalMap:textures.pavingNormal,
+      normalScale:new THREE.Vector2(.32,.32) }),
+    setts: material(textures.setts, { roughness: 0.96, normalMap:textures.settsNormal,
+      normalScale:new THREE.Vector2(.67,.67) }),
+    verges: material(textures.gravel, { roughness: .99 }),
     fortressStone: material(textures.fortressStone, { roughness: 0.96 }),
     details: material(null, { roughness: 0.83 }),
     water: material(null, { color: '#527d85', roughness: 0.31, metalness: 0.19, envMapIntensity: 0.5 }),
@@ -57,12 +76,28 @@ export function cityMaterials(textures, wetness) {
       Object.defineProperty(this,'usceGlass',{value:glass});
       return glass;
     },
+    get zemun3() { return loadZemunSheet(this,3); },
+    get zemun4() { return loadZemunSheet(this,4); },
     tree: [
       new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       new THREE.MeshLambertMaterial({ map: textures.treeSide, side: THREE.DoubleSide, alphaTest: 0.48 }),
       new THREE.MeshLambertMaterial({ map: textures.treeFront, side: THREE.DoubleSide, alphaTest: 0.48 }),
+      new THREE.MeshLambertMaterial({ map: textures.parkShrub, side: THREE.DoubleSide, alphaTest: 0.47 }),
     ],
   };
+}
+
+function loadZemunSheet(materials,edition) {
+  const map = new THREE.TextureLoader().load(
+    `${import.meta.env.BASE_URL}textures/landmarks/zemun-frontages-${edition}.webp`,
+    () => { material.visible = true; });
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const material = photographicSurface(new THREE.MeshStandardMaterial({
+    map,vertexColors:true,side:THREE.DoubleSide,roughness:.91,visible:false,
+  }));
+  Object.defineProperty(materials,'zemun'+edition,{value:material});
+  return material;
 }
 
 function terrainMesh(group, tile, height, materials, core, step, size) {
@@ -85,10 +120,11 @@ function terrainMesh(group, tile, height, materials, core, step, size) {
       uv.push(x / 11, z / 11);
       const inPark = tile.parkIndex.at(x,z).some(rings => signedDistance(x,z,rings[0]) < 0 &&
         rings.slice(1).every(ring => signedDistance(x,z,ring) >= 0));
-      const base = grassColors[Number(tile.buildings.length > 350) + Number(y > 95)];
+      const base = grassColors[Number(y < 38) + Number(y > 95) * 2];
       const land = inPark ? undefined : cover?.(x,z,base);
       const shade = inPark ? forest : land?.shade ?? base;
-      colors.push(shade.r, shade.g, shade.b);
+      const variation = .96 + .09*Math.sin(x*.014+z*.007)*Math.cos(z*.017) + .035*Math.sin(x*.053-z*.061);
+      colors.push(shade.r*variation,shade.g*variation,shade.b*variation);
       if (cover) crops.push(land?.crop ?? 0);
     }
   }
@@ -124,8 +160,11 @@ function fill(layer, rings, y, shade) {
 export function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
+  const trim = batch(0, undefined, false, true);
   const facades = facadeBatch();
   const reliefCells = new Set();
+  const reliefSpan = buildings.length > 1000 ? 192 : 144; // sums of two endpoints, in metres
+  const surveyed = new Map();
   let usce;
   for (const building of buildings) {
     const {ring,meters,style,finish,form,landmark} = building;
@@ -134,22 +173,30 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
     const seed = ((x*2047) ^ Math.imul(z*2047,1664525)) >>> 0;
     const heights = ring.map(point => height(...point));
     const bottom = Math.min(...heights) - 0.3;
-    const shade = finish?.[0] ? color(finish[0]) : wallColors[seed % wallColors.length];
     const signedArea = ring.reduce((sum,a,i)=>{
       const b = ring[(i+1)%ring.length];
       return sum + a[0]*b[1]-a[1]*b[0];
     },0)/2;
     const area = Math.abs(signedArea);
     const profile = facadeProfile(building,x,z,area,seed);
-    const mappedRoof = (form >> 3) & 7;
+    const photos = profile.zemun && ring.map((a,i)=>frontageSites.get(edgeKey(a,ring[(i+1)%ring.length])));
+    const survey = photos && photos.find(Boolean)?.site;
+    const shade = survey ? color(survey.color) : finish?.[0] ? color(finish[0]) : wallColors[seed % wallColors.length];
+    if (survey) profile.tint = shade.clone().lerp(white,.68);
+    const mappedRoof = survey?.roof ?? ((form >> 3) & 7);
     const lowRise = profile.family <= 1 && meters < 11;
-    const inferredHip = lowRise && ring.length >= 5 && ring.length <= 6 && area >= 45 && area < 130;
-    const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2) || inferredHip);
-    const shape = !pitched ? 0 : mappedRoof || (seed % 3 === 0 ? 2 : 1);
+    // 5.6 and 8.6 are the importer's area-derived fallback heights.
+    const unmeasured = (meters === 5.6 || meters === 8.6) && !(form & 64);
+    const inferredRoof = lowRise && ring.length <= 9 && area >= 36 && area < 235 && seed % 7 !== 0;
+    const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2) || inferredRoof);
+    const shape = !pitched ? 0 : mappedRoof || (seed % 5 < 2 ? 2 : seed % 5 === 2 ? 3 : 1);
     const simpleRoof = shape && ring.length === 4;
-    const compoundRoof = (mappedRoof || inferredHip) && shape && !simpleRoof && ring.length <= 10 && area < 220;
-    const roofRise = simpleRoof || compoundRoof ? Math.min(3.8,meters*.42,Math.sqrt(area)*.28) : 0;
-    const eaves = (Math.max(...heights) + bottom) / 2 + meters - (form & 64 ? roofRise : 0);
+    const compoundRoof = (mappedRoof || inferredRoof) && shape && !simpleRoof && ring.length <= 12 && area < 370;
+    const roofRise = simpleRoof || compoundRoof ? Math.min(4.2,meters*.66,Math.sqrt(area)*(.25+seed%4*.047)) : 0;
+    const cottage = lowRise && unmeasured && meters === 5.6 && (profile.zemun || seed % 5 < 3);
+    const wallHeight = survey?.height ?? (cottage ? 3.1 + seed % 5 * .16 : meters);
+    if (cottage || (lowRise && unmeasured && seed % 4 === 0)) profile.levels = cottage ? 1 : 2;
+    const eaves = (Math.max(...heights) + bottom) / 2 + wallHeight - (form & 64 ? roofRise : 0);
     const apex = eaves + roofRise;
     const tiles = finish?.[1] ? color(finish[1]) : pitched ? roofColors[seed % roofColors.length] : concrete;
     const normal = signedArea > 0 ? -1 : 1;
@@ -161,6 +208,27 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
       const length = Math.hypot(dx, dz);
       if (length < 0.25) continue;
       const face = (u, y) => [a[0] + dx * u, y, a[1] + dz * u];
+      if (photos && photos[i]) {
+        const {site,face:panel,reverse} = photos[i];
+        const key = 'zemun'+site.atlas;
+        if (!surveyed.has(key)) surveyed.set(key,panelLayer());
+        const layer = surveyed.get(key);
+        const plane = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
+        const [px,py,w,h] = panel.box;
+        const left = (px+2)/2048, right = (px+w-2)/2048;
+        const low = 1-(py+h-2)/1024, high = 1-(py+2)/1024;
+        const uv = [[left,low],[right,low],[right,high],[left,high]];
+        const base = Math.min(heights[i],heights[(i+1)%ring.length]) + .04;
+        const layout = facadeLayout(length,profile.family,(seed+i*5)%17,true,form&7);
+        facades.add(a,b,bottom,eaves,heights[i],heights[(i+1)%ring.length],profile,layout,(seed+i*5)%17,signedArea>0);
+        if (panel.opening) {
+          const [l,r,b,t] = panel.opening;
+          layer.addRecessed(plane,0,1,base,eaves,uv,reverse,
+            [{left:reverse ? 1-r : l,right:reverse ? 1-l : r,bottom:b,top:t}],.17);
+        } else layer.add(plane,0,1,base,eaves,uv,reverse,.06);
+        boxRelief(trim,plane,0,1,eaves-.15,eaves,0,.28,stoneSill);
+        continue;
+      }
       if (style >= 4 && style <= 6) {
         usce ??= panelLayer();
         // Two tower elevations and two shopping-centre elevations share one atlas.
@@ -175,39 +243,63 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
         }
         continue;
       }
-      const street = length >= 3 && profile.family !== 7 &&
-        streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal);
-      const use = form & 7;
+      const mappedShop = profile.zemun && zemunShopEdges.has(edgeKey(a,b));
+      const street = mappedShop || length >= 3 && profile.family !== 7 &&
+        streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal,
+          profile.family === 3 ? 36 : 13);
+      const use = mappedShop ? 3 : form & 7;
       const phase = (seed + i*5)%17;
       const layout = facadeLayout(length,profile.family,phase,street,use);
       const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
-      facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase,signedArea>0);
-      if (!street || hasRelief || length < 4.5 || meters < 4) continue;
+      const slabFront = profile.family === 3 && length >= 18;
+      const oldStreet = profile.zemun && profile.family === 1;
+      const eligible = street && !hasRelief && length >= 4.5 && Math.abs(gradeA-gradeB) < .85 &&
+        (lowRise || oldStreet || use === 3 || slabFront);
+      const span = slabFront ? 352 : reliefSpan;
+      const reliefKey = eligible &&
+        `${Math.floor((a[0]+b[0])/span)},${Math.floor((a[1]+b[1])/span)},${Number(slabFront)}`;
+      const decorate = mappedShop || eligible && !reliefCells.has(reliefKey);
+      let recess;
+      if (decorate && (oldStreet || profile.zemun && use === 3 || lowRise && phase%3 === 0)) {
+        const bounds = use === 3 ? [17,161,103,215] : [163,221,57,250];
+        const bay = use === 3 ? Math.floor(layout.bays/2) : layout.door;
+        recess = {left:bay+bounds[0]/256,right:bay+bounds[1]/256,high:1-bounds[2]/256,
+          low:1-bounds[3]/256,depth:use === 3 ? .24 : .19};
+      }
+      facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase,signedArea>0,recess);
+      if (!decorate) continue;
+      if (reliefKey) reliefCells.add(reliefKey);
+      hasRelief = true;
       const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
       const floorHeight = (eaves - (gradeA+gradeB)/2) / profile.levels;
       if (use === 3 && length >= 6) {
         const y = (gradeA+gradeB)/2 + floorHeight*.82;
-        if (Math.abs(gradeA-gradeB) < .5 && phase % 3 !== 0) {
-          boxRelief(wall,front,.06,.94,y-.13,y+.07,0,.46,canopy);
+        if (phase % 3 !== 0) {
+          boxRelief(trim,front,.06,.94,y-.13,y+.07,0,.54,canopy);
         }
-        hasRelief = true;
-      } else if (lowRise && Math.abs(gradeA-gradeB) < .65) {
-        // Spread modeled relief along a street while bounding the payload in dense tiles.
-        const cell = `${Math.floor((a[0]+b[0])/144)},${Math.floor((a[1]+b[1])/144)}`;
-        if (reliefCells.has(cell)) continue;
-        reliefCells.add(cell);
+      } else if (lowRise || oldStreet) {
         const {bays,door} = layout;
         const u = fraction => (door + fraction) / bays;
         const grade = lerp(gradeA,gradeB,u(.75));
         const groundY = ratio => lerp(grade,eaves,ratio/profile.levels);
-        // Align the modeled pieces to the door in both baked ground-floor variants.
-        boxRelief(wall,front,u(.595),u(.92),groundY(.018),groundY(.065),0,.22,stoneSill);
-        boxRelief(wall,front,u(.595),u(.92),groundY(.79),groundY(.835),0,.17,stoneSill);
-        if (roofRise > 0 || profile.family === 1 || phase % 3 === 0) {
-          boxRelief(wall,front,.01,.99,eaves-.19,eaves-.045,0,roofRise > 0 ? .24 : .13,
-            roofRise > 0 ? tiles : shade);
+        boxRelief(trim,front,u(.595),u(.92),groundY(.018),groundY(.065),0,.25,stoneSill);
+        if (oldStreet && !roofRise && length > 7) {
+          boxRelief(trim,front,.01,.99,eaves-.19,eaves+.025,0,.25,stoneSill);
         }
-        hasRelief = true;
+        if ((oldStreet || !cottage && seed%3 === 1) && profile.levels >= 2 && length >= 6) {
+          const sill = grade + floorHeight*1.27;
+          boxRelief(trim,front,.13,.51,sill-.16,sill,0,.85,stoneSill);
+          boxRelief(trim,front,.13,.51,sill,sill+.56,.76,.85,railColor);
+        }
+      } else if (slabFront) {
+        // Prefab slabs carry either continuous bands or stacks of deep loggias.
+        for (let level=1;level<profile.levels;level++) {
+          const y = (gradeA+gradeB)/2 + floorHeight*(level+.16);
+          boxRelief(trim,front,.045,.955,y-.19,y,0,.47,stoneSill);
+          if (level % 2 === 1 || phase % 3 === 0) for (const offset of [.13,.59]) {
+            boxRelief(trim,front,offset,offset+.23,y-.22,y+.46,.39,.96,concrete);
+          }
+        }
       }
     }
 
@@ -242,14 +334,32 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
       }
     } else if (compoundRoof) {
       const faces = THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]);
-      hippedRoof(roof,ring,faces,eaves,roofRise,tiles);
+      hippedRoof(roof,ring,faces,eaves,roofRise,tiles,7.5);
     } else {
       fill(roof,[ring],eaves,tiles);
+    }
+    if (lowRise && roofRise && simpleRoof) {
+      if (hasRelief) for (let i=0;i<ring.length;i++) {
+        const a = ring[i], b = ring[(i+1)%ring.length];
+        const dx = b[0]-a[0], dz = b[1]-a[1], span = Math.hypot(dx,dz) || 1;
+        const ledge = (u,y,d) => [a[0]+dx*u-dz/span*d*normal,y,a[1]+dz*u+dx/span*d*normal];
+        trim.quad(ledge(0,eaves-.15,.27),ledge(1,eaves-.15,.27),ledge(1,eaves,.27),ledge(0,eaves,.27),tiles);
+        trim.quad(ledge(0,eaves-.15,0),ledge(1,eaves-.15,0),ledge(1,eaves-.15,.27),ledge(0,eaves-.15,.27),tiles);
+      }
+      if (hasRelief ? seed%5 < 4 : seed%17 === 3) {
+        const x1 = ring.reduce((sum,p)=>sum+p[0],0)/ring.length;
+        const z1 = ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+        const flue = (u,y,d) => [x1 + u,y,z1 + d];
+        boxRelief(trim,flue,-.29,.29,eaves,apex+.43,-.29,.29,brick);
+        boxRelief(trim,flue,-.37,.37,apex+.43,apex+.53,-.37,.37,flashing);
+      }
     }
   }
   wall.addTo(group, materials.walls, { shadow: true });
   roof.addTo(group, materials.roofs, { shadow: true });
+  trim.addTo(group, materials.details);
   facades.render(group,materials.cityFacade);
+  for (const [key,layer] of surveyed) layer.render(group,materials[key]);
   if (usce) usce.render(group, materials.usceGlass);
 }
 
@@ -292,16 +402,19 @@ function walkWidth(tile, road, side) {
 }
 
 function roadMeshes(group, tile, height, materials, core, step) {
-  const asphalt = batch(5);
-  const paths = batch(3);
-  const setts = batch(2);
+  const asphalt = batch(5,undefined,true);
+  const paths = batch(3,undefined,true);
+  const setts = batch(2,undefined,true);
+  const verges = batch(3,undefined,true);
   const details = batch();
   for (const road of tile.segments) {
-    const { a, b, width, lanes, along, length, dx, dz, mode, layer, form, startY, endY } = road;
+    const { a, b, width, lanes, along, length, dx, dz, mode, layer, name, form, startY, endY } = road;
     const over = startY !== undefined;
     const paving = (form >> 4) & 3;
-    const surface = paving === 1 ? setts : mode === 0 && !paving ? asphalt : paths;
-    const shade = surface === asphalt ? roadColor : mode === 2 ? dirtColor : pathColor;
+    const plaza = name === 'Magistratski trg' || name === 'Gospodska' && paving === 2;
+    const surface = paving === 1 || plaza ? setts : mode === 2 ? verges :
+      mode === 0 && !paving ? asphalt : paths;
+    const shade = surface === asphalt ? roadColor : surface === verges ? dirtColor : pathColor;
     const half = width / 2;
     const point = (t, side, lift = 0) => {
       const x = lerp(a[0], b[0], t) - dz * side;
@@ -319,13 +432,14 @@ function roadMeshes(group, tile, height, materials, core, step) {
     const left = mode === 0 && !over ? walkWidth(tile,road,-1) : 0;
     const right = mode === 0 && !over ? walkWidth(tile,road,1) : 0;
     const shoulder = mode === 0 && !over && road.name && width >= 4.7 && width <= 6.2 && !paving;
-    const edgeWidth = shoulder ? .44 : 0;
+    const edgeWidth = shoulder ? .61 : 0;
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
       for (let i = 1; i <= steps; i++) {
         const first = lerp(from,to,(i-1)/steps), last = lerp(from,to,i/steps);
         if (left || right || edgeWidth) {
-          ribbon(paths,first,last,-half-(left || edgeWidth),half+(right || edgeWidth),-.045,left || right ? pathColor : verge);
+          const edge = left || right ? paths : verges;
+          ribbon(edge,first,last,-half-(left || edgeWidth),half+(right || edgeWidth),-.05,edge===paths ? pathColor : verge);
         }
         ribbon(surface,first,last,-half,half,0,shade);
         if (left) ribbon(details,first,last,-half-.16,-half,-.012,curb);
@@ -357,14 +471,17 @@ function roadMeshes(group, tile, height, materials, core, step) {
       }
     }
   }
+  const oldTown = tile.key === '-3_-2' || tile.key === '-3_-3';
+  addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step,{paths,setts,verges},oldTown);
   paths.addTo(group, materials.paths);
   asphalt.addTo(group, materials.asphalt);
   setts.addTo(group, materials.setts);
+  verges.addTo(group, materials.verges);
   details.addTo(group, materials.details);
 }
 
 function tileTrees(group, tile, height, tree, core, size) {
-  const [geometry, side, front] = tree;
+  const [geometry, side, front, shrubMaterial] = tree;
   const [west, east, north, south] = core;
   const positions = [...tile.trees];
   const used = new Set(tile.trees.map(([x,z])=>`${Math.round(x/3)},${Math.round(z/3)}`));
@@ -395,19 +512,44 @@ function tileTrees(group, tile, height, tree, core, size) {
       }
     }
   }
-  for (const [x,z,shrub] of tile.realm.planting ?? []) positions.push([x,z,shrub ? 2 : 1]);
+  const outsideCore = ([x,z]) => x < west || x > east || z < north || z > south;
+  const shrubs = [];
+  for (const [x,z,shrub] of tile.realm.planting ?? []) {
+    if (shrub) shrubs.push([x,z,1]);
+    else positions.push([x,z,1]);
+  }
+  for (const row of tile.realm.barriers ?? []) if (row[0] === 2 || row[0] === 5) {
+    for (const {length,point} of barrierSegments(row)) {
+      const count = Math.ceil(length/1.12);
+      for (let i=0;i<count;i++) shrubs.push([...point((i+.5)*length/count,0),0]);
+    }
+  }
+  const plantingPositions = shrubs.filter(outsideCore);
+  const matrix = new THREE.Object3D();
+  if (plantingPositions.length) {
+    const planting = new THREE.InstancedMesh(geometry,shrubMaterial,plantingPositions.length*2);
+    for (const [index,[x,z,yard]] of plantingPositions.entries()) {
+      const hash = Math.sin(x * 12.79 + z * 16.3);
+      matrix.scale.set(1.53+yard*.39+hash*.17,1.12+yard*.21+hash*.13,1);
+      matrix.position.set(x,height(x,z)-.02,z);
+      for (let i=0;i<2;i++) {
+        matrix.rotation.y = hash*2.9+i*Math.PI/2;
+        matrix.updateMatrix();
+        planting.setMatrixAt(index*2+i,matrix.matrix);
+      }
+    }
+    group.add(planting);
+  }
   for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
-  const filtered = positions.filter(([x,z]) => x < west || x > east || z < north || z > south);
+  const filtered = positions.filter(outsideCore);
   if (!filtered.length) return;
   const billboards = [new THREE.InstancedMesh(geometry, side, filtered.length),new THREE.InstancedMesh(geometry, front, filtered.length)];
-  const matrix = new THREE.Object3D();
   for (const [index,[x,z,yard]] of filtered.entries()) {
     const hash = Math.sin(x * 12.79 + z * 16.3);
     const scale = yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
       lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5);
-    if (yard === 2) matrix.scale.set(2.25 + hash*.34, 1.72 + hash*.28, 1);
-    else matrix.scale.set(scale * (yard === 3 ? .92 : .82),scale,scale);
-    matrix.position.set(x,height(x,z)+(yard === 2 ? -.42 : .04),z);
+    matrix.scale.set(scale * (yard === 3 ? .92 : .82),scale,scale);
+    matrix.position.set(x,height(x,z)+.04,z);
     for (let i = 0; i < 2; i++) {
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
       matrix.updateMatrix();
@@ -426,7 +568,6 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
   roadMeshes(group, tile, height, materials, core, step);
-  addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step);
   addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers);
   tileTrees(group, tile, height, materials.tree, core, size);
   addWoodland(group, tile, height, size, materials);

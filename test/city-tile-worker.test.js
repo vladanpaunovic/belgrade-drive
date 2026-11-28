@@ -6,6 +6,8 @@ import {restoreCityTile} from '../src/city-tile-builder.js';
 import {buildCityTile} from '../src/city-tile-mesh.js';
 import {readTile,blendElevation,rasterSample} from '../src/city-tile-data.js';
 import {createTerrain} from '../src/terrain.js';
+import surveyed from '../src/zemun-frontages.json' with {type:'json'};
+import { facadeBatch } from '../src/streamed-facades.js';
 
 test('transferred tile preserves geometry, instance placement, bounds, and shadows',async () => {
   const read = name=>JSON.parse(readFileSync(new URL('../public/data/'+name,import.meta.url)));
@@ -26,7 +28,7 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   }
   assert.ifError(response.error);
   const materials = Object.fromEntries(response.meshes.map(({material})=>[material,new THREE.MeshBasicMaterial({name:material})]));
-  materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront];
+  materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront, materials.shrub];
   const tile = readTile(raw,key,size,step);
   const center = createTerrain(elevations);
   const nextHeight = rasterSample(neighbour.height,step,size,-size,0);
@@ -77,4 +79,35 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   }
   assert(restored.children.some(mesh => mesh.material.name === 'woodland'));
   assert.deepEqual(packedTypes,new Set(['color','normal']));
+});
+
+test('every surveyed Zemun frontage keys to a distinct shipped footprint edge', () => {
+  const edges = new Set(['-3_-2','-3_-3'].flatMap(key => {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    return raw.buildings.flatMap(([, ,packed])=>{
+      const ring = packed.map(([x,z])=>[x/2,z/2]);
+      return ring.map((a,i)=>[a,ring[(i+1)%ring.length]].sort().join('|'));
+    });
+  }));
+  const keys = surveyed.flatMap(({faces})=>faces.map(({edge})=>edge.toSorted().join('|')));
+  assert.equal(new Set(keys).size,keys.length);
+  for (const key of keys) assert.ok(edges.has(key),key);
+});
+
+test('streamed openings use the wall UVs and extend inward on either winding', () => {
+  for (const reverse of [false,true]) {
+    const layer = facadeBatch();
+    const group = new THREE.Group();
+    layer.add([0,0],[5,0],-.3,3,0,0,{tint:new THREE.Color(),levels:1},
+      {family:1,bays:1,frontage:2},0,reverse,{left:.2,right:.6,low:.2,high:.8,depth:.25});
+    layer.render(group,new THREE.MeshBasicMaterial());
+    const {position,uv} = group.children[0].geometry.attributes;
+    const reveal = Array.from({length:position.count},(_,i)=>i).filter(i=>position.getZ(i)!==0);
+    assert.equal(reveal.length,4);
+    for (const i of reveal) {
+      assert.equal(position.getZ(i),reverse ? .25 : -.25);
+      assert.ok(Math.abs(position.getX(i)/5-uv.getX(i))<.00001);
+      assert.ok(Math.abs(position.getY(i)/3-uv.getY(i))<.00001);
+    }
+  }
 });

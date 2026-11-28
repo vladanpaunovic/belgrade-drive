@@ -133,6 +133,7 @@ function loadMaterials(renderer, scene, onProgress) {
     paving: 'paving.jpg', pavingNormal: 'paving-normal.jpg',
     setts: 'sett-paving.jpg', settsNormal: 'sett-paving-normal.jpg',
     stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.webp', grass: 'grass.jpg',
+    gravel: 'roadside-gravel.webp',
     heritage: 'heritage-facades.webp', modern: 'modern-facades.webp', cityFacade: 'city-facades.webp',
     museum: 'landmarks/museum.webp', theatre: 'landmarks/theatre.webp', rectorate: 'landmarks/rectorate.webp',
     museumVasina: 'landmarks/museum-vasina.jpg', mural: 'landmarks/zmaj-jovina-mural.jpg',

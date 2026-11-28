@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const houses = 0, oldTown = 1, interwar = 2, slabs = 3, infill = 4, office = 5, service = 6, blank = 7;
 const baysInMeters = [3.9, 5.2, 3.8, 4.2, 4.2, 5.6, 6.5, 5.5];
 const warm = ['#fff1e1','#edecdf','#fbe0c9','#e3e8df','#f4edda','#edddca'].map(hex=>new THREE.Color(hex));
-const housePalette = ['#fff7e6','#ddc2ae','#ebd5aa','#ced7c0','#eee7dc','#dac3bb','#d2dbdc','#fff5dc']
+const housePalette = ['#fff7e6','#dfa88a','#eec782','#bdcfab','#eee7dc','#d2b8a6','#b5cdd3','#eee0bf']
   .map(hex=>new THREE.Color(hex));
 const cool = ['#e8e7df','#f3f0e6','#e0e3db','#e9e1d7','#eeeae0'].map(hex=>new THREE.Color(hex));
 const white = new THREE.Color('#ffffff');
@@ -30,7 +30,7 @@ export function facadeProfile({meters,style,form,finish}, x, z, area, seed) {
   const tint = finish?.[0] ? new THREE.Color(finish[0]).lerp(white,.72) : palette[seed % palette.length];
   const levels = family === service || family === blank ? 1 :
     Math.max(1, Math.round((meters - .6) / floorMeters[family]));
-  return {family,tint,levels};
+  return {family,tint,levels,zemun};
 }
 
 export function facadeMaterial(map) {
@@ -57,8 +57,12 @@ export function facadeMaterial(map) {
         vec2 footprint = abs(dx) + abs(dy);
         float bay = floor(facadeUV.x);
         float storey = floor(facadeUV.y);
-        float variant = step(.58, fract((bay + 1.0) * .618 + storey * .381 + phase * .263));
+        float variant = step(.55, fract(bay * .317 + phase * .263 + (family < 1.5 ? 0.0 : storey * .381)));
         float row = variant;
+        if (family == 3.0 && storey > 0.0) {
+          row = mod(phase, 3.0) < 1.0 ? 6.0 + step(.71, fract(bay*.618)) :
+            step(.43, fract((bay+phase)*.382));
+        }
         if (storey <= 0.0) {
           bool entrance = frontage > 1.5 && bay == frontage - 2.0;
           row = frontage == 1.0 ? 4.0 + step(.74,fract((bay+phase)*.381)) : entrance ? 3.0 : 2.0;
@@ -76,15 +80,22 @@ export function facadeMaterial(map) {
         vec3 distant = family == 5.0 ? vec3(.20,.25,.27) :
           family == 4.0 ? vec3(.46,.31,.24) : vec3(.51,.48,.42);
         float minified = smoothstep(.20,.46,max(footprint.x,footprint.y));
-        float ground = mix(.61, 1.0, smoothstep(0.0,.14,facadeUV.y));
+        float ground = mix(.66, 1.0, smoothstep(0.0,.14,facadeUV.y));
         diffuseColor.rgb *= mix(facadeColor,distant,minified) * ground;
+        float displayGlass = float(frontage == 1.0 && row == 4.0 && storey == 0.0 &&
+          fraction.x > .064 && fraction.x < .942 && fraction.y > .15 && fraction.y < .61);
+        #endif
+      `)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        #ifdef USE_MAP
+        roughnessFactor = mix(roughnessFactor,.43,displayGlass);
         #endif
       `);
   };
   return material;
 }
 
-export function streetFront(roads, x, z, nx, nz) {
+export function streetFront(roads, x, z, nx, nz, setback = 13) {
   return roads.at(x,z).some(road => {
     if (road.mode === 2 || road.startY !== undefined) return false;
     const dx = road.a[0]-x, dz = road.a[1]-z;
@@ -92,7 +103,7 @@ export function streetFront(roads, x, z, nx, nz) {
     const ox = dx+road.dx*t, oz = dz+road.dz*t;
     const gap = ox*ox+oz*oz;
     const facing = ox*nx+oz*nz;
-    return facing>0 && facing*facing>gap*.2704 && gap<(road.width/2+13)**2;
+    return facing>0 && facing*facing>gap*.2704 && gap<(road.width/2+setback)**2;
   });
 }
 
@@ -108,20 +119,56 @@ export function facadeLayout(length, family, phase, street, use) {
 export function facadeBatch() {
   const positions = [], colors = [], uv = [], styles = [], indices = [];
   return {
-    add(a,b,bottom,top,gradeA,gradeB,profile,layout,phase,reverse) {
+    add(a,b,bottom,top,gradeA,gradeB,profile,layout,phase,reverse,recess) {
       const {tint,levels} = profile;
       const {family,bays,frontage} = layout;
-      const start = positions.length/3;
       const floorA = levels*(bottom-gradeA)/Math.max(1,top-gradeA);
       const floorB = levels*(bottom-gradeB)/Math.max(1,top-gradeB);
-      positions.push(a[0],bottom,a[1],b[0],bottom,b[1],b[0],top,b[1],a[0],top,a[1]);
-      uv.push(0,floorA,bays,floorB,bays,levels-.0001,0,levels-.0001);
-      for (let corner = 0; corner < 4; corner++) {
+      if (!recess) {
+        const start = positions.length/3;
+        positions.push(a[0],bottom,a[1],b[0],bottom,b[1],b[0],top,b[1],a[0],top,a[1]);
+        uv.push(0,floorA,bays,floorB,bays,levels-.0001,0,levels-.0001);
+        for (let corner=0;corner<4;corner++) {
+          colors.push(tint.r,tint.g,tint.b);
+          styles.push(family,phase,frontage);
+        }
+        if (reverse) indices.push(start,start+2,start+1,start,start+3,start+2);
+        else indices.push(start,start+1,start+2,start,start+2,start+3);
+        return;
+      }
+      const {lerp} = THREE.MathUtils;
+      const dx = b[0]-a[0], dz = b[1]-a[1];
+      const direction = (reverse ? -1 : 1) / Math.hypot(dx,dz);
+      const base = x => lerp(floorA,floorB,x/bays);
+      const vertex = (x,y,depth) => {
+        const u = x/bays, grade = lerp(gradeA,gradeB,u);
+        positions.push(a[0]+dx*u+dz*direction*depth,
+          y == null ? bottom : lerp(grade,top,y/levels),a[1]+dz*u-dx*direction*depth);
+        uv.push(x,Math.min(y ?? base(x),levels-.0001));
         colors.push(tint.r,tint.g,tint.b);
         styles.push(family,phase,frontage);
+      };
+      const quad = (x0,x1,y0,y1) => {
+        if (x1 <= x0) return;
+        const start = positions.length/3;
+        vertex(x0,y0,0); vertex(x1,y0,0); vertex(x1,y1,0); vertex(x0,y1,0);
+        if (reverse) indices.push(start,start+2,start+1,start,start+3,start+2);
+        else indices.push(start,start+1,start+2,start,start+2,start+3);
+      };
+      // Keep the same elevation UV across the reveal and move only the opening into the wall.
+      const {left,right,low,high,depth} = recess;
+      quad(0,left,null,levels);
+      quad(right,bays,null,levels);
+      quad(left,right,null,low);
+      quad(left,right,high,levels);
+      const corners = [[left,low],[right,low],[right,high],[left,high]];
+      const start = positions.length/3;
+      for (const point of corners) vertex(...point,depth);
+      for (const point of corners) vertex(...point,0);
+      const triangles = [0,1,2,0,2,3,4,5,1,4,1,0,5,6,2,5,2,1,6,7,3,6,3,2,7,4,0,7,0,3];
+      for (let i=0;i<triangles.length;i+=3) {
+        indices.push(start+triangles[i],start+triangles[i+(reverse ? 2 : 1)],start+triangles[i+(reverse ? 1 : 2)]);
       }
-      if (reverse) indices.push(start,start+2,start+1,start,start+3,start+2);
-      else indices.push(start,start+1,start+2,start,start+2,start+3);
     },
     render(group,material) {
       if (!indices.length) return;
