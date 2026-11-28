@@ -1,0 +1,2522 @@
+{
+  "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "adaptation": "Equirectangular reprojection, perspective rectification, crop and mild color adjustment. The atlases and their individual adapted photographs are CC BY-SA 4.0.",
+  "areas": {
+    "surcin": {
+      "location": "Surčin · Vojvođanska",
+      "atlas": "textures/landmarks/surcin-panorama.webp",
+      "items": {
+        "af97cf57-1b8b-4a93-b0a3-4b78c8ab98f6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:45.141000+00:00",
+          "published": "2026-05-22T16:56:36.399637+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/af97cf57-1b8b-4a93-b0a3-4b78c8ab98f6",
+          "rank": 91,
+          "position": [
+            20.28698031,
+            44.79380659
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/af/97/cf/57/1b8b-4a93-b0a3-4b78c8ab98f6.jpg",
+          "sha256": "7887de2e98281f482781646ebb487b8d611982c9f4fef1b62525fb099b159910"
+        },
+        "52ae2b18-86e2-4101-93f7-b27b1ff9084b": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:45.942000+00:00",
+          "published": "2026-05-22T16:56:36.961611+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/52ae2b18-86e2-4101-93f7-b27b1ff9084b",
+          "rank": 94,
+          "position": [
+            20.286865684,
+            44.793789397
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/52/ae/2b/18/86e2-4101-93f7-b27b1ff9084b/sd.jpg"
+        },
+        "abae50be-ab49-47de-9639-a003ae64c8ef": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:47.010000+00:00",
+          "published": "2026-05-22T16:56:29.080153+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/abae50be-ab49-47de-9639-a003ae64c8ef",
+          "rank": 98,
+          "position": [
+            20.286714512,
+            44.793767288
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/ab/ae/50/be/ab49-47de-9639-a003ae64c8ef.jpg",
+          "sha256": "f8ca91f938bf5007f62ba8a4dc38278721b0fab41a530410d92267a9da8b816d"
+        },
+        "82fedba2-83d0-43ac-b4ef-847700a758ad": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:47.811000+00:00",
+          "published": "2026-05-22T16:56:38.048677+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/82fedba2-83d0-43ac-b4ef-847700a758ad",
+          "rank": 101,
+          "position": [
+            20.286601573,
+            44.793750911
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/derivatives/82/fe/db/a2/83d0-43ac-b4ef-847700a758ad/sd.jpg"
+        },
+        "8059840b-3d5d-4bdb-bc20-d1ac8e8f5da8": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:53.149000+00:00",
+          "published": "2026-05-22T16:56:41.669674+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/8059840b-3d5d-4bdb-bc20-d1ac8e8f5da8",
+          "rank": 121,
+          "position": [
+            20.285838694,
+            44.793639546
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/80/59/84/0b/3d5d-4bdb-bc20-d1ac8e8f5da8.jpg",
+          "sha256": "eb4d0b125a9e54ae4298a8e95e002e7e10be89a85ee11fc505d3ca4ce6735a38"
+        },
+        "234a47bf-8833-4be6-97ed-9f2234fd3c39": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:53.683000+00:00",
+          "published": "2026-05-22T16:56:42.024142+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/234a47bf-8833-4be6-97ed-9f2234fd3c39",
+          "rank": 123,
+          "position": [
+            20.285761286,
+            44.793628283
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/derivatives/23/4a/47/bf/8833-4be6-97ed-9f2234fd3c39/sd.jpg"
+        },
+        "257e8d8b-dac6-49bf-9aca-7ddb11ece7d5": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:36:52.616000+00:00",
+          "published": "2026-05-22T16:56:41.312055+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/257e8d8b-dac6-49bf-9aca-7ddb11ece7d5",
+          "rank": 119,
+          "position": [
+            20.285916092,
+            44.793650829
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/25/7e/8d/8b/dac6-49bf-9aca-7ddb11ece7d5.jpg",
+          "sha256": "a735dfd804218fb91e02629d2e72fabb0a3fa07009f1967a9597266fba3cbda9"
+        },
+        "909bbd74-084e-4eae-ab5d-16abe7c125e8": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:01.157000+00:00",
+          "published": "2026-05-22T16:56:46.615647+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/909bbd74-084e-4eae-ab5d-16abe7c125e8",
+          "rank": 151,
+          "position": [
+            20.284700089,
+            44.793478977
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/90/9b/bd/74/084e-4eae-ab5d-16abe7c125e8.jpg",
+          "sha256": "0b8ff0f8e9b0dc9809bc0dea7ff3d5e3e2a1c8485d677d79f5de16af7f813f11"
+        },
+        "253191d2-e9c3-41af-b46f-29fbf557208a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:01.958000+00:00",
+          "published": "2026-05-22T16:56:29.791098+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/253191d2-e9c3-41af-b46f-29fbf557208a",
+          "rank": 154,
+          "position": [
+            20.284585034,
+            44.793461884
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/25/31/91/d2/e9c3-41af-b46f-29fbf557208a/sd.jpg"
+        },
+        "ee6c86c0-629c-45f1-ad88-915f4a8f94c8": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:04.094000+00:00",
+          "published": "2026-05-22T16:56:48.335252+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/ee6c86c0-629c-45f1-ad88-915f4a8f94c8",
+          "rank": 162,
+          "position": [
+            20.284271594,
+            44.793415355
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/ee/6c/86/c0/629c-45f1-ad88-915f4a8f94c8.jpg",
+          "sha256": "dda9ab63f5e1b1787f8ebf6debbf28b179ce79439dcd251d4c925374c477671a"
+        },
+        "db2cbce9-a809-4acc-b39a-e2b3022768a4": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:03.293000+00:00",
+          "published": "2026-05-22T16:56:47.813086+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/db2cbce9-a809-4acc-b39a-e2b3022768a4",
+          "rank": 159,
+          "position": [
+            20.284390061,
+            44.793432726
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/db/2c/bc/e9/a809-4acc-b39a-e2b3022768a4/sd.jpg"
+        },
+        "892e5a84-ba1d-4634-ac3d-4d19f8746004": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:08.632000+00:00",
+          "published": "2026-05-22T16:56:51.204779+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/892e5a84-ba1d-4634-ac3d-4d19f8746004",
+          "rank": 179,
+          "position": [
+            20.283584921,
+            44.793317214
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/89/2e/5a/84/ba1d-4634-ac3d-4d19f8746004.jpg",
+          "sha256": "7a05f7cf1aa766ad737e2adc00549e01cd528b4bac676c092108ed8586a9e5e9"
+        },
+        "f9ccbb79-7160-4f94-9a27-46aa8fd094d6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:08.098000+00:00",
+          "published": "2026-05-22T16:56:50.842046+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/f9ccbb79-7160-4f94-9a27-46aa8fd094d6",
+          "rank": 177,
+          "position": [
+            20.283666229,
+            44.793328959
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f9/cc/bb/79/7160-4f94-9a27-46aa8fd094d6/sd.jpg"
+        },
+        "520a94ad-39f3-4765-8006-b75eae02ac3b": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:12.102000+00:00",
+          "published": "2026-05-22T16:56:53.468929+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/520a94ad-39f3-4765-8006-b75eae02ac3b",
+          "rank": 192,
+          "position": [
+            20.283053241,
+            44.793239186
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/derivatives/52/0a/94/ad/39f3-4765-8006-b75eae02ac3b/sd.jpg"
+        },
+        "c62e983e-a4b1-461a-ae42-13f285d0fa6a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:11.301000+00:00",
+          "published": "2026-05-22T16:56:52.883059+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/c62e983e-a4b1-461a-ae42-13f285d0fa6a",
+          "rank": 189,
+          "position": [
+            20.283176296,
+            44.793256964
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/c6/2e/98/3e/a4b1-461a-ae42-13f285d0fa6a/sd.jpg"
+        },
+        "ff555b9c-51fb-41af-a797-aa30f2a3bcb5": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:14.237000+00:00",
+          "published": "2026-05-22T16:56:54.793367+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/ff555b9c-51fb-41af-a797-aa30f2a3bcb5",
+          "rank": 200,
+          "position": [
+            20.282724649,
+            44.793191267
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/ff/55/5b/9c/51fb-41af-a797-aa30f2a3bcb5.jpg",
+          "sha256": "deccbab1079702d03e46a7af6264a5816b62d856fad7d91108c739f285dc83d8"
+        },
+        "01dbbdde-0c8a-4da4-aae6-2133109c8bc6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:14.771000+00:00",
+          "published": "2026-05-22T16:56:55.204421+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/01dbbdde-0c8a-4da4-aae6-2133109c8bc6",
+          "rank": 202,
+          "position": [
+            20.282642559,
+            44.793179271
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/01/db/bd/de/0c8a-4da4-aae6-2133109c8bc6/sd.jpg"
+        },
+        "162e49ce-cc23-475c-a26e-063f8bbdc5fa": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:15.839000+00:00",
+          "published": "2026-05-22T16:56:55.954300+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/162e49ce-cc23-475c-a26e-063f8bbdc5fa",
+          "rank": 206,
+          "position": [
+            20.282478571,
+            44.793154975
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/16/2e/49/ce/cc23-475c-a26e-063f8bbdc5fa/sd.jpg"
+        },
+        "de11f383-40b8-4ebe-b87d-aa0f6001f8e2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:15.305000+00:00",
+          "published": "2026-05-22T16:56:55.584338+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/de11f383-40b8-4ebe-b87d-aa0f6001f8e2",
+          "rank": 204,
+          "position": [
+            20.282560557,
+            44.793167099
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/de/11/f3/83/40b8-4ebe-b87d-aa0f6001f8e2/sd.jpg"
+        },
+        "5cccc5e3-6001-47c3-bb95-90df2435cad6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:18.775000+00:00",
+          "published": "2026-05-22T16:56:58.067972+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/5cccc5e3-6001-47c3-bb95-90df2435cad6",
+          "rank": 217,
+          "position": [
+            20.282030727,
+            44.793088819
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/5c/cc/c5/e3/6001-47c3-bb95-90df2435cad6.jpg",
+          "sha256": "a6ccb742613190597f4737cc5e8d4f27c4c757baed3b715171abeb80633c57a9"
+        },
+        "c0dc91c9-6ea9-408c-95c0-6dc51e4c11c2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:17.974000+00:00",
+          "published": "2026-05-22T16:56:57.363175+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/c0dc91c9-6ea9-408c-95c0-6dc51e4c11c2",
+          "rank": 214,
+          "position": [
+            20.282152111,
+            44.793106968
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/c0/dc/91/c9/6ea9-408c-95c0-6dc51e4c11c2/sd.jpg"
+        },
+        "6905e564-5f54-45f9-8076-6a117da32b16": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:20.110000+00:00",
+          "published": "2026-05-22T16:56:59.215610+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/6905e564-5f54-45f9-8076-6a117da32b16",
+          "rank": 222,
+          "position": [
+            20.281830111,
+            44.793059182
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/69/05/e5/64/5f54-45f9-8076-6a117da32b16.jpg",
+          "sha256": "3c2ae237748048a86a0fd195ae89e37ad7e05691d43d7fbe2f85f76f6aba9909"
+        },
+        "6dd2bfdd-453f-4fae-ae5c-c1e1730898d2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:19.309000+00:00",
+          "published": "2026-05-22T16:56:58.514486+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/6dd2bfdd-453f-4fae-ae5c-c1e1730898d2",
+          "rank": 219,
+          "position": [
+            20.281950273,
+            44.79307686
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/6d/d2/bf/dd/453f-4fae-ae5c-c1e1730898d2/sd.jpg"
+        },
+        "0d39cc13-1803-4bdc-9734-18633ae06562": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:20.377000+00:00",
+          "published": "2026-05-22T16:56:59.435237+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/0d39cc13-1803-4bdc-9734-18633ae06562",
+          "rank": 223,
+          "position": [
+            20.281790204,
+            44.793053363
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/0d/39/cc/13/1803-4bdc-9734-18633ae06562.jpg",
+          "sha256": "60d13d0f8c9e7dc58f098805d6b72efb2ea1b2ce89cd89ea62d3113c8c32e207"
+        },
+        "a5710a06-fb33-4226-8326-bded07cb974c": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:19.843000+00:00",
+          "published": "2026-05-22T16:56:58.980192+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/a5710a06-fb33-4226-8326-bded07cb974c",
+          "rank": 221,
+          "position": [
+            20.281870018,
+            44.793065001
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/a5/71/0a/06/fb33-4226-8326-bded07cb974c/sd.jpg"
+        },
+        "fc05f0c3-d13f-40fe-8e5a-34b547e4730a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:20.911000+00:00",
+          "published": "2026-05-22T16:56:59.636683+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/fc05f0c3-d13f-40fe-8e5a-34b547e4730a",
+          "rank": 225,
+          "position": [
+            20.281710624,
+            44.793041724
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/fc/05/f0/c3/d13f-40fe-8e5a-34b547e4730a.jpg",
+          "sha256": "1f5b0bcab2a087e08ed54c5416781fa03ecf111270569b8b40e1582bae2360e7"
+        },
+        "faa856cc-7241-4183-bcce-d4c723e3360f": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:21.711000+00:00",
+          "published": "2026-05-22T16:57:00.233451+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/faa856cc-7241-4183-bcce-d4c723e3360f",
+          "rank": 228,
+          "position": [
+            20.281591766,
+            44.793024274
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/fa/a8/56/cc/7241-4183-bcce-d4c723e3360f/sd.jpg"
+        },
+        "67d441b1-dc7f-4de9-978a-eb72c4808da2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:25.982000+00:00",
+          "published": "2026-05-22T16:57:03.205650+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/67d441b1-dc7f-4de9-978a-eb72c4808da2",
+          "rank": 244,
+          "position": [
+            20.280974756,
+            44.792934409
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/permanent/67/d4/41/b1/dc7f-4de9-978a-eb72c4808da2.jpg",
+          "sha256": "34a8ec93788a1dfcc9578e9d32f1d75351488f0da7a7080451f1bbe3eae84178"
+        },
+        "dbbf01e8-b0fd-4e43-ae00-b3332a05d38e": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:24.381000+00:00",
+          "published": "2026-05-22T16:57:30.139079+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/dbbf01e8-b0fd-4e43-ae00-b3332a05d38e",
+          "rank": 238,
+          "position": [
+            20.281203143,
+            44.792966967
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/db/bf/01/e8/b0fd-4e43-ae00-b3332a05d38e/sd.jpg"
+        },
+        "1ef76ee2-205e-40f1-8378-9cae3a3a593a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:30.587000+00:00",
+          "published": "2026-05-22T16:57:06.043562+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/1ef76ee2-205e-40f1-8378-9cae3a3a593a",
+          "rank": 260,
+          "position": [
+            20.280335971,
+            44.792842589
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/permanent/1e/f7/6e/e2/205e-40f1-8378-9cae3a3a593a.jpg",
+          "sha256": "cd871af163e36e6e64d78540668863ed52a42ab73a821e269df82b5bb71f0f9a"
+        },
+        "19ad20d7-4fdb-45dc-8571-fdd519e170c8": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:29.686000+00:00",
+          "published": "2026-05-22T16:57:05.485668+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/19ad20d7-4fdb-45dc-8571-fdd519e170c8",
+          "rank": 257,
+          "position": [
+            20.280459665,
+            44.792860337
+          ],
+          "heading": 259,
+          "asset": "https://panoramax.osm-hr.org/derivatives/19/ad/20/d7/4fdb-45dc-8571-fdd519e170c8/sd.jpg"
+        },
+        "38c065c0-f22f-4538-b615-8ea2b863fa12": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:31.187000+00:00",
+          "published": "2026-05-22T16:57:06.409369+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/38c065c0-f22f-4538-b615-8ea2b863fa12",
+          "rank": 262,
+          "position": [
+            20.280253866,
+            44.792830554
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/38/c0/65/c0/f22f-4538-b615-8ea2b863fa12.jpg",
+          "sha256": "7396a554f2af4becfa9dfc4b635d2e5085f92df0168556dd80a4eddfddcf6497"
+        },
+        "f19e0c45-9f5f-4465-83fb-01949df842b7": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:33.290000+00:00",
+          "published": "2026-05-22T16:57:07.487366+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/f19e0c45-9f5f-4465-83fb-01949df842b7",
+          "rank": 269,
+          "position": [
+            20.27996613,
+            44.792788218
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f1/9e/0c/45/9f5f-4465-83fb-01949df842b7/sd.jpg"
+        },
+        "6bab023e-52fa-486b-85b3-68407a38f375": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:32.389000+00:00",
+          "published": "2026-05-22T16:57:30.504953+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/6bab023e-52fa-486b-85b3-68407a38f375",
+          "rank": 266,
+          "position": [
+            20.280089711,
+            44.792806481
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/6b/ab/02/3e/52fa-486b-85b3-68407a38f375/sd.jpg"
+        },
+        "f32df821-a71b-40ec-b8bc-eb53547d39ed": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:33.590000+00:00",
+          "published": "2026-05-22T16:57:07.665446+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/f32df821-a71b-40ec-b8bc-eb53547d39ed",
+          "rank": 270,
+          "position": [
+            20.279924868,
+            44.792782092
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/f3/2d/f8/21/a71b-40ec-b8bc-eb53547d39ed.jpg",
+          "sha256": "62b25f95166c5fb051429fb5a57241c68ace6759f935f6847977e58adc165e63"
+        },
+        "f5e0039e-cb9e-4512-bd04-3b9467bf8eb9": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:32.689000+00:00",
+          "published": "2026-05-22T16:57:07.127124+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/f5e0039e-cb9e-4512-bd04-3b9467bf8eb9",
+          "rank": 267,
+          "position": [
+            20.280048652,
+            44.79280047
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f5/e0/03/9e/cb9e-4512-bd04-3b9467bf8eb9/sd.jpg"
+        },
+        "1284a7d4-a119-449f-b5c8-11fd236931b4": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:35.992000+00:00",
+          "published": "2026-05-22T16:57:09.117085+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/1284a7d4-a119-449f-b5c8-11fd236931b4",
+          "rank": 278,
+          "position": [
+            20.279594033,
+            44.792733677
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/12/84/a7/d4/a119-449f-b5c8-11fd236931b4/sd.jpg"
+        },
+        "3738fce4-7498-4b20-bcf2-d897b2c42a3b": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:35.091000+00:00",
+          "published": "2026-05-22T16:57:08.577361+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/3738fce4-7498-4b20-bcf2-d897b2c42a3b",
+          "rank": 275,
+          "position": [
+            20.279718338,
+            44.792751785
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/37/38/fc/e4/7498-4b20-bcf2-d897b2c42a3b/sd.jpg"
+        },
+        "8b49c07f-5625-457e-940c-ee4850c8e739": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:39.296000+00:00",
+          "published": "2026-05-22T16:57:10.998234+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/8b49c07f-5625-457e-940c-ee4850c8e739",
+          "rank": 289,
+          "position": [
+            20.279136564,
+            44.79266641
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/8b/49/c0/7f/5625-457e-940c-ee4850c8e739/sd.jpg"
+        },
+        "5c5933fa-5b35-4310-aea5-ed68cab7cc07": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:38.395000+00:00",
+          "published": "2026-05-22T16:57:10.414941+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/5c5933fa-5b35-4310-aea5-ed68cab7cc07",
+          "rank": 286,
+          "position": [
+            20.279261344,
+            44.792684946
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/5c/59/33/fa/5b35-4310-aea5-ed68cab7cc07.jpg",
+          "sha256": "380532d38beca9218ca561f4cf6258efbf36dadc5e7eb5621147cbfffa2646eb"
+        },
+        "0e3a6337-1fdf-4f83-868e-33bb35020b63": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:37.794000+00:00",
+          "published": "2026-05-22T16:57:10.015104+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/0e3a6337-1fdf-4f83-868e-33bb35020b63",
+          "rank": 284,
+          "position": [
+            20.279344406,
+            44.792697138
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/0e/3a/63/37/1fdf-4f83-868e-33bb35020b63/sd.jpg"
+        },
+        "085d2d1e-b8b7-4943-ae0d-a7dc9bc19d75": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:40.196000+00:00",
+          "published": "2026-05-22T16:57:11.553494+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/085d2d1e-b8b7-4943-ae0d-a7dc9bc19d75",
+          "rank": 292,
+          "position": [
+            20.279011543,
+            44.792647865
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/08/5d/2d/1e/b8b7-4943-ae0d-a7dc9bc19d75.jpg",
+          "sha256": "e058b2d18bd88bdc8f5594e18e12bdbba473f7a7292d57b833f27f64e21c032d"
+        },
+        "f26220c8-9d2e-4b43-a1fc-b3885df9cd45": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:41.097000+00:00",
+          "published": "2026-05-22T16:57:30.868912+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/f26220c8-9d2e-4b43-a1fc-b3885df9cd45",
+          "rank": 295,
+          "position": [
+            20.278886534,
+            44.792629271
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f2/62/20/c8/9d2e-4b43-a1fc-b3885df9cd45/sd.jpg"
+        },
+        "3a6e44ef-8f9d-4af8-b850-138a9adfc44a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:42.299000+00:00",
+          "published": "2026-05-22T16:57:12.653992+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/3a6e44ef-8f9d-4af8-b850-138a9adfc44a",
+          "rank": 299,
+          "position": [
+            20.278719924,
+            44.792604038
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/3a/6e/44/ef/8f9d-4af8-b850-138a9adfc44a/sd.jpg"
+        },
+        "17d0aa0a-812d-40a9-8039-9385119c136e": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:41.398000+00:00",
+          "published": "2026-05-22T16:57:12.108961+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/17d0aa0a-812d-40a9-8039-9385119c136e",
+          "rank": 296,
+          "position": [
+            20.278844913,
+            44.792623025
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/17/d0/aa/0a/812d-40a9-8039-9385119c136e/sd.jpg"
+        },
+        "0d4a72ef-664e-4579-80ca-5facb29b88a6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:42.866000+00:00",
+          "published": "2026-05-22T16:57:13.037113+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/0d4a72ef-664e-4579-80ca-5facb29b88a6",
+          "rank": 301,
+          "position": [
+            20.278641135,
+            44.792592088
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/0d/4a/72/ef/664e-4579-80ca-5facb29b88a6.jpg",
+          "sha256": "12db1060e2b34e566839f1c3a30668b5ff09f4a34240b576f716d57f3b937145"
+        },
+        "51905774-603a-4ce4-acc0-955adfa6ae09": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:41.998000+00:00",
+          "published": "2026-05-22T16:57:12.471209+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/51905774-603a-4ce4-acc0-955adfa6ae09",
+          "rank": 298,
+          "position": [
+            20.278761605,
+            44.792610404
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/51/90/57/74/603a-4ce4-acc0-955adfa6ae09/sd.jpg"
+        },
+        "ee6a10a2-8c8d-4e14-9629-3202e2be0ced": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:43.967000+00:00",
+          "published": "2026-05-22T16:57:13.769302+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/ee6a10a2-8c8d-4e14-9629-3202e2be0ced",
+          "rank": 305,
+          "position": [
+            20.27848803,
+            44.792569214
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/permanent/ee/6a/10/a2/8c8d-4e14-9629-3202e2be0ced.jpg",
+          "sha256": "1401ef68d4d83782dc617ce92cb1247b75a2398a22bf31058c43617eb61dc388"
+        },
+        "7c58d18f-4eee-4f1a-812a-a8a37a2ffc51": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:43.133000+00:00",
+          "published": "2026-05-22T16:57:13.221475+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/7c58d18f-4eee-4f1a-812a-a8a37a2ffc51",
+          "rank": 302,
+          "position": [
+            20.278604005,
+            44.792586535
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/7c/58/d1/8f/4eee-4f1a-812a-a8a37a2ffc51/sd.jpg"
+        },
+        "ecc5ec62-1004-4e2a-b09b-a3cc10df45e1": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:46.836000+00:00",
+          "published": "2026-05-22T16:57:15.497708+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/ecc5ec62-1004-4e2a-b09b-a3cc10df45e1",
+          "rank": 315,
+          "position": [
+            20.278089863,
+            44.79250836
+          ],
+          "heading": 257,
+          "asset": "https://panoramax.osm-hr.org/permanent/ec/c5/ec/62/1004-4e2a-b09b-a3cc10df45e1.jpg",
+          "sha256": "d467311b39cefeb696c13596b50014a774f0a3fc7de4248f47b534be4e45b90f"
+        },
+        "4c8d13d1-1d6c-4943-b514-520be143a6a4": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:45.936000+00:00",
+          "published": "2026-05-22T16:57:14.910434+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/4c8d13d1-1d6c-4943-b514-520be143a6a4",
+          "rank": 312,
+          "position": [
+            20.278214516,
+            44.792527931
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/4c/8d/13/d1/1d6c-4943-b514-520be143a6a4/sd.jpg"
+        },
+        "5ce570aa-2c28-42db-af2a-f86465483830": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:48.004000+00:00",
+          "published": "2026-05-22T16:57:16.283234+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/5ce570aa-2c28-42db-af2a-f86465483830",
+          "rank": 319,
+          "position": [
+            20.277928305,
+            44.792482187
+          ],
+          "heading": 257,
+          "asset": "https://panoramax.osm-hr.org/permanent/5c/e5/70/aa/2c28-42db-af2a-f86465483830.jpg",
+          "sha256": "ab1a79c9899574b159ed08b180d8d2c80c4dbc7172bc29f4c7b32e976e151a76"
+        },
+        "3dc9c885-fd3a-4c2c-9ded-6fe1c48c11ff": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:48.538000+00:00",
+          "published": "2026-05-22T16:57:16.670950+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/3dc9c885-fd3a-4c2c-9ded-6fe1c48c11ff",
+          "rank": 321,
+          "position": [
+            20.277854258,
+            44.792470068
+          ],
+          "heading": 257,
+          "asset": "https://panoramax.osm-hr.org/derivatives/3d/c9/c8/85/fd3a-4c2c-9ded-6fe1c48c11ff/sd.jpg"
+        },
+        "021c7ddb-9519-4047-9a67-67c7b7f09edb": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:49.873000+00:00",
+          "published": "2026-05-22T16:57:17.455335+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/021c7ddb-9519-4047-9a67-67c7b7f09edb",
+          "rank": 326,
+          "position": [
+            20.277669496,
+            44.792438559
+          ],
+          "heading": 256,
+          "asset": "https://panoramax.osm-hr.org/derivatives/02/1c/7d/db/9519-4047-9a67-67c7b7f09edb/sd.jpg"
+        },
+        "cdcefe64-6904-4d83-80c6-951e89e2b890": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:49.072000+00:00",
+          "published": "2026-05-22T16:57:31.246109+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/cdcefe64-6904-4d83-80c6-951e89e2b890",
+          "rank": 323,
+          "position": [
+            20.277780289,
+            44.792457595
+          ],
+          "heading": 256,
+          "asset": "https://panoramax.osm-hr.org/derivatives/cd/ce/fe/64/6904-4d83-80c6-951e89e2b890/sd.jpg"
+        },
+        "bced9d08-2894-45e0-ae93-85cde0ddb429": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:50.674000+00:00",
+          "published": "2026-05-22T16:57:18.049239+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/bced9d08-2894-45e0-ae93-85cde0ddb429",
+          "rank": 329,
+          "position": [
+            20.277559065,
+            44.7924191
+          ],
+          "heading": 256,
+          "asset": "https://panoramax.osm-hr.org/permanent/bc/ed/9d/08/2894-45e0-ae93-85cde0ddb429.jpg",
+          "sha256": "2d7037622f5289b7fd33842693b8a365642825b2bd08114be4d426ef7e824001"
+        },
+        "8b3011bc-945a-4143-bc89-d12c1da9e27d": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:52.375000+00:00",
+          "published": "2026-05-22T16:57:19.215640+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/8b3011bc-945a-4143-bc89-d12c1da9e27d",
+          "rank": 335,
+          "position": [
+            20.277324999,
+            44.792377648
+          ],
+          "heading": 256,
+          "asset": "https://panoramax.osm-hr.org/derivatives/8b/30/11/bc/945a-4143-bc89-d12c1da9e27d/sd.jpg"
+        },
+        "5e6e5578-0c5b-4ff8-9bde-529ed877288a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:55.211000+00:00",
+          "published": "2026-05-22T16:57:20.919697+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/5e6e5578-0c5b-4ff8-9bde-529ed877288a",
+          "rank": 345,
+          "position": [
+            20.276935807,
+            44.792305762
+          ],
+          "heading": 255,
+          "asset": "https://panoramax.osm-hr.org/derivatives/5e/6e/55/78/0c5b-4ff8-9bde-529ed877288a/sd.jpg"
+        },
+        "c84713ee-42a1-4168-a529-2c26a6c1574a": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:53.476000+00:00",
+          "published": "2026-05-22T16:57:19.779752+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/c84713ee-42a1-4168-a529-2c26a6c1574a",
+          "rank": 339,
+          "position": [
+            20.277173619,
+            44.792350412
+          ],
+          "heading": 256,
+          "asset": "https://panoramax.osm-hr.org/derivatives/c8/47/13/ee/42a1-4168-a529-2c26a6c1574a/sd.jpg"
+        },
+        "47ca873f-088c-497b-9472-2ab81138213c": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:55.478000+00:00",
+          "published": "2026-05-22T16:57:21.110777+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/47ca873f-088c-497b-9472-2ab81138213c",
+          "rank": 346,
+          "position": [
+            20.276899104,
+            44.792298742
+          ],
+          "heading": 255,
+          "asset": "https://panoramax.osm-hr.org/derivatives/47/ca/87/3f/088c-497b-9472-2ab81138213c/sd.jpg"
+        },
+        "89063e6b-2fab-4394-9107-23452aedb2d7": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T05:37:54.678000+00:00",
+          "published": "2026-05-22T16:57:20.537592+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/4c567b6f-d87a-4ef0-9128-15645fd74e58/items/89063e6b-2fab-4394-9107-23452aedb2d7",
+          "rank": 343,
+          "position": [
+            20.277009214,
+            44.792319803
+          ],
+          "heading": 255,
+          "asset": "https://panoramax.osm-hr.org/derivatives/89/06/3e/6b/2fab-4394-9107-23452aedb2d7/sd.jpg"
+        }
+      },
+      "walls": [
+        {
+          "edge": [
+            [
+              -13464.5,
+              2650.5
+            ],
+            [
+              -13474.5,
+              2653.0
+            ]
+          ],
+          "source": "af97cf57-1b8b-4a93-b0a3-4b78c8ab98f6",
+          "matchFrame": "52ae2b18-86e2-4101-93f7-b27b1ff9084b",
+          "box": [
+            6,
+            6,
+            258,
+            128
+          ],
+          "visibleHeight": 128,
+          "match": {
+            "widthRatio": 0.84,
+            "maxEdgeOverrun": 0.01
+          }
+        },
+        {
+          "edge": [
+            [
+              -13511.5,
+              2620.0
+            ],
+            [
+              -13501.5,
+              2618.0
+            ]
+          ],
+          "source": "abae50be-ab49-47de-9639-a003ae64c8ef",
+          "matchFrame": "82fedba2-83d0-43ac-b4ef-847700a758ad",
+          "box": [
+            276,
+            6,
+            255,
+            150
+          ],
+          "visibleHeight": 108,
+          "match": {
+            "widthRatio": 0.9,
+            "maxEdgeOverrun": 0.3
+          }
+        },
+        {
+          "edge": [
+            [
+              -13572.5,
+              2634.5
+            ],
+            [
+              -13563.5,
+              2632.5
+            ]
+          ],
+          "source": "8059840b-3d5d-4bdb-bc20-d1ac8e8f5da8",
+          "matchFrame": "234a47bf-8833-4be6-97ed-9f2234fd3c39",
+          "box": [
+            543,
+            6,
+            230,
+            80
+          ],
+          "visibleHeight": 80,
+          "match": {
+            "widthRatio": 0.94,
+            "maxEdgeOverrun": 0.12
+          }
+        },
+        {
+          "edge": [
+            [
+              -13549.5,
+              2669.0
+            ],
+            [
+              -13566.0,
+              2672.5
+            ]
+          ],
+          "source": "257e8d8b-dac6-49bf-9aca-7ddb11ece7d5",
+          "matchFrame": "8059840b-3d5d-4bdb-bc20-d1ac8e8f5da8",
+          "box": [
+            785,
+            6,
+            356,
+            97
+          ],
+          "visibleHeight": 97,
+          "match": {
+            "widthRatio": 0.61,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -13653.0,
+              2694.0
+            ],
+            [
+              -13662.5,
+              2695.5
+            ]
+          ],
+          "source": "909bbd74-084e-4eae-ab5d-16abe7c125e8",
+          "matchFrame": "253191d2-e9c3-41af-b46f-29fbf557208a",
+          "box": [
+            1153,
+            6,
+            240,
+            130
+          ],
+          "visibleHeight": 130,
+          "match": {
+            "widthRatio": 0.9,
+            "maxEdgeOverrun": 0.1
+          }
+        },
+        {
+          "edge": [
+            [
+              -13666.5,
+              2696.5
+            ],
+            [
+              -13677.5,
+              2698.5
+            ]
+          ],
+          "source": "ee6c86c0-629c-45f1-ad88-915f4a8f94c8",
+          "matchFrame": "db2cbce9-a809-4acc-b39a-e2b3022768a4",
+          "box": [
+            1405,
+            6,
+            280,
+            70
+          ],
+          "visibleHeight": 55,
+          "match": {
+            "widthRatio": 1.04,
+            "maxEdgeOverrun": 0.23
+          }
+        },
+        {
+          "edge": [
+            [
+              -13725.5,
+              2706.5
+            ],
+            [
+              -13735.5,
+              2708.5
+            ]
+          ],
+          "source": "892e5a84-ba1d-4634-ac3d-4d19f8746004",
+          "matchFrame": "f9ccbb79-7160-4f94-9a27-46aa8fd094d6",
+          "box": [
+            1697,
+            6,
+            255,
+            80
+          ],
+          "visibleHeight": 80,
+          "match": {
+            "widthRatio": 0.88,
+            "maxEdgeOverrun": 0.14
+          }
+        },
+        {
+          "edge": [
+            [
+              -13773.0,
+              2671.5
+            ],
+            [
+              -13764.0,
+              2669.0
+            ]
+          ],
+          "source": "520a94ad-39f3-4765-8006-b75eae02ac3b",
+          "matchFrame": "c62e983e-a4b1-461a-ae42-13f285d0fa6a"
+        },
+        {
+          "edge": [
+            [
+              -13823.5,
+              2682.5
+            ],
+            [
+              -13814.0,
+              2680.5
+            ]
+          ],
+          "source": "ff555b9c-51fb-41af-a797-aa30f2a3bcb5",
+          "matchFrame": "01dbbdde-0c8a-4da4-aae6-2133109c8bc6",
+          "box": [
+            6,
+            168,
+            243,
+            103
+          ],
+          "visibleHeight": 103,
+          "match": {
+            "widthRatio": 1.05,
+            "maxEdgeOverrun": 0.25
+          }
+        },
+        {
+          "edge": [
+            [
+              -13838.0,
+              2683.0
+            ],
+            [
+              -13826.5,
+              2680.5
+            ]
+          ],
+          "source": "162e49ce-cc23-475c-a26e-063f8bbdc5fa",
+          "matchFrame": "de11f383-40b8-4ebe-b87d-aa0f6001f8e2"
+        },
+        {
+          "edge": [
+            [
+              -13863.0,
+              2694.0
+            ],
+            [
+              -13853.0,
+              2691.5
+            ]
+          ],
+          "source": "5cccc5e3-6001-47c3-bb95-90df2435cad6",
+          "matchFrame": "c0dc91c9-6ea9-408c-95c0-6dc51e4c11c2",
+          "box": [
+            261,
+            168,
+            258,
+            115
+          ],
+          "visibleHeight": 115,
+          "match": {
+            "widthRatio": 0.71,
+            "maxEdgeOverrun": 0.3
+          }
+        },
+        {
+          "edge": [
+            [
+              -13844.0,
+              2726.5
+            ],
+            [
+              -13858.5,
+              2729.5
+            ]
+          ],
+          "source": "5cccc5e3-6001-47c3-bb95-90df2435cad6",
+          "matchFrame": "c0dc91c9-6ea9-408c-95c0-6dc51e4c11c2",
+          "box": [
+            531,
+            168,
+            356,
+            168
+          ],
+          "visibleHeight": 168,
+          "match": {
+            "widthRatio": 1.04,
+            "maxEdgeOverrun": 0.06
+          }
+        },
+        {
+          "edge": [
+            [
+              -13860.5,
+              2738.0
+            ],
+            [
+              -13870.5,
+              2740.0
+            ]
+          ],
+          "source": "6905e564-5f54-45f9-8076-6a117da32b16",
+          "matchFrame": "6dd2bfdd-453f-4fae-ae5c-c1e1730898d2",
+          "box": [
+            899,
+            168,
+            255,
+            141
+          ],
+          "visibleHeight": 94,
+          "match": {
+            "widthRatio": 0.68,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -13874.5,
+              2732.0
+            ],
+            [
+              -13882.5,
+              2733.5
+            ]
+          ],
+          "source": "0d39cc13-1803-4bdc-9734-18633ae06562",
+          "matchFrame": "a5710a06-fb33-4226-8326-bded07cb974c",
+          "box": [
+            1166,
+            168,
+            203,
+            75
+          ],
+          "visibleHeight": 75,
+          "match": {
+            "widthRatio": 1.01,
+            "maxEdgeOverrun": 0.13
+          }
+        },
+        {
+          "edge": [
+            [
+              -13891.0,
+              2734.0
+            ],
+            [
+              -13900.5,
+              2736.0
+            ]
+          ],
+          "source": "fc05f0c3-d13f-40fe-8e5a-34b547e4730a",
+          "matchFrame": "faa856cc-7241-4183-bcce-d4c723e3360f",
+          "box": [
+            1381,
+            168,
+            243,
+            83
+          ],
+          "visibleHeight": 83,
+          "match": {
+            "widthRatio": 0.96,
+            "maxEdgeOverrun": 0.05
+          }
+        },
+        {
+          "edge": [
+            [
+              -13920.0,
+              2741.0
+            ],
+            [
+              -13929.5,
+              2742.5
+            ]
+          ],
+          "source": "67d441b1-dc7f-4de9-978a-eb72c4808da2",
+          "matchFrame": "dbbf01e8-b0fd-4e43-ae00-b3332a05d38e",
+          "box": [
+            1636,
+            168,
+            240,
+            170
+          ],
+          "visibleHeight": 170,
+          "match": {
+            "widthRatio": 1.1,
+            "maxEdgeOverrun": 0.26
+          }
+        },
+        {
+          "edge": [
+            [
+              -13980.5,
+              2752.0
+            ],
+            [
+              -13989.5,
+              2753.5
+            ]
+          ],
+          "source": "1ef76ee2-205e-40f1-8378-9cae3a3a593a",
+          "matchFrame": "19ad20d7-4fdb-45dc-8571-fdd519e170c8",
+          "box": [
+            6,
+            350,
+            228,
+            70
+          ],
+          "visibleHeight": 70,
+          "match": {
+            "widthRatio": 1.13,
+            "maxEdgeOverrun": 0.19
+          }
+        },
+        {
+          "edge": [
+            [
+              -13995.0,
+              2754.5
+            ],
+            [
+              -14003.5,
+              2756.5
+            ]
+          ],
+          "source": "38c065c0-f22f-4538-b615-8ea2b863fa12",
+          "matchFrame": "1ef76ee2-205e-40f1-8378-9cae3a3a593a",
+          "box": [
+            246,
+            350,
+            218,
+            87
+          ],
+          "visibleHeight": 87,
+          "match": {
+            "widthRatio": 0.86,
+            "maxEdgeOverrun": 0.02
+          }
+        },
+        {
+          "edge": [
+            [
+              -14010.0,
+              2758.0
+            ],
+            [
+              -14017.0,
+              2759.5
+            ]
+          ],
+          "source": "f19e0c45-9f5f-4465-83fb-01949df842b7",
+          "matchFrame": "6bab023e-52fa-486b-85b3-68407a38f375"
+        },
+        {
+          "edge": [
+            [
+              -14029.5,
+              2727.0
+            ],
+            [
+              -14019.5,
+              2724.5
+            ]
+          ],
+          "source": "f32df821-a71b-40ec-b8bc-eb53547d39ed",
+          "matchFrame": "f5e0039e-cb9e-4512-bd04-3b9467bf8eb9",
+          "box": [
+            476,
+            350,
+            258,
+            120
+          ],
+          "visibleHeight": 73,
+          "match": {
+            "widthRatio": 0.76,
+            "maxEdgeOverrun": 0.19
+          }
+        },
+        {
+          "edge": [
+            [
+              -14026.5,
+              2761.0
+            ],
+            [
+              -14036.0,
+              2763.0
+            ]
+          ],
+          "source": "1284a7d4-a119-449f-b5c8-11fd236931b4",
+          "matchFrame": "3738fce4-7498-4b20-bcf2-d897b2c42a3b"
+        },
+        {
+          "edge": [
+            [
+              -14094.0,
+              2745.5
+            ],
+            [
+              -14075.5,
+              2741.0
+            ]
+          ],
+          "source": "8b49c07f-5625-457e-940c-ee4850c8e739",
+          "matchFrame": "5c5933fa-5b35-4310-aea5-ed68cab7cc07"
+        },
+        {
+          "edge": [
+            [
+              -14070.0,
+              2770.0
+            ],
+            [
+              -14084.5,
+              2773.5
+            ]
+          ],
+          "source": "5c5933fa-5b35-4310-aea5-ed68cab7cc07",
+          "matchFrame": "0e3a6337-1fdf-4f83-868e-33bb35020b63",
+          "box": [
+            746,
+            350,
+            356,
+            86
+          ],
+          "visibleHeight": 86,
+          "match": {
+            "widthRatio": 1.05,
+            "maxEdgeOverrun": 0.05
+          }
+        },
+        {
+          "edge": [
+            [
+              -14119.0,
+              2753.0
+            ],
+            [
+              -14109.5,
+              2750.5
+            ]
+          ],
+          "source": "085d2d1e-b8b7-4943-ae0d-a7dc9bc19d75",
+          "matchFrame": "f26220c8-9d2e-4b43-a1fc-b3885df9cd45",
+          "box": [
+            1114,
+            350,
+            246,
+            130
+          ],
+          "visibleHeight": 130,
+          "match": {
+            "widthRatio": 0.84,
+            "maxEdgeOverrun": 0.01
+          }
+        },
+        {
+          "edge": [
+            [
+              -14103.0,
+              2776.5
+            ],
+            [
+              -14118.0,
+              2780.0
+            ]
+          ],
+          "source": "3a6e44ef-8f9d-4af8-b850-138a9adfc44a",
+          "matchFrame": "17d0aa0a-812d-40a9-8039-9385119c136e"
+        },
+        {
+          "edge": [
+            [
+              -14137.0,
+              2752.5
+            ],
+            [
+              -14128.5,
+              2750.5
+            ]
+          ],
+          "source": "0d4a72ef-664e-4579-80ca-5facb29b88a6",
+          "matchFrame": "51905774-603a-4ce4-acc0-955adfa6ae09",
+          "box": [
+            1372,
+            350,
+            218,
+            132
+          ],
+          "visibleHeight": 104,
+          "match": {
+            "widthRatio": 0.82,
+            "maxEdgeOverrun": 0.13
+          }
+        },
+        {
+          "edge": [
+            [
+              -14148.0,
+              2761.0
+            ],
+            [
+              -14139.5,
+              2758.5
+            ]
+          ],
+          "source": "ee6a10a2-8c8d-4e14-9629-3202e2be0ced",
+          "matchFrame": "7c58d18f-4eee-4f1a-812a-a8a37a2ffc51",
+          "box": [
+            1602,
+            350,
+            222,
+            73
+          ],
+          "visibleHeight": 73,
+          "match": {
+            "widthRatio": 0.86,
+            "maxEdgeOverrun": 0.05
+          }
+        },
+        {
+          "edge": [
+            [
+              -14166.5,
+              2789.5
+            ],
+            [
+              -14175.0,
+              2791.5
+            ]
+          ],
+          "source": "ecc5ec62-1004-4e2a-b09b-a3cc10df45e1",
+          "matchFrame": "4c8d13d1-1d6c-4943-b514-520be143a6a4",
+          "box": [
+            6,
+            494,
+            218,
+            87
+          ],
+          "visibleHeight": 87,
+          "match": {
+            "widthRatio": 0.86,
+            "maxEdgeOverrun": 0.04
+          }
+        },
+        {
+          "edge": [
+            [
+              -14196.5,
+              2763.5
+            ],
+            [
+              -14187.0,
+              2760.5
+            ]
+          ],
+          "source": "5ce570aa-2c28-42db-af2a-f86465483830",
+          "matchFrame": "3dc9c885-fd3a-4c2c-9ded-6fe1c48c11ff",
+          "box": [
+            236,
+            494,
+            249,
+            125
+          ],
+          "visibleHeight": 75,
+          "match": {
+            "widthRatio": 0.8,
+            "maxEdgeOverrun": 0.09
+          }
+        },
+        {
+          "edge": [
+            [
+              -14181.5,
+              2792.5
+            ],
+            [
+              -14191.5,
+              2795.0
+            ]
+          ],
+          "source": "021c7ddb-9519-4047-9a67-67c7b7f09edb",
+          "matchFrame": "cdcefe64-6904-4d83-80c6-951e89e2b890"
+        },
+        {
+          "edge": [
+            [
+              -14226.5,
+              2803.5
+            ],
+            [
+              -14233.0,
+              2805.5
+            ]
+          ],
+          "source": "bced9d08-2894-45e0-ae93-85cde0ddb429",
+          "matchFrame": "8b3011bc-945a-4143-bc89-d12c1da9e27d",
+          "box": [
+            497,
+            494,
+            170,
+            85
+          ],
+          "visibleHeight": 85,
+          "match": {
+            "widthRatio": 0.81,
+            "maxEdgeOverrun": 0.16
+          }
+        },
+        {
+          "edge": [
+            [
+              -14239.5,
+              2806.0
+            ],
+            [
+              -14248.5,
+              2808.5
+            ]
+          ],
+          "source": "5e6e5578-0c5b-4ff8-9bde-529ed877288a",
+          "matchFrame": "c84713ee-42a1-4168-a529-2c26a6c1574a"
+        },
+        {
+          "edge": [
+            [
+              -14266.0,
+              2785.5
+            ],
+            [
+              -14257.0,
+              2783.5
+            ]
+          ],
+          "source": "47ca873f-088c-497b-9472-2ab81138213c",
+          "matchFrame": "89063e6b-2fab-4394-9107-23452aedb2d7"
+        }
+      ],
+      "fences": [
+        {
+          "source": "f32df821-a71b-40ec-b8bc-eb53547d39ed",
+          "matchFrame": "f5e0039e-cb9e-4512-bd04-3b9467bf8eb9",
+          "kind": "masonry wall",
+          "halfMeterEndpoints": [
+            [
+              -28060,
+              5463
+            ],
+            [
+              -28044,
+              5458
+            ]
+          ],
+          "height": 2.41,
+          "color": "#9e866b",
+          "minimumMappedPathClearance": 1.8
+        }
+      ]
+    },
+    "obrenovac": {
+      "location": "Obrenovac · Kralja Petra prvog and Miloša Obrenovića",
+      "atlas": "textures/landmarks/obrenovac-panorama.webp",
+      "items": {
+        "692ad390-6921-464a-90eb-bd2a3354de8b": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:08:59.121000+00:00",
+          "published": "2026-05-22T21:31:04.987559+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/692ad390-6921-464a-90eb-bd2a3354de8b",
+          "rank": 1089,
+          "position": [
+            20.206523056,
+            44.656803457
+          ],
+          "heading": 159,
+          "asset": "https://panoramax.osm-hr.org/permanent/69/2a/d3/90/6921-464a-90eb-bd2a3354de8b.jpg",
+          "sha256": "702f4aa1c701ed75b45d6bfd47e17c9d5bc332e437c4901d8b960ded924b378e"
+        },
+        "86197872-16fe-47c0-acc7-e75d4594a370": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:08:59.721000+00:00",
+          "published": "2026-05-22T21:31:05.453046+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/86197872-16fe-47c0-acc7-e75d4594a370",
+          "rank": 1091,
+          "position": [
+            20.206553987,
+            44.656747301
+          ],
+          "heading": 159,
+          "asset": "https://panoramax.osm-hr.org/derivatives/86/19/78/72/16fe-47c0-acc7-e75d4594a370/sd.jpg"
+        },
+        "ca604dc1-e889-4516-b4b7-7cfc8c42a1a1": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:40.929000+00:00",
+          "published": "2026-05-22T21:31:30.433371+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/ca604dc1-e889-4516-b4b7-7cfc8c42a1a1",
+          "rank": 1193,
+          "position": [
+            20.205097568,
+            44.655382303
+          ],
+          "heading": 266,
+          "asset": "https://panoramax.osm-hr.org/permanent/ca/60/4d/c1/e889-4516-b4b7-7cfc8c42a1a1.jpg",
+          "sha256": "4e09a00ffc782da3e0c455f25fd9e8b750ef700ab5f9e369eda129f67463e6ac"
+        },
+        "dbb6ca53-794d-4c57-b924-f0a79f50f445": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:41.763000+00:00",
+          "published": "2026-05-22T21:31:27.327546+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/dbb6ca53-794d-4c57-b924-f0a79f50f445",
+          "rank": 1195,
+          "position": [
+            20.205019123,
+            44.655376836
+          ],
+          "heading": 264,
+          "asset": "https://panoramax.osm-hr.org/derivatives/db/b6/ca/53/794d-4c57-b924-f0a79f50f445/sd.jpg"
+        },
+        "1a516ef8-97ac-4ea7-b459-9fdd286c07af": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:57.879000+00:00",
+          "published": "2026-05-22T21:31:37.229589+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/1a516ef8-97ac-4ea7-b459-9fdd286c07af",
+          "rank": 1226,
+          "position": [
+            20.204155784,
+            44.654808684
+          ],
+          "heading": 220,
+          "asset": "https://panoramax.osm-hr.org/permanent/1a/51/6e/f8/97ac-4ea7-b459-9fdd286c07af.jpg",
+          "sha256": "a8e6e2b8f0d50349b7a65b6873972be056cc5b8e45a36d5a64bd89c506a26ad7"
+        },
+        "07aef596-a15c-44d1-bcfd-ed7a5bfb5410": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:55.544000+00:00",
+          "published": "2026-05-22T21:31:36.100979+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/07aef596-a15c-44d1-bcfd-ed7a5bfb5410",
+          "rank": 1221,
+          "position": [
+            20.204279955,
+            44.654918355
+          ],
+          "heading": 218,
+          "asset": "https://panoramax.osm-hr.org/derivatives/07/ae/f5/96/a15c-44d1-bcfd-ed7a5bfb5410/sd.jpg"
+        },
+        "01504868-7553-4227-bc7c-8bcb4707a658": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:08:58.820000+00:00",
+          "published": "2026-05-22T21:31:04.776009+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/01504868-7553-4227-bc7c-8bcb4707a658",
+          "rank": 1088,
+          "position": [
+            20.206507214,
+            44.656831198
+          ],
+          "heading": 158,
+          "asset": "https://panoramax.osm-hr.org/derivatives/01/50/48/68/7553-4227-bc7c-8bcb4707a658/sd.jpg"
+        },
+        "9c4b2d0c-9418-4b12-a32b-9c37aaa695d2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:08:59.421000+00:00",
+          "published": "2026-05-22T21:31:05.213674+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/9c4b2d0c-9418-4b12-a32b-9c37aaa695d2",
+          "rank": 1090,
+          "position": [
+            20.206538522,
+            44.656775379
+          ],
+          "heading": 159,
+          "asset": "https://panoramax.osm-hr.org/derivatives/9c/4b/2d/0c/9418-4b12-a32b-9c37aaa695d2/sd.jpg"
+        },
+        "4ddaf5cc-f029-4352-bf4e-a60053857647": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:00.923000+00:00",
+          "published": "2026-05-22T21:31:06.413209+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/4ddaf5cc-f029-4352-bf4e-a60053857647",
+          "rank": 1095,
+          "position": [
+            20.206614493,
+            44.656634717
+          ],
+          "heading": 159,
+          "asset": "https://panoramax.osm-hr.org/permanent/4d/da/f5/cc/f029-4352-bf4e-a60053857647.jpg",
+          "sha256": "c24ccb262c70c239cc741aee2a207662675de3a9ae1709e4c226ea46be745c7e"
+        },
+        "fdeceb24-f776-49d0-a6f5-9fb5cc5791b7": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:01.823000+00:00",
+          "published": "2026-05-22T21:31:06.897373+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/fdeceb24-f776-49d0-a6f5-9fb5cc5791b7",
+          "rank": 1098,
+          "position": [
+            20.206657768,
+            44.656551018
+          ],
+          "heading": 160,
+          "asset": "https://panoramax.osm-hr.org/derivatives/fd/ec/eb/24/f776-49d0-a6f5-9fb5cc5791b7/sd.jpg"
+        },
+        "83e26bfa-5771-40f7-8d1d-ec6decfc2fb0": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:26.615000+00:00",
+          "published": "2026-05-22T21:31:17.748327+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/83e26bfa-5771-40f7-8d1d-ec6decfc2fb0",
+          "rank": 1149,
+          "position": [
+            20.206834009,
+            44.655323494
+          ],
+          "heading": 271,
+          "asset": "https://panoramax.osm-hr.org/derivatives/83/e2/6b/fa/5771-40f7-8d1d-ec6decfc2fb0/sd.jpg"
+        },
+        "fb18be6e-3c28-4e1c-9aaf-50a69137f9b2": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:25.747000+00:00",
+          "published": "2026-05-22T21:31:17.350299+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/fb18be6e-3c28-4e1c-9aaf-50a69137f9b2",
+          "rank": 1147,
+          "position": [
+            20.206913254,
+            44.655323088
+          ],
+          "heading": 268,
+          "asset": "https://panoramax.osm-hr.org/derivatives/fb/18/be/6e/3c28-4e1c-9aaf-50a69137f9b2/sd.jpg"
+        },
+        "f1dbbe95-aa7b-4859-b480-ffcbfe6c7973": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:28.016000+00:00",
+          "published": "2026-05-22T21:31:26.624044+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/f1dbbe95-aa7b-4859-b480-ffcbfe6c7973",
+          "rank": 1153,
+          "position": [
+            20.206679677,
+            44.655327492
+          ],
+          "heading": 272,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f1/db/be/95/aa7b-4859-b480-ffcbfe6c7973/sd.jpg"
+        },
+        "5d8a81c2-57af-4b4c-8557-15dbf027e748": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:28.617000+00:00",
+          "published": "2026-05-22T21:31:18.771781+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/5d8a81c2-57af-4b4c-8557-15dbf027e748",
+          "rank": 1155,
+          "position": [
+            20.206600856,
+            44.655330072
+          ],
+          "heading": 273,
+          "asset": "https://panoramax.osm-hr.org/derivatives/5d/8a/81/c2/57af-4b4c-8557-15dbf027e748/sd.jpg"
+        },
+        "ad25f7a3-51dc-4c84-999a-3472bc4f563b": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:30.285000+00:00",
+          "published": "2026-05-22T21:31:20.010096+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/ad25f7a3-51dc-4c84-999a-3472bc4f563b",
+          "rank": 1161,
+          "position": [
+            20.206367599,
+            44.655339766
+          ],
+          "heading": 274,
+          "asset": "https://panoramax.osm-hr.org/permanent/ad/25/f7/a3/51dc-4c84-999a-3472bc4f563b.jpg",
+          "sha256": "0f555cad2b900b84cb8d086d9f5b5e81a5fde4a684f3867771f4076c451671e5"
+        },
+        "1cf76a6e-97ba-4de4-b557-458e01361e7f": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:29.751000+00:00",
+          "published": "2026-05-22T21:31:19.596893+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/1cf76a6e-97ba-4de4-b557-458e01361e7f",
+          "rank": 1159,
+          "position": [
+            20.206444208,
+            44.655336269
+          ],
+          "heading": 273,
+          "asset": "https://panoramax.osm-hr.org/derivatives/1c/f7/6a/6e/97ba-4de4-b557-458e01361e7f/sd.jpg"
+        },
+        "24742d44-67a0-4a85-8fd2-61d96635f21e": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:37.192000+00:00",
+          "published": "2026-05-22T21:31:28.084691+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/24742d44-67a0-4a85-8fd2-61d96635f21e",
+          "rank": 1183,
+          "position": [
+            20.205500319,
+            44.655381055
+          ],
+          "heading": 272,
+          "asset": "https://panoramax.osm-hr.org/permanent/24/74/2d/44/67a0-4a85-8fd2-61d96635f21e.jpg",
+          "sha256": "04208fe3a72b1d9b50d8a30df35a803d8dc83f77eded3d4f20a76585e96d72c9"
+        },
+        "56a89ae0-b991-47f3-b6a5-d02485f91f7c": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:37.926000+00:00",
+          "published": "2026-05-22T21:31:28.560092+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/56a89ae0-b991-47f3-b6a5-d02485f91f7c",
+          "rank": 1185,
+          "position": [
+            20.205417443,
+            44.655383404
+          ],
+          "heading": 272,
+          "asset": "https://panoramax.osm-hr.org/derivatives/56/a8/9a/e0/b991-47f3-b6a5-d02485f91f7c/sd.jpg"
+        },
+        "91e5f0ec-0454-458a-bbd5-92cb03e319cd": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:39.394000+00:00",
+          "published": "2026-05-22T21:31:29.496054+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/91e5f0ec-0454-458a-bbd5-92cb03e319cd",
+          "rank": 1189,
+          "position": [
+            20.205255982,
+            44.655386088
+          ],
+          "heading": 270,
+          "asset": "https://panoramax.osm-hr.org/derivatives/91/e5/f0/ec/0454-458a-bbd5-92cb03e319cd/sd.jpg"
+        },
+        "01806499-6dbd-4434-83e1-36057e376047": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:40.128000+00:00",
+          "published": "2026-05-22T21:31:29.987891+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/01806499-6dbd-4434-83e1-36057e376047",
+          "rank": 1191,
+          "position": [
+            20.205177808,
+            44.655385906
+          ],
+          "heading": 266,
+          "asset": "https://panoramax.osm-hr.org/derivatives/01/80/64/99/6dbd-4434-83e1-36057e376047/sd.jpg"
+        },
+        "dcb9a873-d000-4bcf-9096-0b8cdac12e0f": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:41.330000+00:00",
+          "published": "2026-05-22T21:31:30.640728+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/dcb9a873-d000-4bcf-9096-0b8cdac12e0f",
+          "rank": 1194,
+          "position": [
+            20.205059593,
+            44.655379786
+          ],
+          "heading": 264,
+          "asset": "https://panoramax.osm-hr.org/derivatives/dc/b9/a8/73/d000-4bcf-9096-0b8cdac12e0f/sd.jpg"
+        },
+        "e43a3097-ead2-4307-9b68-7f819d16886f": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:40.529000+00:00",
+          "published": "2026-05-22T21:31:30.194815+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/e43a3097-ead2-4307-9b68-7f819d16886f",
+          "rank": 1192,
+          "position": [
+            20.205137688,
+            44.655384105
+          ],
+          "heading": 266,
+          "asset": "https://panoramax.osm-hr.org/derivatives/e4/3a/30/97/ead2-4307-9b68-7f819d16886f/sd.jpg"
+        },
+        "7b8c5f54-0e2f-4fd9-b21f-853cdba7c9dd": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:43.131000+00:00",
+          "published": "2026-05-22T21:31:31.273922+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/7b8c5f54-0e2f-4fd9-b21f-853cdba7c9dd",
+          "rank": 1198,
+          "position": [
+            20.204904787,
+            44.655360442
+          ],
+          "heading": 253,
+          "asset": "https://panoramax.osm-hr.org/permanent/7b/8c/5f/54/0e2f-4fd9-b21f-853cdba7c9dd.jpg",
+          "sha256": "f26c0fc082c469bb10f7129a78e4d3857b460189e7f9b14e336d29a309b74ad3"
+        },
+        "c1334dd5-47f7-491e-8bf1-d817cc5be1b3": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:42.197000+00:00",
+          "published": "2026-05-22T21:31:30.846411+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/c1334dd5-47f7-491e-8bf1-d817cc5be1b3",
+          "rank": 1196,
+          "position": [
+            20.204980579,
+            44.655372798
+          ],
+          "heading": 258,
+          "asset": "https://panoramax.osm-hr.org/derivatives/c1/33/4d/d5/47f7-491e-8bf1-d817cc5be1b3/sd.jpg"
+        },
+        "504c3d45-4c30-4856-acb4-514522da9ef7": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:46.068000+00:00",
+          "published": "2026-05-22T21:31:32.406047+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/504c3d45-4c30-4856-acb4-514522da9ef7",
+          "rank": 1203,
+          "position": [
+            20.204726684,
+            44.655305337
+          ],
+          "heading": 233,
+          "asset": "https://panoramax.osm-hr.org/permanent/50/4c/3d/45/4c30-4856-acb4-514522da9ef7.jpg",
+          "sha256": "306e2172b8c48631532be92d22606f519b0bc3fc5d242dabb09d948e9d3ad69b"
+        },
+        "69848922-63ab-40e2-8a50-08e2f123570d": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:45.434000+00:00",
+          "published": "2026-05-22T21:31:32.172424+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/69848922-63ab-40e2-8a50-08e2f123570d",
+          "rank": 1202,
+          "position": [
+            20.204759596,
+            44.655319294
+          ],
+          "heading": 240,
+          "asset": "https://panoramax.osm-hr.org/derivatives/69/84/89/22/63ab-40e2-8a50-08e2f123570d/sd.jpg"
+        },
+        "9bd2b776-1e0e-429c-b4d2-154fe8ab677c": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:47.369000+00:00",
+          "published": "2026-05-22T21:31:32.844899+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/9bd2b776-1e0e-429c-b4d2-154fe8ab677c",
+          "rank": 1205,
+          "position": [
+            20.204666043,
+            44.655270117
+          ],
+          "heading": 226,
+          "asset": "https://panoramax.osm-hr.org/derivatives/9b/d2/b7/76/1e0e-429c-b4d2-154fe8ab677c/sd.jpg"
+        },
+        "1461bf0b-c894-4138-bd2a-4c23caaa47d6": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:48.603000+00:00",
+          "published": "2026-05-22T21:31:33.268775+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/1461bf0b-c894-4138-bd2a-4c23caaa47d6",
+          "rank": 1207,
+          "position": [
+            20.204611501,
+            44.655229772
+          ],
+          "heading": 221,
+          "asset": "https://panoramax.osm-hr.org/derivatives/14/61/bf/0b/c894-4138-bd2a-4c23caaa47d6/sd.jpg"
+        },
+        "324cdc05-88b7-4979-9196-818f38c1f876": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:49.738000+00:00",
+          "published": "2026-05-22T21:31:27.568545+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/324cdc05-88b7-4979-9196-818f38c1f876",
+          "rank": 1209,
+          "position": [
+            20.204562039,
+            44.655187363
+          ],
+          "heading": 219,
+          "asset": "https://panoramax.osm-hr.org/permanent/32/4c/dc/05/88b7-4979-9196-818f38c1f876.jpg",
+          "sha256": "e40ed50f6a927d601ac3b47b2b55798ad0feadb836d68f6b2e02a281340ec222"
+        },
+        "97d7773b-67cd-45f7-8b39-a22a738e8f91": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:50.806000+00:00",
+          "published": "2026-05-22T21:31:33.890865+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/97d7773b-67cd-45f7-8b39-a22a738e8f91",
+          "rank": 1211,
+          "position": [
+            20.204515092,
+            44.655143602
+          ],
+          "heading": 217,
+          "asset": "https://panoramax.osm-hr.org/derivatives/97/d7/77/3b/67cd-45f7-8b39-a22a738e8f91/sd.jpg"
+        },
+        "e4e85d8f-2fd5-4590-b954-f3fcf5c94b5d": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:51.807000+00:00",
+          "published": "2026-05-22T21:31:34.331147+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/e4e85d8f-2fd5-4590-b954-f3fcf5c94b5d",
+          "rank": 1213,
+          "position": [
+            20.20446945,
+            44.65509916
+          ],
+          "heading": 216,
+          "asset": "https://panoramax.osm-hr.org/permanent/e4/e8/5d/8f/2fd5-4590-b954-f3fcf5c94b5d.jpg",
+          "sha256": "6bc14e4ec4553269c7a6f16de22ea822f82d60660439d06ae2645b2a5783e02d"
+        },
+        "92e4925e-c7c6-4fc6-b0f2-b3b6a9a785bb": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:52.774000+00:00",
+          "published": "2026-05-22T21:31:34.762993+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/92e4925e-c7c6-4fc6-b0f2-b3b6a9a785bb",
+          "rank": 1215,
+          "position": [
+            20.204423126,
+            44.655054084
+          ],
+          "heading": 216,
+          "asset": "https://panoramax.osm-hr.org/derivatives/92/e4/92/5e/c7c6-4fc6-b0f2-b3b6a9a785bb/sd.jpg"
+        },
+        "dd5f1a13-1d71-4ee7-88a2-40bba154cdee": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:53.709000+00:00",
+          "published": "2026-05-22T21:31:35.223199+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/dd5f1a13-1d71-4ee7-88a2-40bba154cdee",
+          "rank": 1217,
+          "position": [
+            20.204376251,
+            44.655008931
+          ],
+          "heading": 217,
+          "asset": "https://panoramax.osm-hr.org/derivatives/dd/5f/1a/13/1d71-4ee7-88a2-40bba154cdee/sd.jpg"
+        },
+        "4d8491e8-e8aa-4fbf-b294-17b9cb44271c": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:54.643000+00:00",
+          "published": "2026-05-22T21:31:35.648685+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/4d8491e8-e8aa-4fbf-b294-17b9cb44271c",
+          "rank": 1219,
+          "position": [
+            20.204327792,
+            44.654962965
+          ],
+          "heading": 217,
+          "asset": "https://panoramax.osm-hr.org/derivatives/4d/84/91/e8/e8aa-4fbf-b294-17b9cb44271c/sd.jpg"
+        },
+        "f2ca366d-f4e5-4812-87e0-0ed47e06325d": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:58.981000+00:00",
+          "published": "2026-05-22T21:31:37.712489+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/f2ca366d-f4e5-4812-87e0-0ed47e06325d",
+          "rank": 1228,
+          "position": [
+            20.204104739,
+            44.654767011
+          ],
+          "heading": 221,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f2/ca/36/6d/f4e5-4812-87e0-0ed47e06325d/sd.jpg"
+        },
+        "49595162-1a1f-489a-ac9e-e45f421bf53e": {
+          "creator": "BrackoNe",
+          "captured": "2024-08-27T06:09:57.379000+00:00",
+          "published": "2026-05-22T21:31:37.019070+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/49595162-1a1f-489a-ac9e-e45f421bf53e",
+          "rank": 1225,
+          "position": [
+            20.20418161,
+            44.654830556
+          ],
+          "heading": 220,
+          "asset": "https://panoramax.osm-hr.org/derivatives/49/59/51/62/1a1f-489a-ac9e-e45f421bf53e/sd.jpg"
+        }
+      },
+      "walls": [
+        {
+          "edge": [
+            [
+              -19835.5,
+              17846.5
+            ],
+            [
+              -19831.0,
+              17861.0
+            ]
+          ],
+          "source": "692ad390-6921-464a-90eb-bd2a3354de8b",
+          "matchFrame": "86197872-16fe-47c0-acc7-e75d4594a370",
+          "box": [
+            6,
+            6,
+            356,
+            98
+          ],
+          "visibleHeight": 98,
+          "match": {
+            "widthRatio": 0.9,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -19929.5,
+              18023.5
+            ],
+            [
+              -19924.0,
+              18021.5
+            ]
+          ],
+          "source": "ca604dc1-e889-4516-b4b7-7cfc8c42a1a1",
+          "matchFrame": "dbb6ca53-794d-4c57-b924-f0a79f50f445",
+          "box": [
+            374,
+            6,
+            146,
+            72
+          ],
+          "visibleHeight": 72,
+          "match": {
+            "widthRatio": 0.59,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -19995.5,
+              18080.0
+            ],
+            [
+              -19982.0,
+              18068.0
+            ]
+          ],
+          "source": "1a516ef8-97ac-4ea7-b459-9fdd286c07af",
+          "matchFrame": "07aef596-a15c-44d1-bcfd-ed7a5bfb5410",
+          "box": [
+            532,
+            6,
+            356,
+            103
+          ],
+          "visibleHeight": 103,
+          "match": {
+            "widthRatio": 1.04,
+            "maxEdgeOverrun": 0.27
+          }
+        },
+        {
+          "edge": [
+            [
+              -19813.5,
+              17856.0
+            ],
+            [
+              -19826.0,
+              17832.0
+            ]
+          ],
+          "source": "01504868-7553-4227-bc7c-8bcb4707a658",
+          "matchFrame": "9c4b2d0c-9418-4b12-a32b-9c37aaa695d2"
+        },
+        {
+          "edge": [
+            [
+              -19812.0,
+              17872.5
+            ],
+            [
+              -19817.0,
+              17860.5
+            ]
+          ],
+          "source": "4ddaf5cc-f029-4352-bf4e-a60053857647",
+          "matchFrame": "fdeceb24-f776-49d0-a6f5-9fb5cc5791b7",
+          "box": [
+            900,
+            6,
+            325,
+            118
+          ],
+          "visibleHeight": 101,
+          "match": {
+            "widthRatio": 1.04,
+            "maxEdgeOverrun": 0.03
+          }
+        },
+        {
+          "edge": [
+            [
+              -19795.0,
+              18014.0
+            ],
+            [
+              -19784.5,
+              18012.5
+            ]
+          ],
+          "source": "83e26bfa-5771-40f7-8d1d-ec6decfc2fb0",
+          "matchFrame": "fb18be6e-3c28-4e1c-9aaf-50a69137f9b2"
+        },
+        {
+          "edge": [
+            [
+              -19810.5,
+              18015.0
+            ],
+            [
+              -19796.5,
+              18013.5
+            ]
+          ],
+          "source": "f1dbbe95-aa7b-4859-b480-ffcbfe6c7973",
+          "matchFrame": "5d8a81c2-57af-4b4c-8557-15dbf027e748"
+        },
+        {
+          "edge": [
+            [
+              -19831.5,
+              18013.5
+            ],
+            [
+              -19822.5,
+              18013.0
+            ]
+          ],
+          "source": "ad25f7a3-51dc-4c84-999a-3472bc4f563b",
+          "matchFrame": "1cf76a6e-97ba-4de4-b557-458e01361e7f",
+          "box": [
+            1237,
+            6,
+            225,
+            152
+          ],
+          "visibleHeight": 152,
+          "match": {
+            "widthRatio": 0.94,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -19904.5,
+              18018.0
+            ],
+            [
+              -19898.0,
+              18017.0
+            ]
+          ],
+          "source": "24742d44-67a0-4a85-8fd2-61d96635f21e",
+          "matchFrame": "56a89ae0-b991-47f3-b6a5-d02485f91f7c",
+          "box": [
+            1474,
+            6,
+            164,
+            85
+          ],
+          "visibleHeight": 85,
+          "match": {
+            "widthRatio": 0.85,
+            "maxEdgeOverrun": 0.18
+          }
+        },
+        {
+          "edge": [
+            [
+              -19920.0,
+              18021.0
+            ],
+            [
+              -19909.0,
+              18019.0
+            ]
+          ],
+          "source": "91e5f0ec-0454-458a-bbd5-92cb03e319cd",
+          "matchFrame": "01806499-6dbd-4434-83e1-36057e376047"
+        },
+        {
+          "edge": [
+            [
+              -19927.0,
+              18004.5
+            ],
+            [
+              -19938.0,
+              18008.5
+            ]
+          ],
+          "source": "dcb9a873-d000-4bcf-9096-0b8cdac12e0f",
+          "matchFrame": "e43a3097-ead2-4307-9b68-7f819d16886f"
+        },
+        {
+          "edge": [
+            [
+              -19943.5,
+              18030.0
+            ],
+            [
+              -19933.5,
+              18024.0
+            ]
+          ],
+          "source": "7b8c5f54-0e2f-4fd9-b21f-853cdba7c9dd",
+          "matchFrame": "c1334dd5-47f7-491e-8bf1-d817cc5be1b3",
+          "box": [
+            1650,
+            6,
+            292,
+            90
+          ],
+          "visibleHeight": 90,
+          "match": {
+            "widthRatio": 0.95,
+            "maxEdgeOverrun": 0.07
+          }
+        },
+        {
+          "edge": [
+            [
+              -19950.5,
+              18037.5
+            ],
+            [
+              -19945.0,
+              18032.5
+            ]
+          ],
+          "source": "504c3d45-4c30-4856-acb4-514522da9ef7",
+          "matchFrame": "69848922-63ab-40e2-8a50-08e2f123570d",
+          "box": [
+            6,
+            170,
+            186,
+            105
+          ],
+          "visibleHeight": 105,
+          "match": {
+            "widthRatio": 1.03,
+            "maxEdgeOverrun": 0.09
+          }
+        },
+        {
+          "edge": [
+            [
+              -19959.0,
+              18043.5
+            ],
+            [
+              -19952.0,
+              18038.0
+            ]
+          ],
+          "source": "9bd2b776-1e0e-429c-b4d2-154fe8ab677c",
+          "matchFrame": "1461bf0b-c894-4138-bd2a-4c23caaa47d6"
+        },
+        {
+          "edge": [
+            [
+              -19969.0,
+              18033.0
+            ],
+            [
+              -19974.5,
+              18039.5
+            ]
+          ],
+          "source": "324cdc05-88b7-4979-9196-818f38c1f876",
+          "matchFrame": "97d7773b-67cd-45f7-8b39-a22a738e8f91",
+          "box": [
+            204,
+            170,
+            213,
+            75
+          ],
+          "visibleHeight": 75,
+          "match": {
+            "widthRatio": 0.52,
+            "maxEdgeOverrun": 0
+          }
+        },
+        {
+          "edge": [
+            [
+              -19970.5,
+              18059.0
+            ],
+            [
+              -19966.0,
+              18055.0
+            ]
+          ],
+          "source": "e4e85d8f-2fd5-4590-b954-f3fcf5c94b5d",
+          "matchFrame": "92e4925e-c7c6-4fc6-b0f2-b3b6a9a785bb",
+          "box": [
+            429,
+            170,
+            151,
+            80
+          ],
+          "visibleHeight": 80,
+          "match": {
+            "widthRatio": 1.06,
+            "maxEdgeOverrun": 0.09
+          }
+        },
+        {
+          "edge": [
+            [
+              -19979.0,
+              18066.0
+            ],
+            [
+              -19972.0,
+              18060.0
+            ]
+          ],
+          "source": "dd5f1a13-1d71-4ee7-88a2-40bba154cdee",
+          "matchFrame": "4d8491e8-e8aa-4fbf-b294-17b9cb44271c"
+        },
+        {
+          "edge": [
+            [
+              -20003.0,
+              18098.0
+            ],
+            [
+              -20007.5,
+              18104.5
+            ]
+          ],
+          "source": "f2ca366d-f4e5-4812-87e0-0ed47e06325d",
+          "matchFrame": "49595162-1a1f-489a-ac9e-e45f421bf53e"
+        }
+      ],
+      "fences": []
+    }
+  }
+}

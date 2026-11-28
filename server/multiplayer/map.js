@@ -1,5 +1,5 @@
 import { furnitureFootprints } from '../../src/street-fixtures.js';
-import { barrierFootprints } from '../../src/realm-barriers.js';
+import { barrierFootprints, realmBarriers } from '../../src/realm-barriers.js';
 import { parkedColliders } from '../../src/parked-cars.js';
 import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
@@ -47,14 +47,14 @@ function addRoads(roads, bridges, points, width, name, heights, foot, layer, lan
   }
 }
 
-function buildTile(raw, left, top, size, step) {
+function buildTile(raw, key, left, top, size, step) {
   const solids = index(32), roads = index(160), water = index(120), bridges = index(48);
   const height = cityRaster(raw.height,step,size,left,top);
   const furniture = index(32);
   for (const feature of raw.street ?? []) for (const ring of furnitureFootprints(feature)) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
-  for (const ring of barrierFootprints(raw.realm?.barriers ?? [])) {
+  for (const ring of barrierFootprints(realmBarriers(raw.realm?.barriers,key) ?? [])) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
   for (const {ring,collider} of parkedColliders(raw.realm?.parking)) furniture.add(collider,ring,4);
@@ -96,7 +96,7 @@ export function createCityCollision() {
   function tile(x,z) {
     const key = keyAt(x,z);
     if (!listed.has(key)) return;
-    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`),Math.floor(x/size)*size,Math.floor(z/size)*size,size,manifest.step));
+    if (!tiles.has(key)) tiles.set(key, buildTile(read(`city/${key}.json`),key,Math.floor(x/size)*size,Math.floor(z/size)*size,size,manifest.step));
     return tiles.get(key);
   }
   const [west,east,north,south] = center.bounds;

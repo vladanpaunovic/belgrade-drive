@@ -1,0 +1,1335 @@
+[
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b4b9b9",
+    "roofColor": "#a57f6a",
+    "roof": 1,
+    "rise": 2.9,
+    "height": 5.1,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13464.5,
+            2650.5
+          ],
+          [
+            -13474.5,
+            2653.0
+          ]
+        ],
+        "box": [
+          6,
+          6,
+          258,
+          128
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#c6c6bb",
+    "roofColor": "#a46e58",
+    "roof": 1,
+    "rise": 3.2,
+    "height": 6.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13511.5,
+            2620.0
+          ],
+          [
+            -13501.5,
+            2618.0
+          ]
+        ],
+        "box": [
+          276,
+          6,
+          255,
+          150
+        ],
+        "clip": 0.28
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b7a784",
+    "roofColor": "#a8654b",
+    "roof": 2,
+    "rise": 2.1,
+    "height": 3.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13572.5,
+            2634.5
+          ],
+          [
+            -13563.5,
+            2632.5
+          ]
+        ],
+        "box": [
+          543,
+          6,
+          230,
+          80
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a49d88",
+    "roofColor": "#75634e",
+    "roof": 1,
+    "rise": 2.2,
+    "height": 4.6,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13549.5,
+            2669.0
+          ],
+          [
+            -13566.0,
+            2672.5
+          ]
+        ],
+        "box": [
+          785,
+          6,
+          356,
+          97
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b6aa8d",
+    "roofColor": "#926451",
+    "roof": 1,
+    "rise": 2.4,
+    "height": 5.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13653.0,
+            2694.0
+          ],
+          [
+            -13662.5,
+            2695.5
+          ]
+        ],
+        "box": [
+          1153,
+          6,
+          240,
+          130
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#874c3b",
+    "roofColor": "#665742",
+    "roof": 1,
+    "rise": 2.55,
+    "height": 2.8,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13666.5,
+            2696.5
+          ],
+          [
+            -13677.5,
+            2698.5
+          ]
+        ],
+        "box": [
+          1405,
+          6,
+          280,
+          70
+        ],
+        "clip": 0.22
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b77f70",
+    "roofColor": "#835b4b",
+    "roof": 2,
+    "rise": 1.95,
+    "height": 3.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13725.5,
+            2706.5
+          ],
+          [
+            -13735.5,
+            2708.5
+          ]
+        ],
+        "box": [
+          1697,
+          6,
+          255,
+          80
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a29e91",
+    "roofColor": "#8a7860",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 3.35,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13773.0,
+            2671.5
+          ],
+          [
+            -13764.0,
+            2669.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#819174",
+    "roofColor": "#a37058",
+    "roof": 1,
+    "rise": 2.8,
+    "height": 4.1,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13823.5,
+            2682.5
+          ],
+          [
+            -13814.0,
+            2680.5
+          ]
+        ],
+        "box": [
+          6,
+          168,
+          243,
+          103
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b5a58c",
+    "roofColor": "#a86c53",
+    "roof": 1,
+    "rise": 2.65,
+    "height": 5.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13838.0,
+            2683.0
+          ],
+          [
+            -13826.5,
+            2680.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a16556",
+    "roofColor": "#9c644d",
+    "roof": 1,
+    "rise": 2.8,
+    "height": 4.6,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13863.0,
+            2694.0
+          ],
+          [
+            -13853.0,
+            2691.5
+          ]
+        ],
+        "box": [
+          261,
+          168,
+          258,
+          115
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a26850",
+    "roofColor": "#a7785c",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 7.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13844.0,
+            2726.5
+          ],
+          [
+            -13858.5,
+            2729.5
+          ]
+        ],
+        "box": [
+          531,
+          168,
+          356,
+          168
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b4834b",
+    "roofColor": "#735b50",
+    "roof": 1,
+    "rise": 2.6,
+    "height": 5.65,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13860.5,
+            2738.0
+          ],
+          [
+            -13870.5,
+            2740.0
+          ]
+        ],
+        "box": [
+          899,
+          168,
+          255,
+          141
+        ],
+        "clip": 0.33
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b5b4ab",
+    "roofColor": "#896558",
+    "roof": 1,
+    "rise": 2.0,
+    "height": 3.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13874.5,
+            2732.0
+          ],
+          [
+            -13882.5,
+            2733.5
+          ]
+        ],
+        "box": [
+          1166,
+          168,
+          203,
+          75
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b3b3ad",
+    "roofColor": "#75654e",
+    "roof": 1,
+    "rise": 2.0,
+    "height": 3.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13891.0,
+            2734.0
+          ],
+          [
+            -13900.5,
+            2736.0
+          ]
+        ],
+        "box": [
+          1381,
+          168,
+          243,
+          83
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#ab8762",
+    "roofColor": "#a9755b",
+    "roof": 1,
+    "rise": 2.3,
+    "height": 6.8,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13920.0,
+            2741.0
+          ],
+          [
+            -13929.5,
+            2742.5
+          ]
+        ],
+        "box": [
+          1636,
+          168,
+          240,
+          170
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#bbb9b0",
+    "roofColor": "#786653",
+    "roof": 2,
+    "rise": 2.2,
+    "height": 2.8,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13980.5,
+            2752.0
+          ],
+          [
+            -13989.5,
+            2753.5
+          ]
+        ],
+        "box": [
+          6,
+          350,
+          228,
+          70
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a6a195",
+    "roofColor": "#84735d",
+    "roof": 1,
+    "rise": 3.1,
+    "height": 3.5,
+    "faces": [
+      {
+        "edge": [
+          [
+            -13995.0,
+            2754.5
+          ],
+          [
+            -14003.5,
+            2756.5
+          ]
+        ],
+        "box": [
+          246,
+          350,
+          218,
+          87
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#868372",
+    "roofColor": "#76664f",
+    "roof": 1,
+    "rise": 3.0,
+    "height": 3.35,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14010.0,
+            2758.0
+          ],
+          [
+            -14017.0,
+            2759.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a56a5e",
+    "roofColor": "#a87057",
+    "roof": 1,
+    "rise": 2.75,
+    "height": 4.8,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14029.5,
+            2727.0
+          ],
+          [
+            -14019.5,
+            2724.5
+          ]
+        ],
+        "box": [
+          476,
+          350,
+          258,
+          120
+        ],
+        "clip": 0.39
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b0aba1",
+    "roofColor": "#b67b59",
+    "roof": 1,
+    "rise": 2.6,
+    "height": 4.15,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14026.5,
+            2761.0
+          ],
+          [
+            -14036.0,
+            2763.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a3946e",
+    "roofColor": "#78674e",
+    "roof": 1,
+    "rise": 2.45,
+    "height": 4.15,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14094.0,
+            2745.5
+          ],
+          [
+            -14075.5,
+            2741.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#b8b0a0",
+    "roofColor": "#746450",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 3.6,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14070.0,
+            2770.0
+          ],
+          [
+            -14084.5,
+            2773.5
+          ]
+        ],
+        "box": [
+          746,
+          350,
+          356,
+          86
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#c4b49b",
+    "roofColor": "#a77255",
+    "roof": 1,
+    "rise": 2.6,
+    "height": 5.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14119.0,
+            2753.0
+          ],
+          [
+            -14109.5,
+            2750.5
+          ]
+        ],
+        "box": [
+          1114,
+          350,
+          246,
+          130
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a17c58",
+    "roofColor": "#8e654e",
+    "roof": 2,
+    "rise": 1.9,
+    "height": 5.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14103.0,
+            2776.5
+          ],
+          [
+            -14118.0,
+            2780.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#ac8884",
+    "roofColor": "#a77963",
+    "roof": 1,
+    "rise": 2.95,
+    "height": 5.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14137.0,
+            2752.5
+          ],
+          [
+            -14128.5,
+            2750.5
+          ]
+        ],
+        "box": [
+          1372,
+          350,
+          218,
+          132
+        ],
+        "clip": 0.21
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#c58b6b",
+    "roofColor": "#b67858",
+    "roof": 1,
+    "rise": 2.8,
+    "height": 2.9,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14148.0,
+            2761.0
+          ],
+          [
+            -14139.5,
+            2758.5
+          ]
+        ],
+        "box": [
+          1602,
+          350,
+          222,
+          73
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a15c47",
+    "roofColor": "#75624a",
+    "roof": 2,
+    "rise": 2.15,
+    "height": 3.5,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14166.5,
+            2789.5
+          ],
+          [
+            -14175.0,
+            2791.5
+          ]
+        ],
+        "box": [
+          6,
+          494,
+          218,
+          87
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#ad7c59",
+    "roofColor": "#a77b58",
+    "roof": 1,
+    "rise": 3.2,
+    "height": 5.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14196.5,
+            2763.5
+          ],
+          [
+            -14187.0,
+            2760.5
+          ]
+        ],
+        "box": [
+          236,
+          494,
+          249,
+          125
+        ],
+        "clip": 0.4
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a9a090",
+    "roofColor": "#74634c",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 3.85,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14181.5,
+            2792.5
+          ],
+          [
+            -14191.5,
+            2795.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a8a7a1",
+    "roofColor": "#7d6d54",
+    "roof": 1,
+    "rise": 2.65,
+    "height": 3.4,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14226.5,
+            2803.5
+          ],
+          [
+            -14233.0,
+            2805.5
+          ]
+        ],
+        "box": [
+          497,
+          494,
+          170,
+          85
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#c3ae90",
+    "roofColor": "#a37353",
+    "roof": 2,
+    "rise": 1.7,
+    "height": 6.35,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14239.5,
+            2806.0
+          ],
+          [
+            -14248.5,
+            2808.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "surcinPanorama",
+    "color": "#a6aaac",
+    "roofColor": "#606959",
+    "roof": 2,
+    "rise": 1.15,
+    "height": 5.5,
+    "faces": [
+      {
+        "edge": [
+          [
+            -14266.0,
+            2785.5
+          ],
+          [
+            -14257.0,
+            2783.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b7b3a4",
+    "roofColor": "#776b58",
+    "roof": 2,
+    "rise": 2.05,
+    "height": 4.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19831.0,
+            17861.0
+          ],
+          [
+            -19835.5,
+            17846.5
+          ]
+        ],
+        "box": [
+          6,
+          6,
+          356,
+          98
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b3b1a0",
+    "roofColor": "#826e60",
+    "roof": 2,
+    "rise": 1.2,
+    "height": 2.9,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19924.0,
+            18021.5
+          ],
+          [
+            -19929.5,
+            18023.5
+          ]
+        ],
+        "box": [
+          374,
+          6,
+          146,
+          72
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#a18568",
+    "roofColor": "#a57957",
+    "roof": 1,
+    "rise": 2.5,
+    "height": 5.25,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19982.0,
+            18068.0
+          ],
+          [
+            -19995.5,
+            18080.0
+          ]
+        ],
+        "box": [
+          532,
+          6,
+          356,
+          103
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#8e7f6e",
+    "roofColor": "#71624e",
+    "roof": 4,
+    "rise": 0.0,
+    "height": 6.15,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19813.5,
+            17856.0
+          ],
+          [
+            -19826.0,
+            17832.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#a77761",
+    "roofColor": "#796859",
+    "roof": 2,
+    "rise": 0.95,
+    "height": 4.7,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19817.0,
+            17860.5
+          ],
+          [
+            -19812.0,
+            17872.5
+          ]
+        ],
+        "box": [
+          900,
+          6,
+          325,
+          118
+        ],
+        "clip": 0.14
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b7a48d",
+    "roofColor": "#a77761",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 6.35,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19795.0,
+            18014.0
+          ],
+          [
+            -19784.5,
+            18012.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b5a181",
+    "roofColor": "#a37158",
+    "roof": 1,
+    "rise": 2.15,
+    "height": 6.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19810.5,
+            18015.0
+          ],
+          [
+            -19796.5,
+            18013.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#978989",
+    "roofColor": "#746451",
+    "roof": 1,
+    "rise": 1.75,
+    "height": 6.1,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19822.5,
+            18013.0
+          ],
+          [
+            -19831.5,
+            18013.5
+          ]
+        ],
+        "box": [
+          1237,
+          6,
+          225,
+          152
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b59082",
+    "roofColor": "#a2684e",
+    "roof": 2,
+    "rise": 2.15,
+    "height": 3.4,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19898.0,
+            18017.0
+          ],
+          [
+            -19904.5,
+            18018.0
+          ]
+        ],
+        "box": [
+          1474,
+          6,
+          164,
+          85
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b4aaa5",
+    "roofColor": "#b07557",
+    "roof": 1,
+    "rise": 1.85,
+    "height": 3.7,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19920.0,
+            18021.0
+          ],
+          [
+            -19909.0,
+            18019.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b9a98e",
+    "roofColor": "#73634f",
+    "roof": 1,
+    "rise": 2.2,
+    "height": 3.9,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19927.0,
+            18004.5
+          ],
+          [
+            -19938.0,
+            18008.5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#c1ac8d",
+    "roofColor": "#8c6a55",
+    "roof": 2,
+    "rise": 2.0,
+    "height": 3.6,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19933.5,
+            18024.0
+          ],
+          [
+            -19943.5,
+            18030.0
+          ]
+        ],
+        "box": [
+          1650,
+          6,
+          292,
+          90
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b9b4a5",
+    "roofColor": "#726451",
+    "roof": 2,
+    "rise": 2.05,
+    "height": 4.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19945.0,
+            18032.5
+          ],
+          [
+            -19950.5,
+            18037.5
+          ]
+        ],
+        "box": [
+          6,
+          170,
+          186,
+          105
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#537d79",
+    "roofColor": "#786658",
+    "roof": 4,
+    "rise": 0.0,
+    "height": 4.65,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19959.0,
+            18043.5
+          ],
+          [
+            -19952.0,
+            18038.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b6b2a0",
+    "roofColor": "#746751",
+    "roof": 2,
+    "rise": 1.75,
+    "height": 3.0,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19974.5,
+            18039.5
+          ],
+          [
+            -19969.0,
+            18033.0
+          ]
+        ],
+        "box": [
+          204,
+          170,
+          213,
+          75
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b8b5b4",
+    "roofColor": "#766959",
+    "roof": 1,
+    "rise": 2.15,
+    "height": 3.2,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19966.0,
+            18055.0
+          ],
+          [
+            -19970.5,
+            18059.0
+          ]
+        ],
+        "box": [
+          429,
+          170,
+          151,
+          80
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b49a78",
+    "roofColor": "#956f56",
+    "roof": 1,
+    "rise": 2.0,
+    "height": 5.15,
+    "faces": [
+      {
+        "edge": [
+          [
+            -19979.0,
+            18066.0
+          ],
+          [
+            -19972.0,
+            18060.0
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "panorama": "obrenovacPanorama",
+    "color": "#b2a487",
+    "roofColor": "#6b6258",
+    "roof": 1,
+    "rise": 2.2,
+    "height": 5.6,
+    "faces": [
+      {
+        "edge": [
+          [
+            -20003.0,
+            18098.0
+          ],
+          [
+            -20007.5,
+            18104.5
+          ]
+        ]
+      }
+    ]
+  }
+]

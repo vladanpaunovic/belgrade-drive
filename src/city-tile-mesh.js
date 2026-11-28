@@ -12,6 +12,7 @@ import { boxRelief, photographicSurface } from './frontages.js';
 import { barrierSegments } from './realm-barriers.js';
 import zemunFrontages from './zemun-frontages.json' with {type:'json'};
 import townFrontages from './town-frontages.json' with {type:'json'};
+import corridorFrontages from './corridor-frontages.json' with {type:'json'};
 import { surcinRoadside, addOverheadWires } from './surcin-roadside.js';
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
 import { matureCanopyHeight, treeCardSpans, urbanTrees } from './urban-canopy.js';
@@ -80,7 +81,7 @@ function edgeLookup(entries) {
     if (edges) for (const [x,z,value] of edges) if (x === bx && z === bz) return value;
   };
 }
-const frontageSites = edgeLookup([...zemunFrontages,...townFrontages].flatMap(site=>site.faces.flatMap(face=>{
+const frontageSites = edgeLookup([...corridorFrontages,...zemunFrontages,...townFrontages].flatMap(site=>site.faces.flatMap(face=>{
   const [a,b] = face.edge;
   return [[a,b,{site,face,reverse:false}],[b,a,{site,face,reverse:true}]];
 })));
@@ -128,6 +129,8 @@ export function cityMaterials(textures, wetness) {
     get zemun3() { return loadSurveySheet(this,'zemun3','zemun-frontages-3.webp'); },
     get zemun4() { return loadSurveySheet(this,'zemun4','zemun-frontages-4.webp'); },
     get townFrontage() { return loadSurveySheet(this,'townFrontage','town-frontages.webp'); },
+    get surcinPanorama() { return loadSurveySheet(this,'surcinPanorama','surcin-panorama.webp'); },
+    get obrenovacPanorama() { return loadSurveySheet(this,'obrenovacPanorama','obrenovac-panorama.webp'); },
     tree: [
       new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       new THREE.MeshLambertMaterial({ map: textures.treeSide, side: THREE.DoubleSide, alphaTest: 0.48 }),
@@ -266,16 +269,17 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
     const profile = facadeProfile(building,x,z,area,seed);
     const lowRise = profile.family <= 1 && meters < 11;
     const pannonian = townStreet === 'surcin' && lowRise && use <= 1 && area >= 34;
-    const photos = (profile.zemun || town === 'mladenovac' || town === 'obrenovac') &&
+    const photos = style < 4 && (profile.zemun || town) &&
       ring.map((a,i)=>frontageSites(a,ring[(i+1)%ring.length]));
-    const survey = photos && photos.find(Boolean)?.site;
+    const survey = photos && (photos.find(entry=>entry && !entry.site.panorama) ?? photos.find(Boolean))?.site;
     const palette = townPlaster[townStreet];
     const neighborhoodFinish = palette && use !== 4 && area > 35 && meters < 12 && palette[seed%palette.length];
-    const shade = survey ? color(survey.color) : finish?.[0] ? color(finish[0]) :
+    const shade = survey && (!survey.panorama || !finish?.[0]) ? color(survey.color) : finish?.[0] ? color(finish[0]) :
       neighborhoodFinish ? color(neighborhoodFinish) : wallColors[seed % wallColors.length];
-    if (survey) profile.tint = shade.clone().lerp(white,.68);
+    if (survey) profile.tint = shade.clone().lerp(white,survey.panorama ? .20 : .68);
     else if (neighborhoodFinish && !finish?.[0]) profile.tint = shade.clone().lerp(white,pannonian ? .12 : .38);
-    const mappedRoof = survey?.roof ?? ((form >> 3) & 7);
+    const importedRoof = (form >> 3) & 7;
+    const mappedRoof = survey?.panorama ? importedRoof || survey.roof : survey?.roof ?? importedRoof;
     // 5.6 and 8.6 are the importer's area-derived fallback heights.
     const unmeasured = (meters === 5.6 || meters === 8.6) && !(form & 64);
     const sides = pannonian && ring.length === 4 ? [0,1].map(i=>Math.hypot(ring[i+1][0]-ring[i][0],ring[i+1][1]-ring[i][1])) : [];
@@ -286,19 +290,21 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
     const simpleRoof = shape && ring.length === 4;
     const compoundRoof = (mappedRoof || inferredRoof) && shape && !simpleRoof && ring.length <= 12 &&
       (area < 370 || survey?.rise);
-    const roofRise = survey?.rise ?? (simpleRoof || compoundRoof ? pannonian && !mappedRoof ?
+    const observedRise = survey?.panorama && importedRoof ? undefined : survey?.rise;
+    const roofRise = observedRise ?? (simpleRoof || compoundRoof ? pannonian && !mappedRoof ?
       Math.min(3.65,Math.sqrt(area)*((narrow ? .24 : .16) + (seed>>>4)%4*.037)) :
       Math.min(4.2,meters*.66,Math.sqrt(area)*(.25+seed%4*.047)) : 0);
     const cottage = lowRise && unmeasured && meters === 5.6 && (profile.zemun || townStreet || seed % 5 < 3);
     const houseFloors = pannonian && unmeasured ? (meters === 8.6 || !narrow && area >= 83 && (seed>>>7)%4 === 0 ? 2 : 1) : 0;
-    const wallHeight = survey?.height ?? (houseFloors ? (houseFloors === 2 ? 5.35 : 2.85) + (seed>>>3)%6*.15 :
+    const observedHeight = survey?.panorama && !unmeasured ? undefined : survey?.height;
+    const wallHeight = observedHeight ?? (houseFloors ? (houseFloors === 2 ? 5.35 : 2.85) + (seed>>>3)%6*.15 :
       cottage ? 3.1 + seed % 5 * .16 : meters);
     if (survey?.levels) profile.levels = survey.levels;
     else if (houseFloors) profile.levels = houseFloors;
     else if (cottage || (lowRise && unmeasured && seed % 4 === 0)) profile.levels = cottage ? 1 : 2;
     const eaves = (Math.max(...heights) + bottom) / 2 + wallHeight - (form & 64 ? roofRise : 0);
     const apex = eaves + roofRise;
-    const tiles = survey?.roofColor ? color(survey.roofColor) :
+    const tiles = survey?.roofColor && (!survey.panorama || !finish?.[1]) ? color(survey.roofColor) :
       finish?.[1] ? color(finish[1]) : pitched ? townStreet && lowRise ? color(townTiles[townStreet][seed%4]) :
         roofColors[seed % roofColors.length] : concrete;
     const normal = signedArea > 0 ? -1 : 1;
@@ -315,9 +321,9 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
       const length = Math.hypot(dx, dz);
       if (length < 0.25) continue;
       const face = (u, y) => [a[0] + dx * u, y, a[1] + dz * u];
-      if (photos && photos[i]) {
+      if (photos && photos[i]?.face.box) {
         const {site,face:panel,reverse} = photos[i];
-        const key = site.atlas ? 'zemun'+site.atlas : 'townFrontage';
+        const key = site.panorama ?? (site.atlas ? 'zemun'+site.atlas : 'townFrontage');
         if (!surveyed.has(key)) surveyed.set(key,panelLayer());
         const layer = surveyed.get(key);
         const plane = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
@@ -329,13 +335,18 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
         const grade = Math.min(heights[i],heights[(i+1)%ring.length]) + .04;
         const base = lerp(eaves,grade,coverage);
         const layout = facadeLayout(length,profile.family,(seed+i*5)%17,true,form&7);
-        facades.add(a,b,bottom,eaves,heights[i],heights[(i+1)%ring.length],profile,layout,(seed+i*5)%17,signedArea>0);
+        if (site.panorama && panel.clip) {
+          // A separate yard barrier can hide the plinth in every usable frame.
+          wall.quad(face(0,bottom),face(1,bottom),face(1,eaves),face(0,eaves),shade);
+        } else {
+          facades.add(a,b,bottom,eaves,heights[i],heights[(i+1)%ring.length],profile,layout,(seed+i*5)%17,signedArea>0);
+        }
         if (panel.opening) {
           const [l,r,b,t] = panel.opening;
           layer.addRecessed(plane,0,1,base,eaves,uv,reverse,
             [{left:reverse ? 1-r : l,right:reverse ? 1-l : r,bottom:b,top:t}],.17);
         } else layer.add(plane,0,1,base,eaves,uv,reverse,.06);
-        boxRelief(trim,plane,0,1,eaves-.15,eaves,0,.28,site.atlas ? stoneSill : shade);
+        if (!site.panorama) boxRelief(trim,plane,0,1,eaves-.15,eaves,0,.28,site.atlas ? stoneSill : shade);
         if (panel.parapet) {
           const span = reverse ? [.21,.97] : [.03,.79];
           boxRelief(trim,plane,...span,eaves,eaves+.72,-.3,.06,shade);

@@ -52,6 +52,8 @@ const districtRoutes = {
     streets:['Braće Badžak'],captureMeters:6},
   'obrenovac-main':{name:'Miloša Obrenovića in Obrenovac',points:[[-19695,18002],[-20285,18289]],
     streets:['Miloša Obrenovića']},
+  'obrenovac-petra':{name:'Kralja Petra prvog in Obrenovac',points:[[-19839,17815],[-19780,17991]],
+    streets:['Kralja Petra prvog']},
   'surcin-main':{name:'Vojvođanska in Surčin',points:[[-14260,2800],[-13246,2587]],streets:['Vojvođanska']},
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
@@ -634,6 +636,15 @@ try {
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource')
         .filter(r=>r.name.includes('/usce/') && r.responseStatus===200 && r.encodedBodySize>0).map(r=>r.name));
       assert.equal(new Set(loaded).size,3);
+    }
+    if (process.env.EXPECT_CORRIDOR_ATLAS) {
+      const textures = await page.evaluate(() => performance.getEntriesByType('resource')
+        .filter(r=>/\/(surcin|obrenovac)-panorama\.webp$/.test(r.name))
+        .map(r=>({file:r.name.split('/').at(-1),status:r.responseStatus,bytes:r.encodedBodySize})));
+      const expected = process.env.EXPECT_CORRIDOR_ATLAS;
+      assert.deepEqual(textures.map(t=>t.file),expected==='none' ? [] : [expected+'-panorama.webp']);
+      assert(textures.every(t=>t.status===200 && t.bytes>0));
+      console.log(JSON.stringify({corridorTextures:textures}));
     }
     if (screenshot) {
       leg = 0;

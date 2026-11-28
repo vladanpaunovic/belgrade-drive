@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { polygonCollider, signedDistance } from './world-collision.js';
 import { furnitureFootprints } from './street-fixtures.js';
-import { barrierFootprints } from './realm-barriers.js';
+import { barrierFootprints, realmBarriers } from './realm-barriers.js';
 import { parkedColliders } from './parked-cars.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
@@ -44,7 +44,8 @@ export function readTileGeometry(raw, key, size, step) {
   const massing = raw.buildingMassing?.shells ?? [];
   const massingFootprints = [];
   const street = raw.street ?? [];
-  const realm = raw.realm ?? {};
+  const barriers = realmBarriers(raw.realm?.barriers,key);
+  const realm = barriers === raw.realm?.barriers ? raw.realm ?? {} : {...raw.realm,barriers};
   const water = raw.water.map(shape => {
     const rings = shape.map(decode);
     const samples = rings[0].map(point=>height(...point)).sort((a,b)=>a-b);

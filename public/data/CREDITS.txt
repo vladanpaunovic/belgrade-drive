@@ -540,3 +540,9 @@ Outer-town façade atlas (textures/landmarks/town-frontages.webp)
   https://commons.wikimedia.org/wiki/File:Marije_Kiri_street,_Dobanovci_(2).jpg
   https://creativecommons.org/licenses/by-sa/4.0/
 - Mapped shop premises come from OpenStreetMap contributors (ODbL). Shop-window graphics and category signs are original scenery artwork.
+
+Panoramax street façade atlases (textures/landmarks/surcin-panorama.webp and obrenovac-panorama.webp)
+- BrackoNe, panoramic photographs of Vojvođanska, Miloša Obrenovića and Kralja Petra prvog, captured 27 August 2024 and published via Panoramax OSM-HR.
+- Individual published item links, capture and publication timestamps, creator, source and license by wall are in data/panoramax-frontages.json.
+- The game reprojects, perspective corrects and crops the photographs and lightly adjusts their color. The two atlases and each individual adapted photograph are shared under CC BY-SA 4.0.
+  https://creativecommons.org/licenses/by-sa/4.0/
