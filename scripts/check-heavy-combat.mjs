@@ -443,8 +443,13 @@ const server = await createServer({
             const tilt = actor => 2 * Math.acos(Math.min(1, Math.abs(actor?.children[0].quaternion.w ?? 1)));
             const head = pedestrian.getObjectByName('Bip01_Head').getWorldPosition(new THREE.Vector3());
             const opponent = multiplayer.markers.people.values().next().value?.actor.pedestrian;
+            let torsoBlocked = false;
+            if (fightEffect?.fall && tilt(pedestrian)) pose.fallProbes((p, radius) => {
+              torsoBlocked ||= Boolean(meleeBlocked(p.x, p.z, radius));
+            });
             combatQA.track.push({ now, x, y, z, roomX, roomZ, ack, tilt: tilt(pedestrian),
-              opponentTilt: tilt(opponent), wallContact: Boolean(fightEffect?.fall?.wall),
+              opponentTilt: tilt(opponent), wallContact: fightEffect?.fall?.wall !== undefined,
+              glance: Boolean(fightEffect?.fall?.glance), torsoBlocked,
               headGroundDelta: walkGround(head.x, head.z) - y,
               headBlocked: Boolean(worldBlocked(head.x, head.z, .07)),
               blocked: worldBlocked(x, z, .339), roomBlocked: worldBlocked(roomX, roomZ, .339) });
@@ -537,7 +542,10 @@ if (!automated) {
       const peak = down.frames.reduce((high, frame) => frame.tilt > high.tilt ? frame : high);
       const wallContact = down.frames.some(frame => frame.wallContact);
       assert(down.frames.every(frame => !frame.blocked && !frame.roomBlocked));
-      if (site === 'wall') assert(wallContact && down.frames.every(frame => !frame.headBlocked));
+      if (site === 'wall') {
+        assert(wallContact && down.frames.every(frame => !frame.headBlocked && !frame.torsoBlocked));
+        assert(down.frames.some(frame => frame.glance), 'The live collider must supply a wall normal');
+      }
       if (site === 'curb') assert(peak.tilt > 1.4 && peak.headGroundDelta > .07 && !wallContact);
       console.log(JSON.stringify({ phase:'knockdown', site, peak, wallContact, final:down.frames.at(-1) }));
     }

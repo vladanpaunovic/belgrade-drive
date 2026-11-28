@@ -504,11 +504,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, mel
   }
 
   function collides(x,z,radius) {
-    const fixed=staticCollision(x,z,radius);
-    if (fixed) return fixed;
-    for (const [carId,{collider}] of cars) {
-      if (carId!==own.car && collider.distance(x,z)<radius) return collider;
-    }
+    return staticCollision(x,z,radius) || carColliderAt(x,z,radius,true);
   }
 
   function simulate({command,windupHeading,heavy,guard,npcHit}) {
@@ -819,13 +815,15 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, mel
     }
   }
 
+  function carColliderAt(x,z,radius,excludeSeated=false) {
+    for (const [carId,{ collider }] of cars) {
+      if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius) return collider;
+    }
+  }
+
   return { update,view,projectLabels,activityGuide,miniPlayers,nearbyPlayer,openTogether,
-    collidesWithCar(x,z,radius,excludeSeated=false) {
-      for (const [carId,{ collider }] of cars) {
-        if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius) return true;
-      }
-      return false;
-    },
+    carColliderAt,
+    collidesWithCar: (...args) => Boolean(carColliderAt(...args)),
     get movingCars() { return movingCars; },
     honk: () => own?.role === 'driver' && send({t:'horn'}),
     seat() { send({t:'seat'}); },

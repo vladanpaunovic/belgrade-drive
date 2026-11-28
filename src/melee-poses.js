@@ -1,6 +1,6 @@
 import { MathUtils } from 'three';
 import { hitStagger, knockdownTime, meleeStyle, punchDuration, punchWindup } from './melee.js';
-import { sampleMeleeFall } from './melee-fall.js';
+import { poseMeleeFall } from './melee-fall.js';
 
 export function holdMeleePose(effect, now, kind) {
   const duration = kind === 'block' ? 40 : kind === 'down' || kind === 'break' || kind === 'heavy' ? 76 : 58;
@@ -55,28 +55,20 @@ export function poseMelee(actor, effect, now, guardHeading, ground, blocked, red
     pose.reach(effect.left ? 'right' : 'left', -side * .19, 1.18 + .24 * load, .27 + (effect.heavy ? .20 * load : 0), weight * .88);
     return;
   }
-  const down = effect.kind === 'down';
-  const duration = down ? knockdownTime / 1000 : effect.heavy ? hitStagger(true, effect.guardBroken) / 1000 : .34;
-  if (elapsed >= duration) return;
-  const smooth = MathUtils.smoothstep;
-  if (down) {
+  if (effect.kind === 'down') {
+    const age = now - (effect.hitAt ?? effect.at);
+    if (age >= knockdownTime) return;
     if (reducedMotion?.matches) {
       pose.brace(0, -.32, .08, .19, .16, 1);
       pose.lean(.25);
       return;
     }
-    const fall = sampleMeleeFall(effect, now, pedestrian.position, pedestrian.rotation.y, ground, blocked);
-    const tipped = smooth(Math.hypot(fall.x, fall.z), 0, 1);
-    const rise = Math.sin(fall.recovery * Math.PI);
-    const brace = Math.max(.60 * tipped, rise, fall.tuck);
-    pose.brace(.03 * brace, -.36 * fall.tuck - .17 * rise, .06 * brace, .19, .17, brace);
-    pose.lean(.40 * rise);
-    pose.nod(.27 * rise + .16 * tipped);
-    pose.reach('left', .31, .84, .21, brace);
-    pose.reach('right', -.19, 1.04 - .29 * rise, .15 + .29 * rise, brace);
-    pose.fall(fall.x, fall.z, fall.lift);
+    poseMeleeFall(actor, effect, Math.max(0, age / 1000), ground, blocked);
     return;
   }
+  const duration = effect.heavy ? hitStagger(true, effect.guardBroken) / 1000 : .34;
+  if (elapsed >= duration) return;
+  const smooth = MathUtils.smoothstep;
   const angle = (effect.heading ?? pedestrian.rotation.y + Math.PI) - pedestrian.rotation.y;
   const forward = Math.cos(angle), lateral = Math.sin(angle);
   if (effect.heavy) {

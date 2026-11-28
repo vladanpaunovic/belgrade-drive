@@ -1,52 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, Vector3 } from 'three';
+import { Group } from 'three';
 import { blockedRecovery, guardBreakRecovery, hitStagger, meleeActiveTime, meleeContact, meleeStyle, punchDuration, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
 import { createMeleeImpact } from '../src/melee-impact.js';
 import { replayPendingInputs, simulateWalk } from '../src/multiplayer-motion.js';
 import { createNpcMelee } from '../src/npc-melee.js';
-import { sampleMeleeFall } from '../src/melee-fall.js';
-
-test('the fall follows its impact, settles on the local floor, then recovers', () => {
-  const open = () => false;
-  const flat = () => 0;
-  const curb = (_x, z) => z > .88 ? .16 : 0;
-  const foot = new Vector3();
-  const forward = { at: 0, heading: 0, force: 5 };
-  const sideways = { ...forward, heading: -Math.PI / 2 };
-  const early = sampleMeleeFall(forward, 100, foot, 1.5, flat, open);
-  const level = sampleMeleeFall(forward, 950, foot, 1.5, flat, open);
-  const raised = sampleMeleeFall({ ...forward, fall: undefined }, 950, foot, 1.5, curb, open);
-  const left = sampleMeleeFall(sideways, 950, foot, 1.5, flat, open);
-  assert(early.z > .20 && early.z < .40 && Math.abs(early.x) < .01);
-  assert(level.z > 1.5 && raised.z < level.z - .10);
-  assert(left.x < -1.5 && Math.abs(left.z) < .01);
-  assert.deepEqual(sampleMeleeFall(forward, 1800, foot, 1.5, flat, open), {
-    x: 0, z: 0, lift: 0, tuck: 0, recovery: 1,
-  });
-  assert.deepEqual(foot.toArray(), [0, 0, 0]);
-});
-
-test('a facade deflects a glancing fall and stops a head-on fall', () => {
-  const wall = { distance: x => .57 - x };
-  const blocked = (x, z, radius) => wall.distance(x, z) < radius && wall;
-  const run = heading => {
-    const foot = new Vector3();
-    const effect = { at: 0, heading, force: 5 };
-    let result;
-    for (let now = 0; now <= 960; now += 16) {
-      result = sampleMeleeFall(effect, now, foot, 0, () => 0, blocked);
-      const tilt = Math.hypot(result.x, result.z);
-      const headX = tilt ? 1.69 * Math.sin(tilt) * result.x / tilt : 0;
-      assert(!blocked(headX, 0, .17));
-    }
-    return result;
-  };
-  const glancing = run(1.1);
-  assert(glancing.x < .38 && glancing.z > 1.4);
-  const headOn = run(Math.PI / 2);
-  assert(headOn.x < .26 && Math.abs(headOn.z) < .01 && headOn.tuck > .9);
-});
 
 test('knockback slides along a wall and thin obstructions deny contact', () => {
   const body = { x: 0, z: 0 };

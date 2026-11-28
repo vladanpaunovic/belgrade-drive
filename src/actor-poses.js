@@ -18,7 +18,10 @@ export function actorPose(pedestrian, face, body, rig) {
   };
   const fingertips = { left: bone('L_Finger2'), right: bone('R_Finger2') };
   const toes = { left: bone('L_Toe0'), right: bone('R_Toe0') };
+  const pelvis = bone('Pelvis');
   const spine = bone('Spine1');
+  const chest = bone('Spine2');
+  const neck = bone('Neck');
   const head = bone('Head');
   const jaw = bone('MJaw');
   const rightFingers = bone('R_Finger1');
@@ -34,10 +37,13 @@ export function actorPose(pedestrian, face, body, rig) {
   const parentRotation = new THREE.Quaternion();
   const rotation = new THREE.Quaternion();
   const neutral = new THREE.Quaternion();
+  const footRotation = new THREE.Quaternion();
   const axis = new THREE.Vector3();
   const bodyRest = new THREE.Vector3();
-  let shifted = false;
-  let tipped = false;
+  const pelvisRest = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  const probe = new THREE.Vector3();
+  let shifted = false, tipped = false;
   const animatedBones = [spine, head, jaw, ...arms.left, ...arms.right, ...legs.left, ...legs.right].filter(Boolean);
   const rest = new Map(animatedBones.map(joint => [joint, joint.quaternion.clone()]));
   const changed = new Set();
@@ -87,6 +93,10 @@ export function actorPose(pedestrian, face, body, rig) {
     aim(joint, start, target, wrist);
   }
 
+  function resetJoints(joints) {
+    for (const joint of joints) if (changed.delete(joint)) joint.quaternion.copy(rest.get(joint));
+  }
+
   return {
     reset() {
       for (const joint of changed) joint.quaternion.copy(rest.get(joint));
@@ -95,18 +105,70 @@ export function actorPose(pedestrian, face, body, rig) {
       shifted = false;
       if (tipped) {
         rig.quaternion.identity();
-        rig.position.y = 0;
+        rig.position.set(0, 0, 0);
         tipped = false;
       }
     },
-    fall(x, z, lift) {
+    fallBody(x, z, forward, sideways, sink, curl, chin) {
+      resetJoints([spine, head]);
+      if (!tipped) pedestrian.worldToLocal(pelvis.getWorldPosition(pelvisRest));
       tipped = true;
-      rig.position.y = lift;
-      const angle = Math.hypot(x, z);
-      const heading = pedestrian.rotation.y;
-      axis.set(z * Math.cos(heading) + x * Math.sin(heading), 0,
-        z * Math.sin(heading) - x * Math.cos(heading)).normalize();
-      if (angle) rig.quaternion.setFromAxisAngle(axis, angle);
+      axis.set(z, 0, -x).normalize();
+      rig.quaternion.setFromAxisAngle(axis, Math.hypot(x, z));
+      rig.position.copy(pelvisRest).sub(center.copy(pelvisRest).applyQuaternion(rig.quaternion));
+      rig.position.x += sideways;
+      rig.position.y -= sink;
+      rig.position.z += forward;
+      this.lean(curl);
+      this.nod(chin);
+    },
+    fallLift(lift) {
+      rig.position.y += lift;
+    },
+    fallProbes(visit) {
+      // Probe the pelvis, trunk, shoulders and crown at their posed locations.
+      visit(pelvis.getWorldPosition(probe), .176, .128);
+      visit(spine.getWorldPosition(probe), .192, .146);
+      visit(chest.getWorldPosition(probe), .210, .149);
+      visit(arms.left[0].getWorldPosition(probe), .105, .101);
+      visit(arms.right[0].getWorldPosition(probe), .105, .101);
+      head.getWorldPosition(probe).addScaledVector(center.subVectors(probe, neck.getWorldPosition(center)).normalize(), .104);
+      visit(probe, .146, .142);
+    },
+    fallFootAnchor(side) {
+      const foot = legs[side][2];
+      const ankle = pedestrian.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
+      const toe = pedestrian.worldToLocal(toes[side].getWorldPosition(new THREE.Vector3())).sub(ankle);
+      const rotation = foot.getWorldQuaternion(new THREE.Quaternion()).premultiply(
+        pedestrian.getWorldQuaternion(footRotation).invert());
+      return { ankle, toe, rotation };
+    },
+    fallFoot(side, anchor, y, weight, knee = .27) {
+      const { ankle, rotation: sole } = anchor;
+      resetJoints(legs[side]);
+      reachLimb(legs[side], ankle.x, y, ankle.z, weight, side === 'left' ? knee : -knee, .52, 1);
+      const foot = legs[side][2];
+      foot.getWorldQuaternion(footRotation).invert().premultiply(sole)
+        .premultiply(pedestrian.quaternion).slerp(neutral.identity(), 1 - weight);
+      rotateWorld(foot, footRotation);
+    },
+    fallShoulder(side, output) {
+      return pedestrian.worldToLocal(arms[side][0].getWorldPosition(output));
+    },
+    fallHand(side, x, y, z, weight, support) {
+      resetJoints(arms[side]);
+      reachLimb(arms[side], x, y, z, weight, side === 'left' ? 1 : -1,
+        THREE.MathUtils.lerp(-.78, .83, support), -.28);
+    },
+    fallLimbClear(side, arm, visit) {
+      const [first, second, end] = (arm ? arms : legs)[side];
+      first.getWorldPosition(probe);
+      second.getWorldPosition(center);
+      if (!visit(probe.lerp(center, .55), arm ? .082 : .115, arm ? .075 : .099) ||
+          !visit(center, arm ? .076 : .092, arm ? .071 : .085)) return false;
+      end.getWorldPosition(probe);
+      return visit(probe.lerp(center, .50), arm ? .068 : .079, arm ? .062 : .078) &&
+        visit(end.getWorldPosition(probe), arm ? .076 : .070, arm ? .058 : .064);
     },
     lean(radians) {
       axis.set(1, 0, 0).applyQuaternion(pedestrian.quaternion);

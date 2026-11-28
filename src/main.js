@@ -338,8 +338,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   pedestrian.name = profile.name;
   let multiplayer;
   const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
-  const meleeBlocked = (x, z, radius) => worldBlocked(x, z, radius) || scenery.blocked(x, z, radius) ||
-    multiplayer?.collidesWithCar(x, z, radius);
+  const meleeBlocked = (x, z, radius) => cityWorld.colliderAt(x, z, radius) || scenery.colliderAt(x, z, radius) ||
+    multiplayer?.carColliderAt(x, z, radius);
   const playerPosition = () => (state.driving ? car : pedestrian).position;
   function crossingHasTraffic(crossing) {
     return multiplayer?.movingCars.some(({ car, speed, spec }) => crossingThreat(crossing,
