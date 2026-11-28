@@ -4,8 +4,10 @@ import streets from './corridor-streets.json' with {type:'json'};
 // Tile rows store a type and a half-metre polyline. Both simulations use the rendered width.
 export const barrierWidths = [.2,.36,.86,.36,.36,.86,.38,.36,.38];
 
-export function realmBarriers(rows, key) {
-  return surveyed[key] ? [...(rows ?? []), ...surveyed[key]] : rows;
+export function realmBarriers(realm, key) {
+  const inferred = realm?.collectorFrontages?.barriers;
+  const authored = surveyed[key];
+  return inferred || authored ? [...(realm?.barriers ?? []), ...(inferred ?? []), ...(authored ?? [])] : realm?.barriers;
 }
 
 export function realmStreet(rows = [], key) {

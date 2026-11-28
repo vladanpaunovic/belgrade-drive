@@ -57,7 +57,7 @@ function buildTile(raw, key, left, top, size, step) {
   for (const feature of realmStreet(raw.street,key)) for (const ring of furnitureFootprints(feature)) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
-  for (const ring of barrierFootprints(realmBarriers(raw.realm?.barriers,key) ?? [])) {
+  for (const ring of barrierFootprints(realmBarriers(raw.realm,key) ?? [])) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
   for (const {ring,collider} of parkedColliders(tileParking(raw,key))) furniture.add(collider,ring,4);

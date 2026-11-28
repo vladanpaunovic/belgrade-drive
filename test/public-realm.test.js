@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCityCollision } from '../server/multiplayer/map.js';
 import { readTile } from '../src/city-tile-data.js';
-import { barrierSegments, barrierWidths } from '../src/realm-barriers.js';
+import { barrierSegments, barrierWidths, realmBarriers } from '../src/realm-barriers.js';
 import { parkedColliders, parkingFrame } from '../src/parked-cars.js';
 import { signedDistance } from '../src/world-collision.js';
 import { addParkingMeshes } from '../src/parked-car-mesh.js';
@@ -110,10 +110,11 @@ test('Surčin walls and gates leave clearance to the mapped road and footways', 
   const {tileSize,step} = map.manifest;
   const tiles = ['-10_1','-9_1'].map(key=>{
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
-    return readTile(raw,key,tileSize,step);
+    // The earlier Surčin survey uses its own wall and gate styles.
+    return {tile:readTile(raw,key,tileSize,step),surveyed:realmBarriers({barriers:raw.realm.barriers},key)};
   });
-  for (const tile of tiles) {
-    const rows = tile.realm.barriers.filter(([kind])=>kind >= 6);
+  for (const {tile,surveyed} of tiles) {
+    const rows = surveyed.filter(([kind])=>kind >= 6);
     assert.deepEqual(new Set(rows.map(([kind])=>kind)),new Set([6,7]));
     for (const row of rows) for (const {kind,point,length} of barrierSegments(row)) {
       const [x,z] = point(length/2,0);
@@ -121,10 +122,41 @@ test('Surčin walls and gates leave clearance to the mapped road and footways', 
       assert.ok(tile.buildingIndex.at(x,z).some(shape=>shape.kind==='street' && shape.distance(x,z)<0));
       for (let i=0;i<=Math.ceil(length);i++) {
         const [px,pz] = point(length*i/Math.ceil(length),0);
-        for (const neighbor of tiles) for (const road of neighbor.roadIndex.at(px,pz)) {
+        for (const {tile:neighbor} of tiles) for (const road of neighbor.roadIndex.at(px,pz)) {
           const t = Math.min(road.length,Math.max(0,(px-road.a[0])*road.dx+(pz-road.a[1])*road.dz));
           const distance = Math.hypot(px-road.a[0]-road.dx*t,pz-road.a[1]-road.dz*t);
           assert.ok(distance >= road.width/2+(road.mode===1 ? .8 : 2.85)+barrierWidths[kind]/2);
+        }
+      }
+    }
+  }
+});
+
+test('inferred collector gardens share barriers with multiplayer and leave roads and paths clear', () => {
+  const map = createCityCollision();
+  const {tileSize,step} = map.manifest;
+  for (const key of ['-2_5','0_-5','2_5','13_10','12_27']) {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    const added = raw.realm.collectorFrontages;
+    assert.ok(added.barriers.length>10,key);
+    const tile = readTile(raw,key,tileSize,step);
+    assert.ok(tile.realm.planting.includes(added.planting[0]),key);
+    assert.ok(tile.realm.surfaces.includes(added.surfaces[0]),key);
+    delete raw.realm.collectorFrontages;
+    const baseline = readTile(raw,key,tileSize,step);
+    assert.ok(!baseline.realm.barriers.includes(added.barriers[0]),key);
+
+    for (const row of added.barriers) for (const {kind,point,length} of barrierSegments(row)) {
+      const [x,z] = point(length/2,0);
+      assert.ok(tile.buildingIndex.at(x,z).some(shape=>shape.kind==='street' && shape.distance(x,z)<0),key);
+      assert.ok(!baseline.buildingIndex.at(x,z).some(shape=>shape.distance(x,z)<0),key);
+      assert.equal(map.collide(x,z,.1)?.kind,'street',key);
+      for (let i=0;i<=Math.ceil(length);i++) {
+        const [px,pz] = point(length*i/Math.ceil(length),0);
+        for (const road of tile.roadIndex.at(px,pz)) {
+          const t = Math.min(road.length,Math.max(0,(px-road.a[0])*road.dx+(pz-road.a[1])*road.dz));
+          const distance = Math.hypot(px-road.a[0]-road.dx*t,pz-road.a[1]-road.dz*t);
+          assert.ok(distance >= road.width/2+(road.mode===1 ? .8 : 2.85)+barrierWidths[kind]/2,key);
         }
       }
     }

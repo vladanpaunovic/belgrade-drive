@@ -46,9 +46,13 @@ export function readTileGeometry(raw, key, size, step) {
   const massingFootprints = [];
   const street = realmStreet(raw.street,key);
   const {surfaces,wires,trees:surveyedTrees} = realmStreetScenery(key) ?? {};
-  const barriers = realmBarriers(raw.realm?.barriers,key);
-  const realm = surfaces || barriers !== raw.realm?.barriers ? {...raw.realm,barriers} : raw.realm ?? {};
-  if (surfaces) realm.surfaces = [...(realm.surfaces ?? []),...surfaces];
+  const inferred = raw.realm?.collectorFrontages;
+  const barriers = realmBarriers(raw.realm,key);
+  const realm = inferred || surfaces || barriers !== raw.realm?.barriers ? {...raw.realm,barriers} : raw.realm ?? {};
+  if (surfaces || inferred?.surfaces) {
+    realm.surfaces = [...(realm.surfaces ?? []),...(surfaces ?? []),...(inferred?.surfaces ?? [])];
+  }
+  if (inferred?.planting) realm.planting = [...(realm.planting ?? []),...inferred.planting];
   const water = raw.water.map(shape => {
     const rings = shape.map(decode);
     const samples = rings[0].map(point=>height(...point)).sort((a,b)=>a-b);

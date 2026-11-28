@@ -10,12 +10,14 @@ const {tiles,tileSize:size,step}=read('city/manifest.json');
 const core=read('stari-grad.json').bounds, elevations=read('elevation.json');
 const rasters=new Map(tiles.map(key=>[key,read('city/'+key+'.json').height]));
 const hidden=[...sites,...skyline].map(site=>site.id);
+const sample=process.argv.slice(2);
+for (const key of sample) assert.ok(tiles.includes(key),key);
 let result;
 globalThis.self={postMessage:data=>{result=data;}};
 await import('../src/city-tile-worker.js');
 self.onmessage({data:{config:{size,step,core,elevations}}});
 const times=[], cpuTimes=[], sizes=[], triangles=[], batches=[];
-for (const key of tiles) {
+for (const key of sample.length ? sample : tiles) {
   const [i,j]=key.split('_').map(Number), neighbours=[];
   for (let a=i-1;a<=i+1;a++) for (let b=j-1;b<=j+1;b++) {
     const other=a+'_'+b;
@@ -23,6 +25,7 @@ for (const key of tiles) {
   }
   const raw=read('city/'+key+'.json');
   if (process.env.NO_URBAN_CANOPY === '1') delete raw.urbanCanopy;
+  if (process.env.NO_COLLECTOR_FRONTAGES === '1' && raw.realm) delete raw.realm.collectorFrontages;
   const cpuStart=process.threadCpuUsage();
   const start=performance.now();
   self.onmessage({data:{key,raw,neighbours,hidden}});
@@ -52,6 +55,12 @@ function distribution(data) {
   const percentile=p=>+data[Math.ceil(data.length*p)-1].value.toFixed(2);
   return {median:percentile(.5),p95:percentile(.95),max:percentile(1),maxTile:data.at(-1).key};
 }
-console.log(JSON.stringify({tiles:tiles.length,node:process.version,workerBuildMs:distribution(times),
+const total = data=>data.reduce((sum,{value})=>sum+value,0);
+const totals = {geometryBytes:total(sizes),triangles:total(triangles),batches:total(batches)};
+console.log(JSON.stringify({tiles:times.length,node:process.version,totals,workerBuildMs:distribution(times),
   workerThreadCpuMs:distribution(cpuTimes),geometryBytes:distribution(sizes),
-  tileTriangles:distribution(triangles),tileMeshBatches:distribution(batches)}));
+  tileTriangles:distribution(triangles),tileMeshBatches:distribution(batches),
+  samples:sample.length<=24 && sample.length ? Object.fromEntries(sample.map(key=>[key,{
+    geometryBytes:sizes.find(row=>row.key===key).value,triangles:triangles.find(row=>row.key===key).value,
+    batches:batches.find(row=>row.key===key).value,cpuMs:cpuTimes.find(row=>row.key===key).value,
+  }])) : undefined}));

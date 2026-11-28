@@ -169,7 +169,7 @@ test('surveyed boundaries and utility poles share client and server collision fo
   for (const [key,rows] of Object.entries(corridorBarriers)) {
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
     const tile = readTile(raw,key,1536,48);
-    assert.equal(tile.realm.barriers.length,raw.realm.barriers.length+rows.length);
+    assert.deepEqual(tile.realm.barriers.slice(-rows.length),rows);
     for (const [,[a,b]] of rows) {
       const x = (a[0]+b[0])/4, z = (a[1]+b[1])/4;
       const client = tile.buildingIndex.at(x,z).find(wall=>wall.kind==='street' && wall.distance(x,z)<0);

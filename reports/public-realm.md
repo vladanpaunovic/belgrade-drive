@@ -2,6 +2,8 @@
 
 [Four matched outer-district streets](public-realm-outer.webp) · [Mapped parking and wall examples](public-realm-city.webp)
 
+The [collector frontage bake](collector-frontages.md) adds inferred gardens to settled secondary and tertiary streets using the shipped tiles.
+
 The left images use `d3ed4b5`. Both builds replay the same car positions and headings at driving height. The outer samples reuse the fixed-seed selections from the earlier [scenery revision](scenery-revision.md). Grocka and Obrenovac show new low frontages, paved entries and planted yards. Surčin's narrower setbacks mainly gain planting. Barajevo retains open ground where the source data has few buildings. In the targeted city views, a mapped parking surface appears near Trešnjinog cveta and a mapped wall defines a courtyard off Gundulićeva.
 
 ## Coverage and source
