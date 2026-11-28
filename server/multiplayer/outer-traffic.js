@@ -3,6 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { motionStep } from '../../src/multiplayer-motion.js';
 import { fleetVariants } from '../../src/traffic-routes.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
+import { curbBreaks, travelEdges } from '../../src/curb-lanes.js';
 import { meters, roadDistance } from './map.js';
 
 const cellSize=64;
@@ -47,6 +48,23 @@ function roadNetwork() {
   return network={names,nodes,ways,cells,exits,restrictions};
 }
 
+export function curbTraversal(road, a, dx, dz, length, offset, oneWay) {
+  const start=(a[0]-road.x)*road.dx+(a[1]-road.z)*road.dz;
+  const direction=road.dx*dx+road.dz*dz;
+  const laneOffset = along => {
+    const [left,right]=travelEdges(road,start+along*direction);
+    const center=(left+right)/2*Math.sign(direction);
+    return center + (oneWay ? 0 : offset*(right-left)/road.width);
+  };
+  const cuts=curbBreaks(road).map(meter=>(meter-start)/direction)
+    .filter(along=>along>1e-5 && along<length-1e-5).sort((a,b)=>a-b);
+  const points=cuts.map(along=>{
+    const side=laneOffset(along);
+    return [a[0]+dx*along-dz*side,a[1]+dz*along+dx*side];
+  });
+  return {points,first:laneOffset(0),last:laneOffset(length)};
+}
+
 function makePath(map, outer, graph, [x,z,id,index], sign) {
   const {nodes,ways,names,exits,restrictions}=graph;
   const street=ways[id][0];
@@ -73,7 +91,6 @@ function makePath(map, outer, graph, [x,z,id,index], sign) {
         : lanes>=4 && lanes%2===0 ? halfLane : Math.min(road.width*.25,2.15);
       // The joined offset keeps cars in their lane through bends and across way splits.
       const join=previous ? (previous.offset+offset)/(2*(1+dot)) : offset;
-      points.push([a[0]-(dz+(previous?.dz??0))*join,a[1]+(dx+(previous?.dx??0))*join]);
       let reach=length;
       for (; nextHousingCheck<=covered+length; nextHousingCheck+=85) {
         const d=nextHousingCheck-covered;
@@ -81,7 +98,14 @@ function makePath(map, outer, graph, [x,z,id,index], sign) {
         reach=d;
         break;
       }
-      previous={dx,dz,offset,end:[a[0]+dx*reach,a[1]+dz*reach]};
+      const section=road.curbLanes && curbTraversal(road,a,dx,dz,reach,offset,oneWay);
+      if (section && !previous) {
+        points.push([a[0]-dz*section.first,a[1]+dx*section.first]);
+      } else {
+        points.push([a[0]-(dz+(previous?.dz??0))*join,a[1]+(dx+(previous?.dx??0))*join]);
+      }
+      if (section) points.push(...section.points);
+      previous={dx,dz,offset,endOffset:section ? section.last : offset,end:[a[0]+dx*reach,a[1]+dz*reach]};
       covered+=reach;
       if (reach<span || nextHousingCheck===covered) break;
     }
@@ -101,8 +125,8 @@ function makePath(map, outer, graph, [x,z,id,index], sign) {
     a=b;
   }
   if (covered<80) return;
-  const {dx,dz,offset,end}=previous;
-  points.push([end[0]-dz*offset,end[1]+dx*offset]);
+  const {dx,dz,endOffset,end}=previous;
+  points.push([end[0]-dz*endOffset,end[1]+dx*endOffset]);
   let length=0;
   const legs=[];
   for (let i=1;i<points.length;i++) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { curbBreaks, travelEdges } from './curb-lanes.js';
 import { drapePolygon } from './terrain-paint.js';
 import { addTramTracks } from './tram-track-mesh.js';
 import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
@@ -732,14 +733,28 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
         }
       }
       if (lanes) {
+        const breaks = road.curbLanes && curbBreaks(road).map(m=>m/length);
         // Preserve the dash phase around short curved OSM segments.
         for (let lane = 1; lane < lanes; lane++) {
+          const markAt = t => {
+            const [left,right] = travelEdges(road,t*length);
+            return lerp(left,right,lane/lanes);
+          };
           const side = -half + width * lane / lanes;
           const start = from * length + along, end = to * length + along;
           for (let mark = Math.floor(start/8)*8; mark < end; mark += 8) {
             const t0 = (Math.max(mark,start)-along)/length;
             const t1 = (Math.min(mark+2.5,end)-along)/length;
-            if (t1 > t0) ribbon(details,t0,t1,side-.07,side+.07,.021,white);
+            if (t1 <= t0) continue;
+            if (!breaks) {
+              ribbon(details,t0,t1,side-.07,side+.07,.021,white);
+              continue;
+            }
+            const cuts = [t0,...breaks.filter(t=>t>t0 && t<t1),t1];
+            for (let i=1;i<cuts.length;i++) {
+              const a = markAt(cuts[i-1]), b = markAt(cuts[i]);
+              ribbon(details,cuts[i-1],cuts[i],a-.07,a+.07,.021,white,b-.07,b+.07);
+            }
           }
         }
         continue;
@@ -892,7 +907,7 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
   roadMeshes(group, tile, height, materials, core, step, size);
-  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.realm.parking,tile.wires);
+  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.parking,tile.wires);
   tileTrees(group, tile, height, materials.tree, core, size);
   addWoodland(group, tile, height, size, materials);
   return group;

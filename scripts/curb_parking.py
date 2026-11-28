@@ -1,6 +1,7 @@
 """Fit signed roadside parking outside the shipped carriageway and retain the footway."""
 
 import base64
+import gzip
 import math
 import struct
 from collections import Counter, defaultdict
@@ -22,6 +23,10 @@ PAVED = {'asphalt', 'paved', 'concrete', 'paving_stones', 'sett', 'cobblestone',
 ALLOWED_ACCESS = {None, 'yes', 'public', 'permissive'}
 BAY = {'parallel': (2.75, 6.4), 'perpendicular': (5.45, 2.7), 'diagonal': (5.4, 4.1)}
 SURVEYS = Path(__file__).with_name('curb-parking-surveys.json')
+LANE_SURVEYS = Path(__file__).with_name('curb-lane-surveys.json')
+PARALLEL_LANE = 2.2
+LANE_TRANSITION = 8
+
 
 
 def side_tags(tags, side):
@@ -53,7 +58,7 @@ def side_tags(tags, side):
         position = 'street_side' if detail == 'street_side' else 'lane'
     else:
         return None
-    if orientation not in ORIENTATIONS or position == 'lane' and tags.get('width'):
+    if orientation not in ORIENTATIONS:
         return False
     if tags.get('highway') == 'living_street' and position != 'street_side':
         return False
@@ -78,9 +83,9 @@ def access_radius(tags):
     return 0
 
 
-def sources(pbf, bounds, xy, names, size, slices):
+def sources(pbf, bounds, xy, names, size, slices, *, in_lane=False):
     surveys = defaultdict(list)
-    for row in json.loads(SURVEYS.read_text()):
+    for row in json.loads((LANE_SURVEYS if in_lane else SURVEYS).read_text()):
         surveys[row['way']].append(row)
     keys = [f'parking:{prefix}{side}' for prefix in ('', 'lane:') for side in (*SIDES, 'both')]
     # Street references also let a documented, bounded survey match its exact OSM way.
@@ -106,7 +111,7 @@ def sources(pbf, bounds, xy, names, size, slices):
         highway = tags.get('highway')
         source_rows = surveys.get(obj.id, ())
         parking = highway in STREETS and (source_rows or any(key in tags for key in keys))
-        if not radius and not parking:
+        if not radius and not parking and not (in_lane and tags.get('railway') in {'tram', 'rail', 'light_rail'}):
             continue
         if (tags.get('layer', '0') not in {'0', ''} or tags.get('bridge') not in {None, 'no'}
                 or tags.get('tunnel') not in {None, 'no'} or tags.get('location') in {'underground', 'roof'}
@@ -119,6 +124,8 @@ def sources(pbf, bounds, xy, names, size, slices):
         line = LineString(points[::-1] if reverse else points)
         if radius >= 9:
             access.append((line, radius))
+        if in_lane and tags.get('railway') in {'tram', 'rail', 'light_rail'}:
+            access.append((line, 9))
         if not parking:
             continue
         tags = dict(tags)
@@ -132,19 +139,18 @@ def sources(pbf, bounds, xy, names, size, slices):
                        for key in tags)):
             continue
         sides = []
-        for index, side in enumerate(SIDES):
-            setting = side_tags(tags, side)
-            sign = (-1 if index == 0 else 1) * (-1 if reverse else 1)
-            if setting:
-                sides.append((sign, *setting, line, 'mapped'))
-            elif setting is None:
-                for survey in source_rows:
-                    if survey['side'] == side:
-                        limits = [Point(*point) for point in survey['ends']]
-                        if all(line.distance(p) < 2 for p in limits):
-                            begin, end = sorted(map(line.project, limits))
-                            sides.append((sign, survey['orientation'], 'street_side',
-                                          substring(line, begin, end), 'surveyed'))
+        if in_lane:
+            sides = lane_specs(tags, line, source_rows, reverse)
+        else:
+            for index, side in enumerate(SIDES):
+                setting = side_tags(tags, side)
+                sign = (-1 if index == 0 else 1) * (-1 if reverse else 1)
+                if setting:
+                    if setting[1] != 'lane' or not tags.get('width'):
+                        sides.append((sign, *setting, line, 'mapped'))
+                elif setting is None:
+                    sides.extend(survey_specs(line, source_rows, side, sign, 'street_side'))
+
         if not sides:
             continue
         for i,j in slices(line.bounds):
@@ -152,7 +158,61 @@ def sources(pbf, bounds, xy, names, size, slices):
             for part in get_parts(line.intersection(clip)):
                 if part.geom_type == 'LineString':
                     stamped = tuple((round(x*2),round(z*2)) for x,z in part.coords)
-                    roads[i,j][names(obj.tags),stamped] = (obj.id,sides)
+                    roads[i,j][names(obj.tags),stamped] = (obj.id,sides,
+                        (metres(tags.get('width')), int(tags['lanes']) if tags.get('lanes') else 1) if in_lane else None)
+    return roads, access
+
+
+def metres(value):
+    try:
+        parsed = float(value.removesuffix(' m'))
+        return parsed if math.isfinite(parsed) and parsed > 0 else None
+    except (ValueError, AttributeError):
+        return None
+
+
+def survey_specs(line, rows, side, sign, position):
+    for row in rows:
+        if row['side'] != side:
+            continue
+        limits = [Point(*point) for point in row['ends']]
+        if all(line.distance(p) < 2 for p in limits):
+            begin, end = sorted(map(line.project, limits))
+            if begin < end:
+                yield sign, row['orientation'], position, substring(line, begin, end), 'surveyed'
+
+
+def lane_specs(tags, line, surveys, reverse):
+    """Use an explicit lane count, or a single lane visible in a bounded survey."""
+    one_way = tags.get('oneway') in {'yes', 'true', '1', '-1'}
+    if (tags.get('highway') not in {'residential', 'unclassified', 'tertiary', 'secondary'}
+            or tags.get('oneway') not in {None, 'no', 'yes', 'true', '1', '-1'}
+            or tags.get('vehicle') not in ALLOWED_ACCESS or tags.get('motorcar') not in ALLOWED_ACCESS
+            or tags.get('maxspeed') not in {None, '20', '30', '40', '50', 'RS:urban'}
+            or tags.get('parking:restriction') not in {None, 'none', 'no'}
+            or any(key.startswith(('cycleway', 'lanes:backward', 'lanes:forward'))
+                   or key.endswith(':conditional') and ':fee' not in key and key != 'maxspeed:conditional'
+                   or key.startswith(('psv', 'bus:', 'parking:condition:both:')) for key in tags)):
+        return []
+    lanes = tags.get('lanes')
+    if lanes not in ({None, '1'} if one_way else {'2'}):
+        return []
+    result = []
+    for side, sign in zip(SIDES, (-1, 1)):
+        sign *= -1 if reverse else 1
+        setting = side_tags(tags, side)
+        if setting == ('parallel', 'lane') and lanes:
+            result.append((sign, 'parallel', 'lane', line, 'tagged'))
+        elif setting in {None, ('parallel', 'lane')} and one_way:
+            result.extend(survey_specs(line, surveys, side, sign, 'lane'))
+    return result
+
+
+def lane_sources(pbf, bounds, xy, names, size, slices, transit):
+    roads, access = sources(pbf, bounds, xy, names, size, slices, in_lane=True)
+    # The scheduled fleet follows the published shape centreline without a lane offset.
+    shapes = json.loads(gzip.decompress(transit.read_bytes()))['shapes']
+    access.extend((LineString(points), 4.5) for _, points in shapes if len(points) > 1)
     return roads, access
 
 
@@ -203,11 +263,19 @@ def raster_height(data, size, step, i, j):
     return height
 
 
-def fit_curbs(tiles, size, step, protected, playable, sources, access):
+def parked_footprint(qx,qz,bearing):
+    theta = math.radians(bearing)
+    c,s = math.cos(theta),math.sin(theta)
+    return Polygon([(qx/4+u*c+v*s,qz/4-u*s+v*c)
+                    for u,v in ((-.91,-2.29),(.91,-2.29),(.91,2.29),(-.91,2.29))])
+
+
+def fit_curbs(tiles, size, step, protected, playable, sources, access, *, lane_tiles=None):
+    in_lane = lane_tiles is not None
     counts = Counter()
     ways = set()
     access_index = STRtree([geom for geom,_ in access])
-    for tile in tiles.values():
+    for tile in (() if in_lane else tiles.values()):
         if 'realm' in tile:
             realm = tile['realm']
             realm.pop('curbParking', None)
@@ -241,6 +309,9 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access):
             solids.extend(shape(rings,4).buffer(.45) for rings in neighbor.get('buildingMassing',{}).get('ground',[]))
             solids.extend(shape(rings).buffer(.35) for rings in (*neighbor['water'], *neighbor['parks']))
             solids.extend(shape(rings).buffer(.25) for _,rings in (*realm.get('surfaces', []), *realm.get('parkingBays', [])))
+            if in_lane:
+                solids.extend(parked_footprint(qx,qz,bearing).buffer(.3)
+                              for qx,qz,bearing,variant,*_ in realm.get('parking', []) if variant >= 0)
             solids.extend(Point(x,z).buffer(1.2) for x,z,*_ in
                           (*neighbor['trees'], *neighbor.get('treeRows', []), *realm.get('planting', [])))
             for (word,) in struct.iter_unpack('<I',base64.b64decode(neighbor.get('urbanCanopy',''))):
@@ -261,13 +332,15 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access):
             candidate = candidates.get((name,tuple(map(tuple,points))))
             if not candidate or mode != 0 or layer or heights:
                 continue
-            way, specs = candidate
+            way, specs, section = candidate
             form = rest[1] if len(rest) > 1 else 0
             half = width/2
             for n,(a,b) in enumerate(zip(points, points[1:])):
                 segment = LineString([(a[0]/2,a[1]/2),(b[0]/2,b[1]/2)])
                 length = segment.length
-                if length < 9:
+                if length < (2*LANE_TRANSITION+15 if in_lane else 9):
+                    continue
+                if in_lane and any(c % size == 0 for p in segment.coords for c in p):
                     continue
                 x,z = segment.coords[0]
                 dx,dz = ((b[0]-a[0])/2/length, (b[1]-a[1])/2/length)
@@ -275,18 +348,35 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access):
                 def point(u,v):
                     return x+dx*u-dz*v,z+dz*u+dx*v
 
-                for side,orientation,position,evidence,origin in specs:
-                    depth, stall = BAY[orientation]
-                    walk = sidewalk_limit(width,form,side,name)
-                    outer = half+depth+walk
-                    start,end = .75,length-.75
+                active = []
+                for spec in specs:
+                    side, _, _, evidence, origin = spec
+                    if origin == 'surveyed' and segment.distance(evidence) > .5:
+                        continue
+                    if in_lane and any(r == rid and v == n and s == side
+                                       for r,v,s,*_ in tile.get('realm',{}).get('curbParking', [])):
+                        continue
+                    active.append(spec)
+                if in_lane:
+                    measured, lanes = section
+                    travel_min = 2.8 if lanes == 1 else 2.9*lanes
+                    reserve = PARALLEL_LANE*len({spec[0] for spec in active})
+                    if not active or min(width, measured or width) - reserve < travel_min - 1e-8:
+                        continue
+                for side,orientation,position,evidence,origin in active:
+                    depth, stall = (PARALLEL_LANE, 6.1) if in_lane else BAY[orientation]
+                    walk = 0 if in_lane else sidewalk_limit(width,form,side,name)
+                    inner = half-depth if in_lane else half
+                    outer = inner+depth+walk
+                    setback = LANE_TRANSITION+2 if in_lane else .75
+                    start,end = setback,length-setback
                     if origin == 'surveyed':
                         start = max(start,min(segment.project(Point(p)) for p in evidence.coords))
                         end = min(end,max(segment.project(Point(p)) for p in evidence.coords))
                         if end - start < 9 or segment.distance(evidence) > .5:
                             continue
                     band = Polygon([point(u,v*side) for u,v in
-                                    ((start,half+.04),(end,half+.04),(end,outer+.25),(start,outer+.25))])
+                                    ((start,inner+.04),(end,inner+.04),(end,outer+(.06 if in_lane else .25)),(start,outer+(.06 if in_lane else .25)))])
                     corridor = segment.buffer(outer+18)
                     blocked = [solids[k] for k in obstacles.query(band,predicate='intersects')]
                     blocked.extend([band.difference(bounds), protected, band.difference(playable), *accepted])
@@ -312,7 +402,7 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access):
                                 blocked.append(feature.buffer(radius))
                     for first,last in available_ranges(segment,band,blocked,start,end):
                         first,last = math.ceil(first*4)/4, math.floor(last*4)/4
-                        taper = depth*1.5
+                        taper = 0 if in_lane else depth*1.5
                         slots = int((last-first-2*taper)/stall)
                         if slots < 1:
                             continue
@@ -320,34 +410,35 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access):
                         picks = sorted(range(slots),key=lambda k: crc32(f'{seed}/{k}'.encode()))
                         rows = []
                         rect = Polygon([point(u,v*side) for u,v in (
-                            (first+taper,half),(last-taper,half),(last-taper,half+depth),(first+taper,half+depth))])
-                        usable = rect.buffer(-.14)
+                            (first+taper,inner),(last-taper,inner),(last-taper,inner+depth),(first+taper,inner+depth))])
+                        usable = rect.buffer(-(.08 if in_lane else .14))
                         for slot in picks[:max(1,round(slots*.46))]:
                             at = (first+last)/2 + (slot-(slots-1)/2)*stall
                             angle = math.degrees(math.atan2(dx,dz))
                             angle += 0 if orientation == 'parallel' else -90*side if orientation == 'perpendicular' else -45*side
                             bearing = round(angle + (180 if side < 0 and orientation == 'parallel' else 0)) % 360
-                            qx,qz = (round(v*4) for v in point(at,side*(half+depth/2)))
-                            theta = math.radians(bearing)
-                            footprint = Polygon([(qx/4+u*math.cos(theta)+v*math.sin(theta),
-                                                  qz/4-u*math.sin(theta)+v*math.cos(theta))
-                                                 for u,v in ((-.91,-2.29),(.91,-2.29),(.91,2.29),(-.91,2.29))])
+                            qx,qz = (round(v*4) for v in point(at,side*(inner+depth/2)))
+                            footprint = parked_footprint(qx,qz,bearing)
                             corners = list(footprint.exterior.coords)
                             if usable.covers(footprint) and all(abs(height(*a)-height(*b)) < .15*math.dist(a,b)
                                                                for a,b in zip(corners,corners[1:])):
                                 rows.append([qx,qz,bearing,crc32(f'{qx}/{qz}'.encode()) % 24,0,2])
                         if not rows:
                             continue
-                        realm = tile.setdefault('realm', {})
-                        realm.setdefault('curbParking', []).append([rid,n,side,round(first*4),round(last*4),
-                                                                    round(depth*20),int(position == 'street_side')])
+                        realm = lane_tiles.setdefault(f'{i}_{j}', {}) if in_lane else tile.setdefault('realm', {})
+                        run = [rid,n,side,round(first*4),round(last*4),round(depth*20)]
+                        if in_lane:
+                            realm.setdefault('runs', []).append(run)
+                            counts['measuredCars' if measured else 'nominalCars'] += len(rows)
+                        else:
+                            realm.setdefault('curbParking', []).append([*run,int(position == 'street_side')])
                         realm.setdefault('parking', []).extend(rows)
                         accepted.append(Polygon([point(u,v*side) for u,v in
-                                               ((first,half+.04),(last,half+.04),(last,outer),(first,outer))]))
+                                               ((first,inner+.04),(last,inner+.04),(last,outer),(first,outer))]))
                         counts['cars'] += len(rows)
                         counts[origin+'Cars'] += len(rows)
                         counts['runs'] += 1
                         ways.add(way)
     counts['ways'] = len(ways)
-    counts['tiles'] = sum(bool(t.get('realm',{}).get('curbParking')) for t in tiles.values())
+    counts['tiles'] = len(lane_tiles) if in_lane else sum(bool(t.get('realm',{}).get('curbParking')) for t in tiles.values())
     return dict(counts)

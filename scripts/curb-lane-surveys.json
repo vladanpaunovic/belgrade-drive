@@ -1,0 +1,53 @@
+[
+  {
+    "way": 382477818,
+    "side": "right",
+    "orientation": "parallel",
+    "ends": [
+      [
+        641.39,
+        2063.99
+      ],
+      [
+        686.66,
+        2065.43
+      ]
+    ],
+    "date": "2025-11-12",
+    "author": "borovac",
+    "license": "CC-BY-SA-4.0",
+    "photos": [
+      "https://panoramax.osm-hr.org/?focus=pic&pic=e72b4277-c94d-49c2-b390-51906f881382",
+      "https://panoramax.osm-hr.org/?focus=pic&pic=aad460bb-5005-4ce1-894b-7fb1417bd857"
+    ],
+    "authority": "https://www.parking-servis.co.rs/lat/pretraga-ulica",
+    "authorityEntry": "KRUŠEDOLSKA",
+    "observation": "parallel row on right, distinct footway behind it and left-hand recessed angle parking"
+  },
+  {
+    "way": 667312247,
+    "side": "right",
+    "orientation": "parallel",
+    "ends": [
+      [
+        -3299.18,
+        472.45
+      ],
+      [
+        -3267.22,
+        493.01
+      ]
+    ],
+    "date": "2021-04-24",
+    "author": "BrackoNe",
+    "license": "CC-BY-SA-4.0",
+    "photos": [
+      "https://panoramax.osm-hr.org/?focus=pic&pic=216616b7-00e2-4bb8-8ba4-389be86ba883",
+      "https://panoramax.osm-hr.org/?focus=pic&pic=92dece4d-6c97-44b0-8d3d-e4f4707b734e",
+      "https://panoramax.osm-hr.org/?focus=pic&pic=e76056a6-aa64-47f3-af94-37878dfc72ba"
+    ],
+    "authority": "https://www.parking-servis.co.rs/lat/pretraga-ulica",
+    "authorityEntry": "ŠPANSKIH BORACA (operator lists designated stretches, reference photos locate the row)",
+    "observation": "parallel row on right before the crossing, recessed angle parking on left"
+  }
+]

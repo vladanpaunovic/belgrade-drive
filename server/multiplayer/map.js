@@ -1,6 +1,7 @@
 import { furnitureFootprints } from '../../src/street-fixtures.js';
 import { barrierFootprints, realmBarriers, realmStreet } from '../../src/realm-barriers.js';
 import { parkedColliders } from '../../src/parked-cars.js';
+import { readCurbLanes, tileParking, travelEdges } from '../../src/curb-lanes.js';
 import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
 import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
@@ -31,7 +32,7 @@ function index(size) {
   };
 }
 
-function addRoads(roads, bridges, points, width, name, heights, foot, layer, lanes) {
+function addRoads(roads, bridges, points, width, name, heights, foot, layer, lanes, curbLanes, id) {
   for (let i = 1; i < points.length; i++) {
     const [x,z] = points[i-1], [bX,bZ] = points[i];
     const length = Math.hypot(bX-x,bZ-z);
@@ -39,6 +40,8 @@ function addRoads(roads, bridges, points, width, name, heights, foot, layer, lan
     const dx = (bX-x)/length, dz = (bZ-z)/length;
     const ends = [points[i-1],points[i]];
     const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,lanes,a:ends[0],b:ends[1] };
+    const section = curbLanes?.get(id+':'+(i-1));
+    if (section) road.curbLanes = section;
     roads.add(road,ends,130);
     if (road.bridge && !foot) {
       road.grade = (heights[i] - heights[i - 1]) / length;
@@ -57,7 +60,7 @@ function buildTile(raw, key, left, top, size, step) {
   for (const ring of barrierFootprints(realmBarriers(raw.realm?.barriers,key) ?? [])) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
-  for (const {ring,collider} of parkedColliders(raw.realm?.parking)) furniture.add(collider,ring,4);
+  for (const {ring,collider} of parkedColliders(tileParking(raw,key))) furniture.add(collider,ring,4);
   for (const ring of usceSolids(left,top,size)) solids.add(polygonCollider(ring,'street'),ring,4);
   for (const [, , points] of streamedBuildings(raw)) {
     const ring = decode(points);
@@ -69,8 +72,10 @@ function buildTile(raw, key, left, top, size, step) {
     water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>
       Math.max(gap, signedDistance(x,z,ring) * (i ? -1 : 1)), -Infinity) }, rings[0], 3);
   }
-  for (const [width,mode,name,layer,points,heights,lanes] of raw.roads) {
-    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer, lanes);
+  const curbLanes = readCurbLanes(key);
+  for (const [id,[width,mode,name,layer,points,heights,lanes]] of raw.roads.entries()) {
+    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer, lanes,
+      curbLanes,id);
   }
   return { furniture, solids, roads, bridges, water, height, inside:raw.inside };
 }
@@ -160,7 +165,9 @@ export function createCityCollision() {
       for (const ahead of offsets) {
         const t = clamp(base+ahead,margin,road.length-margin);
         for (const side of [-1,1]) {
-          const offset = side * (road.foot ? 0 : onFoot ? road.width/2+.85 : road.width/2-.98);
+          const edges = road.curbLanes && !onFoot ? travelEdges(road,t) : [-road.width/2,road.width/2];
+          const edge = side > 0 ? -edges[0] : -edges[1];
+          const offset = road.foot ? 0 : edge+side*(onFoot ? .85 : -.98);
           const point = { x:road.x+road.dx*t+road.dz*offset, z:road.z+road.dz*t-road.dx*offset,
             heading:Math.atan2(road.dx*side,road.dz*side) };
           const distance = Math.hypot(x-point.x,z-point.z);

@@ -1,3 +1,4 @@
+import { travelEdges } from './curb-lanes.js';
 import { showNearbyStreetMeshes } from './city-street-mesh.js';
 import { createUsceDetail } from './usce-detail.js';
 import { blendElevation, mapLayer, readTile } from './city-tile-data.js';
@@ -237,7 +238,8 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
         const penalty = (road.name ? 0 : 28) + (road.width > 11 ? 44 : 0);
         if (gap+penalty >= nearest) continue;
         const along = clamp(t,Math.min(.42,3/road.length),Math.max(.58,1-3/road.length));
-        const side = Math.min(road.width*.2,1.45);
+        const side = road.curbLanes ? travelEdges(road,along*road.length).reduce((a,b)=>(a+b)/2)
+          : Math.min(road.width*.2,1.45);
         const px = lerp(road.a[0],road.b[0],along)-road.dz*side;
         const pz = lerp(road.a[1],road.b[1],along)+road.dx*side;
         if (blocked(px,pz,1.9)) continue;

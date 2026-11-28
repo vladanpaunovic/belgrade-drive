@@ -26,7 +26,7 @@ from building_massing import add_building_massing
 from public_realm import add_public_realm
 from tram_tracks import import_tram_tracks
 from city_projection import lonlat, xy
-from curb_parking import fit_curbs, sources as curb_sources
+from curb_parking import fit_curbs, lane_sources, sources as curb_sources
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -511,6 +511,7 @@ def main():
     mode.add_argument('--scenery-only',action='store_true',help='Rebuild the scenery while retaining the routing and address indexes.')
     mode.add_argument('--public-realm-only',action='store_true',help='Refresh ground-level details in existing tiles.')
     mode.add_argument('--curb-parking-only',action='store_true',help='Refresh curbside parking without rebuilding the ground layer.')
+    mode.add_argument('--curb-lanes-only',action='store_true',help='Bake the independent in-carriageway parking layer.')
     mode.add_argument('--building-heights-only',action='store_true',help='Refresh inferred apartment heights in existing tiles using the same source inputs.')
     mode.add_argument('--tram-tracks-only',action='store_true',help='Refresh street-visible tram tracks in existing tiles.')
     mode.add_argument('--building-massing-only',action='store_true',help='Refresh mapped building parts and multipolygons in existing tiles.')
@@ -518,7 +519,7 @@ def main():
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    partial_scenery = any((args.public_realm_only, args.curb_parking_only, args.building_heights_only,
+    partial_scenery = any((args.public_realm_only, args.curb_parking_only, args.curb_lanes_only, args.building_heights_only,
                            args.tram_tracks_only, args.building_massing_only))
     if not (args.navigation_only or partial_scenery or args.dem):
         parser.error('provide the GLO-30 tiles for a scenery rebuild')
@@ -564,6 +565,19 @@ def main():
         imported, _, _, _, height_edits = import_map(args.pbf,boundary,None,core,buildings_only=True)
     if args.building_heights_only:
         refresh_building_heights(directory,imported,height_edits)
+        return
+    if args.curb_lanes_only:
+        manifest = json.loads((directory/'manifest.json').read_text())
+        tiles = {tuple(map(int,key.split('_'))):json.loads((directory/f'{key}.json').read_text())
+                 for key in manifest['tiles']}
+        playable = boundary.buffer(125)
+        west,east,north,south = core['bounds']
+        protected = box(west,north,east,south).buffer(30).union(USCE_ROOFS.buffer(15))
+        roads, access = lane_sources(args.pbf,playable.bounds,xy,name,TILE,slices,directory.parent/'transit-fleet.json.gz')
+        lane_tiles = {}
+        totals = fit_curbs(tiles,TILE,STEP,protected,playable,roads,access,lane_tiles=lane_tiles)
+        plain(lane_tiles,ROOT/'src/curb-lanes.json')
+        print(totals,flush=True)
         return
     if args.public_realm_only or args.curb_parking_only:
         path = directory/'manifest.json'

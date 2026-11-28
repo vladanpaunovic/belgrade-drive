@@ -3,6 +3,7 @@ import { polygonCollider, signedDistance } from './world-collision.js';
 import { furnitureFootprints } from './street-fixtures.js';
 import { barrierFootprints, realmBarriers, realmStreet, realmStreetScenery } from './realm-barriers.js';
 import { parkedColliders } from './parked-cars.js';
+import { readCurbLanes, tileParking } from './curb-lanes.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 import { massingGround, streamedBuildings } from './building-massing.js';
@@ -61,6 +62,7 @@ export function readTileGeometry(raw, key, size, step) {
     width,mode,name,layer,points:decode(coords),heights,lanes,form,
   }));
   const segments = [];
+  const curbLanes = readCurbLanes(key);
   const curbBySegment = new Map();
   for (const [road,vertex,side,start,end,depth,bay] of realm.curbParking ?? []) {
     const key = road+':'+vertex;
@@ -76,6 +78,8 @@ export function readTileGeometry(raw, key, size, step) {
       const segment = {a,b,width,lanes,along,mode,name,length,layer,form,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
         startY:heights[n-1],endY:heights[n]};
       if (curbBySegment.size) segment.curbParking = curbBySegment.get(road+':'+(n-1));
+      const section = curbLanes?.get(road+':'+(n-1));
+      if (section) segment.curbLanes = section;
       segments.push(segment);
       along += length;
     }
@@ -95,7 +99,7 @@ export function readTileGeometry(raw, key, size, step) {
   for (const segment of segments) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
-  return {left,top,key,inside:raw.inside,street,realm,wires,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments,
+  return {left,top,key,inside:raw.inside,street,realm,wires,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments, parking:tileParking(raw,key),
     parks, parkIndex, trees:raw.trees, surveyedTrees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
@@ -104,7 +108,7 @@ export function readTile(raw, key, size, step) {
   for (const ring of barrierFootprints(tile.realm.barriers ?? [])) {
     tile.buildingIndex.insert(polygonCollider(ring,'street'),ring,4);
   }
-  for (const {ring,collider} of parkedColliders(tile.realm.parking)) {
+  for (const {ring,collider} of parkedColliders(tile.parking)) {
     tile.buildingIndex.insert(collider,ring,4);
   }
   const waterIndex = spatialIndex(96);

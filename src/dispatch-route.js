@@ -4,7 +4,8 @@ const interpolate = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1])
 function nearbyRoads(segments, point) {
   const roads = [];
   for (const road of segments) {
-    if (road.mode !== 0 || road.layer !== 0 || road.width < 4.6 || road.startY !== undefined) continue;
+    // This detour follows the unshifted waypoints rather than the room traffic lane path.
+    if (road.curbLanes || road.mode !== 0 || road.layer !== 0 || road.width < 4.6 || road.startY !== undefined) continue;
     if (Math.min(distance(road.a, point), distance(road.b, point)) > 450) continue;
     roads.push(road, { ...road, a: road.b, b: road.a, dx: -road.dx, dz: -road.dz });
   }
