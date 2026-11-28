@@ -1,5 +1,23 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated game at `8162cd1`
+
+The same production startup harness on the Apple M5 and Chrome 158 measured five cold desktop starts and three at 10 Mbit/s, 50 ms latency and 4× CPU throttling. The first control check requires a visible frame, the saved avatar and vehicle, four spawn tiles and a working movement command.
+
+| Measure | Original `42317eb` | Integrated `8162cd1` |
+| --- | ---: | ---: |
+| Desktop first control, median | 2.659 s | 1.430 s |
+| Constrained first control, median | 37.594 s | 13.680 s |
+| Completed response bodies at constrained control | 39.45 MB | 14.65 MB |
+| All 1,539 tiles, worker geometry p95 | 7.70 MB | 6.11 MB |
+| All 1,539 tiles, worker build p95 | 26.17 ms | 35.32 ms |
+
+The integrated constrained samples were 13.680, 13.680 and 13.695 seconds. In Borča, actual keyboard steering and throttle drove 1.41 km along Zrenjaninski put starting with an empty cache and browser CPU/network throttling already active. The renderer drew the newly entered tile `-1_-7` and neighbouring `0_-7`. The p99 frame interval was 16.8 ms. One frame took 166.6 ms. On a 258 m bridge approach another run recorded 233.3 ms near entry. Other browser checks shared the host during those two drives. The earlier Borča build `40a3aae` covered 1.42 km at 16.8 ms p99 and 33.4 ms maximum. These are simulated mobile conditions on a desktop GPU.
+
+The park contour and terrain lookup optimizations were also tested independently with identical city content. Two complete sweeps per build produced one SHA-256 across every tile's material, bounds, vertex and instance buffers, and indices, `92c22730705e98f17d4dbc323156166ef5167447ee3b7440b43accf8ee1e1574`. Before optimization p95 process CPU per tile was 67.25 and 87.09 ms. Afterwards it was 55.53 and 57.07 ms. These runs included fingerprinting between tiles and shared the host with other work. The integrated figures above also include the revised architecture and shops.
+
+Use `ACTIVE_DRIVER=1 CITY_ROUTE=borca COLD_DRIVE=1 CONSTRAINED=1 PROFILE=mobile node scripts/benchmark-courier.mjs` with the production URL in `GAME_URL` and Chrome in `CHROME_PATH`.
+
 ## Ambient characters, furniture and distant surfaces
 
 At the downtown spawn, first control waits for `loadMaterials`, four spawn tiles, the selected avatar and garage car, and the common models. `dressStreets` uses those models for instanced street furniture and trees. Placement and collision indexes run before the first frame. The sidewalk, café and police code has its actors and rigs available at entry.

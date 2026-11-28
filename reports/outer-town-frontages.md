@@ -1,5 +1,7 @@
 # Outer-town street frontages
 
+The [unlabelled driving samples](driving-street-samples.webp) use the integrated production game at `8162cd1`. Each row shows the same ordinary route at 60, 230 and 400 metres in daylight. From top to bottom the rows are Surčin, Konjarnik, Obrenovac and Mladenovac. The capture distances were fixed across all four routes before viewing them.
+
 The original `a77c487` scenery, the `8c11cad` scenery and this branch were sampled from the same low chase camera on the production game. The HUD and street labels were hidden. Positions follow the shipped road-navigation graph and each sheet includes successive blocks.
 
 | Route | What changes from the current build | Matched frames |
