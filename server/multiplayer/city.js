@@ -474,7 +474,22 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       }
     }
     rebuild();
-    traffic.update((x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car),[...players.values()]);
+    const cityBlocked=(x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car);
+    const walkers=[...players.values()];
+    traffic.update(cityBlocked,walkers);
+    if (traffic.outer) {
+      const feet=walkers.filter(p=>!p.car);
+      const outerBlocked=(x,z,r,car)=>cityBlocked(x,z,r,car) ||
+        feet.some(p=>(p.x-x)**2+(p.z-z)**2<(r+.42)**2);
+      if (step%6===0) {
+        const anchors=walkers.filter(p=>p.ws).map(p=>{
+          const body=point(p);
+          return {x:body.x,z:body.z,heading:body.heading,speed:body.dynamics?.speed??0};
+        });
+        if (traffic.outer.refresh(anchors,outerBlocked,vehicles)) rebuild();
+      }
+      traffic.outer.update(outerBlocked);
+    }
     for (const p of players.values()) {
       const {command,npcHit}=p.inputs.shift() ?? {};
       if (command) {

@@ -30,14 +30,14 @@ function index(size) {
   };
 }
 
-function addRoads(roads, bridges, points, width, name, heights, foot, layer) {
+function addRoads(roads, bridges, points, width, name, heights, foot, layer, lanes) {
   for (let i = 1; i < points.length; i++) {
     const [x,z] = points[i-1], [bX,bZ] = points[i];
     const length = Math.hypot(bX-x,bZ-z);
     if (length < .2) continue;
     const dx = (bX-x)/length, dz = (bZ-z)/length;
     const ends = [points[i-1],points[i]];
-    const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,a:ends[0],b:ends[1] };
+    const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,lanes,a:ends[0],b:ends[1] };
     roads.add(road,ends,130);
     if (road.bridge && !foot) {
       road.grade = (heights[i] - heights[i - 1]) / length;
@@ -67,8 +67,8 @@ function buildTile(raw, left, top, size, step) {
     water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>
       Math.max(gap, signedDistance(x,z,ring) * (i ? -1 : 1)), -Infinity) }, rings[0], 3);
   }
-  for (const [width,mode,name,layer,points,heights] of raw.roads) {
-    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer);
+  for (const [width,mode,name,layer,points,heights,lanes] of raw.roads) {
+    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer, lanes);
   }
   return { furniture, solids, roads, bridges, water, height, inside:raw.inside };
 }
@@ -179,6 +179,18 @@ export function createCityCollision() {
     });
   }
   return { collide, spawnNear, canPlace, roadsAt, gradeAt, manifest, center,
+    inhabited(x,z) {
+      const buildings=new Set();
+      // A few actual nearby buildings are required even on a named through road.
+      for (let dx=-64;dx<=64;dx+=32) for (let dz=-64;dz<=64;dz+=32) {
+        for (const shape of tile(x+dx,z+dz)?.solids.at(x+dx,z+dz)??[]) {
+          if (shape.kind!=='building' || shape.distance(x,z)>65) continue;
+          buildings.add(shape);
+          if (buildings.size>=3) return true;
+        }
+      }
+      return false;
+    },
     dispatchRoads(x,z) {
       const segments=new Map();
       for (let dx=-480;dx<=480;dx+=160) for (let dz=-480;dz<=480;dz+=160) {

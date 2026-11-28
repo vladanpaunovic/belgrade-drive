@@ -2,6 +2,7 @@ import { fleetVariants, segmentsFor, parkedPositions, makeGraph, lanePoint } fro
 import { makeDriveState, motionStep } from '../../src/multiplayer-motion.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
 import { bodyCollider } from './map.js';
+import { createOuterTraffic } from './outer-traffic.js';
 
 export function createTraffic(map) {
   const cars=[];
@@ -14,10 +15,9 @@ export function createTraffic(map) {
     const car={x,z,heading,model,id:-1-index,owner:0,driver:0,passenger:0,dynamics:makeDriveState()};
     car.collider=bodyCollider(car,spec.width,spec.length);
     car.collider.velocity=()=>[Math.sin(car.heading)*car.dynamics.speed,Math.cos(car.heading)*car.dynamics.speed];
-    cars.push(car);
     return car;
   }
-  for(const {x,z,angle} of parkedPositions(roads,blocked)) proxy(x,z,angle,cars.length);
+  for(const {x,z,angle} of parkedPositions(roads,blocked)) cars.push(proxy(x,z,angle,cars.length));
   const moving=[];
   for(const road of [...graph.values()].flat()) {
     if (road.length<37 || road.width<8 || !graph.has(road.b.join())) continue;
@@ -26,6 +26,7 @@ export function createTraffic(map) {
     if(Math.hypot(x-166,z-65)<16 || cars.some(other=>Math.hypot(x-other.x,z-other.z)<8)) continue;
     if(moving.some(other=>Math.hypot(x-other.x,z-other.z)<35)) continue;
     const car=proxy(x,z,Math.atan2(road.dx,road.dz),cars.length);
+    cars.push(car);
     Object.assign(car,{road,along,cruise:4.8+moving.length%4*.67,start:{x,z,heading:car.heading,road,along},turn:0});
     car.collider.push=()=>{car.wait=30; car.dynamics.speed*=.55;};
     moving.push(car);
@@ -33,6 +34,7 @@ export function createTraffic(map) {
   }
   return {
     cars,
+    outer:map.inhabited && createOuterTraffic(map,proxy,cars.length),
     update(collide,walkers) {
       for(const car of moving) {
         const { x,z,heading }=car;

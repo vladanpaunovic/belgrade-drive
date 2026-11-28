@@ -564,7 +564,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, mel
     const fleetColor = color ?? fleetVariants[(-row[0]-1)%fleetVariants.length]?.[1];
     const visual = garage.includes(model) ? buildGarageCar(assets, model, color, vehicleWeather) :
       source ? sourcedCar(source, model, fleetColor) : trafficPlaceholder(model, fleetColor);
-    const discardPlates = addSerbianPlates(visual.car, trafficRegistration(row[0]+700));
+    const discardPlates = addSerbianPlates(visual.car, trafficRegistration(Math.abs(row[0]+700)));
     visual.car.visible = false;
     scene.add(visual.car);
     const spec = vehicleSpecs(model);
