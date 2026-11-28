@@ -1,5 +1,26 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated game with citywide street detail
+
+The original game at `42317eb` and the integrated streets at `e22a053` used the same Python static server, disabled browser cache, production build settings and benchmark scripts. Chrome 158 ran on an Apple M5 Mac. Desktop used a 1440 × 900 viewport. Constrained startup used 4× CPU throttling, 50 ms latency and a 10 Mbit/s connection.
+
+| Player-visible metric | Original | Integrated |
+| --- | ---: | ---: |
+| First control, desktop median of five | 2.659 s | 2.355 s |
+| First control, constrained median of three | 37.594 s | 27.951 s |
+| Data completed by first control, constrained median | 39.45 MB | 31.86 MB |
+| Driving FPS in three constrained 3 km replays | 60 / 60 / 60 | 60 / 60 / 60 |
+| Frame interval p99 in the same replays | 16.8 ms each | 16.8 ms each |
+| Game callback p95 per replay | 12.7 / 12.7 / 12.2 ms | 10.3 / 10.7 / 13.4 ms |
+| Frames exceeding 50 ms across all three replays | 0 | 0 |
+| Data transferred during each drive | 1.14 MB | 1.18 MB |
+
+Cold-load samples in milliseconds were 2656, 2644, 2684, 2659 and 2683 on the original desktop build and 2390, 2319, 2317, 2366 and 2355 after integration. The constrained samples were 37282, 37668 and 37594 on the original, then 27996, 27906 and 27951 with the new streets. First-time character selection and keyboard input also passed in 2.620 s in one automated run.
+
+Three.js draw callbacks confirmed that both newly fetched tiles reached the renderer in every 120-second replay. The replay uses a passenger fixture, a phone-sized viewport and desktop GPU hardware. The results establish faster loading and steady driving frame times with the richer streets. They do not establish a higher frame rate on physical phones.
+
+Across all 1,539 tiles, worker build time at p95 rose from 26.17 to 30.86 ms and p95 geometry grew from 7.70 to 8.67 MB. The largest single geometry payload fell from 25.51 to 24.39 MB. Worker timing excludes GPU upload.
+
 ## Startup changes
 
 - Load the 2,091,708-byte Gardoš scan with its Zemun tile. The tile keeps the mapped tower if the scan fails. The street and its mapped tower enter the scene immediately. When the scan is ready and the tile is still resident, it replaces the footprint model. A delayed-scan replay verified that keyboard input worked before the scan finished. The tile's collision footprints stay available in both cases.
