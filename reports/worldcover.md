@@ -1,5 +1,7 @@
 # WorldCover driving landscape
 
+This report records the initial WorldCover pass. The follow-up [woodland canopy report](woodland-canopy.md) has current imagery, costs, and import commands.
+
 ![Matched driving views before and after WorldCover at Put za Koloniju, Manastir Fenek, Barajevo, Surčin and Grocka](worldcover-drive.webp)
 
 | Replay | Capture distance | Change from driving height |
@@ -37,7 +39,7 @@ Both long frames at Manastir Fenek measured 100 ms. The replay recorded no nearb
 
 ## Reproduce
 
-The baseline is `d7936de`. Build and serve each revision locally and run the same replay script from the WorldCover revision against both build URLs. The harness uses Chrome at 1,440 × 900, a fixed clear-weather fixture, and the same passenger snapshots and chase camera for each pair.
+The baseline is `d7936de` and the initial WorldCover revision is `c8cea05`. Build and serve each revision locally and run the same replay script from the WorldCover revision against both build URLs. The harness uses Chrome at 1,440 × 900, a fixed clear-weather fixture, and the same passenger snapshots and chase camera for each pair.
 
 ```sh
 uv run scripts/import-worldcover.py \
