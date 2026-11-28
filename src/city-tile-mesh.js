@@ -16,6 +16,7 @@ import { surcinRoadside, addOverheadWires } from './surcin-roadside.js';
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
 import { matureCanopyHeight, treeCardSpans, urbanTrees } from './urban-canopy.js';
 import { addWoodland, woodlandMaterial } from './woodland.js';
+import { massingPoint } from './building-massing.js';
 
 const { lerp } = THREE.MathUtils;
 const stockCrownWidths = [226,322];
@@ -197,12 +198,13 @@ function terrainMesh(group, tile, height, materials, core, step, size) {
   group.add(mesh);
 }
 
-function fill(layer, rings, y, shade) {
+function fill(layer, rings, y, shade, underside = false) {
   const vectors = rings.map(ring => ring.map(([x, z]) => new THREE.Vector2(x, z)));
   const flattened = rings.flat();
   for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(vectors[0], vectors.slice(1))) {
     const point = index => [flattened[index][0], y, flattened[index][1]];
-    layer.tri(point(a), point(c), point(b), shade);
+    if (underside) layer.tri(point(a), point(b), point(c), shade);
+    else layer.tri(point(a), point(c), point(b), shade);
   }
 }
 
@@ -229,7 +231,7 @@ function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, build
   }
 }
 
-export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefronts}, height, materials, hasLandmark) {
+export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefronts,massing = []}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const trim = batch(0, undefined, false, true);
@@ -507,6 +509,32 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
         boxRelief(trim,flue,-.29,.29,eaves,apex+.43,-.29,.29,brick);
         boxRelief(trim,flue,-.37,.37,apex+.43,apex+.53,-.37,.37,flashing);
       }
+    }
+  }
+  for (const [datum,area,style,use,finish,sides,plates] of massing) {
+    const [x,z] = massingPoint(datum[0]);
+    const seed = ((x*2047) ^ Math.imul(z*2047,1664525)) >>> 0;
+    const samples = datum.map(point=>height(...massingPoint(point))).sort((a,b)=>a-b);
+    const grade = samples[Math.floor(samples.length/2)];
+    const form = use | (4 << 3);
+    for (const [start,end,low,high] of sides) {
+      const a = massingPoint(start), b = massingPoint(end);
+      const dx = b[0]-a[0], dz = b[1]-a[1];
+      const length = Math.hypot(dx,dz);
+      const gradeA = low === 0 ? height(...a) : grade+low;
+      const gradeB = low === 0 ? height(...b) : grade+low;
+      const bottom = low === 0 ? Math.min(grade,gradeA,gradeB)-.3 : grade+low;
+      const eaves = grade+high;
+      const profile = facadeProfile({meters:high-low,style,form,finish},x,z,area,seed);
+      const phase = seed % 17;
+      const street = low === 0 && length >= 3 && streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,dz/length,-dx/length,13);
+      const layout = facadeLayout(length,profile.family,phase,street,use);
+      facades.add(a,b,bottom,eaves,Math.min(gradeA,eaves-1),Math.min(gradeB,eaves-1),profile,layout,phase,true);
+    }
+    for (const [offset,underside,shapes] of plates) {
+      const shade = underside ? finish?.[0] ? color(finish[0]) : wallColors[seed%wallColors.length] :
+        finish?.[1] ? color(finish[1]) : concrete;
+      for (const shape of shapes) fill(roof,shape.map(ring=>ring.map(massingPoint)),grade+offset,shade,underside);
     }
   }
   wall.addTo(group, materials.walls, { shadow: true });

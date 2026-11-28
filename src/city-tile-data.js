@@ -5,6 +5,7 @@ import { barrierFootprints } from './realm-barriers.js';
 import { parkedColliders } from './parked-cars.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
+import { massingGround, streamedBuildings } from './building-massing.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const decode = points => points.map(([x,z]) => [x/2,z/2]);
@@ -38,7 +39,10 @@ export function readTileGeometry(raw, key, size, step) {
   const [i,j] = key.split('_').map(Number);
   const left=i*size, top=j*size;
   const height = rasterSample(raw.height,step,size,left,top);
-  const buildings = raw.buildings.map(([meters,style,footprint,landmark,finish,form = 0])=>({ meters,style,ring:decode(footprint),landmark,finish,form }));
+  const buildings = streamedBuildings(raw).map(([meters,style,footprint,landmark,finish,form = 0])=>
+    ({meters,style,ring:decode(footprint),landmark,finish,form}));
+  const massing = raw.buildingMassing?.shells ?? [];
+  const massingFootprints = [];
   const street = raw.street ?? [];
   const realm = raw.realm ?? {};
   const water = raw.water.map(shape => {
@@ -75,6 +79,10 @@ export function readTileGeometry(raw, key, size, step) {
   }
   const buildingIndex = spatialIndex(48);
   for (const {ring} of buildings) buildingIndex.insert(polygonCollider(ring),ring,5);
+  for (const {shape,outer,collider} of massingGround(raw)) {
+    buildingIndex.insert(collider,outer,5);
+    massingFootprints.push(shape);
+  }
   for (const ring of usceSolids(left,top,size)) buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
   for (const feature of street) for (const ring of furnitureFootprints(feature)) {
     buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
@@ -84,7 +92,7 @@ export function readTileGeometry(raw, key, size, step) {
   for (const segment of segments) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
-  return {left,top,key,inside:raw.inside,street,realm,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,buildingIndex,roadIndex,water,roads,segments,
+  return {left,top,key,inside:raw.inside,street,realm,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments,
     parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
@@ -139,5 +147,6 @@ export function mapLayer(tile, size, canvas) {
   ctx.beginPath();
   for (const {ring} of tile.buildings) path(ring,true);
   ctx.fill();
+  areas(tile.massingFootprints,'#46574a');
   return canvas;
 }

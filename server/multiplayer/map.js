@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
 import { cityHeight, cityRaster, elevationGrid } from '../../src/elevation.js';
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
+import { massingGround, streamedBuildings } from '../../src/building-massing.js';
 
 const root = new URL('../../public/data/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
@@ -58,10 +59,11 @@ function buildTile(raw, left, top, size, step) {
   }
   for (const {ring,collider} of parkedColliders(raw.realm?.parking)) furniture.add(collider,ring,4);
   for (const ring of usceSolids(left,top,size)) solids.add(polygonCollider(ring,'street'),ring,4);
-  for (const [, , points] of raw.buildings) {
+  for (const [, , points] of streamedBuildings(raw)) {
     const ring = decode(points);
     solids.add(polygonCollider(ring), ring, 4);
   }
+  for (const {outer,collider} of massingGround(raw)) solids.add(collider,outer,4);
   for (const shape of raw.water) {
     const rings = shape.map(decode);
     water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>

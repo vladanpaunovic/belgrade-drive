@@ -22,6 +22,7 @@ from navigation_data import extract_navigation
 from street_detail import StreetDetail
 from building_detail import building_form, finish, roof_ground
 from building_height import apartment_sample, estimate_apartment_height, fit_apartment_heights
+from building_massing import add_building_massing
 from public_realm import add_public_realm
 from tram_tracks import import_tram_tracks
 from city_projection import lonlat, xy
@@ -454,6 +455,21 @@ def refresh_building_heights(directory, tiles, height_edits):
           f"{len(height_edits):,} tiles ({len(pending):,} tiles updated)",flush=True)
 
 
+def build_massing(pbf, boundary, tiles, core, audit=None):
+    west,east,north,south = core['bounds']
+    sites = [site for catalog in ('landmark-sites.json','skyline-sites.json')
+             for site in json.loads((ROOT/'src'/catalog).read_text())]
+    surveyed = [LineString(face['edge']).buffer(.5)
+                for catalog in ('zemun-frontages.json','town-frontages.json')
+                for site in json.loads((ROOT/'src'/catalog).read_text()) for face in site['faces']]
+    shops = json.loads((ROOT/'src/mapped-storefronts.json').read_text())
+    surveyed.extend(LineString([(x/2,z/2),(a/2,b/2)]).buffer(.25)
+                    for rows in shops.values() for x,z,a,b,*_ in rows)
+    protected = unary_union([box(west,north,east,south).buffer(8), USCE_ROOFS.buffer(25),
+                             *(Point(*site['point']).buffer(32) for site in sites), *surveyed])
+    return add_building_massing(pbf,boundary.buffer(125),tiles,TILE,protected,roof_height,audit)
+
+
 def draw_overview(path, boundary, bounds, overview):
     west, east, north, south = bounds
     w = 1040
@@ -497,13 +513,17 @@ def main():
     mode.add_argument('--curb-parking-only',action='store_true',help='Refresh curbside parking without rebuilding the ground layer.')
     mode.add_argument('--building-heights-only',action='store_true',help='Refresh inferred apartment heights in existing tiles using the same source inputs.')
     mode.add_argument('--tram-tracks-only',action='store_true',help='Refresh street-visible tram tracks in existing tiles.')
+    mode.add_argument('--building-massing-only',action='store_true',help='Refresh mapped building parts and multipolygons in existing tiles.')
+    parser.add_argument('--building-massing-audit',type=Path,help='Write OSM IDs and acceptance decisions for the building massing bake.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    if not (args.navigation_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only or args.tram_tracks_only) and not args.dem:
+    partial_scenery = any((args.public_realm_only, args.curb_parking_only, args.building_heights_only,
+                           args.tram_tracks_only, args.building_massing_only))
+    if not (args.navigation_only or partial_scenery or args.dem):
         parser.error('provide the GLO-30 tiles for a scenery rebuild')
     boundary = load_boundary(args.boundary)
-    if not (args.scenery_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only or args.tram_tracks_only):
+    if not (args.scenery_only or partial_scenery):
         roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
         for kind, data in [('roads', roads), ('search', search)]:
             output = directory/f'navigation-{kind}.json.gz'
@@ -526,6 +546,20 @@ def main():
             plain(tile,path)
         return
     core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
+    audit = [] if args.building_massing_audit else None
+    if args.building_massing_only:
+        keys = json.loads((directory/'manifest.json').read_text())['tiles']
+        paths = {tuple(map(int,key.split('_'))):directory/f'{key}.json' for key in keys}
+        tiles = {key:json.loads(path.read_text()) for key,path in paths.items()}
+        old = {key:tile.pop('buildingMassing',None) for key,tile in tiles.items()}
+        totals = build_massing(args.pbf,boundary,tiles,core,audit)
+        for key,tile in tiles.items():
+            if tile.get('buildingMassing') != old[key]:
+                plain(tile,paths[key])
+        if audit is not None:
+            plain(audit,args.building_massing_audit)
+        print(totals,flush=True)
+        return
     if args.building_heights_only or args.public_realm_only:
         imported, _, _, _, height_edits = import_map(args.pbf,boundary,None,core,buildings_only=True)
     if args.building_heights_only:
@@ -573,6 +607,10 @@ def main():
     for owner,edits in height_edits.items():
         for index,height in edits.items():
             tiles[owner]['buildings'][index][0] = height
+    massing = build_massing(args.pbf,boundary,tiles,core,audit)
+    if audit is not None:
+        plain(audit,args.building_massing_audit)
+    print(massing,flush=True)
     west,north,east,south = boundary.bounds
     bounds = [math.floor(west),math.ceil(east),math.floor(north),math.ceil(south)]
     map_scale = draw_overview(directory/'overview.webp',boundary,bounds,overview)

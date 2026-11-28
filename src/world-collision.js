@@ -19,8 +19,11 @@ export function signedDistance(x, z, ring) {
   return inside ? -Math.sqrt(nearest) : Math.sqrt(nearest);
 }
 
-export function polygonCollider(ring, kind = 'building') {
-  return { kind, distance: (x, z) => signedDistance(x, z, ring) };
+export function polygonCollider(ring, kind = 'building', holes = []) {
+  const distance = holes.length ?
+    (x,z) => holes.reduce((gap,hole)=>Math.max(gap,-signedDistance(x,z,hole)),signedDistance(x,z,ring)) :
+    (x,z) => signedDistance(x,z,ring);
+  return {kind,distance};
 }
 
 export function staticColliders(map) {
