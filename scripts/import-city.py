@@ -551,10 +551,10 @@ def main():
         keys = json.loads((directory/'manifest.json').read_text())['tiles']
         paths = {tuple(map(int,key.split('_'))):directory/f'{key}.json' for key in keys}
         tiles = {key:json.loads(path.read_text()) for key,path in paths.items()}
-        old = {key:tile.pop('buildingMassing',None) for key,tile in tiles.items()}
+        old = {key:packed(tile.pop('buildingMassing',None)) for key,tile in tiles.items()}
         totals = build_massing(args.pbf,boundary,tiles,core,audit)
         for key,tile in tiles.items():
-            if tile.get('buildingMassing') != old[key]:
+            if packed(tile.get('buildingMassing')) != old[key]:
                 plain(tile,paths[key])
         if audit is not None:
             plain(audit,args.building_massing_audit)
