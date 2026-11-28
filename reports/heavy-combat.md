@@ -78,3 +78,11 @@ Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium bro
 4. For the street NPC scenarios, reload A before each replay. Use `brace-police` on the regular URL. Add `&npcOnly=1` for `brace-repeat`, `brace-counter`, and `brace-break` to isolate the exchange from police.
 5. Open A with `&fresh=1&npcOnly=1&wall=1&sideView=1` for `wall-recoil` or `knockdown`. Reload between replays. Omit `wall=1` for `npc-whiff`.
 6. Run `npm test` and `npm run build` for the suite and production bundle.
+
+## Fighting against a facade
+
+When the normal on-foot camera runs into a facade during an exchange, it sweeps both sides for a clear position along the wall and turns to include both fighters. The controls still use the player's chosen bearing for movement and attack. The camera eases back when there is room or the exchange ends.
+
+Two muted Chromium replays used the stock camera, the same glancing NPC impact and the same input bearing (1.55 radians). At 1024 × 640 the previous arm collapsed to 0 m. The assailant's upper body was inside the central 90% of the frame on 6 of 53 sampled frames between 400 and 1500 ms into the fall. The revised arm reached 3.90 m and kept the assailant there on 41 of 41 frames. At 390 × 690 the result changed from 48/54 to 42/42, with a 4.62 m revised arm. Neither camera intersected the facade in those samples. Sample counts differ because recording changes capture cadence. The player and assailant were controlled by the replay.
+
+[Matched desktop frames](wall-fight-camera.webp)

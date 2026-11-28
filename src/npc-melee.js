@@ -120,7 +120,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
           fight.effect = { kind: 'swing', at: now, heading, character: 'npc', left: fight.left, heavy };
           fight.strike = { at: now + style.windup, heading, heavy };
           fight.nextPunch = now + punchDuration(style, false) + (fight.left ? 270 : 460);
-          onSwing?.(heavy);
+          onSwing?.(heavy, point);
         } else if (gap > .02 && gap < (retreating ? 2.35 : 9) && dt > 0 &&
             (!defending || blocksMelee(defending.heading, heading + Math.PI))) {
           const approach = retreating ? -1.45 * dt : Math.min(2.65 * dt, Math.max(0, gap - 1.28));

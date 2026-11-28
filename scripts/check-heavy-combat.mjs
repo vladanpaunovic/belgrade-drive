@@ -361,7 +361,7 @@ const server = await createServer({
     },
     transform(source, id) {
       if (id.endsWith('/src/npc-melee.js')) {
-        const notify = 'onSwing?.(heavy);';
+        const notify = 'onSwing?.(heavy, point);';
         assert(source.includes(notify));
         return source.replace(notify, `window.combatQA.npcContactAt = fight.strike.at; ${notify}`);
       }
@@ -465,7 +465,9 @@ const server = await createServer({
             if (age > 400 && age < 1660 && !reducedMotion.matches) {
               const pelvis = pedestrian.getObjectByName('Bip01_Pelvis').getWorldPosition(new THREE.Vector3());
               const legend = document.querySelector('.controls').getBoundingClientRect().top;
+              const attackerHead = placedNpc?.pedestrian.getObjectByName('Bip01_Head')?.getWorldPosition(new THREE.Vector3());
               framing = { age, head: head.clone().project(camera).toArray(), pelvis: pelvis.project(camera).toArray(),
+                attackerHead: attackerHead?.project(camera).toArray(),
                 bottom: 1 - 2 * ((legend || innerHeight) - 12) / innerHeight };
             }
             combatQA.track.push({ now, x, y, z, roomX, roomZ, ack, tilt: tilt(pedestrian), framing,
@@ -571,6 +573,9 @@ if (!automated) {
       if (site === 'wall') {
         assert(wallContact && down.frames.every(frame => !frame.headBlocked && !frame.torsoBlocked));
         assert(down.frames.some(frame => frame.glance), 'The live collider must supply a wall normal');
+        const framed = down.frames.filter(frame => frame.framing);
+        assert(framed.every(({framing}) => framing.attackerHead?.every(n => Math.abs(n) < 1)),
+          'Keep the assailant in frame through the wall knockdown and get-up');
       }
       if (site === 'curb') assert(peak.tilt > 1.4 && peak.headGroundDelta > .07 && !wallContact);
       if (site !== 'reduced') checkFallFraming(down.frames, site);
