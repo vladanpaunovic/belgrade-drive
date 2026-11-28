@@ -295,7 +295,7 @@ const server = await createServer({
         return source.replace(marker, 'return new URL(path + location.search, location.href.replace(/^http/,\'ws\')).href;');
       }
       if (!id.endsWith('/src/main.js')) return;
-      const marker = 'await cityRenderer.prepare(scene, camera);';
+      const marker = '  loop(performance.now());';
       const schedule = '\n    requestAnimationFrame(loop);\n  }';
       const swing = "const ownSwing = fightEffect?.kind === 'swing' && (action === undefined || fightEffect.action === action);";
       assert([marker, schedule, swing].every(part => source.includes(part)));
