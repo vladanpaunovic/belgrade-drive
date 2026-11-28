@@ -86,3 +86,6 @@ When the normal on-foot camera runs into a facade during an exchange, it sweeps 
 Two muted Chromium replays used the stock camera, the same glancing NPC impact and the same input bearing (1.55 radians). At 1024 × 640 the previous arm collapsed to 0 m. The assailant's upper body was inside the central 90% of the frame on 6 of 53 sampled frames between 400 and 1500 ms into the fall. The revised arm reached 3.90 m and kept the assailant there on 41 of 41 frames. At 390 × 690 the result changed from 48/54 to 42/42, with a 4.62 m revised arm. Neither camera intersected the facade in those samples. Sample counts differ because recording changes capture cadence. The player and assailant were controlled by the replay.
 
 [Matched desktop frames](wall-fight-camera.webp)
+
+
+The follow camera now also looks for a clear side after the on-foot boom has been obstructed for 180 ms. In the recorded approach to the same wall, the arm reached 2 m at the first desktop sample and after 217 ms in the narrow view. The previous fight-only transition took 1.55 s and 1.50 s respectively. None of the 264 desktop or 402 narrow camera samples intersected the wall. The approach, fall and recovery were scripted.

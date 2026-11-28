@@ -31,6 +31,8 @@ Matched dated survey sources include [Dubrovačka, 29 December 2023](https://api
 
 Citywide transfer grew by 23,710 bytes with tiles gzipped individually and the request count stayed the same. Across all 1,539 tiles, p95 worker geometry increased from 5,437,842 to 5,438,610 bytes. P95 triangles increased from 95,680 to 95,820. P95 worker thread CPU went from 39.13 to 40.86 ms in one sweep per build on the shared Mac. The production build, 146 JavaScript tests and three importer tests passed.
 
+The revised stock view at Patrijarha Joanikija has more foliage at the top left of the frame. The captures on Dvadesetog aprila and Kralja Petra prvog also show trees beside the roadway. These final captures use fixed passenger positions on the production client. [Driver views](roadside-crown-driving.webp)
+
 ## Source and limits
 
 CHMv2 measures canopy height at a location. It gives no trunk survey, branch height, species or pruning history. At unmapped trees the sampled maximum remains a proxy for the stem. Width and the lowest visible branch are derived from the raster and shipped tree artwork. A mapped row supplies a line, with individual positions sampled by the existing importer. [Meta and WRI CHMv2, CC BY 4.0](https://registry.opendata.aws/dataforgood-fb-forestsv2/) · [OSM contributors and ODbL](https://www.openstreetmap.org/copyright)

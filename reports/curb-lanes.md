@@ -16,7 +16,7 @@ The extract contains 29,975 named residential, unclassified, living, tertiary or
 - Room traffic keeps its OSM direction and turn restrictions and shifts inside the remaining cross-section. Eight-metre approaches ease into and out of the allocated width. A regression drives the room-owned Jevrejska car along the full 285 m path through the parked rows. Other tests check every new footprint against client and server collision, tile ownership, lateral room and a synthetic asymmetric two-way example.
 - The paired Chrome 158 replay on Apple M5 covered 127 m of Španskih boraca at 1440 × 900. Both builds held 60 FPS, had a 16.8 ms maximum frame and zero frames above 50 ms. Render CPU p95 was 8.3 to 6.8 ms and GPU p95 was 14.3 to 5.1 ms across one run per build. The runs did not stream tiles, and the observed timing variation does not establish a performance gain.
 - Alternating five warmed in-process worker measurements per changed tile gave median deltas of **−0.85 ms CPU, +48 kB geometry, +1,092 triangles and zero batches**. The largest worker CPU delta was +17 ms on one tile. This excludes transfer and GPU upload.
-- The baseline stock-camera Španskih still was captured. The candidate and control screenshot pass stopped when the separate QA servers were shut down.
+- The integrated production client subsequently rendered all three route captures on one shared preview. The fixed Španskih stop shows little visible difference, and the nearest Jevrejska row falls outside the view. Several cars are visible along the right side of Antifašističke borbe. [Stock driving views](curb-lane-driving.webp)
 
 ## Rebuild
 
