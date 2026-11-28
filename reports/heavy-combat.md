@@ -29,6 +29,14 @@ The two-client run used the regular browser controls, the real room simulation a
 
 A second run used ordered, varying one-way delays of 25–75 ms on each connection. Both players saw the guard break, clean heavy, whiff punishment and quick counter. The same run passed both local 106 ms hitch cases. Reproduce with `COMBAT_JITTER=1 node scripts/check-heavy-combat.mjs --run`.
 
+## Street NPC defense
+
+Two quick hits within 1.15 s can cue an engaged NPC to raise its guard after stagger, for up to one second. It holds its facing, so moving around the guard still works. Blocking a quick ends the defensive stance early and gives the NPC a chance to reply. Heavy uses the shared guard-break timing and damage rules.
+
+[Browser capture](npc-guard.mp4) · 7.5 s · 720 × 570. The first run shows two clean hits, the raised guard, a blocked third quick and the NPC landing its reply. The second shows the same opening followed by Heavy breaking the guard. Both runs use the usual keyboard handlers and rendered characters. The first uses a test-only setting to isolate the fight from police intervention.
+
+The 60 Hz test reproduces the stationary matchup for Miki, Ćaci and Student. Each NPC blocks the third quick, stays up through the sequence and lands a reply. The browser replay also holds Guard after the blocked quick, then lands a counter. After a guard break, it verifies a second Heavy can land using the local recovery timing. A separate replay checks that normal police intervention still stops the fight.
+
 ## Reproduce
 
 Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium browser installed for an automated two-client replay. It starts its own local room, verifies all four PvP outcomes, and tests a 106 ms hitch in both directions of NPC combat. The incoming heavy must still break a held guard with reduced motion enabled. The result for each encounter prints to the terminal.
@@ -38,4 +46,5 @@ Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium bro
 1. Run `node scripts/check-heavy-combat.mjs` from the repo root. Open `http://localhost:5338/?side=a` and `http://localhost:5338/?side=b` in separate browser profiles, ideally at 960 × 600. Wait for `combatQA.ready()` and `combatQA.state().targets === 1` on both.
 2. Before each PvP phase, run `await fetch('/__combat', {method:'POST'})` to restore the marked positions. Wait for the players to settle. In B start `window.trial = combatQA.replay('break')` without awaiting it, then start the same phase in A. Inspect `await trial` in each tab and `await fetch('/__combat').then(r => r.json())` for room timings. Repeat with `clean`, `miss`, and `counter`. The miss sequence times the return against the heavy’s contact window.
 3. Close B. When A has zero player targets, reload A and run `await combatQA.replay('hitch')`. For the NPC guard break, reload A with `&reduce=1` and run `await combatQA.replay('reduced')`.
-4. Run `npm test` and `npm run build` for the suite and production bundle.
+4. For the street NPC scenarios, reload A before each replay. Use `brace-police` on the regular URL. Add `&npcOnly=1` for `brace-repeat`, `brace-counter`, and `brace-break` to isolate the exchange from police.
+5. Run `npm test` and `npm run build` for the suite and production bundle.

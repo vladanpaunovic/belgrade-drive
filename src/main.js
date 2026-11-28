@@ -26,7 +26,7 @@ import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
-import { counterWindow, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup, sampleMeleeStrike } from './melee.js';
+import { blockedRecovery, counterWindow, guardBreakRecovery, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup, sampleMeleeStrike } from './melee.js';
 import { createMeleeImpact } from './melee-impact.js';
 import { holdMeleePose, poseMelee } from './melee-poses.js';
 import { neighborhoodFootTraffic } from './neighborhood-sites.js';
@@ -360,6 +360,16 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     sound.combatMiss();
   }
 
+  function landedPunch(position, heading, now, force, { blocked, guardBroken, down, heavy, counter }, ownSwing) {
+    const kind = blocked ? 'block' : guardBroken ? 'break' : down ? 'down' : heavy ? 'heavy' : counter ? 'counter' : 'hit';
+    if (blocked) sound.combatBlock();
+    else sound.scuffle(down, .66 + force * .11);
+    if (ownSwing && !reducedMotion.matches) holdMeleePose(fightEffect, now, kind);
+    impactAccent.show(position, heading, kind, now, force, true);
+    combatFeedback(kind, blocked ? 'Punch blocked' : guardBroken ? 'Guard broken' : down ? 'Knockdown' :
+      heavy ? 'Heavy hit' : counter ? 'Counter' : 'Hit');
+  }
+
   function takeHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken) {
     const kind = blocked ? 'block' : down ? 'down' : 'hit';
     const accent = guardBroken ? 'break' : heavy && !down ? 'heavy' : kind;
@@ -399,7 +409,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const origin = pedestrian.position;
     const target = actor?.pedestrian;
     if (now < at && !target?.visible) return;
-    const contact = target?.visible && sampleMeleeStrike(localStrike, now, origin, target.position, meleeBlocked);
+    const guard = target?.visible && npcMelee.guard(actor, now);
+    const contact = target?.visible && sampleMeleeStrike(localStrike, now, origin, target.position, meleeBlocked, guard?.heading, guard?.until);
     if (!contact) {
       if (target?.visible && now < at + meleeActiveTime) return;
       localStrike = undefined;
@@ -408,13 +419,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     localStrike = undefined;
     const force = punchForce(meleeStyle(profile.character, heavy), counter);
-    const impact = npcMelee.hit(actor, now, contact.heading, force, contact.at, heavy);
+    const impact = npcMelee.hit(actor, now, contact.heading, force, contact.at, heavy, contact.guard);
     if (!impact) return missedPunch(heavy);
-    const kind = impact === 'down' ? 'down' : heavy ? 'heavy' : counter ? 'counter' : impact;
-    sound.scuffle(impact === 'down', .66 + force * .11);
-    impactAccent.show(target.position, contact.heading, kind, now, force, true);
-    if (fightEffect?.kind === 'swing' && !reducedMotion.matches) holdMeleePose(fightEffect, now, kind);
-    combatFeedback(kind, impact === 'down' ? 'Knockdown' : heavy ? 'Heavy hit' : counter ? 'Counter' : 'Hit');
+    const blocked = impact.kind === 'block';
+    const ownSwing = fightEffect?.kind === 'swing';
+    if (blocked) {
+      if (ownSwing) fightEffect.blocked = true;
+      nextPunch += blockedRecovery;
+    } else if (impact.guardBroken) {
+      if (ownSwing) fightEffect.guardBroken = true;
+      nextPunch = contact.at + guardBreakRecovery;
+    }
+    landedPunch(target.position, contact.heading, now, force, { blocked, guardBroken: impact.guardBroken,
+      down: impact.kind === 'down', heavy, counter }, ownSwing);
+    if (blocked) return;
     // shortcut: ambient NPCs live on this client, share this response if their fights become server-owned.
     if (!localPolice && !multiplayer.own.police) {
       localPolice = dispatchPolice({ x: origin.x, z: origin.z, heading }, now, meleeBlocked);
@@ -656,7 +674,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const windup = punchWindup(punchStyle, counter);
       left = !left;
       const action = ++swingAction;
-      fightEffect = { kind: 'swing', at: now, heading: aim, left, character: profile.character, counter, action, targetId: target?.id, heavy };
+      fightEffect = { kind: 'swing', at: now, heading: aim, left, character: profile.character, counter, action,
+        targetId: target?.id, npcTarget: Boolean(target?.actor), heavy };
       sound.swing();
       nextPunch = now + punchDuration(punchStyle, counter);
       heavyCommit = heavy ? fightEffect : undefined;
@@ -748,7 +767,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const ownSwing = fightEffect?.kind === 'swing' && (action === undefined || fightEffect.action === action);
       const rtt = multiplayer.telemetry.rtt.at(-1) ?? 0;
       if (t === 'punch-denied') {
-        if (heavyCommit?.action === action) {
+        // The room can deny the broadcast while a local NPC strike is eligible.
+        if (heavyCommit?.action === action && !heavyCommit.npcTarget) {
           heavyCommit = localStrike = undefined;
           nextPunch = at + Math.max(0, recovery - rtt / 2);
           if (ownSwing) {
@@ -770,26 +790,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       else if (t === 'impact' && hit) takeHit(down, at, heading, Boolean(blocked), attacker,
         at - age - (blocked ? rtt : rtt / 2), force, heavy, guardBroken);
       else if (landed) {
-        const kind = blocked ? 'block' : guardBroken ? 'break' : down ? 'down' : heavy ? 'heavy' : counter ? 'counter' : 'hit';
-        if (blocked) {
-          if (ownSwing) {
-            fightEffect.blocked = true;
-            nextPunch = Math.max(fightEffect.at + punchDuration(meleeStyle(profile.character), fightEffect.counter, fightEffect),
-              at + (recovery ?? 0) - rtt);
-          }
-          sound.combatBlock();
+        if (ownSwing && blocked) {
+          fightEffect.blocked = true;
+          nextPunch = Math.max(fightEffect.at + punchDuration(meleeStyle(profile.character), fightEffect.counter, fightEffect),
+            at + (recovery ?? 0) - rtt);
+        } else if (ownSwing && guardBroken) {
+          fightEffect.guardBroken = true;
+          if (recovery !== undefined) nextPunch = at + recovery - rtt / 2;
         }
-        else {
-          if (ownSwing && guardBroken) {
-            fightEffect.guardBroken = true;
-            if (recovery !== undefined) nextPunch = at + recovery - rtt / 2;
-          }
-          sound.scuffle(down, .66 + force * .11);
-        }
-        if (ownSwing && !reducedMotion.matches) holdMeleePose(fightEffect, at, kind);
-        impactAccent.show(origin, heading, kind, at, force, true);
-        combatFeedback(kind, blocked ? 'Punch blocked' : guardBroken ? 'Guard broken' : down ? 'Knockdown' :
-          heavy ? 'Heavy hit' : counter ? 'Counter' : 'Hit');
+        landedPunch(origin, heading, at, force, { blocked, guardBroken, down, heavy, counter }, ownSwing);
       }
       else if (origin) {
         if (t === 'punch' && hit && heavy) combatFeedback('heavy', 'Heavy incoming · Move', meleeStyle(profile.character, true).windup);

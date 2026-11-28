@@ -36,7 +36,7 @@ async function replay(name) {
       await wait(10);
     }
   }
-  const feedback = text => until(() => qa.history.slice(mark).some(entry => entry.text === text));
+  const feedback = (text, since = mark) => until(() => qa.history.slice(since).some(entry => entry.text === text));
   const tap = code => { qa.key(code, true); qa.key(code, false); };
   async function sprint(code, time) {
     qa.key('ShiftLeft', true);
@@ -64,6 +64,46 @@ async function replay(name) {
         await until(() => qa.state().guard);
       }
       if (!qa.frames.slice(firstFrame).includes(106)) throw Error('Hitch was not injected');
+    } else if (name.startsWith('brace-')) {
+      await until(() => qa.placeNpc(false));
+      for (let i = 0; i < 2; i++) {
+        await until(() => qa.state().remaining <= 0);
+        const start = qa.history.length;
+        tap('KeyJ');
+        await feedback('Hit', start);
+      }
+      if (qa.state().npcGuard) throw Error('NPC skipped hit stagger');
+      await until(() => qa.state().npcGuard && qa.state().remaining <= 0);
+      if (name === 'brace-break') {
+        tap('KeyL');
+        await feedback('Guard broken');
+        const { npcGuard, remaining } = qa.state();
+        if (npcGuard || remaining > 430) throw Error('Unexpected guard-break recovery');
+        qa.key('KeyW', true);
+        await until(() => qa.state().remaining <= 0);
+        tap('KeyL');
+        await wait(190);
+        qa.key('KeyW', false);
+        await feedback('Knockdown');
+      } else {
+        tap('KeyJ');
+        await feedback('Punch blocked');
+        if (name === 'brace-police') {
+          await until(() => qa.state().policeWarning && qa.state().remaining <= 0);
+          tap('KeyJ');
+          if (qa.state().remaining > 0 || qa.state().npcGuard) throw Error('Police did not stop the fight');
+        } else if (name === 'brace-repeat') {
+          await until(() => qa.state().remaining <= 0);
+          tap('KeyJ');
+          await feedback('Hit taken');
+        } else {
+          qa.key('KeyK', true);
+          await feedback('Blocked · Counter ready');
+          qa.key('KeyK', false);
+          tap('KeyJ');
+          await feedback('Counter');
+        }
+      }
     } else if (!student) {
       tap(name === 'counter' ? 'KeyJ' : 'KeyL');
       if (name !== 'counter') qa.key('KeyK', true);
@@ -189,9 +229,12 @@ const server = await createServer({
       const schedule = '\n    requestAnimationFrame(loop);\n  }';
       assert(source.includes(marker) && source.includes(schedule));
       return source
+        .replace('if (!localPolice && !multiplayer.own.police) {',
+          "if (!location.search.includes('npcOnly=1') && !localPolice && !multiplayer.own.police) {")
         .replace("window.matchMedia('(prefers-reduced-motion: reduce)');",
           "location.search.includes('reduce=1') ? { matches: true } : window.matchMedia('(prefers-reduced-motion: reduce)');")
         .replace(marker, `
+        let placedNpc;
         window.combatQA = {
           history: [], hitch: false, frames: [], impact: null,
           replay: ${replay.toString()},
@@ -201,11 +244,14 @@ const server = await createServer({
             stagger: Boolean(isStaggered(performance.now())), effect: fightEffect?.kind,
             remaining: nextPunch - performance.now(), heavy: fightEffect?.heavy, reduced: reducedMotion.matches,
             targets: [...multiplayer.meleeTargets(performance.now())].length,
+            npcGuard: Boolean(placedNpc && npcMelee.guard(placedNpc, performance.now())),
+            policeWarning: Boolean(localPolice?.warned),
           }),
           key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code })); },
           placeNpc(provoke) {
             const actor = sidewalk.walkers.find(actor => actor.route && actor.pedestrian.visible && !actor.fighting);
             if (!actor) return false;
+            placedNpc = actor;
             actor.fighting = true;
             const { x, z } = pedestrian.position;
             actor.pedestrian.position.set(x + .28, walkGround(x + .28, z + .90), z + .90);
@@ -268,8 +314,9 @@ if (!automated) {
       console.log(JSON.stringify({ phase, impacts }));
     }
     await b.close();
-    for (const phase of ['hitch','reduced']) {
-      await a.goto(url+'/?side=a'+(phase === 'reduced' ? '&reduce=1' : ''));
+    for (const phase of ['hitch','reduced','brace-repeat','brace-counter','brace-break','brace-police']) {
+      const setting = phase === 'reduced' ? '&reduce=1' : phase.startsWith('brace-') && phase !== 'brace-police' ? '&npcOnly=1' : '';
+      await a.goto(url+'/?side=a'+setting);
       await ready(a,0);
       const { history,frames,impact } = await play(a,phase);
       console.log(JSON.stringify({ phase,history,frames,impact }));

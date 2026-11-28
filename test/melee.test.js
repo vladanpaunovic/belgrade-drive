@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { guardBreakRecovery, meleeActiveTime, meleeContact, meleeStyle, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
+import { blockedRecovery, guardBreakRecovery, hitStagger, meleeActiveTime, meleeContact, meleeStyle, punchDuration, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
 import { createMeleeImpact } from '../src/melee-impact.js';
 import { replayPendingInputs, simulateWalk } from '../src/multiplayer-motion.js';
 import { createNpcMelee } from '../src/npc-melee.js';
@@ -199,7 +199,84 @@ test('an NPC reads a sustained close guard, can break it twice, and checks a lat
 test('two clean heavy contacts knock down an NPC', () => {
   const actor = { pedestrian: new Group() };
   const fight = createNpcMelee({ sidewalk: { walkers: [actor] }, cafes: { patrons: [] } });
-  assert.equal(fight.hit(actor, 1000, 0, 4, 1000, true), 'hit');
-  assert.equal(fight.hit(actor, 2400, 0, 4, 2400, true), 'down');
+  assert.equal(fight.hit(actor, 1000, 0, 4, 1000, true).kind, 'hit');
+  assert.equal(fight.hit(actor, 2400, 0, 4, 2400, true).kind, 'down');
   assert.deepEqual([...fight.targets(2400)], []);
 });
+
+function streetFight() {
+  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
+  const player = new Group();
+  player.position.z = 1.05;
+  const hits = [];
+  const blocked = () => false;
+  const fight = createNpcMelee({ sidewalk: { walkers: [actor] }, cafes: { patrons: [] }, blocked, ground: () => 0,
+    onHit: (_down, _now, _heading, stopped, _actor, at, _force, heavy, guardBroken) => {
+      if (!stopped) hits.push(at + hitStagger(heavy, guardBroken));
+    },
+  });
+  return {
+    player, actor, hits, guard: now => fight.guard(actor, now),
+    update: now => fight.update(now, 1 / 60, player, true, false, false),
+    strike(now, strike, force) {
+      const guard = fight.guard(actor, now);
+      const contact = sampleMeleeStrike(strike, now, player.position, actor.pedestrian.position, blocked, guard?.heading, guard?.until);
+      if (contact) return fight.hit(actor, now, contact.heading, force, contact.at, strike.heavy, contact.guard);
+    },
+  };
+}
+
+for (const character of ['miki', 'caci', 'student']) {
+  test(`${character} cannot win by chaining four frontal quicks`, () => {
+    const street = streetFight();
+    const style = meleeStyle(character);
+    const outcomes = [];
+    let strike, started = 0, ready = 0;
+    for (let frame = 0; frame < 360; frame++) {
+      const now = frame * 1000 / 60;
+      if (strike) {
+        const outcome = street.strike(now, strike, style.force);
+        if (outcome || now >= strike.at + meleeActiveTime) {
+          outcomes.push(outcome?.kind ?? 'miss');
+          if (outcome?.kind === 'block') ready += blockedRecovery;
+          strike = undefined;
+        }
+      }
+      if (started < 4 && now >= Math.max(ready, street.hits.at(-1) ?? 0)) {
+        const { x, z } = street.actor.pedestrian.position;
+        strike = { heading: Math.atan2(x, z - street.player.position.z), at: now + style.windup };
+        ready = now + punchDuration(style, false);
+        started++;
+      }
+      street.update(now);
+    }
+    assert.deepEqual(outcomes.slice(0, 3), ['hit', 'hit', 'block']);
+    assert.equal(outcomes.length, 4);
+    assert.ok(!outcomes.includes('down'));
+    assert.ok(street.hits.length > 0, 'standing still lets the NPC land a reply');
+  });
+}
+
+for (const tactic of ['heavy', 'flank']) {
+  test(`a ${tactic} can beat the NPC guard`, () => {
+    const street = streetFight();
+    const style = meleeStyle('student');
+    const quick = at => ({ heading: Math.PI, at });
+    assert.equal(street.strike(1000, quick(1000), 0).kind, 'hit');
+    street.update(1300);
+    assert.equal(street.guard(1300), undefined);
+    assert.equal(street.strike(1700, quick(1700), 0).kind, 'hit');
+    street.update(2000);
+    const guard = street.guard(2000);
+    assert.ok(guard);
+    const heavy = tactic === 'heavy';
+    if (!heavy) street.player.position.z = -1.05;
+    street.update(2400);
+    assert.equal(street.guard(2400)?.heading, guard.heading);
+    const result = street.strike(2400, { heading: heavy ? Math.PI : 0, at: 2400, heavy }, 0);
+    assert.deepEqual(result, { kind: 'hit', guardBroken: heavy });
+    assert.equal(street.guard(2400), undefined);
+    const followUp = heavy ? 3200 : 3000;
+    assert.equal(street.strike(followUp, { heading: heavy ? Math.PI : 0, at: followUp }, style.force).kind, 'down');
+  });
+}
