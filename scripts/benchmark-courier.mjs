@@ -17,13 +17,15 @@ const findRoute = createRouteFinder(roadGraph);
 const approaches = [[[-1210,316],[-1530,91]], [[-1540,94],[-1210,330]]];
 const fullRoute = process.env.FULL_ROUTE === '1';
 const activeDriver = process.env.ACTIVE_DRIVER === '1';
+const borcaDrive = activeDriver && process.env.CITY_ROUTE === 'borca';
 const coldDrive = process.env.COLD_DRIVE === '1';
 const constrained = process.env.CONSTRAINED === '1';
 if (coldDrive) assert(activeDriver && constrained, 'COLD_DRIVE requires ACTIVE_DRIVER=1 and CONSTRAINED=1');
-const activeDuration = 38_000;
+const activeDuration = borcaDrive ? 110_000 : 38_000;
 const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
 const districtRoutes = {
+  borca:{name:'Zrenjaninski put through Borča',points:[[44.5,-8144.2],[-572.2,-9445]],streets:['Zrenjaninski put']},
   vracar:{name:'Slavija to Vračar',points:[[460,1720],[1660,2070]],streets:['Trg Slavija','Makenzijeva']},
   novi:{name:'Novi Beograd blocks',points:[[-3800,400],[-2950,-530]],streets:['Bulevar umetnosti','Trešnjinog cveta']},
   zemun:{name:'Zemun old town',points:[[-4090,-2650],[-3610,-3500]],streets:['Gundulićeva','Zmaj Jovina']},
@@ -45,7 +47,7 @@ assert(!(sample && (process.env.CITY_ROUTE || fullRoute)),'Choose one district, 
 const district = sample ? sampleResidentialRoute(sample,roadGraph) : districtRoutes[process.env.CITY_ROUTE];
 if (sample) console.log(JSON.stringify({sample,...district}));
 if (process.env.CITY_ROUTE) assert(district && !fullRoute,'Choose one district replay or FULL_ROUTE');
-if (activeDriver) assert(!district && !fullRoute && !screenshot, 'The active driver uses the Ušće approach');
+if (activeDriver) assert((!district || borcaDrive) && !fullRoute && !screenshot, 'The active driver supports Ušće or CITY_ROUTE=borca');
 const checkpoints = district?.streets ?? (activeDriver ? ['Bulevar Nikole Tesle'] : ['Bulevar Nikole Tesle','Bulevar Mihajla Pupina']);
 const speed = fullRoute || district ? 25 : 15;
 const trips = fullRoute ? [[courierPickup,courierHandoff]] : (district ? [district.points] : activeDriver ? [[[-1479,305],[-1560,35]]] : approaches).map(pair => pair.map(([x,z]) => ({x,z})));
@@ -79,7 +81,7 @@ const routes = trips.map(([a,b]) => {
   }};
 });
 const stream = process.env.STREAM_ROUTE === '1';
-const observeTileDraws = stream || process.env.VERIFY_TILE_DRAWS === '1';
+const observeTileDraws = stream || borcaDrive || process.env.VERIFY_TILE_DRAWS === '1';
 if (stream) assert(fullRoute,'STREAM_ROUTE uses the first 3 km of FULL_ROUTE');
 const mobile = process.env.PROFILE === 'mobile';
 const trafficMap = activeDriver && createCityCollision();
@@ -263,7 +265,7 @@ try {
         const distance = route.nearest(driver.x, driver.z);
         const target = route.at(distance + 7 + driverState.speed * .6);
         const headingError = angleDelta(Math.atan2(target.x - driver.x, target.z - driver.z), driver.heading);
-        const speedLimit = Math.abs(headingError) > .21 ? 5 : 9;
+        const speedLimit = Math.abs(headingError) > .21 ? 5 : borcaDrive ? 16 : 9;
         await hold('KeyA', headingError > .05);
         await hold('KeyD', headingError < -.05);
         await hold('KeyW', distance < route.length - 7 && driverState.speed < speedLimit);
@@ -382,6 +384,10 @@ try {
       if (activeDriver) {
         assert(inputs.throttle > 100 && inputs.steering > 20, 'The production client sent throttle and steering');
         assert(route.nearest(driver.x, driver.z) - activeStart >= 160, 'The keyboard-driven car covered at least 160 m');
+      }
+      if (borcaDrive) {
+        assert(driver.z < -9216, 'Keyboard driving crossed the northern tile boundary in Borča');
+        assert(result.drawnStreamedTiles.includes('-1_-7'), 'The newly entered destination tile reached the renderer');
       }
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
       if (observeTileDraws) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
