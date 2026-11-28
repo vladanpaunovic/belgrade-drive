@@ -155,6 +155,13 @@ async function check(engine) {
     close(swiped.yaw - initial.yaw, -40 * .0036);
     sameLens(swiped, initial);
     close(swiped.horizontalDistance, initial.horizontalDistance, .03);
+    const beforeCoalesced = await frame();
+    assert.equal(await dispatchWheel({deltaX:-216, deltaY:-36, cancelable:false}), false);
+    const afterCoalesced = await frame();
+    close(afterCoalesced.yaw - beforeCoalesced.yaw, 216 * .0036);
+    close(afterCoalesced.pitch - beforeCoalesced.pitch, -36 * .0024);
+    // Restore the initial orbit so later camera-distance checks use the same geometry.
+    await dispatchWheel({deltaX:216, deltaY:36});
     for (const [deltaMode, deltaX] of [[0, 32], [1, 2], [2, 32 / width]]) {
       const before = await frame();
       assert(await dispatchWheel({ deltaMode, deltaX }));

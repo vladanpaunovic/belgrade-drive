@@ -1,0 +1,283 @@
+{
+  "input": "macOS system WKWebView, native AppKit scroll phases, steering key held. Each fast trial injected 12 (18,3) pixel scroll updates followed by (5,1), (3,1) and (2,0) momentum. WebKit reports inverted x/y. A test probe observed eligibility, default handling, and requested camera yaw directly inside the production wheel handler. No player supplied this input.",
+  "runs": [
+    {
+      "case": "original short-swipe delivery",
+      "canvasEligibleForAll": true,
+      "allTrusted": true,
+      "pageScrollXY": [
+        0,
+        0
+      ],
+      "pageScale": 1,
+      "horizontalPixels": -106,
+      "totalRequestedOrbitDeg": 21.864,
+      "events": [
+        {
+          "dx": -80,
+          "dy": -20,
+          "cancelable": false,
+          "prevented": false,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.288
+        },
+        {
+          "dx": -16,
+          "dy": -4,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.0576
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        }
+      ]
+    },
+    {
+      "case": "before, fast 1",
+      "canvasEligibleForAll": true,
+      "allTrusted": true,
+      "pageScrollXY": [
+        0,
+        0
+      ],
+      "pageScale": 1,
+      "horizontalPixels": -226,
+      "totalRequestedOrbitDeg": 29.02,
+      "events": [
+        {
+          "dx": -180,
+          "dy": -30,
+          "cancelable": false,
+          "prevented": false,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.3408977
+        },
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        }
+      ]
+    },
+    {
+      "case": "before, fast 2",
+      "canvasEligibleForAll": true,
+      "allTrusted": true,
+      "pageScrollXY": [
+        0,
+        0
+      ],
+      "pageScale": 1,
+      "horizontalPixels": -226,
+      "totalRequestedOrbitDeg": 46.616,
+      "events": [
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -18,
+          "dy": -3,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.0648
+        },
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -18,
+          "dy": -3,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.0648
+        },
+        {
+          "dx": -72,
+          "dy": -12,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.2592
+        },
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        }
+      ]
+    },
+    {
+      "case": "revised, fast 1",
+      "canvasEligibleForAll": true,
+      "allTrusted": true,
+      "pageScrollXY": [
+        0,
+        0
+      ],
+      "pageScale": 1,
+      "horizontalPixels": -226,
+      "totalRequestedOrbitDeg": 46.616,
+      "events": [
+        {
+          "dx": -162,
+          "dy": -27,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.5832
+        },
+        {
+          "dx": -54,
+          "dy": -9,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1944
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        }
+      ]
+    },
+    {
+      "case": "revised, fast 2",
+      "canvasEligibleForAll": true,
+      "allTrusted": true,
+      "pageScrollXY": [
+        0,
+        0
+      ],
+      "pageScale": 1,
+      "horizontalPixels": -226,
+      "totalRequestedOrbitDeg": 46.616,
+      "events": [
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -90,
+          "dy": -15,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.324
+        },
+        {
+          "dx": -54,
+          "dy": -9,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1944
+        },
+        {
+          "dx": -36,
+          "dy": -6,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.1296
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        },
+        {
+          "dx": -5,
+          "dy": -1,
+          "cancelable": true,
+          "prevented": true,
+          "calledPreventDefault": true,
+          "orbitDeltaRad": 0.018
+        }
+      ]
+    }
+  ]
+}

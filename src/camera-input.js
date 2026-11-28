@@ -114,11 +114,12 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
       look.hold(now);
       return;
     }
-    event.preventDefault();
+    if (event.cancelable) event.preventDefault();
     startOrbit();
     const dx = deltaX * (mode === 1 ? 16 : mode === 2 ? canvas.clientWidth : 1);
     const dy = deltaY * (mode === 1 ? 16 : mode === 2 ? canvas.clientHeight : 1);
-    look.swipe(dx, dy, now);
+    const scale = mode === 0 ? 1 : Math.min(1, 96 / Math.hypot(dx, dy));
+    look.swipe(dx * scale, dy * scale, now);
   }, { passive: false });
 
   document.addEventListener('gesturestart', event => {

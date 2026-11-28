@@ -35,9 +35,8 @@ export function createCameraLook(initialYaw) {
     },
     hold,
     swipe(dx, dy, now) {
-      // Limit unusually large wheel packets while keeping the direction of a diagonal swipe.
-      const scale = .6 * Math.min(1, 96 / Math.hypot(dx, dy));
-      orbit(dx * scale, dy * scale);
+      // WebKit can combine several trackpad deltas into one event between frames.
+      orbit(dx * .6, dy * .6);
       hold(now);
     },
     zoomBy(logScale) {

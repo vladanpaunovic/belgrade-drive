@@ -106,6 +106,14 @@ test('pinch zoom is bounded in both directions and reverses immediately at eithe
   assert.ok(look.zoom > .8);
 });
 
+test('coalesced pixel deltas turn the camera by the same angle as individual trackpad updates', () => {
+  const separate = createCameraLook(.5), grouped = createCameraLook(.5);
+  for (let step=0; step<12; step++) separate.swipe(-18,-3,step*16);
+  grouped.swipe(-216,-36,176);
+  assert.ok(Math.abs(separate.yaw-grouped.yaw) < 1e-12);
+  assert.ok(Math.abs(separate.pitch-grouped.pitch) < 1e-12);
+});
+
 test('camera reset discards an old drag hold and pitch', () => {
   const look = createCameraLook(0);
   look.beginDrag(4, 0, 0);
