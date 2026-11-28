@@ -78,12 +78,14 @@ test('recentering takes the short path across the angle boundary', () => {
 test('momentum extends the hold and recentering ramps in from the last swiped angle', () => {
   const look = createCameraLook(Math.PI - .01);
   look.swipe(-64, 30, 0);
+  for (let frame = 0; frame < 3; frame++) look.advanceSwipe(1 / 60);
   assert.ok(look.yaw > Math.PI);
   let yaw = look.yaw;
   for (const [now, dx] of [[600, -8], [1200, -2]]) {
     look.follow(0, 8, .05, now);
     assert.equal(look.yaw, yaw);
     look.swipe(dx, 0, now);
+    look.advanceSwipe(1 / 60);
     assert.ok(look.yaw > yaw && look.yaw - yaw < .03);
     yaw = look.yaw;
   }
@@ -106,12 +108,31 @@ test('pinch zoom is bounded in both directions and reverses immediately at eithe
   assert.ok(look.zoom > .8);
 });
 
-test('coalesced pixel deltas turn the camera by the same angle as individual trackpad updates', () => {
-  const separate = createCameraLook(.5), grouped = createCameraLook(.5);
-  for (let step=0; step<12; step++) separate.swipe(-18,-3,step*16);
-  grouped.swipe(-216,-36,176);
-  assert.ok(Math.abs(separate.yaw-grouped.yaw) < 1e-12);
-  assert.ok(Math.abs(separate.pitch-grouped.pitch) < 1e-12);
+test('coalesced native swipes have bounded render steps and preserve their full orbit', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const deltas of [[-162, -54, -5, -5], [-36, -90, -54, -36, -5, -5]]) {
+      const look = createCameraLook(Math.PI);
+      for (let i = 0; i < hz; i++) {
+        if (i < deltas.length) look.swipe(deltas[i], -4, i * 1000 / hz);
+        const yaw = look.yaw;
+        look.advanceSwipe(1 / hz);
+        assert.ok(look.yaw - yaw <= 2 * Math.PI / hz + 1e-12);
+      }
+      assert.ok(Math.abs(look.yaw - Math.PI - 226 * .0036) < 1e-12);
+      assert.ok(Math.abs(look.pitch + 4 * deltas.length * .0024) < 1e-12);
+    }
+  }
+});
+
+test('direct drag, focus loss and a new camera mode discard unapplied wheel motion', () => {
+  for (const stop of [look => look.beginDrag(1, 12, 32), look => look.cancelSwipe(), look => look.face(0)]) {
+    const look = createCameraLook(0);
+    look.swipe(220, -40, 10);
+    stop(look);
+    look.advanceSwipe(.5);
+    assert.equal(look.yaw, 0);
+    assert.equal(look.pitch, 0);
+  }
 });
 
 test('camera reset discards an old drag hold and pitch', () => {

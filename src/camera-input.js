@@ -39,6 +39,7 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit, shi
   }
 
   function cancel() {
+    look.cancelSwipe();
     endGesture();
     if (touchDistance !== undefined) look.hold(performance.now());
     touchDistance = undefined;

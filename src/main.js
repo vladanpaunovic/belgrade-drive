@@ -1191,6 +1191,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     lastTime = now;
     time += dt;
     const paused = worldPaused();
+    if (paused || !multiplayer.present) look.cancelSwipe();
+    else look.advanceSwipe(dt);
     if (paused || frameGap > 250) cancelLocalCombat();
     if (paused) impactAccent.clear();
     if (paused && (look.pointerId !== undefined || cameraInput.pinching)) cameraInput.cancel();

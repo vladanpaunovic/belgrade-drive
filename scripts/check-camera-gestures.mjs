@@ -108,6 +108,7 @@ async function check(engine) {
       throw new Error(`${engine.name()} timed out waiting for ${condition}. ${JSON.stringify(await frame())}`, { cause: error });
     });
     const close = (actual, expected, tolerance = .001) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`);
+    const waitForOrbit = yaw => wait(expected => Math.abs(window.cameraFrame.yaw - expected) < .001, yaw);
     const dispatchWheel = init => page.locator(world).evaluate((canvas, init) =>
       !canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init })), init);
     const mouseWheel = async (dx, dy) => {
@@ -172,6 +173,8 @@ async function check(engine) {
       const wheel = await mouseWheel(dx, dy);
       assert(wheel.trusted && wheel.prevented && wheel.shift, JSON.stringify(wheel));
       assert.deepEqual([wheel.mode, wheel.dx, wheel.dy], [0, dx, dy]);
+      await waitForOrbit(before.yaw - dx * .0036);
+      await wait(expected => Math.abs(window.cameraFrame.pitch - expected) < .001, before.pitch + dy * .0024);
       const after = await frame();
       close(after.yaw - before.yaw, -dx * .0036);
       close(after.pitch - before.pitch, dy * .0024);
@@ -233,11 +236,13 @@ async function check(engine) {
     await page.getByRole('button', { name: 'Put away' }).click();
     const beforeFasterOrbit = await frame();
     assert(await dispatchWheel({ deltaX: 32 }));
+    await waitForOrbit(beforeFasterOrbit.yaw - 32 * .0036 * 1.25);
     close((await frame()).yaw - beforeFasterOrbit.yaw, -32 * .0036 * 1.25);
     await phoneButton.click();
     await sensitivity.selectOption('75');
     await page.getByRole('button', { name: 'Put away' }).click();
     assert(await dispatchWheel({ deltaX: -32 * 1.25 / .75 }));
+    await waitForOrbit(beforeFasterOrbit.yaw);
     close((await frame()).yaw, beforeFasterOrbit.yaw);
     await phoneButton.click();
     await sensitivity.selectOption('100');
@@ -246,7 +251,7 @@ async function check(engine) {
     await wait(() => Math.abs(window.cameraFrame.arm - 3.9) < .02);
     const initial = await frame();
     await page.mouse.wheel(40, 65);
-    await wait(before => window.cameraFrame.yaw < before.yaw && window.cameraFrame.pitch > before.pitch, initial);
+    await waitForOrbit(initial.yaw - 40 * .0036);
     assert.deepEqual(await event(), { name: 'wheel', target: 'CANVAS', id: '', ctrl: false, key: undefined,
       prevented: true, trusted: true, pointerId: undefined });
     const swiped = await frame();
@@ -254,15 +259,28 @@ async function check(engine) {
     sameLens(swiped, initial);
     close(swiped.horizontalDistance, initial.horizontalDistance, .03);
     const beforeCoalesced = await frame();
-    assert.equal(await dispatchWheel({deltaX:-216, deltaY:-36, cancelable:false}), false);
+    const yawSteps = await page.locator(world).evaluate(async canvas => {
+      const expected = window.cameraFrame.yaw + 216 * .0036;
+      const yaw = [window.cameraFrame.yaw];
+      canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaX: -216, deltaY: -36 }));
+      for (let i = 0; i < 120 && Math.abs(yaw.at(-1) - expected) > .001; i++) {
+        await new Promise(requestAnimationFrame);
+        yaw.push(window.cameraFrame.yaw);
+      }
+      return yaw.slice(1).map((angle, i) => angle - yaw[i]);
+    });
+    const peakCoalescedStep = Math.max(...yawSteps);
+    assert(peakCoalescedStep > 0 && peakCoalescedStep <= Math.PI / 15 + .001);
     const afterCoalesced = await frame();
     close(afterCoalesced.yaw - beforeCoalesced.yaw, 216 * .0036);
     close(afterCoalesced.pitch - beforeCoalesced.pitch, -36 * .0024);
     // Restore the initial orbit so later camera-distance checks use the same geometry.
     await dispatchWheel({deltaX:216, deltaY:36});
+    await waitForOrbit(beforeCoalesced.yaw);
     for (const [deltaMode, deltaX] of [[0, 32], [1, 2], [2, 32 / width]]) {
       const before = await frame();
       assert(await dispatchWheel({ deltaMode, deltaX }));
+      await waitForOrbit(before.yaw - 32 * .0036);
       close((await frame()).yaw - before.yaw, -32 * .0036);
     }
     const beforeLine = await frame();
@@ -461,7 +479,7 @@ async function check(engine) {
     await wait(pitch => window.cameraFrame.pitch > pitch + .12, beforeTilt.pitch);
     const beforeMomentum = await frame();
     await page.mouse.wheel(-60, 0);
-    await wait(yaw => window.cameraFrame.yaw > yaw + .1, beforeMomentum.yaw);
+    await waitForOrbit(beforeMomentum.yaw + 60 * .0036);
     await page.keyboard.down('KeyD');
     let momentum = await frame();
     for (const delta of [12, 5, 2]) {
@@ -487,6 +505,7 @@ async function check(engine) {
     close((await frame()).zoom, outsideStart.zoom, .003);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ engine: engine.name(), version: browser.version(), swipeYawRadians: swiped.yaw - initial.yaw,
+      peakCoalescedStepDegrees: peakCoalescedStep * 180 / Math.PI,
       fovDegrees: swiped.fov, walkArmMeters: [zoomed.arm, walkFar.arm], driveArmMeters: [driveNear.arm, driveFar.arm],
       walkWall, driveWall, steeringCommands, dragHoldMs: 1550, momentumIntervalsMs: 440,
       sprintOrbit: { speedMetersPerSecond: sprintOrbit.footSpeed, yawRadians: sprintOrbit.yaw - beforeSprintOrbit.yaw,
