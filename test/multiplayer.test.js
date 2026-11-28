@@ -8,7 +8,7 @@ import { createActivities } from '../server/multiplayer/activities.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
-import { blockedRecovery, guardBreakRecovery, heavyPace, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
+import { blockedRecovery, guardBreakRecovery, heavyPace, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchWindup } from '../src/melee.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -177,6 +177,77 @@ test('a swing commits the attacker and can connect once during its active frames
   Object.assign(b.player,{x:1.2,z:a.player.z});
   tick(33);
   assert.equal(impacts(b).length,1);
+});
+
+test('heavy contact depends on the committed lane and reach, even without a windup target', () => {
+  const { windup } = meleeStyle('miki', true);
+  for (const { start, x, z = 0, wall = false, hit } of [
+    { start:1.7, x:1.2, hit:true },
+    { start:1.9, x:1.2, hit:true },
+    { start:1.9, x:1.5, hit:false },
+    { start:1.9, x:0, z:1.2, hit:false },
+    { start:1.9, x:1.2, wall:true, hit:false },
+  ]) {
+    const blocked = (x,z,radius) => wall && Math.abs(x-.58)<radius;
+    const { setup, send, tick } = simulation(2, meleeTestMap(blocked));
+    const { ws:a } = setup('Ana');
+    const { ws:b } = setup('Bojan');
+    Object.assign(a.player,{x:0,z:0});
+    Object.assign(b.player,{x:start,z:0});
+    const heading = Math.PI/2;
+    const hint = meleeTarget(a.player,heading,[{ position:b.player }],blocked);
+    send(a,{t:'punch',target:hint && b.player.id,heading,heavy:true,action:1});
+    Object.assign(b.player,{x,z});
+    tick(windup - 5);
+    // A current movement heading cannot redirect the committed strike.
+    send(a,{t:'input',input:[1,0,0,0,0,1]});
+    tick(106);
+    tick(33);
+    assert.equal(impacts(a).length,Number(hit),JSON.stringify({ start,x,z,wall }));
+    assert.deepEqual(impacts(a),impacts(b));
+    assert.equal(a.messages.filter(({t})=>t==='miss').length,Number(!hit));
+    if (hit) assert.equal(impacts(a)[0].age,101);
+  }
+});
+
+test('a departing windup target can be replaced by one guarded contact across a tick gap', () => {
+  const { setup, send, tick } = simulation(4, meleeTestMap(() => false));
+  const { ws:a } = setup('Ana');
+  const { ws:b } = setup('Bojan');
+  const { ws:c } = setup('Ceca');
+  const { ws:d } = setup('Dragan');
+  for (const [ws,x] of [[a,0],[b,1.1],[c,1.42],[d,1.42]]) Object.assign(ws.player,{x,z:0});
+  const { windup } = meleeStyle('miki', true);
+  send(a,{t:'punch',target:b.player.id,heading:Math.PI/2,heavy:true,action:1});
+  b.player.x=2;
+  send(c,{t:'input',input:[1,0,0,0,0,0,-Math.PI/2]});
+  tick(windup-5);
+  c.player.x=d.player.x=1.31;
+  send(c,{t:'input',input:[2,0,0,0,0,0]});
+  tick(106);
+  tick(33);
+  const [impact] = impacts(a);
+  assert.equal(impacts(a).length,1);
+  assert.equal(impact.target,c.player.id);
+  assert.equal(impact.guardBroken,true);
+  assert(impact.age > 6 && impact.age <= 101);
+  assert.equal(c.player.hits,1);
+  assert.equal(d.player.hits,undefined);
+});
+
+test('an NPC swing broadcast cannot also hit a player', () => {
+  const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+  const { ws:a } = setup('Ana');
+  const { ws:b } = setup('Bojan');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.2,z:0});
+  const style = meleeStyle('miki', true);
+  send(a,{t:'punch',heading:Math.PI/2,npcOnly:true,heavy:true,action:1});
+  assert.equal(b.messages.at(-1).t,'punch');
+  tick(style.windup + meleeActiveTime);
+  assert.equal(impacts(b).length,0);
+  assert.equal(a.messages.filter(({t})=>t==='miss').length,0);
+  assert(a.player.punchAt > a.player.lastActions.get('punch') + style.windup + meleeActiveTime);
 });
 
 test('a skipped server strike window uses contact time and the guard sampled before the gap', () => {
@@ -437,10 +508,10 @@ test('nearby players see the same police response and can fight again after the 
   const { ws:far } = setup('Milica');
   Object.assign(a.player,{x:0,z:0});
   Object.assign(b.player,{x:1.15,z:0});
-  Object.assign(far.player,{x:50,z:0});
+  Object.assign(far.player,{x:0,z:50});
   const snapshot = ws => ws.messages.findLast(({t})=>t==='state');
   const swing = (attacker,target) => send(attacker,{t:'punch',target:target.player.id,
-    heading:attacker===a?Math.PI/2:-Math.PI/2});
+    heading:target===far?0:attacker===a?Math.PI/2:-Math.PI/2});
   const style=meleeStyle('miki');
   const {windup}=style;
 

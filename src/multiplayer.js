@@ -824,7 +824,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     get movingCars() { return movingCars; },
     honk: () => own?.role === 'driver' && send({t:'horn'}),
     seat() { send({t:'seat'}); },
-    punch(target,heading,left,action,heavy) { send({t:'punch',target,heading,left,action,heavy:heavy||undefined}); },
+    punch(target,heading,left,action,heavy,npcOnly) {
+      send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});
+    },
     *meleeTargets(now) {
       for (const [id,entity] of people) {
         const { pedestrian }=entity.actor;

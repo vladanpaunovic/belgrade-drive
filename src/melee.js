@@ -98,6 +98,21 @@ export function sampleMeleeStrike(strike, now, origin, target, blocked, guard, g
   }
 }
 
+export function sampleMeleeTargets(strike, now, origin, candidates, blocked) {
+  if (now < strike.at - maxMeleeSampleGap) return;
+  const tracks = new Map();
+  let first;
+  for (const { target, position, guard, guardUntil } of candidates) {
+    const track = strike.tracks?.get(target) ?? { at: strike.at, heading: strike.heading, heavy: strike.heavy };
+    const impact = sampleMeleeStrike(track, now, origin, position, blocked, guard, guardUntil);
+    // Keep the first candidate in stable iteration order on equal contact times.
+    if (impact && (!first || impact.at < first.impact.at)) first = { target, impact };
+    tracks.set(target, track);
+  }
+  strike.tracks = tracks;
+  return first;
+}
+
 export function pushMelee(body, heading, force, down) {
   const speed = down ? force * 1.5 : force;
   body.kickX = Math.sin(heading) * speed;

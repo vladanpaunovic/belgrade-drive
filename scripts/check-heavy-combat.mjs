@@ -32,25 +32,39 @@ async function replay(name) {
   async function until(predicate) {
     const deadline = performance.now() + 4000;
     while (!predicate()) {
-      if (performance.now() >= deadline) throw Error(JSON.stringify(qa.history.slice(mark)));
+      if (performance.now() >= deadline) throw Error(JSON.stringify({
+        history: qa.history.slice(mark), state: qa.state(), frames: qa.frames.slice(-5),
+      }));
       await wait(10);
     }
   }
   const feedback = (text, since = mark) => until(() => qa.history.slice(since).some(entry => entry.text === text));
   const tap = code => { qa.key(code, true); qa.key(code, false); };
-  async function sprint(code, time) {
+  const opponentGap = () => {
+    const { x, z } = qa.state();
+    return Math.hypot(x - qa.incoming.x, z - qa.incoming.z);
+  };
+  async function sprint(code, reached) {
     qa.key('ShiftLeft', true);
     qa.key(code, true);
-    await wait(time);
+    await until(reached);
     qa.key(code, false);
     qa.key('ShiftLeft', false);
   }
   try {
-    if (name === 'hitch' || name === 'reduced') {
-      await until(() => qa.placeNpc(name === 'reduced'));
+    if (name === 'late-entry') {
+      const previous = qa.incoming;
+      if (student) {
+        await until(() => qa.incoming !== previous);
+        await sprint('KeyW', () => opponentGap() < 1.25);
+      } else tap('KeyL');
+      await feedback(student ? 'Heavy hit taken' : 'Heavy hit');
+    } else if (name === 'hitch' || name === 'late-npc' || name === 'reduced') {
+      await until(() => qa.placeNpc(name === 'reduced', name === 'late-npc' ? 2 : .94));
       const firstFrame = qa.frames.length;
       qa.hitch = true;
-      if (name === 'hitch') {
+      qa.lateNpc = name === 'late-npc';
+      if (name !== 'reduced') {
         tap('KeyL');
         await feedback('Heavy hit');
       } else {
@@ -111,9 +125,10 @@ async function replay(name) {
       await feedback(name === 'miss' || name === 'counter' ? 'Hit taken' : 'Blocked · Counter ready');
     } else if (name === 'miss') {
       await feedback('Heavy incoming · Move');
-      await sprint('KeyS', 230);
-      await wait(390);
-      await sprint('KeyW', 215);
+      const observed = performance.now();
+      await sprint('KeyS', () => opponentGap() > 1.67);
+      await wait(Math.max(0, 610 - (performance.now() - observed)));
+      await sprint('KeyW', () => opponentGap() < 1.35);
       tap('KeyJ');
       await feedback('Hit');
     } else {
@@ -178,7 +193,8 @@ const server = await createServer({
       });
       vite.middlewares.use((req, res, next) => {
         if (req.url.startsWith('/api/')) return res.writeHead(503).end();
-        if (req.url !== '/__combat') return next();
+        const url = new URL(req.url, 'http://localhost');
+        if (url.pathname !== '/__combat') return next();
         if (req.method === 'POST') {
           events.length = 0;
           for (const [i, connection] of clients) {
@@ -189,6 +205,10 @@ const server = await createServer({
               punchAt: 0, downUntil: 0, staggerUntil: 0, guardUntil: 0, counterUntil: 0,
               strike: undefined, heavyCommit: undefined,
             });
+            if (i === 1 && url.searchParams.get('phase') === 'late-entry') {
+              player.x = poses[0].x + 1.9 * Math.sin(poses[0].heading);
+              player.z = poses[0].z + 1.9 * Math.cos(poses[0].heading);
+            }
           }
         }
         const sinceStart = time => time >= start ? time - start : undefined;
@@ -227,7 +247,8 @@ const server = await createServer({
       if (!id.endsWith('/src/main.js')) return;
       const marker = 'await cityRenderer.prepare(scene, camera);';
       const schedule = '\n    requestAnimationFrame(loop);\n  }';
-      assert(source.includes(marker) && source.includes(schedule));
+      const swing = "const ownSwing = fightEffect?.kind === 'swing' && (action === undefined || fightEffect.action === action);";
+      assert([marker, schedule, swing].every(part => source.includes(part)));
       return source
         .replace('if (!localPolice && !multiplayer.own.police) {',
           "if (!location.search.includes('npcOnly=1') && !localPolice && !multiplayer.own.police) {")
@@ -248,13 +269,17 @@ const server = await createServer({
             policeWarning: Boolean(localPolice?.warned),
           }),
           key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code })); },
-          placeNpc(provoke) {
+          moveNpc(distance, heading = ${poses[0].heading}) {
+            const x = pedestrian.position.x + distance * Math.sin(heading);
+            const z = pedestrian.position.z + distance * Math.cos(heading);
+            placedNpc.pedestrian.position.set(x, walkGround(x, z), z);
+          },
+          placeNpc(provoke, distance = .94) {
             const actor = sidewalk.walkers.find(actor => actor.route && actor.pedestrian.visible && !actor.fighting);
             if (!actor) return false;
             placedNpc = actor;
             actor.fighting = true;
-            const { x, z } = pedestrian.position;
-            actor.pedestrian.position.set(x + .28, walkGround(x + .28, z + .90), z + .90);
+            this.moveNpc(distance);
             actor.pedestrian.rotation.y = Math.PI;
             if (provoke) npcMelee.hit(actor, performance.now(), Math.PI, 0);
             return true;
@@ -264,10 +289,17 @@ const server = await createServer({
           if (!combatResult.hidden) combatQA.history.push({ ms: performance.now(), text: combatResult.textContent });
         }).observe(combatResult, { attributes: true, childList: true });
         ${marker}`)
+        .replace(swing, `
+          if (t === 'punch' && !landed && origin) combatQA.incoming = { x: origin.x, z: origin.z };
+          ${swing}`)
         .replace('function loop(now) {', `function loop(now) {
           const due = localStrike?.at ?? combatQA.npcContactAt;
-          const hitch = combatQA.hitch && due !== undefined && due - now >= 5 && due - now < 28;
-          if (hitch) { combatQA.hitch = false; now = due - 5; }`)
+          const hitch = combatQA.hitch && due !== undefined && now >= due - 65 && (lastTime ?? now) <= due - 5;
+          if (hitch) {
+            combatQA.hitch = false;
+            now = due - 5;
+            if (combatQA.lateNpc) combatQA.moveNpc(.94, localStrike.heading);
+          }`)
         .replace('const frameGap = now - (lastTime ?? now);', `
           const frameGap = now - (lastTime ?? now);
           if (frameGap >= 95) combatQA.frames.push(frameGap);`)
@@ -301,12 +333,21 @@ if (!automated) {
     const play = (page, phase) => page.evaluate(name => combatQA.replay(name), phase);
     await Promise.all([a.goto(url+'/?side=a'),b.goto(url+'/?side=b')]);
     await Promise.all([ready(a,1),ready(b,1)]);
-    for (const phase of ['break','clean','miss','counter']) {
-      await fetch(url+'/__combat',{method:'POST'});
+    for (const phase of ['late-entry','break','clean','miss','counter']) {
+      await fetch(url+'/__combat?phase='+phase,{method:'POST'});
       // Let the clients receive the reset and finish the preceding animation.
       await a.waitForTimeout(1750);
-      await Promise.all([play(b,phase),play(a,phase)]);
+      await b.evaluate(name => { window.combatTrial = combatQA.replay(name); }, phase);
+      const trials = await Promise.allSettled([b.evaluate(() => window.combatTrial),play(a,phase)]);
+      const failures = trials.filter(result => result.status === 'rejected');
+      if (failures.length) throw Error(JSON.stringify({ phase, events, errors: failures.map(result => result.reason.message) }));
       const impacts = events.filter(e => e.to === 0 && e.t === 'impact');
+      if (phase === 'late-entry') {
+        const punch = events.find(e => e.to === 0 && e.t === 'punch');
+        assert(punch?.heavy && punch.target === undefined);
+        assert(impacts.length === 1 && impacts[0].action === punch.action && impacts[0].heavy);
+        assert.equal(events.filter(e => e.to === 1 && e.t === 'impact').length,1);
+      }
       if (phase === 'break') assert(impacts[0]?.guardBroken && impacts[1]?.blocked);
       if (phase === 'clean') assert(impacts[0]?.heavy && !impacts[0].guardBroken && impacts[1]?.blocked);
       if (phase === 'miss') assert(events.some(e => e.t === 'miss') && impacts.length === 1 && !impacts[0].blocked);
@@ -314,11 +355,18 @@ if (!automated) {
       console.log(JSON.stringify({ phase, impacts }));
     }
     await b.close();
-    for (const phase of ['hitch','reduced','brace-repeat','brace-counter','brace-break','brace-police']) {
+    for (const phase of ['hitch','late-npc','reduced','brace-repeat','brace-counter','brace-break','brace-police']) {
       const setting = phase === 'reduced' ? '&reduce=1' : phase.startsWith('brace-') && phase !== 'brace-police' ? '&npcOnly=1' : '';
       await a.goto(url+'/?side=a'+setting);
       await ready(a,0);
+      const mark = events.length;
       const { history,frames,impact } = await play(a,phase);
+      if (phase === 'late-npc') {
+        const room = events.slice(mark);
+        const swing = room.find(e => e.t === 'punch');
+        assert(swing?.heavy && swing.target === undefined && room.some(e => e.t === 'miss' && e.action === swing.action));
+        assert.equal(history.filter(entry => entry.text === 'Heavy hit').length,1);
+      }
       console.log(JSON.stringify({ phase,history,frames,impact }));
     }
     assert.deepEqual(errors,[]);
