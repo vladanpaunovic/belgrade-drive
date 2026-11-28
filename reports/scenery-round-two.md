@@ -4,6 +4,8 @@ The left column in each comparison is a fresh production build of `42317eb`. The
 
 [Zemun streets and plaza](scenery-round-two-zemun.webp) · [Mladenovac and four outer streets](scenery-round-two-districts.webp) · [Novi Beograd and the skyline](scenery-round-two-skyline.webp)
 
+[Four matched drives, 19 seconds](city-driving-comparison.mp4). The original game is on the left and the integrated game at `3ceb37c` is on the right. A passenger fixture and the same lead car travel at 40 km/h on each side. The film shows Gundulićeva, Mladenovac, the wooded road at Put za Koloniju and the Konjarnik approach to Rudo. This build includes the [woodland canopy](woodland-canopy.md) and [calibrated apartment heights](osm-apartment-heights.md). The footage shows streets as they render during travel.
+
 ## What changed
 
 - **Zemun.** Ten photographed wall faces on six mapped buildings retain whole elevations, including period ornament and street-level doors. Karamata House, Glavna 7 and 12, Spirta House, the post office and Magistrat use photographs matched to their own footprints. The renderer streams two separately licensed atlases with Zemun and displays the modelled walls during loading. Photograph dates vary. Signs and people visible in the images are part of those historical captures.
