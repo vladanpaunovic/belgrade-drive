@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 
 const data = new URL('../public/data/city/',import.meta.url);
 const load = file => JSON.parse(readFileSync(new URL(file,data)));
-const districts = {surcin:'Surčin',obrenovac:'Obrenovac',barajevo:'Barajevo',grocka:'Grocka'};
+const districts = {surcin:'Surčin',obrenovac:'Obrenovac',barajevo:'Barajevo',grocka:'Grocka',mladenovac:'Mladenovac'};
 
 export function sampleResidentialRoute(district,{names,nodes,ways}) {
   const {locations,tileSize,tiles} = load('manifest.json');

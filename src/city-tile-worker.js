@@ -39,11 +39,12 @@ self.onmessage = ({data}) => {
     centerHeight = createTerrain(config.elevations).height;
     return;
   }
-  const {key,raw,neighbours,hidden} = data;
+  const {key,raw,neighbours,hidden,urbanCanopy} = data;
   try {
     const {core,size,step} = config;
     const tile = readTileGeometry(raw,key,size,step);
     tile.storefronts = storefronts[key];
+    tile.urbanCanopy = urbanCanopy;
     const rasters = new Map(neighbours.map(([k,raster])=>{
       const [i,j] = k.split('_').map(Number);
       return [k,rasterSample(raster,step,size,i*size,j*size)];

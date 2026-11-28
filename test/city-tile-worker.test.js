@@ -19,12 +19,15 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   raw.cover = [raw.cover[0], null, canopy.toString('base64')];
   const elevations = read('elevation.json'), core = read('stari-grad.json').bounds;
   const neighbour = read('city/-1_0.json');
+  const tree = Buffer.alloc(4);
+  tree.writeUInt32LE((200 | (425 << 11) | (13 << 22) | (17 << 27)) >>> 0);
+  const urbanCanopy = tree.toString('base64');
   let response;
   globalThis.self = {postMessage:(data,transfer)=>{response = structuredClone(data,{transfer});}};
   try {
     await import('../src/city-tile-worker.js');
     self.onmessage({data:{config:{core,size,step,elevations}}});
-    self.onmessage({data:{key,raw,neighbours:[['-1_0',neighbour.height]],hidden:[]}});
+    self.onmessage({data:{key,raw,neighbours:[['-1_0',neighbour.height]],hidden:[],urbanCanopy}});
   } finally {
     delete globalThis.self;
   }
@@ -33,6 +36,7 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront, materials.shrub];
   const tile = readTile(raw,key,size,step);
   tile.storefronts = storefronts[key];
+  tile.urbanCanopy = urbanCanopy;
   const center = createTerrain(elevations);
   const nextHeight = rasterSample(neighbour.height,step,size,-size,0);
   const height = (x,z)=>blendElevation(x,z,core,center.height,
@@ -81,6 +85,17 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
     assert.deepEqual(mesh.geometry.index?.array,expected.geometry.index?.array);
   }
   assert(restored.children.some(mesh => mesh.material.name === 'woodland'));
+  for (const material of [materials.treeSide,materials.treeFront]) {
+    const batch = restored.children.find(mesh => mesh.material === material);
+    const treeTransform = new THREE.Matrix4();
+    batch.getMatrixAt(batch.count-1,treeTransform);
+    const position = new THREE.Vector3(), scale = new THREE.Vector3();
+    treeTransform.decompose(position,new THREE.Quaternion(),scale);
+    assert.equal(position.x,-2*size+200);
+    assert.equal(position.z,425);
+    assert.equal(scale.y,13);
+    assert.ok(Math.abs(scale.x-8.5)<1e-5);
+  }
   assert.deepEqual(packedTypes,new Set(['color','normal']));
 });
 

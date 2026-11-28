@@ -70,6 +70,12 @@ Source: https://esa-worldcover.org/en/data-access
 Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
 The local tiles crop and resample the Map classes. Ground colours, furrows and individual tree positions are modelled from those classes.
 
+Meta and World Resources Institute (WRI) (2026), Version 2 High Resolution Canopy Height Maps (CHMv2).
+Source imagery for CHM © 2016 Vantor (https://www.vantor.com/).
+Source accessed 28 November 2026: https://registry.opendata.aws/dataforgood-fb-forestsv2/
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+The game's urban tree placements and dimensions are derived from CHMv2 height estimates, filtered against mapped features and simplified into tree models.
+
 The landmark photo JPEGs are resized and rendered as cropped façade projections:
 - National Museum of Serbia (DSC04612), Simon Legner (simon04), CC BY-SA 4.0.
   https://commons.wikimedia.org/wiki/File:National_Museum_of_Serbia_(DSC04612).jpg

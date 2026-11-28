@@ -9,6 +9,7 @@ import { createCityLandmarks } from './city-landmarks.js';
 import { buildingMeshes, cityMaterials } from './city-tile-mesh.js';
 import { findDispatchRoute } from './dispatch-route.js';
 import { vehiclePlacement } from './terrain.js';
+import { urbanCanopyLoader } from './urban-canopy.js';
 import { addZemunFortress, zemunFortressPoint, zemunWallFootprints } from './zemun-fortress.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -44,6 +45,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   const zemunFortressTile = keyAt(...zemunFortressPoint);
   const landmarks = createCityLandmarks(scene, keyAt, textures);
   const build = cityTileBuilder({core, size, step, elevations});
+  const loadCanopy = urbanCanopyLoader(import.meta.env.BASE_URL);
   let desired = new Set();
   let preparing = new Set();
   let detailX = Infinity, detailZ = Infinity;
@@ -121,14 +123,15 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   function load(key) {
     if (tiles.has(key)) return Promise.resolve(tiles.get(key));
     if (pending.has(key)) return pending.get(key);
-    const request = fetch(dataRoot + key + '.json').then(response=>{
+    const mapTile = fetch(dataRoot + key + '.json').then(response=>{
       if (!response.ok) throw new Error(`Could not load map tile ${key}`);
       return response.json();
-    }).then(async data=>{
+    });
+    const request = Promise.all([mapTile,loadCanopy(key)]).then(async ([data,urbanCanopy])=>{
       if (!active(key)) return;
       const neighbours = Array.from(tiles.values(), t=>[t.key,t.heightData]);
       const hidden = [...new Set(data.buildings.map(row=>row[3]).filter(id=>id && landmarks.has(id)))];
-      const {meshes,mini} = await build({key,raw:data,neighbours,hidden});
+      const {meshes,mini} = await build({key,raw:data,neighbours,hidden,urbanCanopy});
       if (!active(key)) {
         mini?.close();
         return;

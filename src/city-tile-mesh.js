@@ -13,6 +13,7 @@ import zemunFrontages from './zemun-frontages.json' with {type:'json'};
 import townFrontages from './town-frontages.json' with {type:'json'};
 import { surcinRoadside, addOverheadWires } from './surcin-roadside.js';
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
+import { urbanTrees } from './urban-canopy.js';
 import { addWoodland, woodlandMaterial } from './woodland.js';
 
 const { lerp } = THREE.MathUtils;
@@ -688,14 +689,20 @@ function tileTrees(group, tile, height, tree, core, size) {
     group.add(planting);
   }
   for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
+  const localTrees = [...(tile.surcinRoadside?.trees ?? [])];
+  if (tile.key === '-9_1') localTrees.push(poplar);
+  for (const tree of urbanTrees(tile.urbanCanopy,tile.left,tile.top)) {
+    const [x,z,,,width] = tree;
+    if (!localTrees.some(([px,pz])=>Math.hypot(px-x,pz-z) < width/2+3)) positions.push(tree);
+  }
   const filtered = positions.filter(outsideCore);
   if (!filtered.length) return;
   const billboards = [new THREE.InstancedMesh(geometry, side, filtered.length),new THREE.InstancedMesh(geometry, front, filtered.length)];
-  for (const [index,[x,z,yard]] of filtered.entries()) {
+  for (const [index,[x,z,yard,canopyHeight,canopyWidth]] of filtered.entries()) {
     const hash = Math.sin(x * 12.79 + z * 16.3);
-    const scale = yard === 4 ? 15.2 : yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
-      lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5);
-    matrix.scale.set(scale * (yard === 4 ? .27 : yard === 3 ? .92 : .82),scale,scale);
+    const scale = canopyHeight ?? (yard === 4 ? 15.2 : yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
+      lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5));
+    matrix.scale.set(canopyWidth ?? scale * (yard === 4 ? .27 : yard === 3 ? .92 : .82),scale,scale);
     matrix.position.set(x,height(x,z)+.04,z);
     for (let i = 0; i < 2; i++) {
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
