@@ -49,9 +49,11 @@ export function restoreCityTile(key, packets, materials) {
       mesh.count = mesh.instanceMatrix.count;
       mesh.boundingSphere = sphere;
     } else {
-      const geometry = new THREE.BufferGeometry();
-      for (const {name,array,itemSize,normalized} of packet.attributes) {
-        geometry.setAttribute(name,new THREE.BufferAttribute(array,itemSize,normalized));
+      const geometry = packet.instanceCount === undefined ? new THREE.BufferGeometry() : new THREE.InstancedBufferGeometry();
+      if (geometry.isInstancedBufferGeometry) geometry.instanceCount = packet.instanceCount;
+      for (const {name,array,itemSize,normalized,instanced} of packet.attributes) {
+        const Attribute = instanced ? THREE.InstancedBufferAttribute : THREE.BufferAttribute;
+        geometry.setAttribute(name,new Attribute(array,itemSize,normalized));
       }
       if (packet.index) geometry.setIndex(new THREE.BufferAttribute(packet.index,1));
       geometry.boundingSphere = sphere;

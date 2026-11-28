@@ -36,7 +36,7 @@ for (const key of tiles) {
     } else {
       for (const a of m.attributes) bytes+=a.array.byteLength;
       bytes+=m.index?.byteLength??0;
-      visibleTriangles+=(m.index?.length ?? m.attributes.find(a=>a.name==='position').array.length/3)/3;
+      visibleTriangles+=(m.instanceCount ?? 1) * (m.index?.length ?? m.attributes.find(a=>a.name==='position').array.length/3)/3;
     }
   }
   sizes.push({key,value:bytes}); triangles.push({key,value:visibleTriangles});

@@ -5,7 +5,7 @@ import { buildCityTile } from './city-tile-mesh.js';
 
 // Material names travel with the geometry. Textures and GPU materials stay on the renderer thread.
 const materials = {};
-for (const name of ['grass','fields','walls','roofs','cityFacade','asphalt','paths','setts','details','water','usceGlass','stopText','treeSide','treeFront']) {
+for (const name of ['grass','fields','walls','roofs','cityFacade','asphalt','paths','setts','details','water','usceGlass','stopText','treeSide','treeFront','woodland']) {
   materials[name] = new THREE.MeshBasicMaterial({name});
 }
 materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0),materials.treeSide,materials.treeFront];
@@ -59,10 +59,12 @@ self.onmessage = ({data}) => {
         mesh.computeBoundingSphere();
         packet.sphere = mesh.boundingSphere;
       } else {
-        geometry.computeBoundingSphere();
+        if (geometry.isInstancedBufferGeometry) packet.instanceCount = geometry.instanceCount;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         packet.sphere = geometry.boundingSphere;
         packet.attributes = Object.entries(geometry.attributes).map(([name,attribute])=>{
           const packed = packAttribute(name,attribute);
+          if (attribute.isInstancedBufferAttribute) packed.instanced = true;
           transfers.push(packed.array.buffer);
           return packed;
         });

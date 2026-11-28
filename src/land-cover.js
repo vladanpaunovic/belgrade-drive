@@ -6,12 +6,17 @@ const greenCrop = new Color('#8e9e52');
 const open = new Color('#91a676');
 const wood = new Color('#627a51');
 const decode = data => Uint8Array.from(atob(data), char => char.charCodeAt(0));
+const category = (bytes, i) => (bytes[i >> 2] >> ((i & 3) * 2)) & 3;
+const jitter = (x, z) => {
+  const seed = Math.imul(x, 73856093) ^ Math.imul(z, 19349663);
+  return Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0;
+};
 
 export function groundCover({cover, left, top}, size) {
   if (!cover) return;
   const bytes = decode(cover[0]);
   const stride = size / CELL + 2;
-  const land = index => (bytes[index >> 2] >> ((index & 3) * 2)) & 3;
+  const land = index => category(bytes, index);
   const field = new Color(), shade = new Color(), below = new Color();
   const palette = [null, field, open, wood];
   const sample = { shade, crop: 0 };
@@ -45,11 +50,24 @@ export function woodlandTrees({cover, left, top}, size) {
     const x = left + (i % stride) * CELL;
     const z = top + Math.floor(i / stride) * CELL;
     // The importer tests this same jittered point against the 10 m pixels and OSM geometry.
-    const seed = Math.imul(x, 73856093) ^ Math.imul(z, 19349663);
-    const jitter = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0;
-    positions.push([x + 3 + jitter % 19, z + 3 + (jitter >>> 8) % 19]);
+    const hash = jitter(x, z);
+    positions.push([x + 3 + hash % 19, z + 3 + (hash >>> 8) % 19]);
   }
   return positions;
+}
+
+export function* canopyCells({cover, left, top}, size) {
+  if (!cover?.[2]) return;
+  const bytes = decode(cover[2]);
+  const stride = size / CELL;
+  for (let i = 0; i < stride * stride; i++) {
+    const tier = category(bytes, i);
+    if (!tier) continue;
+    const x = left + (i % stride) * CELL;
+    const z = top + Math.floor(i / stride) * CELL;
+    const hash = jitter(x, z);
+    yield [x + 8 + hash % 9, z + 8 + (hash >>> 8) % 9, tier, hash >>> 25];
+  }
 }
 
 export function addCropSurface(shader) {

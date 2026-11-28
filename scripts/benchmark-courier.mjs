@@ -34,6 +34,8 @@ const districtRoutes = {
   rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
   woodland:{name:'Put za Koloniju woodland',points:[[2338.1,16839.9],[1761.9,17435.4]],
     streets:['Put za Koloniju'],captureMeters:100},
+  mostanica:{name:'Mala Moštanica woodland',points:[[-12880,18291.5],[-13210.4,17531.8]],
+    streets:['Palih boraca Male Moštanice'],captureMeters:160},
   fields:{name:'Fields at Manastir Fenek',points:[[-17675.6,8491.7],[-16845.8,8308.1]],
     streets:['Manastir Fenek'],captureMeters:310},
 };

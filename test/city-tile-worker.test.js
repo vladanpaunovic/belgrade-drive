@@ -10,6 +10,9 @@ import {createTerrain} from '../src/terrain.js';
 test('transferred tile preserves geometry, instance placement, bounds, and shadows',async () => {
   const read = name=>JSON.parse(readFileSync(new URL('../public/data/'+name,import.meta.url)));
   const raw = read('city/-2_0.json'), key = '-2_0', size = 1536, step = 48;
+  const canopy = Buffer.alloc((size/24)**2/4);
+  canopy[0] = 0b111001;
+  raw.cover = [raw.cover[0], null, canopy.toString('base64')];
   const elevations = read('elevation.json'), core = read('stari-grad.json').bounds;
   const neighbour = read('city/-1_0.json');
   let response;
@@ -40,8 +43,16 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
     assert.equal(mesh.receiveShadow,expected.receiveShadow);
     const object = mesh.isInstancedMesh ? mesh : mesh.geometry;
     const reference = mesh.isInstancedMesh ? expected : expected.geometry;
-    reference.computeBoundingSphere();
+    if (!reference.boundingSphere) reference.computeBoundingSphere();
     assert(object.boundingSphere.equals(reference.boundingSphere));
+    if (mesh.material.name === 'woodland') {
+      assert(mesh.geometry.isInstancedBufferGeometry);
+      assert.equal(mesh.geometry.instanceCount,expected.geometry.instanceCount);
+      assert(mesh.geometry.instanceCount > 0);
+      assert(mesh.geometry.attributes.canopyCenter.isInstancedBufferAttribute);
+      assert(mesh.geometry.attributes.canopyShape.isInstancedBufferAttribute);
+      assert(mesh.geometry.attributes.canopyShape.normalized);
+    }
     if (mesh.isInstancedMesh) {
       assert.equal(mesh.count,expected.count);
       assert.deepEqual(mesh.instanceMatrix.array,expected.instanceMatrix.array);
@@ -64,5 +75,6 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
     }
     assert.deepEqual(mesh.geometry.index?.array,expected.geometry.index?.array);
   }
+  assert(restored.children.some(mesh => mesh.material.name === 'woodland'));
   assert.deepEqual(packedTypes,new Set(['color','normal']));
 });

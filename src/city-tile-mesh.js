@@ -8,6 +8,7 @@ import { roadSurface } from './road-surface.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
 import { boxRelief } from './frontages.js';
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
+import { addWoodland, woodlandMaterial } from './woodland.js';
 
 const { lerp } = THREE.MathUtils;
 const color = hex => new THREE.Color(hex);
@@ -44,6 +45,11 @@ export function cityMaterials(textures, wetness) {
     fortressStone: material(textures.fortressStone, { roughness: 0.96 }),
     details: material(null, { roughness: 0.83 }),
     water: material(null, { color: '#527d85', roughness: 0.31, metalness: 0.19, envMapIntensity: 0.5 }),
+    get woodland() {
+      const canopyMaterial = woodlandMaterial();
+      Object.defineProperty(this, 'woodland', { value: canopyMaterial });
+      return canopyMaterial;
+    },
     get usceGlass() {
       const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/landmarks/usce-fronts.webp`);
       map.colorSpace = THREE.SRGBColorSpace;
@@ -375,7 +381,7 @@ function tileTrees(group, tile, height, tree, core, size) {
       positions.push([x,z]);
     }
   }
-  for (const [ring] of tile.parks) {
+  for (const [ring, ...holes] of tile.parks) {
     const xs = ring.map(point => point[0]), zs = ring.map(point => point[1]);
     const minX = Math.max(tile.left, Math.min(...xs)), maxX = Math.max(...xs);
     const minZ = Math.max(tile.top, Math.min(...zs)), maxZ = Math.max(...zs);
@@ -383,7 +389,9 @@ function tileTrees(group, tile, height, tree, core, size) {
       for (let x = minX + 16; x < maxX; x += 31) {
         const px = x + Math.sin(z*13.63+x*0.51)*10;
         const pz = z + Math.cos(x*2.44+z*3.27)*10;
-        if (signedDistance(px,pz,ring) < -4) positions.push([px,pz]);
+        if (signedDistance(px,pz,ring) < -4 && holes.every(hole => signedDistance(px,pz,hole) >= 4)) {
+          positions.push([px,pz]);
+        }
       }
     }
   }
@@ -421,5 +429,6 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step);
   addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers);
   tileTrees(group, tile, height, materials.tree, core, size);
+  addWoodland(group, tile, height, size, materials);
   return group;
 }
