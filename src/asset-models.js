@@ -6,31 +6,31 @@ import { vehicleSpecs } from './vehicles.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files = {
-  yugo: 'yugo-koral-55.glb',
-  fica: 'zastava-750-fica.glb',
-  stojadin: 'zastava-101-stojadin.glb',
-  golf6: 'traffic/golf-vi.glb',
-  polo: 'traffic/polo-v.glb',
-  passat: 'traffic/passat-b5.glb',
-  a4: 'traffic/audi-a4-avant.glb',
-  astra: 'traffic/astra-gtc.glb',
-  octavia: 'traffic/octavia-combi.glb',
-  tiguan: 'traffic/tiguan.glb',
+  yugo: 'yugo-koral-55.glb.gz',
+  fica: 'zastava-750-fica.glb.gz',
+  stojadin: 'zastava-101-stojadin.glb.gz',
+  golf6: 'traffic/golf-vi.glb.gz',
+  polo: 'traffic/polo-v.glb.gz',
+  passat: 'traffic/passat-b5.glb.gz',
+  a4: 'traffic/audi-a4-avant.glb.gz',
+  astra: 'traffic/astra-gtc.glb.gz',
+  octavia: 'traffic/octavia-combi.glb.gz',
+  tiguan: 'traffic/tiguan.glb.gz',
   punto: 'punto-gt.glb',
-  fountain: 'cukur-fountain.glb',
+  fountain: 'cukur-fountain.glb.gz',
   lamp: 'street/street_lamp_01.glb',
   bench: 'street/painted_wooden_bench.glb',
   cafe: 'street/outdoor_table_chair_set_01.glb',
   bin: 'street/metal_trash_can.glb',
   planter: 'street/planter_box_01.glb',
   manhole: 'street/water_manhole_cover.glb',
-  tree: 'street/tree_small_02.glb',
-  player: 'people/miki.glb',
-  caci: 'people/caci.glb',
-  student: 'people/student.glb',
-  walker: 'people/Female_Adult_03.glb',
+  tree: 'street/tree_small_02.glb.gz',
+  player: 'people/miki.glb.gz',
+  caci: 'people/caci.glb.gz',
+  student: 'people/student.glb.gz',
+  walker: 'people/Female_Adult_03.glb.gz',
   neighbor: 'people/Male_Adult_01.glb',
-  commuter: 'people/Female_Adult_14.glb',
+  commuter: 'people/Female_Adult_14.glb.gz',
   local: 'people/Male_Adult_07.glb',
   rade: 'people/Male_Adult_06.glb',
 };
@@ -68,8 +68,24 @@ const plateMounts = {
 };
 const originalPlateMaterials = new Set(['LicenseWhite', 'LicenseYellow', 'gt_license']);
 
+async function unpackModel(response) {
+  // Fetch already decodes HTTP Content-Encoding.
+  if (response.headers.get('content-encoding') === 'gzip') return response.arrayBuffer();
+  if (typeof DecompressionStream === 'function') {
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  const [{ gunzipSync }, bytes] = await Promise.all([
+    import('three/addons/libs/fflate.module.js'), response.arrayBuffer(),
+  ]);
+  return gunzipSync(new Uint8Array(bytes)).buffer;
+}
+
 async function loadGLTF(file) {
-  return loader.loadAsync(`${import.meta.env.BASE_URL}models/${file}`);
+  const url = `${import.meta.env.BASE_URL}models/${file}`;
+  if (!file.endsWith('.gz')) return loader.loadAsync(url);
+  const response = await fetch(url);
+  if (!response.ok || !response.body) throw new Error(`Could not load ${file}: ${response.status}`);
+  return loader.parseAsync(await unpackModel(response), THREE.LoaderUtils.extractUrlBase(url));
 }
 
 export async function loadModel(file) {

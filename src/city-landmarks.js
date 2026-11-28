@@ -13,7 +13,7 @@ const registry = {
   rudo,
 };
 
-export async function loadGardos() {
+async function loadGardos() {
   try {
     const scan = await loadModel('scans/gardos.glb');
     scan.updateMatrixWorld(true);
@@ -64,29 +64,45 @@ export async function loadGardos() {
   }
 }
 
-export function createCityLandmarks(scene, tileKey, textures, gardos) {
+export function createCityLandmarks(scene, tileKey, textures) {
   const byTile = new Map();
   const templates = new Map();
-  // Prepare the skyline at startup. Its visibility follows resident map tiles.
-  for (const site of [...sites,...skyline]) {
-    const model = site.id === 'gardos' ? gardos : templates.get(site.id)?.clone() ?? registry[site.id](textures);
-    if (!model) continue;
-    if (site.id === 'rudo' && !templates.has(site.id)) templates.set(site.id,model);
+  const gardos = sites.find(site => site.id === 'gardos');
+  const gardosTile = tileKey(...gardos.point);
+  let gardosRequest, gardosAvailable = false;
+
+  function register(site, model) {
     if (site.yaw !== undefined) model.rotation.y = site.yaw;
     model.name = site.name;
     model.visible = false;
-    scene.add(model);
     const key = tileKey(...site.point);
     if (!byTile.has(key)) byTile.set(key, []);
     byTile.get(key).push({point:site.point,model});
   }
+  for (const site of [...sites,...skyline]) {
+    if (site === gardos) continue;
+    const model = templates.get(site.id)?.clone() ?? registry[site.id](textures);
+    if (site.id === 'rudo' && !templates.has(site.id)) templates.set(site.id,model);
+    register(site, model);
+    scene.add(model);
+  }
 
   return {
-    has: id => id === 'gardos' ? Boolean(gardos) : Object.hasOwn(registry, id),
+    prepare(key) {
+      if (key !== gardosTile) return;
+      // Keep the mapped building if the scan fails, and only attach the scan to an active tile.
+      return gardosRequest ??= loadGardos().then(model => {
+        if (!model) return;
+        register(gardos, model);
+        gardosAvailable = true;
+      });
+    },
+    has: id => id === 'gardos' ? gardosAvailable : Object.hasOwn(registry, id),
     show(key, height) {
       for (const {point:[x,z],model} of byTile.get(key) ?? []) {
         model.position.set(x, height(x,z), z);
         model.visible = true;
+        if (!model.parent) scene.add(model);
       }
     },
     hide(key) {

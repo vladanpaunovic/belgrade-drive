@@ -6,7 +6,7 @@ import { bindCameraInput } from './camera-input.js';
 import { createCameraLook } from './camera-look.js';
 import { createCarDriver } from './car-driver.js';
 import { buildCity } from './city.js';
-import { landmarkVisits, loadGardos } from './city-landmarks.js';
+import { landmarkVisits } from './city-landmarks.js';
 import { setupCityMap } from './city-map.js';
 import { createNavigation } from './navigation.js';
 import { createCafePatrons } from './cafe-patrons.js';
@@ -88,15 +88,15 @@ function makeScene() {
   return { scene, renderer, sun, ambient };
 }
 
-async function loadMaterials(renderer, scene, onProgress) {
+function loadMaterials(renderer, scene, onProgress) {
   const loader = new THREE.TextureLoader();
   const names = {
     asphalt: 'asphalt.jpg', asphaltNormal: 'asphalt-normal.jpg',
     paving: 'paving.jpg', pavingNormal: 'paving-normal.jpg',
     setts: 'sett-paving.jpg', settsNormal: 'sett-paving-normal.jpg',
-    stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.jpg', grass: 'grass.jpg',
-    heritage: 'heritage-facades.jpg', modern: 'modern-facades.jpg', cityFacade: 'city-facades.webp',
-    museum: 'landmarks/museum.jpg', theatre: 'landmarks/theatre.jpg', rectorate: 'landmarks/rectorate.jpg',
+    stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.webp', grass: 'grass.jpg',
+    heritage: 'heritage-facades.webp', modern: 'modern-facades.webp', cityFacade: 'city-facades.webp',
+    museum: 'landmarks/museum.webp', theatre: 'landmarks/theatre.webp', rectorate: 'landmarks/rectorate.webp',
     museumVasina: 'landmarks/museum-vasina.jpg', mural: 'landmarks/zmaj-jovina-mural.jpg',
     photographed: 'landmarks/stari-grad-frontages.webp',
     ...Object.fromEntries(photoSheets.map(sheet => [sheet.key, sheet.file])),
@@ -114,21 +114,24 @@ async function loadMaterials(renderer, scene, onProgress) {
     generator.dispose();
     hdr.dispose();
   }).then(track);
-  const sky = loader.loadAsync(texturePath + 'sky.jpg').then(background => {
+  const sky = loader.loadAsync(texturePath + 'sky.webp').then(background => {
     background.colorSpace = THREE.SRGBColorSpace;
     background.mapping = THREE.EquirectangularReflectionMapping;
     scene.background = background;
   }).then(track);
-  const textures = Promise.all(Object.entries(names).map(async ([key, file]) => {
-    const texture = await loader.loadAsync(texturePath + file);
+  const textures = {};
+  const images = Object.entries(names).map(([key, file]) => new Promise((resolve, reject) => {
+    const texture = loader.load(texturePath + file, resolve, undefined, reject);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (!key.endsWith('Normal')) texture.colorSpace = THREE.SRGBColorSpace;
+    textures[key] = texture;
+  }).then(texture => {
     renderer.initTexture(texture);
-    return track([key, texture]);
+    track();
   }));
-  const [entries] = await Promise.all([textures, environment, sky]);
-  return Object.fromEntries(entries);
+  // The tile meshes can bind these texture objects while their images are still downloading.
+  return { textures, ready: Promise.all([...images, environment, sky]) };
 }
 
 function setupInput(onAction, onMovement, paused) {
@@ -1032,27 +1035,29 @@ async function init() {
       if (!response.ok) throw new Error(`${file} failed to load: ${response.status}`);
       return response.json();
     });
-    const mapFiles = [loadData('stari-grad.json'), loadData('elevation.json'), cityManifest(), loadGardos()];
+    const mapFiles = [loadData('stari-grad.json'), loadData('elevation.json'), cityManifest()];
     const trackMap = countCompletedLoads(mapFiles.length, fraction => loading.report('map', fraction));
-    const [[map, elevations, manifest, gardos], textures, sourceModels] = await Promise.all([
-      Promise.all(mapFiles.map(file => file.then(trackMap))),
-      loadMaterials(renderer, scene, fraction => loading.report('materials', fraction)),
-      loadSourceModels(fraction => loading.report('models', fraction)),
-    ]);
-    const centerTerrain = createTerrain(elevations);
+    const { textures, ready: materialsReady } = loadMaterials(renderer, scene, fraction => loading.report('materials', fraction));
     const wetness = { value: 0 };
     const vehicleWeather = { wetness, snow: { value: 0 } };
-    const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness, gardos });
-    const [layout, lightFortress] = await Promise.all([
-      Promise.resolve().then(() => {
-        const center = new THREE.Group();
-        const layout = buildCity(center, map, textures, centerTerrain, wetness);
-        freezeStaticTransforms(center);
-        scene.add(center);
-        return layout;
-      }),
-      Promise.resolve().then(() => buildFortress(scene, map, centerTerrain, textures)),
-      cityWorld.prepare(...spawn),
+    const cityReady = Promise.all(mapFiles.map(file => file.then(trackMap))).then(async ([map, elevations, manifest]) => {
+      const centerTerrain = createTerrain(elevations);
+      const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness });
+      const [layout, lightFortress] = await Promise.all([
+        Promise.resolve().then(() => {
+          const center = new THREE.Group();
+          const layout = buildCity(center, map, textures, centerTerrain, wetness);
+          freezeStaticTransforms(center);
+          scene.add(center);
+          return layout;
+        }),
+        Promise.resolve().then(() => buildFortress(scene, map, centerTerrain, textures)),
+        cityWorld.prepare(...spawn),
+      ]);
+      return { map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress };
+    });
+    const [{ map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress }, sourceModels] = await Promise.all([
+      cityReady, loadSourceModels(fraction => loading.report('models', fraction)), materialsReady,
     ]);
     loading.report('city', .5);
     const { terrain, blocked: worldBlocked } = cityWorld;

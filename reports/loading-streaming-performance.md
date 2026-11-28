@@ -1,108 +1,75 @@
 # Belgrade Drive loading and streaming benchmark
 
-Baseline was `42317eb`, built in production mode. Use the same benchmark scripts against both builds because the original passenger replay tied snapshot ticks to input acknowledgments. Passengers send no driving inputs, so that fixture stopped accepting positions after the first snapshot.
+## Startup changes
 
-## Rerun
+- Load the 2,091,708-byte Gardoš scan with its Zemun tile. The tile keeps the mapped tower if the scan fails. A completed scan replaces the mapped building mesh when the tile is active. The tile's collision footprints stay available in both cases.
+- Store 17 startup GLBs as gzip files, saving 3,063,454 bytes. Each decompresses byte-for-byte to the baseline file, including geometry, materials, texture data, skeletons and animations. The client handles raw gzip files, hosts that set `Content-Encoding: gzip` and browsers without native stream decompression.
+- Encode seven facade, roof and sky JPEGs as WebP at their original dimensions, saving 1,218,446 bytes. Decoded-image SSIM ranged from 0.985 to 0.994. The photographic survey atlases, normal maps and HDR environment retain their existing encodings.
+- Start downtown geometry and the first city tile as soon as map data is ready. The texture objects are already available for material assignment while their images download. The client still waits for the startup assets and spawn tile preparation before letting the player enter.
 
-From this checkout, install dependencies and build the production client.
+Together, the asset changes remove **6,373,608 bytes** of downtown startup downloads. Overall completed page bytes can vary because the browser also starts asynchronous artwork, speech and scheduled transit requests.
+
+## Matched builds and measurements
+
+Baseline `a77c487` and the optimized working tree were built with Vite in production mode. Both served the resulting directories via Python's HTTP server without HTTP response compression. The application-level GLB gzip files are part of the optimized build. A CDN serving compressed baseline GLBs may show a smaller difference.
+
+- Apple M5 Mac17,2 with 24 GiB RAM, macOS 27.0.1, Node 24.12.0 and headless Chrome 158.0.8127.37 using ANGLE Metal.
+- A fresh browser context and disabled HTTP cache for each startup sample. Constrained runs used 4× CPU throttling, 50 ms configured latency and 10 Mbit/s download. The scripted multiplayer welcome placed the player at the same downtown spawn. A real W key had to produce a forward command after the first playable canvas draw.
+- The 3 km courier replay used the rainy-night fixture, a 390 × 844 touch viewport and the same Mac GPU. CPU and network throttling began after startup. The replay drove passenger snapshots at 25 m/s over 120 seconds and checked for new tile requests and both Ušće street names.
+- Frame intervals come from animation timestamps. Callback time includes synchronous simulation, HUD, rendering and WebGL calls. GPU work that finishes asynchronously is outside that callback time.
+
+### First playable frame
+
+| Profile | Baseline median | Optimized median | Completed body bytes, baseline → optimized |
+| --- | ---: | ---: | ---: |
+| 4× CPU, 10 Mbit/s | 34.775 s | **27.903 s (−19.8%)** | 38,055,686 → 31,684,767 (−16.7%) |
+| Local network | 2.362 s | 2.525 s (+0.163 s) | 39,791,581 → 33,420,662 (−16.0%) |
+
+Constrained baseline samples were 34,599, 34,891 and 34,775 ms. Optimized samples were 28,365, 27,792 and 27,903 ms. One optimized attempt hit the loading screen's generic error and was rerun. The first optimized sample completed the scheduled transit download before the frame, so its byte count was 32,688,854. All successful samples completed four city tiles.
+
+Local-network baseline samples were 2,381, 2,362, 2,298, 2,298 and 2,369 ms. Optimized samples were 2,451, 2,525, 2,514, 2,548 and 2,544 ms.
+
+A separate smoke test entered with the Student and Stojadin, exercised both preview cameras, checked the submitted character and car, sent movement input and opened the city map. The Gardoš scan was absent from downtown resource requests and produced a WebGL draw at the Zemun spawn. Injecting a 503 for the scan still reached the playable frame at the Zemun spawn. Startup also completed when serving the GLBs with the gzip response header or disabling the browser's native decompression API.
+
+### Streamed driving
+
+Two runs at each revision. The first optimized replay ran before the optional legacy gzip decoder was added. Both optimized replays used Chrome's native decoder.
+
+| 120-second run | Baseline 1 | Baseline 2 | Optimized 1 | Optimized 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average FPS | 60.0 | 60.0 | 59.9 | 60.0 |
+| Frame interval p99 | 16.8 ms | 16.8 ms | 16.8 ms | 16.8 ms |
+| Slowest frame | 50.0 ms | 33.4 ms | 50.0 ms | 33.4 ms |
+| Frames over 50 ms | 0 | 0 | 0 | 0 |
+| Main-thread game callback p95 | 11.8 ms | 12.9 ms | 12.1 ms | 12.3 ms |
+| New city tiles fetched | 2 | 2 | 2 | 2 |
+| Bytes transferred during replay | 1,143,924 | 1,143,924 | 1,143,924 | 1,143,924 |
+
+## Reproduce
+
+Build each checkout and serve the generated files on a separate local port with the same command. Run benchmarks one at a time.
 
 ```sh
 npm ci
 npm run build
-npm run preview -- --port 4173 --strictPort
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 ```
 
-In a second terminal, point the same scripts at each build. Set `CHROME_PATH` to a Chromium executable and run one benchmark at a time. On macOS use the following path for Chrome.
+Run these commands against each build by changing `GAME_URL`. Use the same benchmark scripts for both builds.
 
 ```sh
 export CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 export GAME_URL=http://127.0.0.1:4173
 
-node scripts/benchmark-startup.mjs
-CONSTRAINED=1 RUNS=2 node scripts/benchmark-startup.mjs
+RUNS=5 node scripts/benchmark-startup.mjs
+CONSTRAINED=1 RUNS=3 STARTUP_PROFILE=/tmp/belgrade-startup node scripts/benchmark-startup.mjs
 FIRST_RUN=1 RUNS=1 node scripts/benchmark-startup.mjs
 FULL_ROUTE=1 STREAM_ROUTE=1 PROFILE=mobile CONSTRAINED=1 node scripts/benchmark-courier.mjs
-node scripts/benchmark-city-tiles.mjs
+npm test
 ```
 
-Build and serve the baseline from a separate checkout.
+The models were packed with `gzip -n -9`. The JPEGs were encoded with `cwebp -q 92 -m 6 -sharp_yuv -metadata icc`, with quality 95 for the National Museum. The inputs are available at `a77c487`.
 
-```sh
-git worktree add --detach /tmp/belgrade-baseline 42317eb
-cd /tmp/belgrade-baseline
-npm ci
-npm run build
-npm run preview -- --port 4174 --strictPort
-```
+## Worker and collision coverage
 
-Run the browser scripts from the optimized checkout with `GAME_URL=http://127.0.0.1:4174`. For the matching drive setup, serve each build with `python3 -m http.server PORT --bind 127.0.0.1 --directory BUILD_DIR`. Run the tile sweep inside each revision. Set `STARTUP_PROFILE=/tmp/startup` to write Chrome CPU profiles during a separate diagnostic run.
-
-## What the benchmarks record
-
-- **Cold load** starts at navigation in a fresh Chrome context with its HTTP cache disabled. The first controllable frame is the first game-canvas draw to the backbuffer after the player joins, the game accepts input and the modal closes. The benchmark sends a real W key and requires a forward command to reach the fixture server. Returning-player runs seed only the saved profile. First-run mode fills and submits the actual character and car form.
-- **Streamed drive** replays passenger snapshots at 15 Hz over the first 3 km of the courier route at 25 m/s, with an additional car ahead. It checks both Ušće street names and requires new city tile requests during the measurement. Frame intervals use browser animation timestamps. The render callback timings include simulation, HUD, rendering and synchronous WebGL calls on the main thread. They exclude GPU execution that completes asynchronously.
-- **Worker sweep** builds geometry and checks packets across the manifest. It excludes live browser fetches, transfer, draw and GPU upload.
-
-## Changes
-
-The constrained startup profile sampled about 2.3 seconds in renderer texture initialization. The same profile exposed repeated distance and collision tests during downtown dressing. The route’s longest baseline frame occurred on Višnjićeva before the first streamed tile arrived, so the drive results include ongoing scene work and tile streaming.
-
-- Index nearby street segments and props once, then use the same ground-height and collision tests on the candidates. This removes repeated full-city scans during downtown construction and gameplay.
-- Start texture uploads as the images finish downloading and start the initial tile request while downtown geometry is built. The full scene still gets its shader and texture warmup before entry. The overview image loads when the map opens.
-- Keep the road and collision indexes in the browser and simulation server. The tile worker builds the same meshes and minimap without constructing those indexes a second time.
-- Bake transforms once for the downtown mesh group and newly installed streamed tiles. Lights, vehicles, pedestrians and other moving objects still update normally.
-
-## Results
-
-### First controllable frame
-
-Five cache-disabled desktop samples and two constrained samples per build. All used a saved player profile.
-
-| Profile | Baseline median | Optimized median | Change |
-| --- | ---: | ---: | ---: |
-| Desktop, local network | 2.998 s | 2.394 s | −20% |
-| Desktop, 4× CPU and 10 Mbit/s | 36.109 s | 32.244 s | −11% |
-
-Samples in run order, in milliseconds.
-
-| Profile | Baseline samples | Optimized samples |
-| --- | --- | --- |
-| Desktop | 2994, 2998, 3015, 3027, 2868 | 2405, 2394, 2372, 2366, 2441 |
-| Constrained | 35625, 36593 | 32465, 32022 |
-
-Four city tiles had completed in every sample. Page resource bytes completed by the control mark decreased from 37,649,035 to 36,998,739, primarily from deferring the city overview image.
-
-One first-run smoke pass per build verified onboarding, keyboard input and the city overview. The optimized pass reached first control in 2.582 s with automated form entry.
-
-### Streamed drive
-
-One 120-second run per build on the same route and settings.
-
-| Metric | Baseline | Optimized |
-| --- | ---: | ---: |
-| Average FPS | 57.2 | 60.0 |
-| Frame interval p99 | 33.4 ms | 16.8 ms |
-| Slowest frame | 66.7 ms | 33.3 ms |
-| Frames over 50 ms | 1 | 0 |
-| Main-thread game callback p95 | 21.7 ms | 12.6 ms |
-| New city tiles fetched | 2 | 2 |
-| Bytes transferred during replay | 1,135,255 | 1,135,255 |
-
-### Tile worker
-
-One sweep of all 1,539 tiles per build.
-
-| CPU mesh construction | Baseline | Optimized |
-| --- | ---: | ---: |
-| Median | 5.63 ms | 5.32 ms |
-| p95 | 24.34 ms | 23.63 ms |
-| Slowest tile (1_1) | 69.78 ms | 66.16 ms |
-
-Triangle and geometry byte distributions matched across both sweeps. The worker regression test compares transferred vertex and index arrays, instance matrices and bounds against the reference builder.
-
-## Environment and limits
-
-- Apple M5 Mac17,2 with 24 GiB RAM, macOS 27.0.1 and Node 24.12.0. Headless Chrome 158.0.8127.37 used ANGLE Metal. Production bundles were minified and served locally.
-- Cold-load tests used a 1440 × 900 viewport and an immediate fixture welcome at the default downtown spawn. This measures client startup through visible rendering and accepted keyboard input. Production CDN, authentication, multiplayer and live-feed delays are outside the fixture.
-- The constrained configuration uses Chrome 4× CPU throttling, 50 ms configured latency and a 10 Mbit/s download. It applies before navigation in the cold-load benchmark and starts after startup in the replay. The touch replay used a 390 × 844 viewport and a 643 × 1392 draw buffer. Both profiles used the Mac GPU.
-- The drive fixture fixes the weather to a rainy night. The replay covers one route and the fixture has no external traffic, live players or server load. The cold timing measures WebGL backbuffer submission while controls are available, with no compositor or physical display latency.
+The city tile worker builds building, road and park indexes for its scenery queries. This includes building clearance for street dressing and road frontage for facades. The browser separately builds its runtime road and collision indexes from each tile's source data. Only the runtime tile reader adds the water collision index. This change keeps the worker's mesh generation and the browser's collision inputs intact. The existing worker test compares its transferred mesh arrays, instance matrices and bounds with the reference builder.

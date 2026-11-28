@@ -27,7 +27,7 @@ export async function cityManifest() {
   return response.json();
 }
 
-export function createCityWorld({scene, manifest, center, terrain, elevations, textures, wetness, gardos}) {
+export function createCityWorld({scene, manifest, center, terrain, elevations, textures, wetness}) {
   const size = manifest.tileSize;
   const step = manifest.step;
   const coverage = manifest.coverage.map(shape => shape.map(decode));
@@ -42,7 +42,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   const keyAt = (x,z) => `${Math.floor(x/size)}_${Math.floor(z/size)}`;
   const billboards = createCityBillboards(keyAt);
   const zemunFortressTile = keyAt(...zemunFortressPoint);
-  const landmarks = createCityLandmarks(scene, keyAt, textures, gardos);
+  const landmarks = createCityLandmarks(scene, keyAt, textures);
   const build = cityTileBuilder({core, size, step, elevations});
   let desired = new Set();
   let preparing = new Set();
@@ -126,6 +126,11 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       return response.json();
     }).then(async data=>{
       if (!active(key)) return;
+      const landmarkReady = landmarks.prepare(key);
+      if (landmarkReady) {
+        await landmarkReady;
+        if (!active(key)) return;
+      }
       const neighbours = Array.from(tiles.values(), t=>[t.key,t.heightData]);
       const hidden = [...new Set(data.buildings.map(row=>row[3]).filter(id=>id && landmarks.has(id)))];
       const {meshes,mini} = await build({key,raw:data,neighbours,hidden});
