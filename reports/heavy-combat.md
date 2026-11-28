@@ -35,7 +35,7 @@ Two quick hits within 1.15 s can cue an engaged NPC to raise its guard after sta
 
 [Browser capture](npc-guard.mp4) · 7.5 s · 720 × 570. The first run shows two clean hits, the raised guard, a blocked third quick and the NPC landing its reply. The second shows the same opening followed by Heavy breaking the guard. Both runs use the usual keyboard handlers and rendered characters. The first uses a test-only setting to isolate the fight from police intervention.
 
-The 60 Hz test reproduces the stationary matchup for Miki, Ćaci and Student. Each NPC blocks the third quick, stays up through the sequence and lands a reply. The browser replay also holds Guard after the blocked quick, then lands a counter. After a guard break, it verifies a second Heavy can land using the local recovery timing. A separate replay checks that normal police intervention still stops the fight.
+The 60 Hz test reproduces the stationary matchup for Miki, Ćaci and Student. Each NPC blocks the third quick, stays up through the sequence and lands a reply. The browser replay also holds Guard after the blocked quick, then lands a counter. After a guard break it closes the gap and lands a quick for the fourth point of knockdown progress. A second heavy landed in three additional replays but traded away the opening in another. Its 640 ms wind-up leaves only about 10 ms before the NPC's earliest quick reply. A separate replay checks that normal police intervention still stops the fight.
 
 ## Ambient return hits
 

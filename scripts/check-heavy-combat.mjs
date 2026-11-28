@@ -136,9 +136,11 @@ async function replay(name) {
         const { npcGuard, remaining } = qa.state();
         if (npcGuard || remaining > 430) throw Error('Unexpected guard-break recovery');
         qa.key('KeyW', true);
-        await until(() => qa.state().remaining <= 0);
-        tap('KeyL');
-        await wait(190);
+        await until(() => {
+          const player = qa.state(), npc = qa.npcPosition();
+          return player.remaining <= 0 && Math.hypot(player.x - npc.x, player.z - npc.z) < 1.36;
+        });
+        tap('KeyJ');
         qa.key('KeyW', false);
         await feedback('Knockdown');
       } else {
