@@ -959,6 +959,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const guide = firstDrive && multiplayer.ready && !activity;
     const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
     const owned = multiplayer.own?.owned;
+    if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
+    else firstCarMarker.hidden = true;
     const seatHint = touch.matches ? 'Tap Car' : 'Press E';
     let welcomeTitle, welcomeDetail;
     if (guide && role === 'driver') {
@@ -966,8 +968,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       welcomeDetail = touch.matches ? 'Hold ↑ to pull away.' : 'Hold W to pull away.';
     } else if (guide && owned) {
       welcomeTitle = 'Find your car';
-      const near = starter && Math.hypot(x - starter.x, z - starter.z) < 3.2;
-      welcomeDetail = near ? `${seatHint} to get in.` : `Walk to the marked car. ${seatHint} when close.`;
+      if (!starter) welcomeDetail = 'Open Together to call your car to the curb.';
+      else if (Math.hypot(x - starter.x, z - starter.z) < 3.2) welcomeDetail = `${seatHint} to get in.`;
+      else if (firstCarMarker.hidden) welcomeDetail = `Follow the gold marker on the map. ${seatHint} when close.`;
+      else welcomeDetail = `Walk to the marked car. ${seatHint} when close.`;
     } else if (guide && firstMeeting?.player) {
       welcomeTitle = 'Meet your friend';
       welcomeDetail = `Walk to the same parked car. ${seatHint} to take a seat.`;
@@ -975,8 +979,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       welcomeTitle = 'Call your car';
       welcomeDetail = 'Open Together and choose Call my car.';
     }
-    if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
-    else firstCarMarker.hidden = true;
     const interaction = state.driving ? 'Exit car' : 'Take a seat';
     const title = activity?.title ?? welcomeTitle ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
