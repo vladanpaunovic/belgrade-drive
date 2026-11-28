@@ -118,13 +118,14 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   }
 
   const active = key => desired.has(key) || preparing.has(key);
-  function load(key) {
+  function load(key, after) {
     if (tiles.has(key)) return Promise.resolve(tiles.get(key));
     if (pending.has(key)) return pending.get(key);
-    const request = fetch(dataRoot + key + '.json').then(response=>{
+    const download = fetch(dataRoot + key + '.json').then(response=>{
       if (!response.ok) throw new Error(`Could not load map tile ${key}`);
       return response.json();
-    }).then(async data=>{
+    });
+    const request = Promise.all([download,after]).then(async ([data])=>{
       if (!active(key)) return;
       const neighbours = Array.from(tiles.values(), t=>[t.key,t.heightData]);
       const hidden = [...new Set(data.buildings.map(row=>row[3]).filter(id=>id && landmarks.has(id)))];
@@ -202,11 +203,15 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
 
   async function prepare(x,z) {
     const region = nearby(x,z);
-    if (!keys.has(keyAt(x,z))) throw new Error('Destination is outside the Belgrade map');
+    const homeKey = keyAt(x,z);
+    if (!keys.has(homeKey)) throw new Error('Destination is outside the Belgrade map');
     preparing = region;
     try {
-      await load(keyAt(x,z));
-      await Promise.allSettled([...region].filter(key=>key!==keyAt(x,z)).map(load));
+      const home = load(homeKey);
+      // Fetch in parallel while keeping the home elevation available for the seam meshes.
+      const neighbours = Promise.allSettled([...region].filter(key=>key!==homeKey).map(key=>load(key,home)));
+      await home;
+      await neighbours;
       await billboards.prepare(x,z);
       return true;
     } catch (error) {

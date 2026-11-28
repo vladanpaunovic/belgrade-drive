@@ -16,6 +16,8 @@ const firstRun = process.env.FIRST_RUN === '1';
 const assetChecks = process.env.ASSET_CHECKS === '1';
 const surfaceChecks = process.env.SURFACE_CHECKS === '1';
 const resetModel = process.env.RESET_MODEL === '1';
+const resetHome = process.env.RESET_HOME === '1';
+const waterfall = process.env.WATERFALL === '1';
 const profile = { name:'Replay', character:assetChecks || resetModel ? 'caci' : 'miki',
   carModel:assetChecks ? 'fica' : 'yugo' };
 const epoch = +new Date('2026-11-27T21:00:00Z');
@@ -143,6 +145,11 @@ try {
         await page.route('**/models/people/caci.glb.gz', route =>
           ++modelRequests === 1 ? route.abort('connectionreset') : route.continue());
       }
+      let homeRequests = 0;
+      if (resetHome) {
+        await page.route('**/data/city/0_0.json', route =>
+          ++homeRequests === 1 ? route.fulfill({status:503, body:''}) : route.continue());
+      }
       if (assetChecks) {
         await page.route('**/models/traffic/astra-gtc.glb.gz', route =>
           ++trafficRequests === 1 ? route.fulfill({status: 503, body:''}) : route.continue());
@@ -180,7 +187,7 @@ try {
           }
           if (msg.t === 'input') {
             own.ack = msg.input[0];
-            if (msg.input[1] > 0) acceptedInput.resolve();
+            if (msg.input[1] > 0) acceptedInput.resolve(Date.now());
           }
         });
       });
@@ -199,6 +206,12 @@ try {
         await cdp.send('Profiler.start');
       }
       await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:4173', {waitUntil: 'commit'});
+      if (resetHome) {
+        const retry = page.locator('#loading-retry');
+        await retry.waitFor({timeout:120000});
+        assert.equal(await page.evaluate(() => performance.getEntriesByName('benchmark-controllable').length), 0);
+        await Promise.all([page.waitForEvent('framenavigated', frame => frame === page.mainFrame()), retry.click()]);
+      }
       if (firstRun) {
         await page.locator('#player-name').fill('Replay', {timeout: 120000});
         if (profile.character !== 'miki') {
@@ -225,10 +238,13 @@ try {
         const {profile} = await cdp.send('Profiler.stop');
         await writeFile(`${process.env.STARTUP_PROFILE}.${run}.cpuprofile`, JSON.stringify(profile));
       }
-      let timeout;
+      let timeout, acceptedAt;
+      await page.evaluate(() => {
+        window.addEventListener('keydown', () => performance.mark('benchmark-first-input'), {once:true, capture:true});
+      });
       await page.keyboard.down('KeyW');
       try {
-        await Promise.race([acceptedInput.promise, new Promise((_, reject) => {
+        acceptedAt = await Promise.race([acceptedInput.promise, new Promise((_, reject) => {
           timeout = setTimeout(() => reject(new Error('Game did not send a forward command')), 5000);
         })]);
       } finally {
@@ -303,23 +319,27 @@ try {
         assert(await page.locator('#city-map').evaluate(dialog => dialog.open));
       }
       if (resetModel) assert.equal(modelRequests, 2, 'Interrupted model was retried once');
+      if (resetHome) assert.equal(homeRequests, 2, 'The failed spawn tile loaded on retry');
       assert.deepEqual(errors, []);
 
-      const result = await page.evaluate(diagnostics => {
+      const result = await page.evaluate(({diagnostics, waterfall, acceptedAt}) => {
         const mark = name => Math.round(performance.getEntriesByName('benchmark-' + name)[0].startTime);
         const controllableMs = performance.getEntriesByName('benchmark-controllable')[0].startTime;
         const resources = performance.getEntriesByType('resource').filter(resource => resource.responseEnd <= controllableMs);
         const gl = document.querySelector('#world canvas').getContext('webgl2');
         const info = gl.getExtension('WEBGL_debug_renderer_info');
         return { controllableMs: Math.round(controllableMs), firstDrawMs: mark('first-draw'),
+          firstInputMs: mark('first-input'), firstForwardMs: Math.round(acceptedAt - performance.timeOrigin),
           completedBytes: resources.reduce((bytes, resource) => bytes + resource.encodedBodySize, 0),
           ...(diagnostics && {largest: resources.toSorted((a, b) => b.encodedBodySize - a.encodedBodySize)
             .slice(0, 18).map(resource => [new URL(resource.name).pathname, resource.encodedBodySize, Math.round(resource.responseEnd)])}),
+          ...(waterfall && {waterfall: resources.map(resource => [new URL(resource.name).pathname,
+            resource.encodedBodySize, Math.round(resource.startTime), Math.round(resource.responseEnd)])}),
           completedTiles: resources.filter(resource => /\/data\/city\/-?\d+_-?\d+\.json$/.test(resource.name)).length,
           gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unreported',
           pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight],
         };
-      }, Boolean(process.env.STARTUP_PROFILE));
+      }, {diagnostics:Boolean(process.env.STARTUP_PROFILE), waterfall, acceptedAt});
       runs.push(result.controllableMs);
       console.log(JSON.stringify({run: run + 1, browser: browser.version(), constrained, firstRun, ...result}));
     } finally {

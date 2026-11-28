@@ -3,23 +3,26 @@ import * as THREE from 'three';
 export function cityTileBuilder(config) {
   const jobs = new Map();
   let worker;
+  function startWorker() {
+    worker = new Worker(new URL('./city-tile-worker.js',import.meta.url),{type:'module'});
+    worker.onerror = event => {
+      for (const job of jobs.values()) job.reject(new Error(event.message));
+      jobs.clear();
+      worker.terminate();
+      worker = undefined;
+    };
+    worker.onmessage = ({data}) => {
+      const job = jobs.get(data.key);
+      jobs.delete(data.key);
+      if (data.error) job.reject(new Error(data.error));
+      else job.resolve(data);
+    };
+    worker.postMessage({config});
+  }
+  // Download the worker's code while the first tile requests are in flight.
+  startWorker();
   return request => new Promise((resolve,reject)=>{
-    if (!worker) {
-      worker = new Worker(new URL('./city-tile-worker.js',import.meta.url),{type:'module'});
-      worker.onerror = event => {
-        for (const job of jobs.values()) job.reject(new Error(event.message));
-        jobs.clear();
-        worker.terminate();
-        worker = undefined;
-      };
-      worker.onmessage = ({data}) => {
-        const job = jobs.get(data.key);
-        jobs.delete(data.key);
-        if (data.error) job.reject(new Error(data.error));
-        else job.resolve(data);
-      };
-      worker.postMessage({config});
-    }
+    if (!worker) startWorker();
     jobs.set(request.key,{resolve,reject});
     worker.postMessage(request);
   });
