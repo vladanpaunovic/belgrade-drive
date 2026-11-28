@@ -1,5 +1,48 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Asset prioritization after `a669d6c`
+
+First control still waits for the player's selected avatar and garage car, the spawn geometry and its textured surfaces. Returning players skip the selection previews. A first-time player can make selections while the city loads, and each preview requests only the selected model. The game uses textured photo previews with the original atlas layout and progressively swaps in the original full-resolution images. Nearest billboard faces load at entry. Distant artwork loads on approach, and digital boards hold the previous ad while the next one downloads.
+
+Nearby traffic and other players have visible fallback models while their detailed assets load. Requests for the same source share a download. The client warms textures and shader programs before replacing at most one vehicle or player model per frame. A worker decodes full photos and the renderer uploads them in strips of at most 512 KiB per frame. The preview stays in use until the original texture and its mipmaps are ready. Scheduled transit data, character speech prefetch, and the Makedonska scan start after control.
+
+The cold startup fixture uses headless Chrome 158 on an Apple M5, a fresh 1440 × 900 context with disabled cache, and Python's uncompressed static hosting for both production builds. It measures the first drawn frame that can accept input and validates a real forward key command. Both builds use 4× CPU throttling, a 10 Mbit/s connection and 50 ms configured latency. Byte counts include resources whose bodies completed by that frame.
+
+### Measurements
+
+| Constrained cold startup, median of three | `a669d6c` | Updated | Reduction |
+| --- | ---: | ---: | ---: |
+| First control | 28.412 s | 15.315 s | 46.1% |
+| Completed response bodies | 32,756,195 bytes | 16,063,606 bytes | 51.0% |
+
+Baseline times were 27.915, 28.564 and 28.412 seconds. Updated times were 15.272, 15.315 and 15.407 seconds. Both builds prepared four city tiles before control.
+
+The active-driver fixture sends real W, A and D key events through the production client and advances the server pose with the shared driving simulation and mapped collision data. Both drives covered 260 m on Bulevar Nikole Tesle in 38 seconds. The 390 × 844 touch viewport used the Mac GPU with the 4× CPU and 10 Mbit/s limits applied after entry.
+
+| Active-driver metric | `a669d6c` | Updated |
+| --- | ---: | ---: |
+| Throttle / steering commands accepted | 435 / 241 | 430 / 243 |
+| FPS | 59.6 | 59.6 |
+| Frame interval p99 | 16.8 ms | 16.8 ms |
+| Game callback p95 | 10.1 ms | 10.8 ms |
+| Frames over 50 ms | 1 | 1 |
+| Slowest frame | 216.6 ms | 233.3 ms |
+
+Both slowest frames came immediately after entry. A second updated run had no frames over 50 ms. Profiling the intermediate implementation traced repeated 100–300 ms frame gaps to full-resolution photo decode and upload. The worker and incremental upload removed those photo stalls in the profiled replay. That replay still recorded two separate WebGL shader compilation spikes. These runs cover one route and one desktop GPU.
+
+### Reproduce
+
+Use the same production-build and static-hosting commands below on both revisions. Run one benchmark at a time.
+
+```sh
+CONSTRAINED=1 RUNS=3 STARTUP_PROFILE=/tmp/belgrade-startup node scripts/benchmark-startup.mjs
+ACTIVE_DRIVER=1 PROFILE=mobile CONSTRAINED=1 node scripts/benchmark-courier.mjs
+ASSET_CHECKS=1 RESET_MODEL=1 RUNS=1 node scripts/benchmark-startup.mjs
+ASSET_CHECKS=1 FIRST_RUN=1 RUNS=1 node scripts/benchmark-startup.mjs
+```
+
+The asset checks apply to the updated build. They verify first-time Ćaci and Fića previews and entry, honor a saved alternate car, and validate textured facades on the first controllable frame. Two nearby cars share one model load and its retry after an injected 503. A full-resolution photo recovers from an injected connection reset. The checks observe WebGL draws of the selected car, the local and streamed avatars, the temporary and detailed traffic models, and the preview and refined facades.
+
 ## Portrait Safari check
 
 Safari 27 on an iPhone 17e simulator opened the production game in a 390 × 699 viewport. A tap on **Forward** reached the multiplayer fixture as a movement command. A two-contact simulator pinch moved the camera toward the player while Safari’s page scale stayed at 1. The portrait on-foot map now sits above the action, clear of the player's torso and both touch pads. The three captures show the previous map position, the revised position and the close camera after pinching. [iOS captures](mobile-camera.webp)

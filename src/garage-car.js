@@ -13,6 +13,9 @@ const finishes = {
 
 export function buildGarageCar(assets, model, color = vehicleSpecs(model).paint, weather = dry) {
   const entry = assets[model] ? sourcedCar(assets[model], model, color) : buildClassicCar(model, color);
-  finishVehicle(entry.car, vehicleSpecs(model), { ...finishes[model], texture: assets.carWearTexture }, weather);
-  return entry;
+  const disposeFinish = finishVehicle(entry.car, vehicleSpecs(model), { ...finishes[model], texture: assets.carWearTexture }, weather);
+  return { ...entry, dispose() {
+    disposeFinish();
+    entry.dispose();
+  } };
 }

@@ -1,11 +1,11 @@
-import { sourcedCar } from './asset-models.js';
+import { sourcedCar, trafficPlaceholder } from './asset-models.js';
 import { buildGarageCar } from './garage-car.js';
 import { createCarPreview } from './car-preview.js';
 import { addSerbianPlates, trafficRegistration } from './license-plates.js';
 import { makePedestrian } from './actors.js';
 import { makePlayerAvatar } from './player-avatars.js';
 import { makePoliceOfficer, posePolice } from './police-officer.js';
-import { validCharacter } from './player-identity.js';
+import { playerCharacters, validCharacter } from './player-identity.js';
 import { fleetVariants } from './traffic-routes.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta } from './driving.js';
@@ -27,6 +27,11 @@ function saved(key, value) {
   } catch { /* Private browsing can block persistence. */ }
 }
 
+export function selectedGarageModel(profile) {
+  const preferred = saved('belgrade-city-car');
+  return garage.includes(preferred) ? preferred : profile.carModel;
+}
+
 function endpoint() {
   const configured = import.meta.env.VITE_CITY_WS_URL;
   if (configured) return configured;
@@ -37,7 +42,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -64,8 +69,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   const joinButton = form.querySelector('button[type="submit"]');
   const district = get('mp-district');
   district.hidden = get('mp-district-label').hidden = invite!==undefined;
-  const preferred = saved('belgrade-city-car');
-  garageSelect.value = garage.includes(preferred) ? preferred : profile.carModel;
+  garageSelect.value = selectedGarageModel(profile);
   const riderAssets = [assets.walker,assets.neighbor,assets.local,assets.commuter,assets.rade];
   const telemetry = { frames:0,frameMs:[],corrections:[],rtt:[],bytes:0,reconnects:0 };
   let socket, retry, session, ownId, own, predicted, driving, lastHello;
@@ -255,7 +259,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     lastFrame=undefined;
     saved(resumeKey,null);
     saved(resumeProfileKey,null);
-    for (const car of cars.values()) car.visual.car.removeFromParent();
+    for (const car of cars.values()) car.discard();
     for (const {actor} of police.values()) actor.pedestrian.removeFromParent();
     police.clear();
     for (const person of people.values()) {
@@ -491,7 +495,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       const person = people.get(pid);
       if (person && person.character !== character) {
         person.actor.pedestrian.removeFromParent();
-        person.actor = playerVisual(pid,character);
+        Object.assign(person, playerVisual(pid, character));
         person.character = character;
       }
       size+=Number(connected);
@@ -557,30 +561,40 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
   }
 
   function carVisual(row) {
-    const model=row[5];
-    const color=row[9] ?? undefined;
-    const entry=garage.includes(model) ? buildGarageCar(assets,model,color,vehicleWeather) :
-      sourcedCar(assets[model],model,color??fleetVariants[(-row[0]-1)%fleetVariants.length][1]);
-    addSerbianPlates(entry.car,trafficRegistration(row[0]+700));
-    entry.car.visible=false;
-    scene.add(entry.car);
-    const spec=vehicleSpecs(model);
-    return { color:row[9],visual:entry,collider:vehicleCollider('vehicle',entry.car,spec.width,spec.length),spec };
+    const model = row[5];
+    const source = assets[model];
+    const color = row[9] ?? undefined;
+    const fleetColor = color ?? fleetVariants[(-row[0]-1)%fleetVariants.length]?.[1];
+    const visual = garage.includes(model) ? buildGarageCar(assets, model, color, vehicleWeather) :
+      source ? sourcedCar(source, model, fleetColor) : trafficPlaceholder(model, fleetColor);
+    const discardPlates = addSerbianPlates(visual.car, trafficRegistration(row[0]+700));
+    visual.car.visible = false;
+    scene.add(visual.car);
+    const spec = vehicleSpecs(model);
+    return { model, source, color: row[9], visual, collider: vehicleCollider('vehicle',visual.car,spec.width,spec.length), spec,
+      discard() {
+        visual.car.removeFromParent();
+        discardPlates();
+        visual.dispose();
+      },
+    };
   }
-  function playerVisual(pid,character) {
-    const actor=character ? makePlayerAvatar(scene,assets,character) : makePedestrian(scene,riderAssets[pid%riderAssets.length]);
-    actor.pedestrian.visible=false;
-    return actor;
+  function playerVisual(pid, character) {
+    const type = playerCharacters[character]?.asset;
+    const source = assets[type];
+    const actor = source ? makePlayerAvatar(scene,assets,character) :
+      makePedestrian(scene,riderAssets[pid%riderAssets.length]);
+    actor.pedestrian.visible = false;
+    return { actor, type, source };
   }
 
   function personVisual(pid) {
-    const character=characters.get(pid);
-    const actor=playerVisual(pid,character);
-    const label=document.createElement('span');
-    label.className='mp-nameplate';
-    label.hidden=true;
+    const character = characters.get(pid);
+    const label = document.createElement('span');
+    label.className = 'mp-nameplate';
+    label.hidden = true;
     labels.append(label);
-    return {actor,label,character};
+    return { ...playerVisual(pid, character), label, character };
   }
 
   function mergeRows(current,distant,rows,lowRate,tick,initialize) {
@@ -597,8 +611,8 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         entity.distant=sample.distant;
         continue;
       }
-      if (entity?.visual && entity.color!==row[9]) {
-        entity.visual.car.removeFromParent();
+      if (entity?.visual && (entity.color!==row[9] || entity.model!==row[5])) {
+        entity.discard();
         entity=undefined;
       }
       if (!entity) {
@@ -613,7 +627,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
     for (const [rowId,entry] of current) {
       if (keep.has(rowId)) continue;
-      entry.visual?.car.removeFromParent();
+      entry.discard?.();
       entry.actor?.pedestrian.removeFromParent();
       entry.label?.remove();
       current.delete(rowId);
@@ -661,12 +675,25 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     const distantTick=snapshotClock.tickAt(now,'distant');
     const passengerTick=snapshotClock.tickAt(now,'passenger');
     movingCars=[];
+    let upgraded = false;
+    const nearby = (x, z) => Math.hypot(x - visualPose.x, z - visualPose.z) < 190;
+    for (const entity of people.values()) {
+      if (entity.type && !entity.source && nearby(entity.next[1], entity.next[2])) assets.requestDetail(entity.type, prepareDetail);
+    }
     for (const [carId,entity] of cars) {
       const isDriver=carId===own.car && own.role==='driver';
       const isRide=carId===own.car && own.role==='passenger';
       const [x,z,h,speed]=isDriver
         ? [visualPose.x,visualPose.z,visualPose.heading,driving?.speed??0]
         : sampleMovement(entity,isRide?passengerTick:entity.distant?distantTick:nearbyTick,dt);
+      if (entity.model !== 'florida' && !entity.source && nearby(x,z)) {
+        if (!assets[entity.model]) assets.requestDetail(entity.model, prepareDetail);
+        else if (!upgraded) {
+          entity.discard();
+          Object.assign(entity, carVisual(entity.next));
+          upgraded = true;
+        }
+      }
       entity.speed=speed;
       const localDrive=isDriver ? driving : null;
       const [steer,brakes,pitch,roll]=entity.renderDrive ?? [0,0,0,0];
@@ -687,9 +714,14 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       posePolice(entity.actor,x,ground(x,z),z,h,speed,entity.next[5],dt);
     }
     for (const [pid,entity] of people) {
+      const [x,z,h,speed]=sampleMovement(entity,entity.distant?distantTick:nearbyTick,dt);
+      if (entity.type && !entity.source && assets[entity.type] && !upgraded && nearby(x,z)) {
+        entity.actor.pedestrian.removeFromParent();
+        Object.assign(entity, playerVisual(pid, entity.character));
+        upgraded = true;
+      }
       const {actor,label}=entity;
       const {pedestrian,animate,pose}=actor;
-      const [x,z,h,speed]=sampleMovement(entity,entity.distant?distantTick:nearbyTick,dt);
       const car=entity.next[5] && cars.get(entity.next[5])?.visual.car;
       pedestrian.visible=!entity.next[5] || Boolean(car);
       if (car) {

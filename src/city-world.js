@@ -27,7 +27,7 @@ export async function cityManifest() {
   return response.json();
 }
 
-export function createCityWorld({scene, manifest, center, terrain, elevations, textures, wetness}) {
+export function createCityWorld({scene, manifest, center, terrain, elevations, textures, wetness, uploadTexture}) {
   const size = manifest.tileSize;
   const step = manifest.step;
   const coverage = manifest.coverage.map(shape => shape.map(decode));
@@ -40,7 +40,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   const pending = new Map();
   const backoff = new Map();
   const keyAt = (x,z) => `${Math.floor(x/size)}_${Math.floor(z/size)}`;
-  const billboards = createCityBillboards(keyAt);
+  const billboards = createCityBillboards(keyAt, uploadTexture);
   const zemunFortressTile = keyAt(...zemunFortressPoint);
   const landmarks = createCityLandmarks(scene, keyAt, textures);
   const build = cityTileBuilder({core, size, step, elevations});
@@ -206,6 +206,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
     try {
       await load(keyAt(x,z));
       await Promise.allSettled([...region].filter(key=>key!==keyAt(x,z)).map(load));
+      await billboards.prepare(x,z);
       return true;
     } catch (error) {
       preparing = new Set();

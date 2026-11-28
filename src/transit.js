@@ -62,7 +62,7 @@ const availability = {
   unmatched: 'GPS routes could not be matched',
 };
 
-export function createTransit(scene, terrain, status) {
+export function createTransit(scene, terrain, status, afterFirstControl) {
   const pool = [];
   const markers = [];
   const sources = new Map();
@@ -86,15 +86,17 @@ export function createTransit(scene, terrain, status) {
   const planned = status.querySelector('small');
   window.addEventListener('resize', () => { fleetLimit = window.innerWidth < 650 ? 7 : 13; });
 
-  void fetch(`${import.meta.env.BASE_URL}data/transit.json`).then(response => {
-    if (!response.ok) throw new Error('Timetable unavailable');
-    return response.json();
-  }).then(data => { timetable = data; }).catch(() => {});
-  void fetch(`${import.meta.env.BASE_URL}data/transit-fleet.json.gz`).then(response => {
-    if (!response.ok || !response.body) throw new Error('Scheduled fleet unavailable');
-    if (response.headers.get('content-encoding') === 'gzip') return response.json();
-    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-  }).then(data => { scheduledFleet = createScheduledFleet(data); }).catch(() => {});
+  afterFirstControl.then(() => {
+    void fetch(`${import.meta.env.BASE_URL}data/transit.json`).then(response => {
+      if (!response.ok) throw new Error('Timetable unavailable');
+      return response.json();
+    }).then(data => { timetable = data; }).catch(() => {});
+    void fetch(`${import.meta.env.BASE_URL}data/transit-fleet.json.gz`).then(response => {
+      if (!response.ok || !response.body) throw new Error('Scheduled fleet unavailable');
+      if (response.headers.get('content-encoding') === 'gzip') return response.json();
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    }).then(data => { scheduledFleet = createScheduledFleet(data); }).catch(() => {});
+  });
 
   function timetableClock(now) {
     const clock = belgradeTime(now);

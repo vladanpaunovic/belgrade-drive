@@ -51,7 +51,7 @@ export function createPlayerSetup(assets) {
     if (profile) break;
   }
   let firstRun;
-  let preview;
+  let preview, previewRequest = 0;
 
   const refreshCarPreview = createCarPreview({ dialog, select: car, mount: document.getElementById('starter-car-preview'), assets });
 
@@ -73,6 +73,25 @@ export function createPlayerSetup(assets) {
     choices.append(card);
   }
 
+  async function refreshPreview() {
+    const character = form.elements.character.value;
+    const request = ++previewRequest;
+    canvas.hidden = true;
+    const previewStatus = document.getElementById('player-preview-status');
+    previewStatus.hidden = false;
+    previewStatus.textContent = 'Loading character preview…';
+    try {
+      await assets.load(playerCharacters[character].asset);
+      if (!dialog.open || request !== previewRequest) return;
+      preview ??= createPreview(canvas, assets);
+      preview.render(character);
+      canvas.hidden = false;
+      previewStatus.hidden = true;
+    } catch {
+      if (dialog.open && request === previewRequest) previewStatus.textContent = 'Character preview unavailable.';
+    }
+  }
+
   function show(editing) {
     name.value = profile?.name ?? '';
     form.elements.character.value = profile?.character ?? 'miki';
@@ -83,20 +102,15 @@ export function createPlayerSetup(assets) {
     submit.textContent = editing ? 'Save and rejoin' : 'Enter Belgrade';
     status.textContent = editing ? 'Rejoin the shared city with your updated character.' :
       'Your name and character are visible to other players.';
-    canvas.hidden = false;
     dialog.showModal();
     refreshCarPreview();
-    try {
-      preview ??= createPreview(canvas, assets);
-      preview.render(form.elements.character.value);
-    } catch {
-      canvas.hidden = true;
-    }
+    void refreshPreview();
   }
 
-  choices.addEventListener('change', () => preview?.render(form.elements.character.value));
+  choices.addEventListener('change', refreshPreview);
   name.addEventListener('input', () => name.setCustomValidity(''));
   dialog.addEventListener('close', () => {
+    previewRequest++;
     preview?.dispose();
     preview = undefined;
   });

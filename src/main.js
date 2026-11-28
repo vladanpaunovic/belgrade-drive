@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic } from './actors.js';
-import { loadSourceModels, placeFountain } from './asset-models.js';
+import { createSourceModels, placeFountain } from './asset-models.js';
 import { bindCameraInput } from './camera-input.js';
 import { createCameraLook } from './camera-look.js';
 import { createCarDriver } from './car-driver.js';
@@ -10,7 +10,7 @@ import { landmarkVisits } from './city-landmarks.js';
 import { setupCityMap } from './city-map.js';
 import { createNavigation } from './navigation.js';
 import { createCafePatrons } from './cafe-patrons.js';
-import { createMultiplayer } from './multiplayer.js';
+import { createMultiplayer, selectedGarageModel } from './multiplayer.js';
 import { createCityRenderer } from './city-renderer.js';
 import { setupCityEvents } from './city-events.js';
 import { cityManifest, createCityWorld } from './city-world.js';
@@ -37,6 +37,7 @@ import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
 import { getPlayerRemark, playerRemarks } from './player-remarks.js';
+import { playerCharacters } from './player-identity.js';
 import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
 import { spawn, initialHeading } from './route.js';
@@ -88,6 +89,43 @@ function makeScene() {
   return { scene, renderer, sun, ambient };
 }
 
+async function uploadPhoto(renderer, texture, bitmap) {
+  const { width, height } = bitmap;
+  const strip = new THREE.Texture();
+  const position = new THREE.Vector2();
+  const rows = Math.max(1, Math.floor(512 * 1024 / (width * 4)));
+  // Allocate mip storage without uploading pixels. Keep the preview bound while filling the new texture.
+  texture.source = new THREE.TextureSource({ width, height });
+  texture.source.dataReady = false;
+  texture.flipY = false;
+  texture.mipmapsAutoUpdate = false;
+  texture.needsUpdate = true;
+  try {
+    await new Promise(requestAnimationFrame);
+    renderer.initTexture(texture);
+    for (let y = 0; y < height; y += rows) {
+      const count = Math.min(rows, height - y);
+      const pixels = await createImageBitmap(bitmap, 0, y, width, count, { colorSpaceConversion: 'none' });
+      try {
+        await new Promise(requestAnimationFrame);
+        strip.image = pixels;
+        texture.mipmapsAutoUpdate = y + count === height;
+        renderer.copyTextureToTexture(strip, texture, null, position.set(0, y));
+      } finally {
+        pixels.close();
+      }
+    }
+    // Keep decoded pixels available if WebGL has to restore its textures after a lost context.
+    texture.image = bitmap;
+    texture.source.dataReady = true;
+    texture.addEventListener('dispose', () => bitmap.close());
+  } catch (error) {
+    bitmap.close();
+    texture.dispose();
+    throw error;
+  }
+}
+
 function loadMaterials(renderer, scene, onProgress) {
   const loader = new THREE.TextureLoader();
   const names = {
@@ -105,9 +143,16 @@ function loadMaterials(renderer, scene, onProgress) {
     parkShrub: 'park-shrub.webp', parkBloom: 'park-bloom.webp',
     fortressStone: 'fortress-stone.jpg', fortressStoneNormal: 'fortress-stone-normal.jpg',
   };
+  // Keep the closest landmark photos at full detail. Survey sheets preserve their UV layout in previews.
+  const progressive = ['heritage', 'modern', 'rectorate', 'museumVasina', 'mural', 'photographed', ...photoSheets.map(sheet => sheet.key)];
   const track = countCompletedLoads(Object.keys(names).length + 2, onProgress);
   const texturePath = `${import.meta.env.BASE_URL}textures/`;
-  const environment = new HDRLoader().loadAsync(texturePath + 'urban.hdr').then(hdr => {
+  const hdrLoader = new HDRLoader();
+  const environment = hdrLoader.loadAsync(texturePath + 'urban.hdr').catch(async error => {
+    if (!(error instanceof TypeError)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    return hdrLoader.loadAsync(texturePath + 'urban.hdr');
+  }).then(hdr => {
     const generator = new THREE.PMREMGenerator(renderer);
     scene.environment = generator.fromEquirectangular(hdr).texture;
     scene.environmentIntensity = 0.72;
@@ -120,19 +165,64 @@ function loadMaterials(renderer, scene, onProgress) {
     scene.background = background;
   }).then(track);
   const textures = {};
-  const images = Object.entries(names).map(([key, file]) => new Promise((resolve, reject) => {
-    const texture = loader.load(texturePath + file, resolve, undefined, cause =>
-      reject(new Error(`Could not load texture ${file}`, { cause })));
+  function configure(texture, key, file) {
+    texture.name = texturePath + file;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (!key.endsWith('Normal')) texture.colorSpace = THREE.SRGBColorSpace;
-    textures[key] = texture;
+    return texture;
+  }
+  const images = Object.entries(names).map(([key, original]) => new Promise((resolve, reject) => {
+    const file = progressive.includes(key) ? original.replace(/\.[^.]+$/, '.preview.webp') : original;
+    textures[key] = configure(loader.load(texturePath + file, resolve, undefined, cause =>
+      reject(new Error(`Could not load texture ${file}`, { cause }))), key, file);
   }).then(texture => {
     renderer.initTexture(texture);
     track();
   }));
-  // The tile meshes can bind these texture objects while their images are still downloading.
-  return { textures, ready: Promise.all([...images, environment, sky]) };
+  async function refine(photos) {
+    let worker;
+    let workerFailures = 0;
+    function decode(url) {
+      return new Promise((resolve, reject) => {
+        worker ??= new Worker(new URL('./photo-decode-worker.js', import.meta.url), { type: 'module' });
+        worker.onmessage = ({ data }) => {
+          workerFailures = 0;
+          if (data.error) reject(new Error(data.error));
+          else resolve(data.bitmap);
+        };
+        worker.onerror = event => {
+          workerFailures++;
+          worker.terminate();
+          worker = undefined;
+          reject(new Error(event.message || 'Could not start the facade decoder'));
+        };
+        worker.postMessage(url);
+      });
+    }
+    try {
+      for (const key of progressive) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const full = configure(new THREE.Texture(), key, names[key]);
+            await uploadPhoto(renderer, full, await decode(new URL(full.name, location.href).href));
+            await new Promise(requestAnimationFrame);
+            photos[key].map = full;
+            textures[key].dispose();
+            textures[key] = full;
+            break;
+          } catch (error) {
+            if (workerFailures >= 2) throw error;
+            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1000));
+            else console.warn('Using preview for ' + names[key], error);
+          }
+        }
+      }
+    } finally {
+      worker?.terminate();
+    }
+  }
+  return { textures, ready: Promise.all([...images, environment, sky]), refine };
 }
 
 function setupInput(onAction, onMovement, paused) {
@@ -204,7 +294,7 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, afterFirstControl }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const wallet = localWallet();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -355,7 +445,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let speakingLocally = false;
   const remarks = playerRemarks[profile.character];
   const remarkStyle = { miki: 'skeptical', caci: 'annoyed', student: 'softened' }[profile.character];
-  sound.preloadSpeech(remarks.map((_, index) => getPlayerRemark(profile.character, index).clip));
+  afterFirstControl.promise.then(() => sound.preloadSpeech(remarks.map((_, index) => getPlayerRemark(profile.character, index).clip)));
 
   function playRemark(character, index, name, origin, mouth) {
     if (document.hidden || performance.now() < remarkUntil) return false;
@@ -632,6 +722,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     playerSetup.edit();
   });
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, vehicleWeather, reducedMotion,
+    prepareDetail: object => cityRenderer.prepare(object, camera, scene),
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
       const position = playerPosition();
@@ -718,7 +809,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       }
     },
     async arrive(own, stillJoining) {
-      await cityWorld.prepare(own.x,own.z);
+      const models = [own.garageModel ?? selectedGarageModel(profile)];
+      if (own.role !== 'foot') models.push(own.model);
+      await Promise.all([cityWorld.prepare(own.x,own.z), ...models.map(model => people.load(model))]);
       if (!stillJoining()) return;
       cityWorld.enter(own.x,own.z);
       navigation.clear();
@@ -1039,7 +1132,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       camera.updateMatrixWorld();
     }
     const darkness = weather.render(dt, camera, follow);
-    cityWorld.lightBillboards(darkness);
+    cityWorld.lightBillboards(darkness, player.position, !afterFirstControl);
     const engineModel = multiplayer.own?.model ?? 'yugo';
     const parkedCar = multiplayer.engineCar;
     const outsideEngine = parkedCar?.localToWorld(engineOrigin.set(0, .35,
@@ -1055,6 +1148,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     updateHUD(player, darkness > 0.12, warning);
     multiplayer.projectLabels(project,player.position);
     cityRenderer.render(scene, camera);
+    if (afterFirstControl && !paused && !document.getElementById('game').inert) {
+      afterFirstControl.resolve();
+      afterFirstControl = undefined;
+    }
     requestAnimationFrame(loop);
   }
 
@@ -1084,12 +1181,25 @@ async function init() {
     });
     const mapFiles = [loadData('stari-grad.json'), loadData('elevation.json'), cityManifest()];
     const trackMap = countCompletedLoads(mapFiles.length, fraction => loading.report('map', fraction));
-    const { textures, ready: materialsReady } = loadMaterials(renderer, scene, fraction => loading.report('materials', fraction));
+    const sourceModels = createSourceModels();
+    const playerSetup = createPlayerSetup(sourceModels);
+    const profileReady = playerSetup.choose();
+    const common = ['fountain', 'lamp', 'bench', 'cafe', 'bin', 'planter', 'manhole', 'tree',
+      'walker', 'neighbor', 'commuter', 'local', 'rade'];
+    const trackModel = countCompletedLoads(common.length + 3, fraction => loading.report('models', fraction));
+    const selectedReady = profileReady.then(async profile => {
+      await Promise.all([playerCharacters[profile.character].asset, selectedGarageModel(profile), 'carWearTexture']
+        .map(model => sourceModels.load(model).then(trackModel)));
+      return profile;
+    });
+    const modelsReady = Promise.all(common.map(model => sourceModels.load(model, { priority: false }).then(trackModel)));
+    const { textures, ready: materialsReady, refine } = loadMaterials(renderer, scene, fraction => loading.report('materials', fraction));
     const wetness = { value: 0 };
     const vehicleWeather = { wetness, snow: { value: 0 } };
     const cityReady = Promise.all(mapFiles.map(file => file.then(trackMap))).then(async ([map, elevations, manifest]) => {
       const centerTerrain = createTerrain(elevations);
-      const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness });
+      const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness,
+        uploadTexture: texture => renderer.initTexture(texture) });
       const [layout, lightFortress] = await Promise.all([
         Promise.resolve().then(() => {
           const center = new THREE.Group();
@@ -1103,19 +1213,24 @@ async function init() {
       ]);
       return { map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress };
     });
-    const [{ map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress }, sourceModels] = await Promise.all([
-      cityReady, loadSourceModels(fraction => loading.report('models', fraction)), materialsReady,
+    const [{ map, elevations, manifest, centerTerrain, cityWorld, layout, lightFortress }, profile] = await Promise.all([
+      cityReady, selectedReady, modelsReady, materialsReady,
     ]);
     loading.report('city', .5);
     const { terrain, blocked: worldBlocked } = cityWorld;
-    void placeCityScans(scene, centerTerrain).catch(error => console.warn('Makedonska scan unavailable', error));
+    let resolveFirstControl;
+    const firstControl = new Promise(resolve => { resolveFirstControl = resolve; });
+    const afterFirstControl = { promise: firstControl, resolve: resolveFirstControl };
+    afterFirstControl.promise.then(() => {
+      sourceModels.startStreaming();
+      void refine(layout.photos).catch(error => console.warn('Using facade previews', error));
+      void placeCityScans(scene, centerTerrain).catch(error => console.warn('Makedonska scan unavailable', error));
+    });
     const scenery = dressStreets(scene, map, centerTerrain, worldBlocked, layout, sourceModels,
       [textures.treeSide, textures.treeFront], textures.linden, [textures.parkShrub, textures.parkBloom]);
     placeFountain(scene, sourceModels.fountain, centerTerrain, map.fountain);
-    const transit = createTransit(scene, terrain, ui['transit-status']);
+    const transit = createTransit(scene, terrain, ui['transit-status'], afterFirstControl.promise);
     loading.report('city');
-    const playerSetup = createPlayerSetup(sourceModels);
-    const profile = await playerSetup.choose();
     const car = new THREE.Group();
     car.visible = false;
     scene.add(car);
@@ -1127,10 +1242,11 @@ async function init() {
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
     await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car });
+      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, afterFirstControl });
     loading.complete();
   } catch (error) {
     console.error(error);
+    document.getElementById('player-setup').close();
     loading.fail('The city couldn’t finish loading. Reload the game to try again.');
   }
 }

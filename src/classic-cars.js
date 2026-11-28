@@ -646,5 +646,11 @@ export function buildClassicCar(model, color = vehicleSpecs(model).paint) {
       brakeLights.push(object.material);
     }
   });
-  return { car,wheels,wheelRadius:shapes[model].wheel,setBraking(on){for(const light of brakeLights) light.emissiveIntensity=on?1.25:.16;} };
+  return { car, wheels, wheelRadius: shapes[model].wheel,
+    setBraking(on) { for (const light of brakeLights) light.emissiveIntensity = on ? 1.25 : .16; },
+    dispose() {
+      painted.dispose();
+      for (const light of brakeLights) light.dispose();
+    },
+  };
 }

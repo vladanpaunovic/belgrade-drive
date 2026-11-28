@@ -1021,6 +1021,7 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   border: 1px solid #596258;
   border-radius: 6px;
 }
+#player-preview-status { grid-area: portrait; color: var(--secondary); font: 12px var(--mono); }
 .player-setup-controls { grid-area: identity; min-width: 0; }
 .player-setup-footer { grid-area: footer; }
 .player-setup label, .player-setup legend { font: 12px var(--mono); }

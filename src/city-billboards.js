@@ -92,13 +92,18 @@ function billboardModel(site, height, createFace) {
   return frame;
 }
 
-export function createCityBillboards(keyAt) {
+export function createCityBillboards(keyAt, uploadTexture) {
   const sitesByTile = new Map();
   const textures = new Map();
   const displayMaterials = new Map();
   const screens = new Map();
+  const pending = new Map(), retryAt = new Map();
+  const neutral = new THREE.DataTexture(new Uint8Array([95, 104, 103, 255]), 1, 1);
+  neutral.colorSpace = THREE.SRGBColorSpace;
+  neutral.needsUpdate = true;
   const loader = new THREE.TextureLoader();
   let slot = Math.floor(Date.now() / 8000);
+  let streaming;
 
   for (const site of billboardSites) {
     const key = keyAt(...site.point);
@@ -108,55 +113,84 @@ export function createCityBillboards(keyAt) {
 
   function artwork(site, ad, print) {
     const name = billboardArtwork(site, ad);
-    if (!textures.has(name)) {
-      const texture = loader.load(`${import.meta.env.BASE_URL}${name}`);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 8;
-      textures.set(name, texture);
-    }
     const key = `${name}:${print}`;
     if (!displayMaterials.has(key)) {
-      const map = textures.get(name);
+      const map = textures.get(name) ?? neutral;
       displayMaterials.set(key, {
+        name, print,
         material: new THREE.MeshStandardMaterial({
           map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: print ? .025 : .75,
           color: print ? '#f0efe7' : '#858585',
           roughness: print ? .94 : .61,
         }),
-        print,
       });
     }
-    return displayMaterials.get(key).material;
+    return displayMaterials.get(key);
+  }
+
+  function load(name) {
+    if (textures.has(name) || (retryAt.get(name) ?? 0) > performance.now()) return;
+    if (pending.has(name)) return pending.get(name);
+    const request = loader.loadAsync(`${import.meta.env.BASE_URL}${name}`).then(texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      uploadTexture(texture);
+      textures.set(name, texture);
+      for (const entry of displayMaterials.values()) {
+        if (entry.name === name) entry.material.map = entry.material.emissiveMap = texture;
+      }
+    }).catch(error => {
+      retryAt.set(name, performance.now() + 5000);
+      console.warn(`Billboard artwork will retry when nearby: ${name}`, error);
+    }).finally(() => pending.delete(name));
+    pending.set(name, request);
+    return request;
   }
 
   return {
     add(key, group, height) {
-      const animated = [];
+      const displays = [];
+      let animatedCount = 0;
       for (const [index, site] of (sitesByTile.get(key) ?? []).entries()) {
         const model = billboardModel(site, height, (geometry, ads, print) => {
           const choices = ads.map(ad => artwork(site, ad, print));
-          const offset = index + animated.length;
-          const face = new THREE.Mesh(geometry, choices[(slot + offset) % choices.length]);
-          if (choices.length > 1) animated.push({ face, choices, offset });
+          const offset = index + animatedCount;
+          if (choices.length > 1) animatedCount++;
+          const face = new THREE.Mesh(geometry, choices[(slot + offset) % choices.length].material);
+          displays.push({ face, choices, offset, point: site.point });
           return face;
         });
         group.add(model);
       }
-      if (animated.length) screens.set(key, animated);
+      if (displays.length) screens.set(key, displays);
     },
     remove(key) {
       screens.delete(key);
     },
-    light(darkness) {
+    prepare(x, z) {
+      const names = new Set();
+      for (const displays of screens.values()) {
+        for (const { choices, offset, point } of displays) {
+          if (Math.hypot(x - point[0], z - point[1]) < 185) names.add(choices[(slot + offset) % choices.length].name);
+        }
+      }
+      return Promise.all([...names].map(load));
+    },
+    light(darkness, position, stream) {
       materials.lens.emissiveIntensity = darkness * 1.35;
       for (const { material, print } of displayMaterials.values()) {
         material.emissiveIntensity = print ? .025 + darkness * .38 : .75 - darkness * .24;
       }
-      const next = Math.floor(Date.now() / 8000);
-      if (next === slot) return;
-      slot = next;
-      for (const animated of screens.values()) {
-        for (const { face, choices, offset } of animated) face.material = choices[(slot + offset) % choices.length];
+      slot = Math.floor(Date.now() / 8000);
+      for (const displays of screens.values()) {
+        for (const { face, choices, offset, point } of displays) {
+          const index = (slot + offset) % choices.length;
+          const { name, material } = choices[index];
+          if (textures.has(name)) face.material = material;
+          if (!stream || streaming || Math.hypot(position.x - point[0], position.z - point[1]) > 260) continue;
+          const request = load(name) ?? load(choices[(index + 1) % choices.length].name);
+          if (request) streaming = request.finally(() => { streaming = undefined; });
+        }
       }
     },
   };

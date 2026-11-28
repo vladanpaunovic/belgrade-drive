@@ -11,12 +11,17 @@ const browser = await chromium.launch({
 });
 const constrained = process.env.CONSTRAINED === '1';
 const firstRun = process.env.FIRST_RUN === '1';
+const assetChecks = process.env.ASSET_CHECKS === '1';
+const resetModel = process.env.RESET_MODEL === '1';
+const profile = { name:'Replay', character:assetChecks || resetModel ? 'caci' : 'miki',
+  carModel:assetChecks ? 'fica' : 'yugo' };
 const epoch = +new Date('2026-11-27T21:00:00Z');
 const runs = [];
 
 try {
   for (let run = 0; run < count; run++) {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+    let timer;
     try {
       const errors = [];
       const diagnostics = [];
@@ -25,19 +30,46 @@ try {
         if (response.status() >= 400) diagnostics.push([response.url(), response.status()]);
       });
       page.on('console', message => {
-        if (message.type() === 'error') diagnostics.push(message.text());
+        if (message.type() === 'error' || message.type() === 'warning') diagnostics.push(message.text());
       });
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => {
         if (/Could not prepare city tile|Shader Error|CONTEXT_LOST_WEBGL/i.test(message.text())) errors.push(message.text());
       });
-      await page.addInitScript(({epoch, firstRun}) => {
+      await page.addInitScript(({epoch, firstRun, profile, assetChecks}) => {
         Date.now = () => epoch;
         if (!firstRun) {
-          localStorage.setItem('belgrade-drive.player-profile',
-            JSON.stringify({name: 'Replay', character: 'miki', carModel: 'yugo'}));
+          const storedProfile = assetChecks ? {...profile, carModel:'yugo'} : profile;
+          localStorage.setItem('belgrade-drive.player-profile', JSON.stringify(storedProfile));
+          if (assetChecks) sessionStorage.setItem('belgrade-city-car', profile.carModel);
         }
         performance.setResourceTimingBufferSize(3000);
+        if (assetChecks) {
+          const draws = window.assetDraws = {};
+          const atlas = /\/(heritage-facades|stari-grad-frontages)(\.preview)?\.webp$/;
+          window.__THREE_DEVTOOLS__ = new EventTarget();
+          window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail}) => {
+            if (!detail.isScene) return;
+            detail.addEventListener('childadded', ({child}) => {
+              child.traverse(mesh => {
+                if (!mesh.isMesh) return;
+                mesh.onAfterRender = (renderer, _scene, _camera, _geometry, material) => {
+                  if (!renderer.domElement.closest('#world')) return;
+                  const match = atlas.exec(material.map?.name);
+                  if (match) draws[match[1] + (match[2] ?? '')] ??= performance.now();
+                  if (child.name.includes('Fića') && !child.children[0].isMesh) draws.selectedCar ??= performance.now();
+                  if (child.name === 'Opel Astra J GTC') {
+                    draws[child.children[0].isMesh ? 'trafficPlaceholder' : 'trafficFull'] ??= performance.now();
+                  }
+                  if (child === mesh.parent || mesh.isSkinnedMesh) {
+                    if (child.userData.character === 'student') draws.remoteStudent ??= performance.now();
+                    if (child.userData.character === 'caci') draws.selectedCharacter ??= performance.now();
+                  }
+                };
+              });
+            });
+          });
+        }
         // Record only the game's first draw to the visible backbuffer with input available.
         const gl = WebGL2RenderingContext.prototype;
         const bind = gl.bindFramebuffer;
@@ -64,7 +96,7 @@ try {
           }
           return result;
         };
-      }, {epoch, firstRun});
+      }, {epoch, firstRun, profile, assetChecks});
 
       await page.route('**/api.open-meteo.com/**', route => route.fulfill({json: {current: {
         time: epoch / 1000, temperature_2m: 8, weather_code: 65, cloud_cover: 100, rain: 3,
@@ -72,24 +104,50 @@ try {
       }}}));
       await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*',
         route => route.fulfill({status: 503, body: ''}));
-      let modelRequests = 0;
-      if (process.env.RESET_MODEL === '1') {
+      let modelRequests = 0, trafficRequests = 0, photoRequests = 0, surveyRequest;
+      if (resetModel) {
         await page.route('**/models/people/caci.glb.gz', route =>
           ++modelRequests === 1 ? route.abort('connectionreset') : route.continue());
       }
+      if (assetChecks) {
+        await page.route('**/models/traffic/astra-gtc.glb.gz', route =>
+          ++trafficRequests === 1 ? route.fulfill({status: 503, body:''}) : route.continue());
+        await page.route('**/textures/heritage-facades.webp', route =>
+          ++photoRequests === 1 ? route.abort('connectionreset') : route.continue());
+        await page.route('**/textures/landmarks/stari-grad-frontages.webp', route => {
+          surveyRequest = route.request();
+          return route.continue();
+        });
+      }
       const [x, z] = spawn;
-      const own = {x, z, h: initialHeading, car: 0, owned: 0, role: 'foot', model: 'yugo', garageModel: 'yugo',
+      const own = {x, z, h: initialHeading, car: 0, owned: assetChecks ? 3 : 0, role: 'foot', model: profile.carModel, garageModel: profile.carModel,
         ack: 0, speed: 0, vx: 0, vz: 0};
       const acceptedInput = Promise.withResolvers();
-      let welcomeSent = false;
+      let hello;
       await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
         socket.onMessage(raw => {
           const msg = JSON.parse(raw);
           if (msg.t === 'hello') {
-            welcomeSent = true;
-            socket.send(JSON.stringify({t: 'welcome', id: 1, resume: 'bench', own, names: [[1, 'Replay', 0, true, 'miki']]}));
+            hello = msg;
+            const names = [[1, 'Replay', 0, true, profile.character]];
+            if (assetChecks) names.push([2, 'Student', 0, true, 'student']);
+            socket.send(JSON.stringify({t: 'welcome', id: 1, resume: 'bench', own, names}));
+            if (assetChecks) {
+              let tick = 0;
+              timer = setInterval(() => {
+                const ahead = distance => [x + Math.sin(initialHeading) * distance, z + Math.cos(initialHeading) * distance];
+                socket.send(JSON.stringify({t:'state', own, tick:tick+=2,
+                  cars: [[3, ...ahead(4), initialHeading, 0, profile.carModel],
+                    [-1, ...ahead(6), initialHeading, 0, 'astra'], [-2, ...ahead(11), initialHeading, 0, 'astra']],
+                  players: [[2, ...ahead(8), initialHeading, 0, 0, 0]],
+                }));
+              }, 1000/15);
+            }
           }
-          if (msg.t === 'input' && msg.input[1] > 0) acceptedInput.resolve();
+          if (msg.t === 'input') {
+            own.ack = msg.input[0];
+            if (msg.input[1] > 0) acceptedInput.resolve();
+          }
         });
       });
 
@@ -109,6 +167,18 @@ try {
       await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:4173', {waitUntil: 'commit'});
       if (firstRun) {
         await page.locator('#player-name').fill('Replay', {timeout: 120000});
+        if (profile.character !== 'miki') {
+          await page.locator(`input[name="character"][value="${profile.character}"]`).check();
+        }
+        if (assetChecks) {
+          await page.locator('#starter-car').selectOption(profile.carModel);
+          const preview = page.locator('#starter-car-preview canvas');
+          await preview.waitFor({state:'visible'});
+          assert.match(await preview.getAttribute('aria-label'), /Front.*Fića/);
+          await page.locator('#starter-car-preview .garage-angle').click();
+          await page.waitForFunction(() => document.querySelector('#starter-car-preview canvas').ariaLabel.startsWith('Rear'));
+          await page.locator('#player-preview').waitFor({state:'visible'});
+        }
         await page.locator('#save-player-setup').click();
       }
       await page.waitForFunction(() => performance.getEntriesByName('benchmark-controllable').length ||
@@ -131,7 +201,43 @@ try {
         clearTimeout(timeout);
         await page.keyboard.up('KeyW');
       }
-      assert(welcomeSent);
+      assert.equal(hello?.character, profile.character);
+      assert.equal(hello?.model, profile.carModel);
+      if (assetChecks) {
+        await page.waitForFunction(() => {
+          const d = window.assetDraws;
+          return d.trafficFull && d.remoteStudent && d.selectedCar && d.selectedCharacter &&
+            d['heritage-facades'] && d['stari-grad-frontages'];
+        }, null, {timeout:60_000}).catch(async error => {
+          const draws = await page.evaluate(() => window.assetDraws);
+          throw new Error(JSON.stringify({ draws, diagnostics }), { cause:error });
+        });
+        const { draws, first, timeOrigin, requests } = await page.evaluate(() => ({
+          draws:window.assetDraws, timeOrigin:performance.timeOrigin, first:performance.getEntriesByName('benchmark-controllable')[0].startTime,
+          requests:performance.getEntriesByType('resource').map(({name, startTime, responseEnd}) =>
+            ({path:new URL(name).pathname, startTime, responseEnd})),
+        }));
+        assert(draws['heritage-facades.preview'] <= first, 'First controllable frame used a textured facade preview');
+        assert(draws.trafficPlaceholder < draws.trafficFull, 'Traffic was visible before its original model arrived');
+        assert(draws['stari-grad-frontages.preview'] < draws['stari-grad-frontages'], 'Survey facades switched to full detail');
+        assert.equal(trafficRequests, 2, 'Both cars shared one model request and its single retry');
+        assert.equal(photoRequests, 2, 'A failed photo kept the preview and then recovered');
+        assert.equal(await page.evaluate(() => document.querySelector('#world canvas').getContext('webgl2').getError()),
+          0, 'The progressive uploads produced no WebGL errors');
+        assert(surveyRequest?.timing().startTime > timeOrigin + first, 'The photo worker fetched the full survey after control');
+        for (const path of ['/models/traffic/astra-gtc.glb.gz', '/models/people/student.glb.gz']) {
+          assert(requests.some(request => request.path.endsWith(path) && request.startTime > first), path + ' streamed after control');
+          assert(!requests.some(request => request.path.endsWith(path) && request.startTime <= first), path + ' started too early');
+        }
+        for (const path of ['/models/people/caci.glb.gz', '/models/zastava-750-fica.glb.gz']) {
+          assert(requests.some(request => request.path.endsWith(path) && request.responseEnd < first), path + ' blocked first control');
+        }
+        assert(!requests.some(request => /stojadin|punto-gt|\/models\/traffic\/(?!astra)/.test(request.path)),
+          'Unseen variants stayed unloaded');
+        if (!firstRun) assert(!requests.some(request => /miki\.glb|yugo-koral/.test(request.path)),
+          'Saved non-default player skipped default previews');
+        console.log(JSON.stringify({ assetRegression: true, firstRun, draws, firstControlMs:first, trafficRequests, photoRequests }));
+      }
       if (firstRun) {
         const overview = '/data/city/overview.webp';
         const loaded = await page.evaluate(path => performance.getEntriesByType('resource')
@@ -142,7 +248,7 @@ try {
         ]);
         assert(await page.locator('#city-map').evaluate(dialog => dialog.open));
       }
-      if (process.env.RESET_MODEL === '1') assert.equal(modelRequests, 2, 'Interrupted model was retried once');
+      if (resetModel) assert.equal(modelRequests, 2, 'Interrupted model was retried once');
       assert.deepEqual(errors, []);
 
       const result = await page.evaluate(diagnostics => {
@@ -163,6 +269,7 @@ try {
       runs.push(result.controllableMs);
       console.log(JSON.stringify({run: run + 1, browser: browser.version(), constrained, firstRun, ...result}));
     } finally {
+      clearInterval(timer);
       await page.close();
     }
   }

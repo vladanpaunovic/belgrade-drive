@@ -4,15 +4,21 @@ import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { courierPickup, courierHandoff } from '../src/shared-places.js';
 import { createRouteFinder } from '../src/navigation-route.js';
-import { makeDriveState, motionStep, packDrive } from '../src/multiplayer-motion.js';
+import { makeDriveState, motionStep, packDrive, simulateDrive } from '../src/multiplayer-motion.js';
+import { angleDelta } from '../src/driving.js';
+import { vehicleSpecs } from '../src/vehicles.js';
+import { createCityCollision } from '../server/multiplayer/map.js';
 import { sampleResidentialRoute } from './scenery-samples.mjs';
 
-// Replay passenger snapshots into the production client. Both directions use legal mapped routes.
+// Drive the production client with passenger snapshots or active keyboard input.
 const roadFile = new URL('../public/data/city/navigation-roads.json.gz', import.meta.url);
 const roadGraph = JSON.parse(gunzipSync(await readFile(roadFile)));
 const findRoute = createRouteFinder(roadGraph);
 const approaches = [[[-1210,316],[-1530,91]], [[-1540,94],[-1210,330]]];
 const fullRoute = process.env.FULL_ROUTE === '1';
+const activeDriver = process.env.ACTIVE_DRIVER === '1';
+const activeDuration = 38_000;
+const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
 const districtRoutes = {
   vracar:{name:'Slavija to Vračar',points:[[460,1720],[1660,2070]],streets:['Trg Slavija','Makenzijeva']},
@@ -29,9 +35,10 @@ assert(!(sample && (process.env.CITY_ROUTE || fullRoute)),'Choose one district, 
 const district = sample ? sampleResidentialRoute(sample,roadGraph) : districtRoutes[process.env.CITY_ROUTE];
 if (sample) console.log(JSON.stringify({sample,...district}));
 if (process.env.CITY_ROUTE) assert(district && !fullRoute,'Choose one district replay or FULL_ROUTE');
-const checkpoints = district?.streets ?? ['Bulevar Nikole Tesle','Bulevar Mihajla Pupina'];
+if (activeDriver) assert(!district && !fullRoute && !screenshot, 'The active driver uses the Ušće approach');
+const checkpoints = district?.streets ?? (activeDriver ? ['Bulevar Nikole Tesle'] : ['Bulevar Nikole Tesle','Bulevar Mihajla Pupina']);
 const speed = fullRoute || district ? 25 : 15;
-const trips = fullRoute ? [[courierPickup,courierHandoff]] : (district ? [district.points] : approaches).map(pair => pair.map(([x,z]) => ({x,z})));
+const trips = fullRoute ? [[courierPickup,courierHandoff]] : (district ? [district.points] : activeDriver ? [[[-1479,305],[-1560,35]]] : approaches).map(pair => pair.map(([x,z]) => ({x,z})));
 const routes = trips.map(([a,b]) => {
   const { path, streets } = findRoute(a,b);
   assert(checkpoints.every(name=>streets.includes(name)));
@@ -43,7 +50,18 @@ const routes = trips.map(([a,b]) => {
     legs.push({ left, top, dx, dz, span, start:length, h:Math.atan2(dx,dz) });
     length += span;
   });
-  return { length, at(distance) {
+  return { length, nearest(x, z) {
+    let nearest = Infinity, meters = 0;
+    for (const leg of legs) {
+      const t = Math.min(1, Math.max(0, ((x - leg.left) * leg.dx + (z - leg.top) * leg.dz) / leg.span ** 2));
+      const gap = Math.hypot(x - leg.left - t * leg.dx, z - leg.top - t * leg.dz);
+      if (gap < nearest) {
+        nearest = gap;
+        meters = leg.start + t * leg.span;
+      }
+    }
+    return meters;
+  }, at(distance) {
     const s = Math.min(length, Math.max(0,distance));
     const leg = legs.find(leg => leg.start+leg.span >= s) ?? legs.at(-1);
     const t = (s-leg.start)/leg.span;
@@ -53,6 +71,12 @@ const routes = trips.map(([a,b]) => {
 const stream = process.env.STREAM_ROUTE === '1';
 if (stream) assert(fullRoute,'STREAM_ROUTE uses the first 3 km of FULL_ROUTE');
 const mobile = process.env.PROFILE === 'mobile';
+const trafficMap = activeDriver && createCityCollision();
+const start = routes[0].at(activeStart);
+const driver = { x:start.x, z:start.z, heading:start.h };
+const driverState = makeDriveState();
+const inputs = { throttle:0, steering:0 };
+const held = new Set();
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH,
   args:process.platform === 'darwin' ? ['--use-angle=metal'] : []});
 try {
@@ -160,11 +184,15 @@ try {
       const now = performance.now();
       const tick = Math.floor((now - connectedAt) / (motionStep * 1000));
       const meters = started ? (now-started)*speed/1000 : parkedMeters;
-      const pos = routes[leg].at(meters);
+      const pos = activeDriver ? { x:driver.x, z:driver.z, h:driver.heading } : routes[leg].at(meters);
       if (captureTarget) pos.h = Math.atan2(captureTarget[0]-pos.x,captureTarget[1]-pos.z);
-      const currentSpeed = started ? speed : 0;
-      const own = {...pos,car:2,owned:2,role:'passenger',model:'yugo',garageModel:'yugo',ack,speed:currentSpeed,vx:0,vz:0,drive};
-      const lead = routes[leg].at(meters+32);
+      const currentSpeed = activeDriver ? driverState.speed : started ? speed : 0;
+      const own = {...pos,car:2,owned:2,role:activeDriver ? 'driver' : 'passenger',model:'yugo',garageModel:'yugo',ack,speed:currentSpeed,vx:0,vz:0,drive:activeDriver ? packDrive(driverState) : drive};
+      const lead = routes[leg].at((activeDriver ? routes[leg].nearest(pos.x, pos.z) : meters)+32);
+      if (activeDriver) {
+        lead.x += 3.6 * Math.cos(lead.h);
+        lead.z -= 3.6 * Math.sin(lead.h);
+      }
       socket.send(JSON.stringify(welcome ? {t:'welcome',id:1,resume:'bench',own,names:[[1,'Replay',0,true,'miki']]} :
         {t:'state',own,players:[],cars:[[2,pos.x,pos.z,pos.h,currentSpeed,'yugo',0,1,1,null],
           [-2,lead.x,lead.z,lead.h,currentSpeed,'golf6',0,0,0,null]],tick}));
@@ -175,7 +203,14 @@ try {
         send(true);
         timer = setInterval(() => send(false), 1000/15);
       }
-      if (msg.t === 'input') ack = msg.input[0];
+      if (msg.t === 'input') {
+        ack = msg.input[0];
+        if (activeDriver) {
+          inputs.throttle += Number(msg.input[1] > 0);
+          inputs.steering += Number(msg.input[2] !== 0);
+          simulateDrive(driver, driverState, msg.input, trafficMap.collide, vehicleSpecs('yugo').drive);
+        }
+      }
     });
     socket.onClose(() => clearInterval(timer));
   });
@@ -194,6 +229,28 @@ try {
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:50,
         downloadThroughput:1250000,uploadThroughput:250000});
     }
+    async function hold(key, down) {
+      if (down && !held.has(key)) {
+        await page.keyboard.down(key);
+        held.add(key);
+      } else if (!down && held.has(key)) {
+        await page.keyboard.up(key);
+        held.delete(key);
+      }
+    }
+    async function steer(route) {
+      while (started && performance.now() - started < activeDuration + 200) {
+        const distance = route.nearest(driver.x, driver.z);
+        const target = route.at(distance + 7 + driverState.speed * .6);
+        const headingError = angleDelta(Math.atan2(target.x - driver.x, target.z - driver.z), driver.heading);
+        const speedLimit = Math.abs(headingError) > .21 ? 5 : 9;
+        await hold('KeyA', headingError > .05);
+        await hold('KeyD', headingError < -.05);
+        await hold('KeyW', distance < route.length - 7 && driverState.speed < speedLimit);
+        await new Promise(resolve => setTimeout(resolve, 70));
+      }
+      for (const key of [...held]) await hold(key, false);
+    }
     const display = await page.evaluate(() => {
       const gl = document.querySelector('#world canvas').getContext('webgl2');
       const debug = gl.getExtension('WEBGL_debug_renderer_info');
@@ -204,7 +261,7 @@ try {
     for (const [index,route] of (captureOnly ? [] : routes).entries()) {
       leg = index;
       started = undefined;
-      await page.waitForTimeout(2200);
+      if (!activeDriver) await page.waitForTimeout(2200);
       let profiler, navigationStart;
       if (process.env.CPU_PROFILE) {
         profiler = await page.context().newCDPSession(page);
@@ -215,6 +272,7 @@ try {
       }
       started = performance.now();
       const routeMeters = stream ? 3000 : route.length;
+      const steering = activeDriver && steer(route);
       const result = await page.evaluate(duration => new Promise(resolve => {
         let first, last;
         const frames = [], stalls = [];
@@ -258,7 +316,10 @@ try {
             pilotChunks:resources.filter(r=>r.name.includes('/usce/')).length});
         }
         requestAnimationFrame(sample);
-      }), routeMeters/speed*1000);
+      }), activeDriver ? activeDuration : routeMeters/speed*1000);
+      if (steering) {
+        await steering;
+      }
       if (profiler) {
         const {profile} = await profiler.send('Profiler.stop');
         const glStalls = await page.evaluate(()=>window.replayGLStalls);
@@ -267,7 +328,12 @@ try {
       }
       assert(result.frames>60);
       console.log(JSON.stringify({browser:browser.version(),profile:mobile?'phone viewport':'desktop',
-        ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(routeMeters),...result}));
+        ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(activeDriver ? route.nearest(driver.x, driver.z) - activeStart : routeMeters),
+        ...(activeDriver && { driver:inputs, finish:[driver.x, driver.z] }), ...result}));
+      if (activeDriver) {
+        assert(inputs.throttle > 100 && inputs.steering > 20, 'The production client sent throttle and steering');
+        assert(route.nearest(driver.x, driver.z) - activeStart >= 160, 'The keyboard-driven car covered at least 160 m');
+      }
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
       if (stream) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
       if (process.env.MAX_FRAME_MS) assert(result.maxMs<=Number(process.env.MAX_FRAME_MS),

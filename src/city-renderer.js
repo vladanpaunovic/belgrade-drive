@@ -216,18 +216,18 @@ export function createCityRenderer(renderer, wetness) {
   output.add(screen);
   renderer.info.autoReset = false;
 
-  async function prepare(scene, camera) {
+  async function prepare(object, camera, targetScene) {
     // Compile with the same color target, tone mapping and lights used by the city pass.
     const previous = renderer.getRenderTarget();
     let programs;
     try {
       renderer.setRenderTarget(city);
-      programs = renderer.compileAsync(scene,camera);
+      programs = renderer.compileAsync(object, camera, targetScene);
     } finally {
       renderer.setRenderTarget(previous);
     }
     const textures = new Set();
-    scene.traverse(object=>{
+    object.traverse(object=>{
       if (!object.material) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {

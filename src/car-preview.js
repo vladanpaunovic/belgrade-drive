@@ -60,7 +60,8 @@ export function createCarPreview({ dialog, select, mount, assets, getPaint = () 
   const listen = panel.querySelector('.garage-listen');
   const status = panel.querySelector('.garage-status');
   for (const id of garage) select.add(new Option(vehicleSpecs(id).name, id));
-  let stage, stageUnavailable, model, lastRender, rear = false;
+  const visualStatus = panel.querySelector('.garage-visual-status');
+  let stage, model, lastRender, pendingView, rear = false, generation = 0;
   let context, preview, audition = 0, frame;
 
   function stop() {
@@ -72,7 +73,7 @@ export function createCarPreview({ dialog, select, mount, assets, getPaint = () 
     listen.setAttribute('aria-pressed', 'false');
   }
 
-  function refresh() {
+  async function refresh() {
     if (!dialog.open || !select.getClientRects().length) {
       stop();
       return;
@@ -87,20 +88,31 @@ export function createCarPreview({ dialog, select, mount, assets, getPaint = () 
     }
     const paint = getPaint();
     const view = `${model}:${rear}:${paint ?? ''}`;
-    if (stageUnavailable || lastRender === view) return;
+    if (pendingView === view || (lastRender === view && !pendingView && !canvas.hidden)) return;
+    const selected = model;
+    const request = ++generation;
+    pendingView = view;
+    canvas.hidden = angle.hidden = true;
+    visualStatus.textContent = 'Loading car preview…';
+    visualStatus.hidden = false;
     try {
+      await Promise.all([assets.load(selected), assets.load('carWearTexture')]);
+      if (request !== generation || !dialog.open || !select.getClientRects().length) return;
       stage ??= createStage(canvas, assets);
-      stage(model, rear, paint);
+      stage(selected, rear, paint);
       lastRender = view;
-      canvas.setAttribute('aria-label', `${rear ? 'Rear' : 'Front'} three-quarter view of ${vehicleSpecs(model).name}`);
+      canvas.setAttribute('aria-label', `${rear ? 'Rear' : 'Front'} three-quarter view of ${vehicleSpecs(selected).name}`);
+      canvas.hidden = angle.hidden = false;
+      visualStatus.hidden = true;
     } catch {
-      stageUnavailable = canvas.hidden = angle.hidden = true;
-      panel.querySelector('.garage-visual-status').hidden = false;
+      if (request === generation) visualStatus.textContent = '3D preview unavailable.';
+    } finally {
+      if (request === generation) pendingView = undefined;
     }
   }
 
-  select.addEventListener('change', () => {
-    refresh();
+  select.addEventListener('change', async () => {
+    await refresh();
     const frame = dialog.getBoundingClientRect();
     if (!canvas.hidden && canvas.getBoundingClientRect().bottom > frame.bottom - 10) {
       canvas.scrollIntoView({ block: 'nearest' });
@@ -154,6 +166,8 @@ export function createCarPreview({ dialog, select, mount, assets, getPaint = () 
     }
   });
   dialog.addEventListener('close', () => {
+    generation++;
+    pendingView = undefined;
     stop();
     void context?.close().catch(() => {});
     context = preview = undefined;

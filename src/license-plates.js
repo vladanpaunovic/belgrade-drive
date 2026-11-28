@@ -161,4 +161,8 @@ export function addSerbianPlates(car, registration, { detailed = false } = {}) {
     plate.receiveShadow = true;
     car.add(plate);
   }
+  return () => {
+    material.map.dispose();
+    material.dispose();
+  };
 }

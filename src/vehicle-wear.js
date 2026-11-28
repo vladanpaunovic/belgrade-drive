@@ -226,6 +226,7 @@ export function finishVehicle(car, spec, { age, dirt, seed, hero = false, textur
     });
     node.material = Array.isArray(node.material) ? updated : updated[0];
   });
+  return () => { for (const material of materials.values()) material.dispose(); };
 }
 
 export function addYugoRoofRack(car) {
