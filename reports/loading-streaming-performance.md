@@ -13,6 +13,8 @@ The original (`42317eb`) and revised game (`6142b4f`) were built with Vite and s
 
 In a separate cold throttled drive, keyboard input moved the car 1,646 m from Tašmajdan toward Đeram. The renderer drew two of the three newly fetched tiles, including 52,856 façade triangles from dense tile `1_1`. The 7,859 measured frame intervals had p99 16.8 ms, maximum 33.4 ms and zero over 50 ms. This was one phone-viewport drive on the Mac GPU. The browser generated the game's keyboard input; the fixture simulated movement against the game's collision geometry.
 
+After the additional 344-tile garden bake, playable commit `636e8b9` was rebuilt and served on the same listener. The three fresh desktop profiles reached control in a median of **1.468 s**. The three throttled profiles took **10.611 s**, completed **10.91 MB** and sent their first accepted forward input in a median of **10.767 s**. The repeated 1,646 m keyboard drive measured **16.8 ms p99, 50.0 ms maximum, zero frames over 50 ms** across 7,858 frames. Two of three newly fetched tiles drew, including the dense façade batch on `1_1`. That tile uploaded 13.82 MB across 97 GPU buffer calls. This measurement used the phone viewport and the M5 GPU.
+
 
 ## Integrated cold entry and driving at `9d4e713`
 
