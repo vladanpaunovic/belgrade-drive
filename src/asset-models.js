@@ -17,21 +17,21 @@ const files = {
   tiguan: 'traffic/tiguan.glb.gz',
   punto: 'punto-gt.glb',
   fountain: 'cukur-fountain.glb.gz',
-  lamp: 'street/street_lamp_01.glb',
-  bench: 'street/painted_wooden_bench.glb',
-  cafe: 'street/outdoor_table_chair_set_01.glb',
-  bin: 'street/metal_trash_can.glb',
-  planter: 'street/planter_box_01.glb',
-  manhole: 'street/water_manhole_cover.glb',
-  tree: 'street/tree_small_02.glb.gz',
+  lamp: 'street/street_lamp_01.preview.glb.gz',
+  bench: 'street/painted_wooden_bench.preview.glb.gz',
+  cafe: 'street/outdoor_table_chair_set_01.preview.glb.gz',
+  bin: 'street/metal_trash_can.preview.glb.gz',
+  planter: 'street/planter_box_01.preview.glb.gz',
+  manhole: 'street/water_manhole_cover.preview.glb.gz',
+  tree: 'street/tree_small_02.preview.glb.gz',
   player: 'people/miki.glb.gz',
   caci: 'people/caci.glb.gz',
   student: 'people/student.glb.gz',
-  walker: 'people/Female_Adult_03.glb.gz',
-  neighbor: 'people/Male_Adult_01.glb',
-  commuter: 'people/Female_Adult_14.glb.gz',
-  local: 'people/Male_Adult_07.glb',
-  rade: 'people/Male_Adult_06.glb',
+  walker: 'people/Female_Adult_03.preview.glb.gz',
+  neighbor: 'people/Male_Adult_01.preview.glb.gz',
+  commuter: 'people/Female_Adult_14.preview.glb.gz',
+  local: 'people/Male_Adult_07.preview.glb.gz',
+  rade: 'people/Male_Adult_06.preview.glb.gz',
 };
 const gaitSpeeds = {
   player: { walk: 1.50, run: 5.84 },
@@ -263,15 +263,15 @@ export function sourcedCar(source, type, color) {
 }
 
 const trafficBox = new THREE.BoxGeometry();
-const trafficGlass = new THREE.MeshStandardMaterial({ color: '#485359', roughness: .48 });
-const trafficTire = new THREE.MeshStandardMaterial({ color: '#262729' });
+const trafficGlass = new THREE.MeshLambertMaterial({ color: '#485359' });
+const trafficTire = new THREE.MeshLambertMaterial({ color: '#262729' });
 const trafficWheel = new THREE.CylinderGeometry(.29, .29, .17, 10);
 
 export function trafficPlaceholder(type, color) {
   const spec = vehicleSpecs(type);
   const car = new THREE.Group();
   car.name = spec.name;
-  const body = new THREE.Mesh(trafficBox, new THREE.MeshStandardMaterial({ color, roughness: .53 }));
+  const body = new THREE.Mesh(trafficBox, new THREE.MeshLambertMaterial({ color }));
   body.position.y = .59;
   body.scale.set(spec.width, .64, spec.length);
   const cabin = new THREE.Mesh(trafficBox, trafficGlass);

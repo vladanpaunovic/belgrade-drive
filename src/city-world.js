@@ -178,7 +178,8 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
     }
   }
 
-  const updateDetail = createUsceDetail(scene);
+  let prepareDetail;
+  const updateDetail = createUsceDetail(scene, group => prepareDetail?.(group));
   function update(x,z,force=false) {
     updateDetail(x,z);
     if (force || Math.hypot(x-detailX,z-detailZ)>=30) {
@@ -255,6 +256,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
 
   return {
     prepare, enter, update, blocked, colliderAt, inCore, district, roadSpawn,
+    setDetailPreparation(prepare) { prepareDetail = prepare; },
     isPark, lightBillboards: billboards.light,
     dispatchRoute: (point, affectedRoad) => findDispatchRoute(
       Array.from(tiles.values()).flatMap(tile => tile.segments), point, affectedRoad, blocked,

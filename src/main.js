@@ -89,7 +89,7 @@ function makeScene() {
   return { scene, renderer, sun, ambient };
 }
 
-async function uploadPhoto(renderer, texture, bitmap) {
+async function uploadTexture(renderer, texture, bitmap) {
   const { width, height } = bitmap;
   const strip = new THREE.Texture();
   const position = new THREE.Vector2();
@@ -105,7 +105,9 @@ async function uploadPhoto(renderer, texture, bitmap) {
     renderer.initTexture(texture);
     for (let y = 0; y < height; y += rows) {
       const count = Math.min(rows, height - y);
-      const pixels = await createImageBitmap(bitmap, 0, y, width, count, { colorSpaceConversion: 'none' });
+      const pixels = await createImageBitmap(bitmap, 0, y, width, count, {
+        colorSpaceConversion: 'none', premultiplyAlpha: 'none',
+      });
       try {
         await new Promise(requestAnimationFrame);
         strip.image = pixels;
@@ -118,12 +120,32 @@ async function uploadPhoto(renderer, texture, bitmap) {
     // Keep decoded pixels available if WebGL has to restore its textures after a lost context.
     texture.image = bitmap;
     texture.source.dataReady = true;
-    texture.addEventListener('dispose', () => bitmap.close());
   } catch (error) {
     bitmap.close();
     texture.dispose();
     throw error;
   }
+}
+
+async function replaceTexture(renderer, preview, bitmap, url) {
+  const full = preview.clone();
+  await uploadTexture(renderer, full, bitmap);
+  await new Promise(requestAnimationFrame);
+  // Keep the texture object shared by instanced props, skinned actors and shadow materials.
+  preview.dispose();
+  preview.source = full.source;
+  preview.flipY = full.flipY;
+  preview.name = url;
+  // Reuse the storage allocated with automatic mipmaps disabled during the strip uploads.
+  preview.mipmapsAutoUpdate = false;
+  renderer.initTexture(preview);
+  preview.mipmapsAutoUpdate = full.mipmapsAutoUpdate;
+  full.dispose();
+  const close = () => {
+    bitmap.close();
+    preview.removeEventListener('dispose', close);
+  };
+  preview.addEventListener('dispose', close);
 }
 
 function loadMaterials(renderer, scene, onProgress) {
@@ -144,8 +166,9 @@ function loadMaterials(renderer, scene, onProgress) {
     parkShrub: 'park-shrub.webp', parkBloom: 'park-bloom.webp',
     fortressStone: 'fortress-stone.jpg', fortressStoneNormal: 'fortress-stone-normal.jpg',
   };
-  // Keep the closest landmark photos at full detail. Survey sheets preserve their UV layout in previews.
-  const progressive = ['heritage', 'modern', 'rectorate', 'museumVasina', 'mural', 'photographed', ...photoSheets.map(sheet => sheet.key)];
+  // Keep the closest landmark photos at full detail. The previews use the original UV layout.
+  const progressive = ['heritage', 'modern', 'rectorate', 'museumVasina', 'mural', 'photographed',
+    ...photoSheets.map(sheet => sheet.key), 'fortressStone', 'fortressStoneNormal', 'linden'];
   const track = countCompletedLoads(Object.keys(names).length + 2, onProgress);
   const texturePath = `${import.meta.env.BASE_URL}textures/`;
   const hdrLoader = new HDRLoader();
@@ -181,10 +204,10 @@ function loadMaterials(renderer, scene, onProgress) {
     renderer.initTexture(texture);
     track();
   }));
-  async function refine(photos) {
+  async function refine(models) {
     let worker;
     let workerFailures = 0;
-    function decode(url) {
+    function decode(url, flipY) {
       return new Promise((resolve, reject) => {
         worker ??= new Worker(new URL('./photo-decode-worker.js', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }) => {
@@ -198,24 +221,35 @@ function loadMaterials(renderer, scene, onProgress) {
           worker = undefined;
           reject(new Error(event.message || 'Could not start the facade decoder'));
         };
-        worker.postMessage(url);
+        worker.postMessage({ url, flipY });
+      });
+    }
+    const details = new Map(progressive.map(key => [textures[key], texturePath + names[key]]));
+    const modelPath = `${import.meta.env.BASE_URL}models/`;
+    for (const model of models) {
+      model.traverse(node => {
+        if (!node.material) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+          for (const texture of Object.values(material)) {
+            if (texture?.isTexture && texture.userData.detailImage) {
+              details.set(texture, modelPath + texture.userData.detailImage);
+            }
+          }
+        }
       });
     }
     try {
-      for (const key of progressive) {
+      for (const [texture, path] of details) {
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
-            const full = configure(new THREE.Texture(), key, names[key]);
-            await uploadPhoto(renderer, full, await decode(new URL(full.name, location.href).href));
-            await new Promise(requestAnimationFrame);
-            photos[key].map = full;
-            textures[key].dispose();
-            textures[key] = full;
+            const url = new URL(path, location.href).href;
+            await replaceTexture(renderer, texture, await decode(url, texture.flipY), url);
             break;
           } catch (error) {
             if (workerFailures >= 2) throw error;
             if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1000));
-            else console.warn('Using preview for ' + names[key], error);
+            else console.warn('Using preview for ' + path, error);
           }
         }
       }
@@ -297,6 +331,7 @@ function setupInput(onAction, onMovement, paused) {
 
 async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, afterFirstControl }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
+  const screenReady = cityRenderer.prepareScreen();
   const wallet = localWallet();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const { pedestrian, animate, pose, face } = makePlayerAvatar(scene, people, profile.character, true);
@@ -761,8 +796,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     ui.phone.close();
     playerSetup.edit();
   });
+  const prepareDetail = object => cityRenderer.prepare(object, camera, scene);
+  cityWorld.setDetailPreparation(prepareDetail);
   multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, vehicleWeather, reducedMotion,
-    prepareDetail: object => cityRenderer.prepare(object, camera, scene),
+    prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
       const position = playerPosition();
@@ -1190,7 +1227,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   window.addEventListener('resize', resize);
   resize();
   setMode(false);
-  await cityRenderer.prepare(scene, camera);
+  await Promise.all([cityRenderer.prepare(scene, camera), screenReady]);
   loop(performance.now());
 }
 
@@ -1255,7 +1292,8 @@ async function init() {
     const afterFirstControl = { promise: firstControl, resolve: resolveFirstControl };
     afterFirstControl.promise.then(() => {
       sourceModels.startStreaming();
-      void refine(layout.photos).catch(error => console.warn('Using facade previews', error));
+      void refine(common.map(name => sourceModels[name].scene ?? sourceModels[name]))
+        .catch(error => console.warn('Using surface previews', error));
       void placeCityScans(scene, centerTerrain).catch(error => console.warn('Makedonska scan unavailable', error));
     });
     const scenery = dressStreets(scene, map, centerTerrain, worldBlocked, layout, sourceModels,

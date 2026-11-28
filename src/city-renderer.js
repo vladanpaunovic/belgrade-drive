@@ -216,16 +216,26 @@ export function createCityRenderer(renderer, wetness) {
   output.add(screen);
   renderer.info.autoReset = false;
 
-  async function prepare(object, camera, targetScene) {
-    // Compile with the same color target, tone mapping and lights used by the city pass.
+  function compile(object, camera, targetScene, target) {
     const previous = renderer.getRenderTarget();
-    let programs;
     try {
-      renderer.setRenderTarget(city);
-      programs = renderer.compileAsync(object, camera, targetScene);
+      renderer.setRenderTarget(target);
+      return renderer.compileAsync(object, camera, targetScene);
     } finally {
       renderer.setRenderTarget(previous);
     }
+  }
+
+  function prepareScreen() {
+    screen.material = surface;
+    const surfaceReady = compile(output, screenCamera, null, effects);
+    screen.material = display;
+    return Promise.all([surfaceReady, compile(output, screenCamera, null, null)]);
+  }
+
+  async function prepare(object, camera, targetScene) {
+    // Compile with the same color target, tone mapping and lights used by the city pass.
+    const programs = compile(object, camera, targetScene, city);
     const textures = new Set();
     object.traverse(object=>{
       if (!object.material) return;
@@ -269,5 +279,5 @@ export function createCityRenderer(renderer, wetness) {
     renderer.setRenderTarget(null);
     renderer.render(output, screenCamera);
   }
-  return {prepare, render};
+  return {prepare, prepareScreen, render};
 }

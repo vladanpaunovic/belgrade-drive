@@ -7,11 +7,13 @@ const count = Number(process.env.RUNS ?? 5);
 assert(Number.isSafeInteger(count) && count > 0);
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
+  headless: process.env.HEADFUL !== '1',
   args: process.platform === 'darwin' ? ['--use-angle=metal'] : [],
 });
 const constrained = process.env.CONSTRAINED === '1';
 const firstRun = process.env.FIRST_RUN === '1';
 const assetChecks = process.env.ASSET_CHECKS === '1';
+const surfaceChecks = process.env.SURFACE_CHECKS === '1';
 const resetModel = process.env.RESET_MODEL === '1';
 const profile = { name:'Replay', character:assetChecks || resetModel ? 'caci' : 'miki',
   carModel:assetChecks ? 'fica' : 'yugo' };
@@ -36,7 +38,7 @@ try {
       page.on('console', message => {
         if (/Could not prepare city tile|Shader Error|CONTEXT_LOST_WEBGL/i.test(message.text())) errors.push(message.text());
       });
-      await page.addInitScript(({epoch, firstRun, profile, assetChecks}) => {
+      await page.addInitScript(({epoch, firstRun, profile, assetChecks, surfaceChecks}) => {
         Date.now = () => epoch;
         if (!firstRun) {
           const storedProfile = assetChecks ? {...profile, carModel:'yugo'} : profile;
@@ -44,17 +46,28 @@ try {
           if (assetChecks) sessionStorage.setItem('belgrade-city-car', profile.carModel);
         }
         performance.setResourceTimingBufferSize(3000);
-        if (assetChecks) {
+        if (assetChecks || surfaceChecks) {
           const draws = window.assetDraws = {};
+          const surfaces = window.surfaceDraws = {};
           const atlas = /\/(heritage-facades|stari-grad-frontages)(\.preview)?\.webp$/;
           window.__THREE_DEVTOOLS__ = new EventTarget();
           window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail}) => {
             if (!detail.isScene) return;
             detail.addEventListener('childadded', ({child}) => {
+              if (child.name === 'Čukur Fountain') draws.fountainPlaced ??= performance.now();
               child.traverse(mesh => {
                 if (!mesh.isMesh) return;
-                mesh.onAfterRender = (renderer, _scene, _camera, _geometry, material) => {
+                mesh.onAfterRender = (renderer, _scene, _camera, geometry, material) => {
                   if (!renderer.domElement.closest('#world')) return;
+                  if (surfaceChecks && (mesh.isInstancedMesh || mesh.isSkinnedMesh)) {
+                    for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
+                      if (!texture?.userData.detailImage) continue;
+                      const group = mesh.isInstancedMesh ? 'props' : 'actors';
+                      const id = [group, mesh.uuid, geometry.uuid, texture.uuid].join('/');
+                      const phase = texture.name.includes('/surface-detail/') ? 'full' : 'preview';
+                      (surfaces[id] ??= {})[phase] ??= performance.now();
+                    }
+                  }
                   const match = atlas.exec(material.map?.name);
                   if (match) draws[match[1] + (match[2] ?? '')] ??= performance.now();
                   if (child.name.includes('Fića') && !child.children[0].isMesh) draws.selectedCar ??= performance.now();
@@ -72,6 +85,18 @@ try {
         }
         // Record only the game's first draw to the visible backbuffer with input available.
         const gl = WebGL2RenderingContext.prototype;
+        if (surfaceChecks) {
+          const upload = gl.texSubImage2D;
+          window.wholeAtlasUploads = 0;
+          gl.texSubImage2D = function(...args) {
+            const image = args.at(-1);
+            if (image?.width >= 2304 && image.height >= 2304 &&
+                this.canvas.closest('#world') && performance.getEntriesByName('benchmark-controllable').length) {
+              window.wholeAtlasUploads++;
+            }
+            return upload.apply(this, args);
+          };
+        }
         const bind = gl.bindFramebuffer;
         const draw = gl.drawElements;
         const offscreen = new WeakMap();
@@ -96,7 +121,7 @@ try {
           }
           return result;
         };
-      }, {epoch, firstRun, profile, assetChecks});
+      }, {epoch, firstRun, profile, assetChecks, surfaceChecks});
 
       await page.route('**/api.open-meteo.com/**', route => route.fulfill({json: {current: {
         time: epoch / 1000, temperature_2m: 8, weather_code: 65, cloud_cover: 100, rain: 3,
@@ -104,7 +129,15 @@ try {
       }}}));
       await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*',
         route => route.fulfill({status: 503, body: ''}));
-      let modelRequests = 0, trafficRequests = 0, photoRequests = 0, surveyRequest;
+      let modelRequests = 0, trafficRequests = 0, photoRequests = 0, surfaceRequests = 0, surveyRequest;
+      const surfaceStarts = [];
+      if (surfaceChecks) {
+        await page.route('**/models/surface-detail/*.webp', route => {
+          surfaceStarts.push(Date.now());
+          return /\/street_lamp_01_.*\.webp$/.test(route.request().url()) && ++surfaceRequests === 1
+            ? route.abort('connectionreset') : route.continue();
+        });
+      }
       if (resetModel) {
         await page.route('**/models/people/caci.glb.gz', route =>
           ++modelRequests === 1 ? route.abort('connectionreset') : route.continue());
@@ -203,6 +236,25 @@ try {
       }
       assert.equal(hello?.character, profile.character);
       assert.equal(hello?.model, profile.carModel);
+      if (surfaceChecks) {
+        const surfaces = await page.waitForFunction(() => {
+          const first = performance.getEntriesByName('benchmark-controllable')[0].startTime;
+          return ['props', 'actors'].every(group => Object.entries(window.surfaceDraws).some(([id, draw]) =>
+            id.startsWith(group + '/') && draw.preview <= first + 20 && draw.full > first));
+        }, null, {timeout: 90_000});
+        await surfaces.dispose();
+        assert.equal(surfaceRequests, 2, 'The lamp texture recovered after its first request failed');
+        const { first, timeOrigin } = await page.evaluate(() => ({
+          first: performance.getEntriesByName('benchmark-controllable')[0].startTime,
+          timeOrigin: performance.timeOrigin,
+        }));
+        assert(surfaceStarts.length > 0 && surfaceStarts.every(start => start > timeOrigin + first),
+          'Model surface details started after control');
+        assert.equal(await page.evaluate(() => window.wholeAtlasUploads), 0,
+          'Refinement reused the GPU storage filled in strips');
+        assert.equal(await page.evaluate(() => document.querySelector('#world canvas').getContext('webgl2').getError()), 0);
+        console.log(JSON.stringify({ surfaceRegression: true, firstControlMs: first, surfaceRequests }));
+      }
       if (assetChecks) {
         await page.waitForFunction(() => {
           const d = window.assetDraws;
@@ -217,6 +269,7 @@ try {
           requests:performance.getEntriesByType('resource').map(({name, startTime, responseEnd}) =>
             ({path:new URL(name).pathname, startTime, responseEnd})),
         }));
+        assert(draws.fountainPlaced <= first, 'The original fountain was placed before control');
         assert(draws['heritage-facades.preview'] <= first, 'First controllable frame used a textured facade preview');
         assert(draws.trafficPlaceholder < draws.trafficFull, 'Traffic was visible before its original model arrived');
         assert(draws['stari-grad-frontages.preview'] < draws['stari-grad-frontages'], 'Survey facades switched to full detail');

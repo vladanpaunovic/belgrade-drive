@@ -16,19 +16,24 @@ function dispose(group) {
   }
 }
 
-export function createUsceDetail(scene) {
+export function createUsceDetail(scene, prepare) {
   const loader = new GLTFLoader();
   const slots = blocks.map(block => ({...block, wanted:false, retry:0}));
   let next = 0;
   async function load(slot) {
     slot.pending = true;
+    let group;
     try {
-      const {scene:group} = await loader.loadAsync(`${import.meta.env.BASE_URL}data/city/usce/${slot.name}.glb`);
+      const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}data/city/usce/${slot.name}.glb`);
+      group = gltf.scene;
       if (!slot.wanted) return dispose(group);
       group.traverse(mesh => { if (mesh.isMesh) mesh.receiveShadow = true; });
+      await prepare(group);
+      if (!slot.wanted) return dispose(group);
       scene.add(group);
       slot.group = group;
     } catch (error) {
+      if (group) dispose(group);
       slot.retry = performance.now()+5000;
       console.warn('Ušće street detail unavailable', slot.name, error);
     } finally {

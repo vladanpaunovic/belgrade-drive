@@ -699,5 +699,5 @@ export function buildCity(scene, map, textures, terrain, wetness) {
     for (const [name, layer] of Object.entries(panels)) layer.render(scene, photos[name]);
   }
   contact.addTo(scene);
-  return { ...layout, groundLevel, storefronts, photos };
+  return { ...layout, groundLevel, storefronts };
 }
