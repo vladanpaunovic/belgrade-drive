@@ -114,12 +114,8 @@
 .phone-weather { padding: 17px 15px 12px; }
 .phone-weather h3 { margin: 0 0 3px; font: 630 23px/1.1 system-ui, sans-serif; letter-spacing: -.04em; }
 #weather { min-height: 18px; color: #c4d4ca; font: 12px/1.45 system-ui, sans-serif; }
-#city-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+:is(#city-mode, #orbit-sensitivity) {
   min-height: 34px;
-  margin-top: 9px;
   padding: 4px 10px;
   border: 1px solid #6c837b;
   border-radius: 4px;
@@ -127,6 +123,12 @@
   color: #eef3ea;
   font: 600 12px system-ui, sans-serif;
   cursor: pointer;
+}
+#city-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
 }
 #city-mode i { width: 6px; height: 6px; border-radius: 50%; background: #e6bb73; }
 #city-mode[aria-pressed='true'] i { background: #8ed4ac; }
@@ -160,7 +162,17 @@
 #phone-neighborhood small:empty { display: none; }
 #phone-neighborhood[aria-pressed="true"] .app-icon { outline: 1px solid #ead8be; outline-offset: 3px; }
 .phone-apps button:hover .app-icon { filter: brightness(1.13); }
-#city-mode:hover { border-color: #b4ccb9; }
+:is(#city-mode, #orbit-sensitivity):hover { border-color: #b4ccb9; }
+.phone-camera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0 12px;
+  margin: 0 15px;
+  border-top: 1px solid #6c837b;
+  font: 600 12px system-ui, sans-serif;
+}
 .phone-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .phone-home {
   align-self: end;
@@ -182,5 +194,5 @@
 @media (pointer: coarse) {
   .phone-launch kbd { display: none; }
   .miki-phone[open] { grid-template-rows: 21px minmax(0, 1fr) 49px; }
-  :is(.phone-home, #city-mode) { min-height: 44px; }
+  :is(.phone-home, #city-mode, #orbit-sensitivity) { min-height: 44px; }
 }

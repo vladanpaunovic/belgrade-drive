@@ -1,0 +1,37 @@
+# Orbit while sprinting
+
+The replay on baseline `1543342` sent Shift+W through the game keyboard handler, then delivered a trusted canvas wheel event with `shiftKey: true`, `deltaMode: 0`, and `[deltaX, deltaY] = [36, 2]`. Chromium reported `defaultPrevented: false` and the regression check failed. The camera listener filtered both the tracked Shift key and the wheel event's Shift flag.
+
+## Browser behavior
+
+- Wheel deltas are independent X and Y values with units reported by `deltaMode`. Pixel mode is a unit, and both engines can use it for ordinary wheels and precision input. There is no portable test for a physical trackpad in these fields. [UI Events](https://www.w3.org/TR/2026/WD-uievents-20260210/#events-wheelevents) · [Chromium wheel event](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/events/wheel_event.cc) · [WebKit wheel event](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/dom/WheelEvent.cpp)
+- Chromium can choose horizontal *default scrolling* for a Shift wheel with zero X on Aura and Android. Its DOM wheel event carries the input axes and modifier bits. macOS WebKit reads both AppKit precision deltas independently and maps Shift from AppKit's modifier flags. The game uses delivered X for yaw and Y for pitch. [Chromium default action](https://github.com/chromium/chromium/blob/main/third_party/blink/common/input/web_mouse_wheel_event.cc#L107-L130) · [WebKit AppKit event conversion](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/mac/PlatformEventFactoryMac.mm#L618-L650)
+- Chromium can synthesize Ctrl-wheel for trackpad pinch. The game retains the distinction between physical Ctrl and camera pinch. Shift-wheel plus Ctrl and modified WebKit pinch gestures stay with the browser. [Chromium input router](https://chromium.googlesource.com/chromium/src/+/621b3fe4c2e9821e396163f2e1cdfa2b3ffa320f/content/browser/renderer_host/input/input_router_impl.cc)
+
+## Automated game replay
+
+`GAME_URL=http://127.0.0.1:5197 node scripts/check-camera-gestures.mjs` loaded the local game with a room fixture and sampled the game's camera state after rendering. The browser sent the key and wheel actions. An in-page wheel event represented a non-cancelable momentum sample with its Shift flag omitted.
+
+| Engine | Sprint speed after swipes | Yaw change | Pitch change |
+| --- | ---: | ---: | ---: |
+| Chromium 159.0.8154.6 | 5.39 m/s | −0.1476 rad | +0.1152 rad |
+| WebKit 27.2 | 5.59 m/s | −0.1476 rad | +0.1152 rad |
+
+Both engines kept sprint and steering active together, returned to walking when Shift was released, and cleared movement on blur. Shift alone, line and page Shift-wheel events, modified zoom, the phone, and off-canvas controls retained browser handling. Chromium's off-canvas pinch raised the visual viewport scale from 1.0 to 1.4. The phone preference loaded at 100%, persisted 125% across reload, and 75% and 125% produced their respective yaw gains. The existing drag, pinch, follow-camera and driving checks also passed.
+
+`npm test` passed all 118 tests. `npm run build` succeeded.
+
+## macOS system WKWebView
+
+On macOS 27.0.1 (26A434, WebKit framework 22625), an AppKit harness loaded the built game with a local multiplayer fixture and supplied the offscreen animation clock. It fed native Shift, W and A events through the web view and used continuous pixel `CGEvent` scroll input with AppKit phases and momentum. The DOM reported the keys and wheels as trusted. The table shows delivered deltas, the rendered camera, and the game's outgoing movement command.
+
+| Input stage | Delivered wheel deltas | Rendered yaw (rad) | Rendered pitch (rad) | Forward, steer left, sprint |
+| --- | --- | ---: | ---: | --- |
+| Shift+W | — | 0.78226 | 0.13098 | 1, 0, 1 |
+| Shift+W, horizontal swipe | 6 × (−8, −1), then momentum (−4, 0) and (−2, 0) | 0.97143 | 0.15099 | 1, 0, 1 |
+| Shift+W+A, vertical swipe | 6 × (0, −8) | 0.97150 | 0.26575 | 1, 1, 1 |
+| Release A and Shift | — | 0.97423 | 0.26331 | 1, 0, 0 |
+| Release W | — | 0.97643 | 0.26098 | 0, 0, 0 |
+| Shift alone with scroll | (−30, −10) | 0.97790 | 0.25880 | 0, 0, 1 |
+
+All delivered wheel samples had `shiftKey: true` and `deltaMode: 0`. The game prevented the default action for all 14 samples during movement and left the Shift-only sample to the browser. Page scale stayed at 1.0 and the camera lens stayed at 53°. These were injected native events. Physical trackpad feel remains unverified.

@@ -604,6 +604,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const cameraInput = bindCameraInput(renderer.domElement, look, {
     active: () => view.mode < 2 && !worldPaused(),
     canZoom,
+    shiftMoving: () => multiplayer.role !== 'passenger' && (pressed('ShiftLeft') || pressed('ShiftRight')) &&
+      (axis('KeyW', 'KeyS') || axis('KeyA', 'KeyD')),
+    sensitivity: ui['orbit-sensitivity'],
     startOrbit() { if (skyTrack) setSkyTrack(); },
   });
   function resetCamera(heading) {

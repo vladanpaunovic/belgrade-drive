@@ -1,13 +1,26 @@
-function modified(event) {
-  return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+function shortcutModifier(event) {
+  return event.ctrlKey || event.metaKey || event.altKey;
 }
 
-export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
+export function bindCameraInput(canvas, look, { active, canZoom, startOrbit, shiftMoving, sensitivity }) {
   const touches = new Map();
   const hasGestureEvents = typeof window.GestureEvent === 'function';
-  let keyboardModified = false;
+  const sensitivityKey = 'belgrade-drive.orbit-sensitivity';
+  try {
+    const saved = localStorage.getItem(sensitivityKey);
+    if ([...sensitivity.options].some(option => option.value === saved)) sensitivity.value = saved;
+  } catch { /* Keep the default when storage is unavailable. */ }
+  sensitivity.addEventListener('change', () => {
+    try { localStorage.setItem(sensitivityKey, sensitivity.value); } catch { /* Keep the session setting. */ }
+  });
+  let keyboardShortcut = false;
+  let keyboardShift = false;
   let touchDistance;
   let gestureScale;
+
+  function modifiedGesture(event) {
+    return keyboardShortcut || keyboardShift || shortcutModifier(event) || event.shiftKey;
+  }
 
   function distanceBetweenTouches() {
     const [a, b] = touches.values();
@@ -39,7 +52,7 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
 
   canvas.addEventListener('pointerdown', event => {
     const { pointerId, pointerType, clientX, clientY } = event;
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || !active()) return;
+    if (event.button !== 0 || shortcutModifier(event) || !active()) return;
     if (pointerType === 'touch' && touches.size === 1 && canZoom()) {
       touches.set(pointerId, event);
       canvas.setPointerCapture(pointerId);
@@ -85,14 +98,15 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
 
   // Chromium adds Ctrl to pinch wheels, while macOS WebKit can omit modifiers on gestures.
   function trackModifiers(event) {
-    keyboardModified = modified(event);
-    if (keyboardModified) endGesture();
+    keyboardShortcut = shortcutModifier(event);
+    keyboardShift = event.shiftKey;
+    if (keyboardShortcut || keyboardShift) endGesture();
   }
   window.addEventListener('keydown', trackModifiers, true);
   window.addEventListener('keyup', trackModifiers, true);
   window.addEventListener('pointermove', trackModifiers, true);
   function loseFocus() {
-    keyboardModified = false;
+    keyboardShortcut = keyboardShift = false;
     cancel();
   }
   window.addEventListener('blur', loseFocus);
@@ -101,9 +115,11 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
   });
 
   canvas.addEventListener('wheel', event => {
-    if (!active() || keyboardModified || event.metaKey || event.altKey || event.shiftKey || event.buttons ||
+    if (!active() || keyboardShortcut || event.metaKey || event.altKey || event.buttons ||
         look.pointerId !== undefined || touches.size || gestureScale !== undefined) return;
     const mode = event.deltaMode;
+    // Shift is a game modifier during movement. Scroll retains the axes reported by the browser.
+    if ((keyboardShift || event.shiftKey) && (event.ctrlKey || mode !== 0 || !shiftMoving())) return;
     const { deltaX, deltaY } = event;
     if ((!deltaX && !deltaY) || !Number.isFinite(deltaX) || !Number.isFinite(deltaY)) return;
     const now = performance.now();
@@ -119,12 +135,13 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
     const dx = deltaX * (mode === 1 ? 16 : mode === 2 ? canvas.clientWidth : 1);
     const dy = deltaY * (mode === 1 ? 16 : mode === 2 ? canvas.clientHeight : 1);
     const scale = mode === 0 ? 1 : Math.min(1, 96 / Math.hypot(dx, dy));
-    look.swipe(dx * scale, dy * scale, now);
+    const gain = Number(sensitivity.value) / 100;
+    look.swipe(dx * scale * gain, dy * scale * gain, now);
   }, { passive: false });
 
   document.addEventListener('gesturestart', event => {
     endGesture();
-    if (event.target !== canvas || !canZoom() || keyboardModified || modified(event) ||
+    if (event.target !== canvas || !canZoom() || modifiedGesture(event) ||
         !event.cancelable || touches.size || look.pointerId !== undefined) return;
     event.preventDefault();
     gestureScale = 1;
@@ -132,7 +149,7 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
   }, { passive: false });
   document.addEventListener('gesturechange', event => {
     if (gestureScale === undefined) return;
-    if (event.target !== canvas || !canZoom() || keyboardModified || modified(event) || !event.cancelable) {
+    if (event.target !== canvas || !canZoom() || modifiedGesture(event) || !event.cancelable) {
       endGesture();
       return;
     }
@@ -144,7 +161,7 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit }) {
   }, { passive: false });
   document.addEventListener('gestureend', event => {
     if (gestureScale === undefined) return;
-    if (event.target === canvas && canZoom() && !keyboardModified && !modified(event)) event.preventDefault();
+    if (event.target === canvas && canZoom() && !modifiedGesture(event)) event.preventDefault();
     endGesture();
   }, { passive: false });
 

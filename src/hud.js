@@ -4,7 +4,7 @@ export const ui = Object.fromEntries([
   'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
   'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'drive-gear', 'drive-hint', 'yugo-warnings',
   'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'flight-mode', 'flight-status', 'flight-look',
-  'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup',
+  'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup', 'orbit-sensitivity',
   'fullscreen', 'fullscreen-label', 'fullscreen-feedback', 'fullscreen-tab',
   'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch', 'reverse-touch',
   'street-action', 'street-action-label', 'street-action-touch',

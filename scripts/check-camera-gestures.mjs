@@ -27,6 +27,9 @@ async function check(engine) {
           window.cameraEvents.push({
             name, target: event.target.tagName, id: event.target.id, ctrl: event.ctrlKey,
             key: event.key, prevented: event.defaultPrevented, trusted: event.isTrusted, pointerId: event.pointerId,
+            ...(name === 'wheel' && event.shiftKey ? {
+              shift: true, mode: event.deltaMode, dx: event.deltaX, dy: event.deltaY,
+            } : {}),
           });
         });
       }
@@ -58,7 +61,7 @@ async function check(engine) {
           horizontalDistance: Math.hypot(camera.position.x - follow.x, camera.position.z - follow.z),
           wallClearance: window.cameraWall?.distance(camera.position.x, camera.position.z),
           projection: camera.projectionMatrix.elements[5], heading: player.rotation.y, sky: !!skyTrack,
-          driving: state.driving, speed: state.speed, mode: view.mode, pointer: look.pointerId };
+          driving: state.driving, speed: state.speed, footSpeed, mode: view.mode, pointer: look.pointerId };
       `)}` });
     });
     await page.route('**/api/flights', route => route.fulfill({ json: {
@@ -69,11 +72,12 @@ async function check(engine) {
     await page.route('**/api.open-meteo.com/**', route => route.fulfill({ status: 503 }));
 
     const [x, z] = spawn;
-    const body = { x, z, h: initialHeading, car: 0, owned: 2, role: 'foot', model: 'yugo', garageModel: 'yugo',
-      ack: 0, speed: 0, vx: 0, vz: 0 };
     const drive = packDrive({ ...makeDriveState(), speed: 12 });
     let steeringCommands = 0;
+    let lastFootInput;
     await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
+      const body = { x, z, h: initialHeading, car: 0, owned: 2, role: 'foot', model: 'yugo', garageModel: 'yugo',
+        ack: 0, speed: 0, vx: 0, vz: 0 };
       const send = message => socket.send(JSON.stringify({ ...message, own: body }));
       socket.onMessage(raw => {
         const message = JSON.parse(raw);
@@ -84,7 +88,10 @@ async function check(engine) {
         }
         if (message.t === 'input') {
           body.ack = message.input[0];
-          if (body.role !== 'driver') return;
+          if (body.role !== 'driver') {
+            lastFootInput = message.input.slice(1, 4);
+            return;
+          }
           const steer = message.input[2];
           if (steer) steeringCommands++;
           body.h += steer * .018;
@@ -101,6 +108,12 @@ async function check(engine) {
     const close = (actual, expected, tolerance = .001) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`);
     const dispatchWheel = init => page.locator(world).evaluate((canvas, init) =>
       !canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init })), init);
+    const mouseWheel = async (dx, dy) => {
+      const count = await page.evaluate(() => window.cameraEvents.length);
+      await page.mouse.wheel(dx, dy);
+      await wait(count => window.cameraEvents.length > count && window.cameraEvents.at(-1).name === 'wheel', count);
+      return event();
+    };
     const gesture = (type, options = {}, point = center) => page.evaluate(({ type, options, point }) => {
       const target = document.elementFromPoint(point.x, point.y);
       const { cancelable = true, ...properties } = options;
@@ -138,12 +151,95 @@ async function check(engine) {
       return { arm: blocked.arm, clearance: blocked.wallClearance, closestClearance: closest.wallClearance };
     };
 
-    await page.goto(url);
-    await page.waitForSelector('#game:not(.city-pending):not([inert])', { timeout: 90000 });
-    await wait(() => window.cameraFrame && document.getElementById('loading').hidden).catch(error => {
-      throw new Error(`Game never produced an interactive frame. ${errors.join('\n')}`, { cause: error });
-    });
-    assert(await page.locator(world).evaluate((canvas, { x, y }) => document.elementFromPoint(x, y) === canvas, center));
+    const enterGame = async () => {
+      await page.goto(url);
+      await page.waitForSelector('#game:not(.city-pending):not([inert])', { timeout: 90000 });
+      await wait(() => window.cameraFrame && document.getElementById('loading').hidden).catch(error => {
+        throw new Error(`Game never produced an interactive frame. ${errors.join('\n')}`, { cause: error });
+      });
+      assert(await page.locator(world).evaluate((canvas, { x, y }) => document.elementFromPoint(x, y) === canvas, center));
+      await page.mouse.move(center.x, center.y);
+    };
+    await enterGame();
+    await page.keyboard.down('ShiftLeft');
+    await page.keyboard.down('KeyW');
+    await wait(() => window.cameraFrame.footSpeed > 3.5);
+    const beforeSprintOrbit = await frame();
+    for (const [dx, dy] of [[36, 2], [0, 46]]) {
+      const before = await frame();
+      const wheel = await mouseWheel(dx, dy);
+      assert(wheel.trusted && wheel.prevented && wheel.shift, JSON.stringify(wheel));
+      assert.deepEqual([wheel.mode, wheel.dx, wheel.dy], [0, dx, dy]);
+      const after = await frame();
+      close(after.yaw - before.yaw, -dx * .0036);
+      close(after.pitch - before.pitch, dy * .0024);
+      assert(after.footSpeed > 3.5);
+    }
+    // Replay non-cancelable momentum without an event flag while Shift stays down.
+    const beforeSprintMomentum = await frame();
+    assert.equal(await dispatchWheel({ deltaX: 5, cancelable: false }), false);
+    close((await frame()).yaw - beforeSprintMomentum.yaw, -5 * .0036);
+    const sprintOrbit = await frame();
+    close(sprintOrbit.zoom, beforeSprintOrbit.zoom);
+    for (const deltaMode of [1, 2]) assert.equal(await dispatchWheel({ deltaX: 2, deltaMode, shiftKey: true }), false);
+    assert.equal(await dispatchWheel({ deltaY: -20, ctrlKey: true }), false);
+    assert.equal(await gesture('gesturestart'), false);
+    const phoneButton = page.getByRole('button', { name: /^Phone/ });
+    await phoneButton.hover();
+    assert.equal((await mouseWheel(36, 0)).prevented, false);
+    await page.mouse.move(center.x, center.y);
+    close((await frame()).yaw, sprintOrbit.yaw);
+    close((await frame()).zoom, sprintOrbit.zoom);
+    await page.keyboard.up('ShiftLeft');
+    await wait(() => window.cameraFrame.footSpeed > 1 && window.cameraFrame.footSpeed < 2.6);
+    assert.deepEqual(lastFootInput, [1, 0, 0]);
+
+    await page.keyboard.down('ShiftRight');
+    await page.keyboard.down('KeyA');
+    const beforeSteer = await frame();
+    assert((await mouseWheel(-24, 0)).prevented);
+    await wait(before => Math.abs(Math.atan2(Math.sin(window.cameraFrame.heading - before),
+      Math.cos(window.cameraFrame.heading - before))) > .2, beforeSteer.heading);
+    assert.deepEqual(lastFootInput, [1, 1, 1]);
+    close((await frame()).yaw - beforeSteer.yaw, 24 * .0036);
+    await page.keyboard.up('KeyA');
+    await page.keyboard.up('KeyW');
+    assert.equal((await mouseWheel(30, 15)).prevented, false);
+    await page.keyboard.down('KeyW');
+    await wait(() => window.cameraFrame.footSpeed > 3.5);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await wait(() => window.cameraFrame.footSpeed < .18);
+    assert.deepEqual(lastFootInput, [0, 0, 0]);
+    assert.equal((await mouseWheel(30, 15)).prevented, false);
+    assert(await dispatchWheel({ deltaX: 12 }));
+    await page.keyboard.up('KeyW');
+    await page.keyboard.up('ShiftRight');
+    assert((await mouseWheel(12, 0)).prevented);
+
+    const sensitivity = page.getByRole('combobox', { name: 'Scroll orbit sensitivity' });
+    await phoneButton.click();
+    assert.equal(await sensitivity.inputValue(), '100');
+    const modal = await frame();
+    assert.equal(await dispatchWheel({ deltaX: 42, shiftKey: true }), false);
+    await sensitivity.hover();
+    assert.equal((await mouseWheel(42, 0)).prevented, false);
+    close((await frame()).yaw, modal.yaw);
+    await sensitivity.selectOption('125');
+    await enterGame();
+    await phoneButton.click();
+    assert.equal(await sensitivity.inputValue(), '125');
+    await page.getByRole('button', { name: 'Put away' }).click();
+    const beforeFasterOrbit = await frame();
+    assert(await dispatchWheel({ deltaX: 32 }));
+    close((await frame()).yaw - beforeFasterOrbit.yaw, -32 * .0036 * 1.25);
+    await phoneButton.click();
+    await sensitivity.selectOption('75');
+    await page.getByRole('button', { name: 'Put away' }).click();
+    assert(await dispatchWheel({ deltaX: -32 * 1.25 / .75 }));
+    close((await frame()).yaw, beforeFasterOrbit.yaw);
+    await phoneButton.click();
+    await sensitivity.selectOption('100');
+    await page.getByRole('button', { name: 'Put away' }).click();
     await page.mouse.move(center.x, center.y);
     await wait(() => Math.abs(window.cameraFrame.arm - 3.9) < .02);
     const initial = await frame();
@@ -391,6 +487,8 @@ async function check(engine) {
     console.log(JSON.stringify({ engine: engine.name(), version: browser.version(), swipeYawRadians: swiped.yaw - initial.yaw,
       fovDegrees: swiped.fov, walkArmMeters: [zoomed.arm, walkFar.arm], driveArmMeters: [driveNear.arm, driveFar.arm],
       walkWall, driveWall, steeringCommands, dragHoldMs: 1550, momentumIntervalsMs: 440,
+      sprintOrbit: { speedMetersPerSecond: sprintOrbit.footSpeed, yawRadians: sprintOrbit.yaw - beforeSprintOrbit.yaw,
+        pitchRadians: sprintOrbit.pitch - beforeSprintOrbit.pitch },
       outsideBrowserScale: await page.evaluate(() => visualViewport.scale),
       pinchInput: isChromium ? 'CDP trackpad pinch and touchscreen contacts' : 'in-page GestureEvent replay' }));
   } finally {
