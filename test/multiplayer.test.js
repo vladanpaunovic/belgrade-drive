@@ -179,6 +179,51 @@ test('a swing commits the attacker and can connect once during its active frames
   assert.equal(impacts(b).length,1);
 });
 
+test('a skipped server strike window uses contact time and the guard sampled before the gap', () => {
+  const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+  const {ws:a} = setup('Ana');
+  const {ws:b} = setup('Bojan');
+  Object.assign(a.player, {x:0, z:0});
+  Object.assign(b.player, {x:1.1, z:0});
+  const swing = action => send(a, {t:'punch', target:b.player.id, heading:Math.PI/2, action});
+  swing(1);
+  send(b, {t:'input', input:[1,0,0,0,0,0,-Math.PI/2]});
+  tick(meleeStyle('miki').windup - 5);
+  send(b, {t:'input', input:[2,0,0,0,0,0]});
+  tick(106);
+  const [contact] = impacts(b);
+  assert.equal(contact.action, 1);
+  assert.equal(contact.blocked, true);
+  assert.equal(contact.age, 101);
+  assert.equal(b.player.hits, undefined);
+  tick(1200);
+  swing(2);
+  tick(meleeStyle('miki').windup - 5);
+  tick(600);
+  assert.equal(impacts(b).length, 1);
+  assert.equal(a.messages.findLast(({t}) => t === 'miss').action, 2);
+});
+
+test('a delayed movement command queued before the punch keeps its original pace on the server', () => {
+  const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+  const {ws:a} = setup('Ana');
+  const {ws:b} = setup('Bojan');
+  Object.assign(a.player, {x:0, z:0});
+  Object.assign(b.player, {x:1.1, z:0});
+  send(a, {t:'input', input:[1,1,0,1,0,1]});
+  send(a, {t:'punch', target:b.player.id, heading:Math.PI/2});
+  send(a, {t:'input', input:[2,1,0,1,0,1]});
+  tick(33);
+  assert.equal(a.player.seq, 1);
+  assert(a.player.speed > .95);
+  assert.notEqual(a.player.heading, Math.PI/2);
+  const sprint = a.player.speed;
+  tick(33);
+  assert.equal(a.player.seq, 2);
+  assert(a.player.speed < sprint);
+  assert.equal(a.player.heading, Math.PI/2);
+});
+
 test('same-tick punches trade and collision stops recoil against a curb', () => {
   const map = meleeTestMap((x,z,radius) => x + radius > 1.57 && x < 6);
   const { setup, send, tick } = simulation(2, map);

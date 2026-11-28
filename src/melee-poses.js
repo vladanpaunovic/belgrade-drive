@@ -2,9 +2,18 @@ import { MathUtils } from 'three';
 import { angleDelta } from './driving.js';
 import { knockdownTime, meleeStyle, punchDuration, punchWindup } from './melee.js';
 
+export function holdMeleePose(effect, now, kind) {
+  const duration = kind === 'block' ? 40 : kind === 'down' ? 76 : 58;
+  const contact = effect.kind === 'swing'
+    ? punchWindup(meleeStyle(effect.character), effect.counter)
+    : effect.kind === 'down' ? 86 : 36;
+  effect.hold = { until: now + duration, at: effect.at + contact };
+}
+
 export function poseMelee(actor, effect, now, guardHeading) {
   if (!effect && guardHeading === undefined) return;
-  const elapsed = effect ? (now - effect.at) / 1000 : Infinity;
+  const poseTime = now < effect?.hold?.until ? effect.hold.at : now;
+  const elapsed = effect ? (poseTime - effect.at) / 1000 : Infinity;
   const { pedestrian, pose } = actor;
   pedestrian.rotation.x = 0;
   const style = effect?.kind === 'swing' ? meleeStyle(effect.character) : undefined;
@@ -31,9 +40,9 @@ export function poseMelee(actor, effect, now, guardHeading) {
     const recovery = release * (1 - smooth(elapsed, contact + .075, end));
     const side = effect.left ? 1 : -1;
     const weight = load + recovery;
-    pedestrian.rotation.y = effect.heading + side * (.31 * load - .17 * recovery);
-    pose.lean((effect.blocked ? -.12 : .22) * recovery - .20 * load);
-    pose.bank(side * (.26 * load - .20 * recovery));
+    pedestrian.rotation.y = effect.heading + side * (style.coil * load - .17 * recovery);
+    pose.lean((effect.blocked ? -.15 : style.drive) * recovery - .20 * load);
+    pose.bank(side * (style.coil * .72 * load - .20 * recovery));
     pose.nod(.12 * load + .08 * recovery);
     pose.reach(effect.left ? 'left' : 'right', side * (.18 + style.arc * load - style.arc * .5 * extend),
       1.08 + .27 * load + .27 * extend, .10 + (effect.blocked ? .49 : .69) * extend, weight);

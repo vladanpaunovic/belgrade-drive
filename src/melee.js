@@ -1,5 +1,6 @@
 const meleeRange = 1.55;
 export const meleeActiveTime = 95;
+const maxMeleeSampleGap = 120;
 export const knockdownTime = 1800;
 export const meleeStagger = 220;
 export const counterWindow = 520;
@@ -14,17 +15,17 @@ export function blocksMelee(heading, impactHeading) {
 }
 
 const styles = {
-  miki: { windup: 440, recovery: 465, force: 3.5, arc: .32 },
-  caci: { windup: 385, recovery: 365, force: 2.9, arc: .45 },
-  student: { windup: 340, recovery: 275, force: 2.55, arc: .12 },
-  npc: { windup: 460, recovery: 500, force: 2.85, arc: .27 },
+  miki: { windup: 440, recovery: 465, force: 4.2, arc: .34, coil: .46, drive: .32 },
+  caci: { windup: 385, recovery: 365, force: 3.3, arc: .54, coil: .51, drive: .19 },
+  student: { windup: 340, recovery: 275, force: 2.55, arc: .12, coil: .20, drive: .13 },
+  npc: { windup: 460, recovery: 500, force: 2.85, arc: .27, coil: .32, drive: .23 },
 };
 
 export const meleeStyle = character => Object.hasOwn(styles, character) ? styles[character] : styles.miki;
 
 export function clearMeleePath(a, b, blocked) {
   const dx = b.x - a.x, dz = b.z - a.z;
-  const steps = Math.ceil(Math.hypot(dx, dz) / .18);
+  const steps = Math.max(2, Math.ceil(Math.hypot(dx, dz) / .18));
   for (let i = 1; i < steps; i++) {
     if (blocked(a.x + dx * i / steps, a.z + dz * i / steps, .12)) return false;
   }
@@ -43,9 +44,47 @@ export function takeMeleeHit(state, now) {
 export function meleeContact(origin, point, heading, blocked, range = meleeRange) {
   const dx = point.x - origin.x, dz = point.z - origin.z;
   const distance = Math.hypot(dx, dz);
+  // A torso can overlap the punch lane at close range, but its center must stay in front.
+  const front = dx * Math.sin(heading) + dz * Math.cos(heading);
+  const cone = .66 * Math.min(1, Math.max(0, (distance - .34) / .66));
   return distance <= range && Math.abs((point.y ?? 0) - (origin.y ?? 0)) < 1.25 &&
-    (distance === 0 || dx * Math.sin(heading) + dz * Math.cos(heading) > distance * .66) &&
-    clearMeleePath(origin, point, blocked);
+    (distance === 0 || front > distance * Math.max(.05, cone)) && clearMeleePath(origin, point, blocked);
+}
+
+const contactPoint = ({ x, y = 0, z }) => ({ x, y, z });
+const interpolatePoint = (from, to, fraction) => ({
+  x: from.x + (to.x - from.x) * fraction,
+  y: from.y + ((to.y ?? 0) - from.y) * fraction,
+  z: from.z + (to.z - from.z) * fraction,
+});
+
+export function sampleMeleeStrike(strike, now, origin, target, blocked, guard, guardUntil = Infinity) {
+  const { at, heading, sample } = strike;
+  const end = at + meleeActiveTime;
+  const contact = (time, from, to, defense) =>
+    meleeContact(from, to, heading, blocked) && {
+      at: time, guard: defense,
+      heading: from.x === to.x && from.z === to.z ? heading : Math.atan2(to.x - from.x, to.z - from.z),
+    };
+  if (now < end) {
+    if (now >= at) {
+      const impact = contact(now, origin, target, guard);
+      if (impact) return impact;
+    }
+    strike.sample = { at: now, origin: contactPoint(origin), target: contactPoint(target), guard, guardUntil };
+  } else if (sample && now - sample.at <= maxMeleeSampleGap) {
+    // Sample only the portion of the active window that elapsed between these observations.
+    const first = Math.max(at, sample.at);
+    const last = end - .001;
+    const steps = Math.max(1, Math.ceil((last - first) / 32));
+    for (let i = 0; i <= steps; i++) {
+      const time = first + (last - first) * i / steps;
+      const fraction = (time - sample.at) / (now - sample.at);
+      const impact = contact(time, interpolatePoint(sample.origin, origin, fraction),
+        interpolatePoint(sample.target, target, fraction), time < sample.guardUntil ? sample.guard : undefined);
+      if (impact) return impact;
+    }
+  }
 }
 
 export function pushMelee(body, heading, force, down) {

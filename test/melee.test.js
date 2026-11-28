@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { meleeActiveTime, meleeContact, meleeStyle, pushMelee, stepMeleePush } from '../src/melee.js';
+import { meleeActiveTime, meleeContact, meleeStyle, pushMelee, sampleMeleeStrike, stepMeleePush } from '../src/melee.js';
+import { createMeleeImpact } from '../src/melee-impact.js';
+import { replayPendingInputs, simulateWalk } from '../src/multiplayer-motion.js';
 import { createNpcMelee } from '../src/npc-melee.js';
 
 test('knockback slides along a wall and thin obstructions deny contact', () => {
@@ -15,6 +17,92 @@ test('knockback slides along a wall and thin obstructions deny contact', () => {
   assert.equal(meleeContact({ x: 0, z: 0 }, { x: 0, z: 1.48 }, 0,
     (x, z, radius) => Math.abs(z - .57) < radius), false);
   assert.equal(meleeContact({ x: 0, z: 0 }, { x: 0, z: -.2 }, 0, () => false), false);
+  assert.equal(meleeContact({ x: 0, z: 0 }, { x: .36, z: .15 }, 0, () => false), true);
+  assert.equal(meleeContact({ x: 0, z: 0 }, { x: .36, z: -.01 }, 0, () => false), false);
+  assert.equal(meleeContact({ x: 0, z: 0 }, { x: 0, z: .16 }, 0,
+    (x, z, radius) => Math.abs(z - .08) < radius), false);
+});
+
+test('the player strike sampler bridges a 106 ms gap only at eligible contact time', () => {
+  const origin = { x: 0, z: 0 };
+  const target = { x: 0, z: 1.3 };
+  const open = () => false;
+  const strike = { at: 1000, heading: 0 };
+  const observe = (now, position = target, guard) => sampleMeleeStrike(strike, now, origin, position, open, guard);
+  assert.equal(observe(995), undefined);
+  assert.deepEqual(observe(1101, target, Math.PI), { at: 1000, guard: undefined, heading: 0 });
+  observe(995, {x: 0, z: 1.8});
+  assert.equal(observe(1101, {x: 0, z: 1.54}), undefined);
+  observe(995);
+  assert.equal(observe(1600), undefined);
+});
+
+test('reduced motion keeps the contact flash and removes moving shards and camera motion', () => {
+  const scene = new Group();
+  const reducedMotion = { matches: false };
+  const impact = createMeleeImpact(scene, reducedMotion);
+  const [flash, shards] = scene.children[0].children;
+  const position = new Group().position;
+  impact.show(position, 0, 'hit', 1000, 4.2, true);
+  assert(impact.update(1040, false) > 0);
+  assert(shards.visible);
+  reducedMotion.matches = true;
+  assert.equal(impact.update(1040, false), 0);
+  assert(flash.visible);
+  assert(!shards.visible);
+  const scale = flash.scale.x;
+  impact.update(1080, false);
+  assert.equal(flash.scale.x, scale);
+});
+
+test('a delayed snapshot after wind-up replays all six inputs at their original committed pace', () => {
+  const fresh = () => ({ x: 0, z: 0, vx: 0, vz: 0, heading: 0 });
+  const predicted = fresh();
+  const rebased = fresh();
+  const uncommitted = fresh();
+  const open = () => false;
+  const pending = Array.from({ length: 7 }, (_, index) => ({
+    command: [index + 1, 1, 0, 1, 0, 1], windupHeading: Math.PI / 2,
+  }));
+  function walk(body, { command, windupHeading }) {
+    simulateWalk(body, command, open, false, command[6], windupHeading);
+  }
+  for (const input of pending.slice(1)) {
+    walk(predicted, input);
+    walk(uncommitted, { command: input.command });
+  }
+  assert.equal(replayPendingInputs(pending, 1, input => walk(rebased, input)).length, 6);
+  assert.deepEqual(rebased, predicted);
+  assert.equal(rebased.z.toFixed(2), '0.15');
+  assert.equal(uncommitted.z.toFixed(2), '0.71');
+});
+
+test('an NPC strike survives a 106 ms gap once, and expires across a pause', () => {
+  const actor = { pedestrian: new Group(), animate() {}, pose: {
+    lean() {}, bank() {}, nod() {}, reach() {},
+  } };
+  const player = new Group();
+  player.position.z = 1.3;
+  const hits = [];
+  const fight = createNpcMelee({
+    sidewalk: { walkers: [actor] }, cafes: { patrons: [] }, blocked: () => false, ground: () => 0,
+    onHit: (...args) => hits.push(args),
+  });
+  const update = (now, guard) => fight.update(now, 1 / 60, player, true, false, false, guard);
+  fight.hit(actor, 1000, Math.PI, 0);
+  update(1580);
+  const impact = 1580 + meleeStyle('npc').windup;
+  update(impact - 5, Math.PI);
+  update(impact + 101);
+  update(impact + 120);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0][3], true);
+  assert.equal(hits[0][5], impact);
+  const secondSwing = impact + 1100;
+  update(secondSwing);
+  update(secondSwing + meleeStyle('npc').windup - 5);
+  update(secondSwing + 900);
+  assert.equal(hits.length, 1);
 });
 
 test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () => {

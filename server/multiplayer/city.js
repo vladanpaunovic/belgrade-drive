@@ -5,7 +5,7 @@ import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
-import { blockedRecovery, blocksMelee, counterWindow, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, takeMeleeHit } from '../../src/melee.js';
+import { blockedRecovery, blocksMelee, counterWindow, meleeActiveTime, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeStrike, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
 import { garage, vehicleSpecs } from '../../src/vehicles.js';
@@ -91,7 +91,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     if (now<player.guardUntil && now>=(player.punchAt??0) && canPunch(player,now)) return player.guardAim;
   }
 
-  function punch(player, targetId, aim, left) {
+  function punch(player, targetId, aim, left, action) {
     const now=clock();
     if (!canPunch(player,now) || now<(player.punchAt??0)) return;
     const style=meleeStyle(player.character);
@@ -100,15 +100,14 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const windup=punchWindup(style,counter);
     const heading=Number.isFinite(aim) ? aim%(2*Math.PI) : player.heading;
     player.punchAt=now+punchDuration(style,counter);
-    player.heading=heading;
-    player.strike={targetId,heading,at:now+windup,counter};
-    broadcastCombat(player,{t:'punch',attacker:player.id,heading,left:left===true,character:player.character,counter:counter||undefined});
+    if (player.seq===player.receivedSeq) player.heading=heading;
+    player.strike={targetId,heading,at:now+windup,counter,after:player.receivedSeq,action};
+    broadcastCombat(player,{t:'punch',attacker:player.id,heading,left:left===true,character:player.character,counter:counter||undefined,action});
   }
 
-  function landPunch(player,target,now,counter) {
+  function landPunch(player,target,{at:now,heading,guard},{counter,action}) {
     const style=meleeStyle(player.character);
-    const heading=Math.atan2(target.x-player.x,target.z-player.z);
-    const blocked=blocksMelee(guardHeading(target,now),heading);
+    const blocked=blocksMelee(guard,heading);
     const down=!blocked && takeMeleeHit(target,now);
     const force=blocked ? style.force*.24 : punchForce(style,counter);
     const retaliation=player.provokedBy===target.id && now<player.provokedUntil;
@@ -131,7 +130,9 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       instigator.police=dispatchPolice(instigator,now,streetBlocked);
       if (instigator.police) send(instigator.ws,{t:'notice',message:'Police are responding.'});
     }
-    broadcastCombat(player,{t:'impact',attacker:player.id,target:target.id,down,heading,force,
+    const sentAt=clock();
+    broadcastCombat(player,{t:'impact',attacker:player.id,target:target.id,down,heading,force,action,
+      age:Math.max(0,sentAt-now)||undefined,recovery:blocked ? Math.max(0,player.punchAt-sentAt) : undefined,
       blocked:blocked||undefined,counter:!blocked&&counter||undefined});
   }
 
@@ -411,7 +412,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       else if (message.t==='invite') issueInvite(player);
       else if (message.t==='invite-revoke') revokeInvite(player);
       else if (message.t==='remark') sayRemark(player,message.index);
-      else if (message.t==='punch') punch(player,message.target,message.heading,message.left);
+      else if (message.t==='punch') punch(player,message.target,message.heading,message.left,
+        Number.isSafeInteger(message.action) ? message.action : undefined);
       else activities.handle(player,message);
     }
   }
@@ -465,7 +467,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const input = p.ws ? command : idleInput;
         simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
-        const strikeHeading=p.strike && now<p.strike.at && canPunch(p,now) ? p.strike.heading : undefined;
+        const strikeHeading=p.strike && now<p.strike.at && (!command || command[0]>p.strike.after) &&
+          canPunch(p,now) ? p.strike.heading : undefined;
         simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now),strikeHeading);
       }
       if (p.police) {
@@ -476,22 +479,27 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
     let contacts;
     for (const p of players.values()) {
-      if (!p.strike || now<p.strike.at) continue;
-      const {targetId,heading,counter}=p.strike;
+      if (!p.strike) continue;
+      const {targetId,at,action}=p.strike;
       const target=players.get(targetId);
       const active=canPunch(p,now);
-      if (active && now<p.strike.at+meleeActiveTime && target?.ws && target!==p && !target.car && !target.police?.warned &&
-          now>=(target.downUntil??0) && meleeContact(p,target,heading,streetBlocked)) {
+      const eligible=target?.ws && target!==p && !target.car && !target.police?.warned && now>=(target.downUntil??0);
+      const impact=active && eligible && sampleMeleeStrike(p.strike,now,p,target,streetBlocked,guardHeading(target,now),target.guardUntil);
+      if (impact) {
+        (contacts??=[]).push([p,target,impact,p.strike]);
         p.strike=undefined;
-        (contacts??=[]).push([p,target,counter]);
-      } else if (!active || targetId===undefined || now>=p.strike.at+meleeActiveTime) {
+      } else if (!active || (targetId===undefined && now>=at) || now>=at+meleeActiveTime) {
         p.strike=undefined;
-        if (active && targetId!==undefined) send(p.ws,{t:'miss'});
+        if (active && targetId!==undefined) send(p.ws,{t:'miss',action});
+      } else if (!eligible) {
+        p.strike.sample=undefined;
       }
     }
-    // Collect contacts before applying them so equal-tick punches can trade.
-    if (contacts) for (const [attacker,target,counter] of contacts) {
-      if (now>=(target.downUntil??0)) landPunch(attacker,target,now,counter);
+    // Contacts at the same time can trade, even if an earlier contact was reconstructed this tick.
+    contacts?.sort(([, , a],[, , b])=>a.at-b.at);
+    if (contacts) for (const [attacker,target,impact,strike] of contacts) {
+      if (impact.at>=(target.downUntil??0) &&
+          (impact.at>=(attacker.staggerUntil??0) || impact.at===attacker.lastHit)) landPunch(attacker,target,impact,strike);
     }
     for (const car of vehicles.values()) {
       if (car.owner && !car.driver && (car.dynamics.speed || car.dynamics.brakeLights ||

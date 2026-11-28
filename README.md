@@ -25,9 +25,9 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - **E** to take a seat or get out of a stopped car
 - **G** looks at a nearby player or opens the invite panel if there’s nobody nearby.
 - **H** or **Talk** plays a voiced Serbian remark from your character. Nearby players hear it and see a subtitle.
-- On foot, face a nearby pedestrian, café patron, or player and press **J** or tap **Fight**. Each character has a different punch rhythm and impact. Hits can be avoided by stepping clear during the wind-up. NPCs fight back. Four quick hits cause a brief knockdown.
+- On foot, face a nearby pedestrian, café patron, or player and press **J** or tap **Fight**. Komšija hits hardest and takes longest to recover. Ćaci throws a wide hook, and Student throws a quicker, lighter straight. NPCs fight back. Four quick hits cause a brief knockdown.
 - Hold **K** or **Guard** while facing the attacker to block. Release and punch the same attacker right after a block for a faster, stronger counter.
-- Watch for the raised fist. A swing commits the attacker to a direction and slows their footwork during the wind-up. Strafe while guarding or step clear and close in during recovery. A burst at contact marks clean hits in gold, blocks and counters in mint, and knockdowns in coral.
+- Watch for the raised fist. A swing commits the attacker to a direction and slows their footwork during the wind-up. Strafe while guarding or step clear and close in during recovery. The contact flash marks hits in gold, blocks in ice blue, counters in mint, and knockdowns in coral. Reduced motion keeps the flash and feedback text and disables the particle motion, pose hold, and camera nudge.
 - Land a hit and a uniformed officer responds when there’s a clear approach. If the officer reaches you, fighting pauses for four seconds. Nearby players see the police response to player fights.
 - At Stari Grad’s café terraces, patrons sit and chat over coffee. Some smoke, and their cigarette smoke drifts with the wind.
 - Pedestrians in Stari Grad follow paths around corners and wait at mapped zebra crossings.
@@ -47,6 +47,8 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 To replay the camera checks, start `npm run dev` and run `node scripts/check-camera-gestures.mjs`. Set `GAME_URL` if Vite is using a different port. Install the Playwright Chromium and WebKit browsers first if needed. The replay uses browser-generated wheel, mouse and Chromium pinch input, and dispatches the WebKit pinch events in-page. Physical trackpad feel needs a hardware check.
 
 Dialogue plays from bundled MP3s. Each character has an original synthetic Serbian voice generated with [OmniVoice](https://github.com/k2-fsa/OmniVoice). Playing the game requires no voice service or API key.
+
+The combat pose hold draws on Naughty Dog designer Christian Wohlwend's description of hit stop in [PlayStation Blog's developer discussion](https://blog.playstation.com/2022/10/04/game-developers-explain-what-makes-god-of-war-2018s-combat-tick/). Belgrade Drive renders its original procedural shards with [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and follows [W3C guidance for motion triggered by interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions).
 
 To regenerate dialogue on Apple Silicon, install `uv` and FFmpeg, then run the following from the project root. Add clip prefixes after the model directory to render only those lines. The script updates the subtitle timings with the audio.
 

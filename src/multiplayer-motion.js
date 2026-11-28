@@ -3,6 +3,12 @@ import { slideOnFoot, stepMeleePush } from './melee.js';
 
 export const motionStep = 1 / 30;
 export const idleInput = [0, 0, 0, 0, 0, 0];
+export function replayPendingInputs(pending, ack, simulate) {
+  const unacknowledged = pending.filter(({ command }) => command[0] > ack);
+  for (const input of unacknowledged) simulate(input);
+  return unacknowledged;
+}
+
 const driveFields = ['speed', 'steer', 'slip', 'pitch', 'roll', 'gear', 'revs', 'shift', 'kickX', 'kickZ', 'spin',
   'collisionPitch', 'collisionRoll', 'pedal', 'engineLoad', 'directionHold', 'brakeLights'];
 export const packDrive = state => driveFields.map(field => +state[field].toFixed(4));

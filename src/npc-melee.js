@@ -1,26 +1,27 @@
-import { blockedRecovery, blocksMelee, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, slideOnFoot, stepMeleePush, takeMeleeHit } from './melee.js';
-import { poseMelee } from './melee-poses.js';
+import { blockedRecovery, blocksMelee, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, sampleMeleeStrike, slideOnFoot, stepMeleePush, takeMeleeHit } from './melee.js';
+import { holdMeleePose, poseMelee } from './melee-poses.js';
 
-export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwing }) {
+export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwing, reducedMotion }) {
   const fights = new Map();
   const playerDamage = {};
   const style = meleeStyle('npc');
 
-  function hit(actor, now, heading, force) {
+  function hit(actor, now, heading, force, impactAt = now) {
     let fight = fights.get(actor);
     if (fight && now < (fight.downUntil ?? 0)) return false;
     if (!fight) {
-      fight = { nextPunch: now + 580, left: false };
+      fight = { nextPunch: impactAt + 580, left: false };
       fights.set(actor, fight);
       actor.fighting = true;
       actor.reaction = undefined;
       actor.stand?.();
     }
-    const down = takeMeleeHit(fight, now);
-    fight.effect = { kind: down ? 'down' : 'hit', at: now, heading };
+    const down = takeMeleeHit(fight, impactAt);
+    fight.effect = { kind: down ? 'down' : 'hit', at: now, hitAt: impactAt, heading };
+    if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, fight.effect.kind);
     fight.strike = undefined;
     pushMelee(fight, heading, force, down);
-    fight.until = down ? fight.downUntil : now + 5500;
+    fight.until = down ? fight.downUntil : impactAt + 5500;
     return fight.effect.kind;
   }
 
@@ -47,19 +48,21 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
       }
       let speed = 0;
       if (fight.strike) {
-        const { at, heading: aim } = fight.strike;
-        if (!canFight || playerDown || now >= at + meleeActiveTime) fight.strike = undefined;
-        else if (now >= at && meleeContact(point, player.position, aim, blocked)) {
-          fight.strike = undefined;
-          const guarded = blocksMelee(guardHeading, heading);
+        const { at } = fight.strike;
+        const impact = canFight && !playerDown && sampleMeleeStrike(fight.strike, now, point, player.position, blocked, guardHeading);
+        if (impact || !canFight || playerDown || now >= at + meleeActiveTime) fight.strike = undefined;
+        if (impact) {
+          const guarded = blocksMelee(impact.guard, impact.heading);
           if (guarded) {
             fight.effect.blocked = true;
             fight.nextPunch += blockedRecovery;
           }
-          onHit(!guarded && takeMeleeHit(playerDamage, now), now, heading, guarded, actor);
+          const knockedDown = !guarded && takeMeleeHit(playerDamage, impact.at);
+          if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, guarded ? 'block' : knockedDown ? 'down' : 'hit');
+          onHit(knockedDown, now, impact.heading, guarded, actor, impact.at);
         }
       }
-      const recovering = now - fight.effect.at < (fight.effect.kind === 'swing'
+      const recovering = now - (fight.effect.hitAt ?? fight.effect.at) < (fight.effect.kind === 'swing'
         ? punchDuration(style, false, fight.effect.blocked) : meleeStagger + 40);
       if (!down && !recovering && canFight && !playerDown && Math.abs(player.position.y - point.y) < 1.25) {
         pedestrian.rotation.y = heading;
@@ -94,5 +97,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
     }
   }
 
-  return { hit, update, targets };
+  return { hit, update, targets, cancelStrikes() {
+    for (const fight of fights.values()) fight.strike = undefined;
+  } };
 }
