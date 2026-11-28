@@ -12,7 +12,7 @@ The same OSM tiles, road centerlines, terrain elevations, building footprints an
 
 ## Reproduce
 
-Run `uv run scripts/bake-city-facades.py` from the repository root. The bake uses pinned Pillow, seeded randomness, bundled texture inputs and the font bundled with Pillow. Consecutive bakes produced the same SHA-256, `92d923dc15c49230e10e2d7b29a5f188f4fa1cad0ab218fac4647e2c2c946551`. The 2,048 × 1,024 atlas uses the existing texture allocation and a power-of-two cell grid with replicated gutters. Transfer size increased from 192,124 to 211,590 bytes.
+Run `uv run scripts/bake-city-facades.py` from the repository root. The bake uses pinned Pillow, seeded randomness, bundled texture inputs and the font bundled with Pillow. Consecutive bakes produced the same SHA-256, `0c932cf8dbd2598da67deb340b7ca57928fbf549a30c4a68dc1533fd47bfb965`. The 2,048 × 1,024 atlas uses the existing texture allocation and a power-of-two cell grid with replicated gutters. Transfer size increased from 192,124 to 219,332 bytes with the integrated WebP source.
 
 Build both versions and serve them on separate local ports. Use the revision's [replay harness](../scripts/benchmark-courier.mjs) against each build. Set `GAME_URL`, `CHROME_PATH`, `CAPTURE_ONLY=1` and `ROUTE_SCREENSHOT` plus the row-specific variables below. Both builds use the same default passenger chase camera with the listed adjustments.
 

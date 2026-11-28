@@ -14,7 +14,7 @@ PAD = 8
 ROW = 128
 ROOT = Path(__file__).resolve().parents[1]
 PLASTER = ImageOps.autocontrast(Image.open(ROOT/'public/textures/stucco.jpg').convert('L').resize((640,640)))
-MODERN = Image.open(ROOT/'public/textures/modern-facades.jpg')
+MODERN = Image.open(ROOT/'public/textures/modern-facades.webp')
 # Reuse individual bays from the bundled art at one storey per sample.
 BAYS = {
     (2,0): (MODERN,(445,88,604,173)),

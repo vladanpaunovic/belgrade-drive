@@ -19,6 +19,14 @@ try {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}});
     try {
       const errors = [];
+      const diagnostics = [];
+      page.on('requestfailed', request => diagnostics.push([request.url(), request.failure()?.errorText]));
+      page.on('response', response => {
+        if (response.status() >= 400) diagnostics.push([response.url(), response.status()]);
+      });
+      page.on('console', message => {
+        if (message.type() === 'error') diagnostics.push(message.text());
+      });
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => {
         if (/Could not prepare city tile|Shader Error|CONTEXT_LOST_WEBGL/i.test(message.text())) errors.push(message.text());
@@ -102,7 +110,7 @@ try {
         document.getElementById('loading-retry')?.hidden === false, null, {timeout: 120000});
       const failure = page.locator('#loading-retry');
       if (await failure.isVisible()) {
-        assert.fail([await page.locator('#loading-stage').textContent(), ...errors].join(' '));
+        assert.fail([await page.locator('#loading-stage').textContent(), ...errors, JSON.stringify(diagnostics)].join(' '));
       }
       if (process.env.STARTUP_PROFILE) {
         const {profile} = await cdp.send('Profiler.stop');
