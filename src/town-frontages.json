@@ -1,0 +1,21 @@
+[
+  {"way":1009367263,"file":"Wiki Šumadija XVI Buildings in Mladenovac 060.jpg","height":3.65,"levels":1,"roof":2,"rise":4.1,"color":"#ded6c4","roofColor":"#b15b40","faces":[
+    {"edge":[[18477.5,41865.5],[18496.5,41853]],"box":[0,0,790,155],"crop":[[17,53],[17,82],[51.1,76],[51.1,43.5]]},
+    {"edge":[[18496.5,41853],[18484,41833.5]],"box":[800,0,790,155],"crop":[[51.1,43.5],[51.1,76],[95.2,70],[95.2,51.2]]}
+  ]},
+  {"way":763368553,"file":"Wiki Šumadija XVI Buildings in Mladenovac 052.jpg","height":9.7,"levels":3,"roof":4,"color":"#c2ad80","faces":[
+    {"edge":[[18653.5,41974],[18627.5,41986]],"box":[0,165,860,295],"crop":[[38.9,36],[38.9,66.9],[79.6,57.4],[79.6,14.7]],"clip":0.34}
+  ]},
+  {"way":1159984157,"file":"Ulica Miloša Obrenovića, Obrenovac 06.jpg","height":6.3,"levels":2,"roof":2,"color":"#dfd8cb","roofColor":"#66584e","faces":[
+    {"edge":[[-19878,18014.5],[-19896,18016.5]],"box":[870,165,700,243],"crop":[[7.1,27.8],[7.6,70],[98.2,62.7],[98.2,28.6]]}
+  ]},
+  {"way":1159984160,"file":"Ulica Miloša Obrenovića, Obrenovac 04.jpg","height":7.9,"levels":2,"roof":4,"color":"#b0a189","faces":[
+    {"edge":[[-19866,18012],[-19876.5,18012.5]],"box":[0,470,550,305],"crop":[[16.1,6.8],[17.1,87.5],[90.9,76.4],[84.3,11.5]],"opening":[0.06,0.28,0.035,0.36]}
+  ]},
+  {"way":1155437456,"file":"Ulica Miloša Obrenovića, Obrenovac 12.jpg","height":5.8,"levels":1,"roof":4,"color":"#bdab99","faces":[
+    {"edge":[[-19919,18005],[-19898.5,18004]],"box":[560,470,850,243],"crop":[[7,23],[7,74.4],[96.5,69.5],[94.5,23]],"opening":[0.79,0.96,0.03,0.65],"parapet":true}
+  ]},
+  {"way":965877906,"file":"Ulica Miloša Obrenovića, Obrenovac 07.jpg","height":4.1,"levels":1,"roof":2,"rise":2.25,"color":"#e2dbcb","roofColor":"#84604e","faces":[
+    {"edge":[[-20120.5,18189],[-20133,18197.5]],"box":[0,786,690,225],"crop":[[16.8,39],[16.8,54.5],[79.5,52.3],[79.5,27.7]],"clip":0.32}
+  ]}
+]

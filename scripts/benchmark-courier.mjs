@@ -32,6 +32,11 @@ const districtRoutes = {
   'zemun-shops':{name:'Zemun retail frontage',points:[[-3648,-3237.5],[-3578,-3249.8]],streets:['Karamatina']},
   'zemun-glavna':{name:'Glavna in Zemun',points:[[-3538,-2760.5],[-3691.5,-3006]],streets:['Glavna']},
   mladenovac:{name:'Mladenovac town centre',points:[[18390,41430],[18950,42500]],streets:['Kralja Petra prvog','Nikole Pašića']},
+  'mladenovac-main':{name:'Kralja Petra prvog in Mladenovac',points:[[18440,41710],[18728,42262]],
+    streets:['Kralja Petra prvog','Nikole Pašića','Kosmajska']},
+  'obrenovac-main':{name:'Miloša Obrenovića in Obrenovac',points:[[-19695,18002],[-20285,18289]],
+    streets:['Miloša Obrenovića']},
+  'surcin-main':{name:'Vojvođanska in Surčin',points:[[-14260,2800],[-13246,2587]],streets:['Vojvođanska']},
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
   rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
@@ -432,6 +437,9 @@ try {
       started = undefined;
       await page.locator('#city-mode').dispatchEvent('click');
       await page.waitForTimeout(2500);
+      if (process.env.CLEAN_VIEW === '1') {
+        await page.addStyleTag({content:'#game > :not(#world):not(.vignette) { visibility: hidden !important; }'});
+      }
       if (process.env.CAPTURE_TILT) {
         const {width,height} = page.viewportSize();
         const x = width*.43, y = height*.33;
@@ -441,7 +449,16 @@ try {
         await page.mouse.up();
         await page.waitForTimeout(250);
       }
-      await page.screenshot({path:screenshot});
+      const stops = process.env.CAPTURE_STOPS?.split(',').map(Number);
+      if (stops) {
+        assert(captureOnly && district && !captureTarget && !capturePosition, 'CAPTURE_STOPS needs a district replay');
+        for (const meters of stops) {
+          assert(meters >= 0 && meters < routes[0].length, 'Capture each stop within the replay');
+          parkedMeters = meters;
+          await page.waitForTimeout(1500);
+          await page.screenshot({path:screenshot.replace(/(\.[^.]+)$/, `-${meters}$1`)});
+        }
+      } else await page.screenshot({path:screenshot});
       if (!fullRoute && !district) {
         leg = 1;
         parkedMeters = 158;

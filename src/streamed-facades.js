@@ -90,6 +90,7 @@ export function facadeMaterial(map) {
         float family = floor(vFacadeStyle.x + .5);
         float phase = floor(vFacadeStyle.y + .5);
         float frontage = floor(vFacadeStyle.z + .5);
+        float shop = floor(frontage / 32.0);
         vec2 facadeUV = vMapUv;
         vec2 scale = vec2(240.0,112.0) / vec2(2048.0,1024.0);
         // Evaluate gradients before wrapping and fade before a mip can span atlas cells.
@@ -108,11 +109,15 @@ export function facadeMaterial(map) {
             pattern == 1.0 ? 0.0 : 6.0;
         }
         if (storey <= 0.0) {
-          bool entrance = frontage > 1.5 && bay == frontage - 2.0;
+          bool entrance = shop == 0.0 && frontage > 1.5 && bay == frontage - 2.0;
           row = frontage == 1.0 ? 4.0 + step(.74,fract((bay+phase)*.381)) : entrance ? 3.0 : 2.0;
           if ((family < 1.5 || (family == 2.0 && !entrance)) && frontage != 1.0) row += variant * 4.0;
         }
-        vec2 cell = vec2(family / 8.0, 1.0 - (row+1.0) / 8.0);
+        bool fittedBay = shop > 0.0 && storey == 0.0 && bay == mod(frontage,32.0);
+        bool mappedDisplay = fittedBay && shop < 7.0;
+        if (fittedBay && !mappedDisplay) row = 6.0 + mod(phase,2.0);
+        float column = fittedBay ? (mappedDisplay ? 7.0 : 4.0) : family;
+        vec2 cell = vec2(column / 8.0, 1.0 - ((mappedDisplay ? shop : row)+1.0) / 8.0);
         vec2 fraction = vec2(fract(facadeUV.x), fract(max(0.0,facadeUV.y)));
         vec2 texelFootprint = footprint * vec2(240.0,112.0);
         float inset = clamp(max(texelFootprint.x,texelFootprint.y)*.7 - 8.0,0.0,28.0);
@@ -126,8 +131,10 @@ export function facadeMaterial(map) {
         float minified = smoothstep(.20,.46,max(footprint.x,footprint.y));
         float ground = mix(.66, 1.0, smoothstep(0.0,.14,facadeUV.y));
         float patina = family == 3.0 ? .91 + .16 * fract(bay*.618 + storey*.382 + phase*.137) : 1.0;
+        if (mappedDisplay) diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.),.45);
         diffuseColor.rgb *= mix(facadeColor * patina,distant,minified) * ground;
-        float displayGlass = float(frontage == 1.0 && row == 4.0 && storey == 0.0 &&
+        bool legacyDisplay = frontage == 1.0 && row == 4.0 && storey == 0.0;
+        float displayGlass = float((mappedDisplay || legacyDisplay) &&
           fraction.x > .064 && fraction.x < .942 && fraction.y > .15 && fraction.y < .61);
         #endif
       `)
@@ -156,7 +163,7 @@ export function facadeLayout(length, family, phase, street, use) {
   const plain = length < 2.65;
   const bays = plain ? 1 : Math.max(1,Math.round(length/baysInMeters[family]));
   const door = street && use !== 3 ? phase % bays : -1;
-  const frontage = street && use === 3 ? 1 : door >= 0 ? door + 2 : 0;
+  const frontage = street && use === 3 ? 1 : door >= 0 ? door+2 : 0;
   return {bays,door,frontage,family:plain ? blank : family};
 }
 

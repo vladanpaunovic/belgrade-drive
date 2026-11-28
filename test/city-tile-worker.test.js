@@ -7,6 +7,8 @@ import {buildCityTile} from '../src/city-tile-mesh.js';
 import {readTile,blendElevation,rasterSample} from '../src/city-tile-data.js';
 import {createTerrain} from '../src/terrain.js';
 import surveyed from '../src/zemun-frontages.json' with {type:'json'};
+import towns from '../src/town-frontages.json' with {type:'json'};
+import storefronts from '../src/mapped-storefronts.json' with {type:'json'};
 import { facadeBatch } from '../src/streamed-facades.js';
 
 test('transferred tile preserves geometry, instance placement, bounds, and shadows',async () => {
@@ -30,6 +32,7 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   const materials = Object.fromEntries(response.meshes.map(({material})=>[material,new THREE.MeshBasicMaterial({name:material})]));
   materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront, materials.shrub];
   const tile = readTile(raw,key,size,step);
+  tile.storefronts = storefronts[key];
   const center = createTerrain(elevations);
   const nextHeight = rasterSample(neighbour.height,step,size,-size,0);
   const height = (x,z)=>blendElevation(x,z,core,center.height,
@@ -81,17 +84,30 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   assert.deepEqual(packedTypes,new Set(['color','normal']));
 });
 
-test('every surveyed Zemun frontage keys to a distinct shipped footprint edge', () => {
-  const edges = new Set(['-3_-2','-3_-3'].flatMap(key => {
+test('every surveyed façade keys to a distinct shipped footprint edge', () => {
+  const edges = new Set(['-3_-2','-3_-3','12_27','-13_11','-14_11'].flatMap(key => {
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
     return raw.buildings.flatMap(([, ,packed])=>{
       const ring = packed.map(([x,z])=>[x/2,z/2]);
       return ring.map((a,i)=>[a,ring[(i+1)%ring.length]].sort().join('|'));
     });
   }));
-  const keys = surveyed.flatMap(({faces})=>faces.map(({edge})=>edge.toSorted().join('|')));
+  const keys = [...surveyed,...towns].flatMap(({faces})=>faces.map(({edge})=>edge.toSorted().join('|')));
   assert.equal(new Set(keys).size,keys.length);
   for (const key of keys) assert.ok(edges.has(key),key);
+});
+
+test('mapped shops decorate real walls on both sides of the city', () => {
+  for (const key of ['-2_0','12_27','-13_11','-9_1']) {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    const edges = new Set(raw.buildings.flatMap(([, ,ring])=>
+      ring.map((point,i)=>[point,ring[(i+1)%ring.length]].sort().join('|'))));
+    assert(storefronts[key].length > 1,key);
+    for (const [ax,az,bx,bz,fraction,kind] of storefronts[key]) {
+      assert(edges.has([[ax,az],[bx,bz]].sort().join('|')),key);
+      assert(fraction >= 0 && fraction <= 99 && kind >= 1 && kind <= 6,key);
+    }
+  }
 });
 
 test('streamed openings use the wall UVs and extend inward on either winding', () => {

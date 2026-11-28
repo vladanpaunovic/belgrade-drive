@@ -513,3 +513,19 @@ Belgrade billboards
   https://studenti.org.rs/sr-lat/vesti/nas_predsednik/
 - The Ana Brnabić posters are fictional campaign satire using the game’s existing portrait. The slogans are parody copy.
   https://www.sns.org.rs/
+
+Outer-town façade atlas (textures/landmarks/town-frontages.webp)
+- Ванилица, Wiki Šumadija XVI Buildings in Mladenovac 052.jpg and 060.jpg (2019).
+  https://commons.wikimedia.org/wiki/File:Wiki_%C5%A0umadija_XVI_Buildings_in_Mladenovac_052.jpg
+  https://commons.wikimedia.org/wiki/File:Wiki_%C5%A0umadija_XVI_Buildings_in_Mladenovac_060.jpg
+- БиблиотекаЈД, Ulica Miloša Obrenovića, Obrenovac 04.jpg, 06.jpg, 07.jpg and 12.jpg (2018).
+  https://commons.wikimedia.org/wiki/File:Ulica_Milo%C5%A1a_Obrenovi%C4%87a,_Obrenovac_04.jpg
+  https://commons.wikimedia.org/wiki/File:Ulica_Milo%C5%A1a_Obrenovi%C4%87a,_Obrenovac_06.jpg
+  https://commons.wikimedia.org/wiki/File:Ulica_Milo%C5%A1a_Obrenovi%C4%87a,_Obrenovac_07.jpg
+  https://commons.wikimedia.org/wiki/File:Ulica_Milo%C5%A1a_Obrenovi%C4%87a,_Obrenovac_12.jpg
+- The above photographs and the derived atlas use CC BY-SA 4.0. Adaptations crop and rectify the elevations and adjust color and contrast. Photographs depict their capture dates.
+  https://creativecommons.org/licenses/by-sa/4.0/
+- Тајга, Сурчин - Војвођанска улица.jpg (2010), CC BY-SA 3.0. Reference for the modeled roadside tree, shoulders and frontage character. The photo itself is not bundled.
+  https://commons.wikimedia.org/wiki/File:%D0%A1%D1%83%D1%80%D1%87%D0%B8%D0%BD_-_%D0%92%D0%BE%D1%98%D0%B2%D0%BE%D1%92%D0%B0%D0%BD%D1%81%D0%BA%D0%B0_%D1%83%D0%BB%D0%B8%D1%86%D0%B0.jpg
+  https://creativecommons.org/licenses/by-sa/3.0/
+- Mapped shop premises come from OpenStreetMap contributors (ODbL). Shop-window graphics and category signs are original scenery artwork.

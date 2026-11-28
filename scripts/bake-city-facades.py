@@ -238,7 +238,11 @@ def draw_facade(family, row):
 
 
 def facade(family, row):
-    if family == 3:
+    if family == 7 and 1 <= row <= 6:
+        image = mapped_shop(row)
+    elif family == 4 and row >= 6:
+        image = surcin_front(row)
+    elif family == 3:
         image = architectural_crop(MODERN, SLAB_COURSES[row], (SIZE,SIZE))
     elif family in (1, 2) and row in (0, 1, 2, 6):
         if family == 1:
@@ -269,9 +273,74 @@ def facade(family, row):
     return image
 
 
+def surcin_front(row):
+    base = (212,201,181)
+    paint = (86,102,96) if row == 6 else (105,80,64)
+    image = Image.new('RGB',(SIZE,SIZE),base)
+    d = ImageDraw.Draw(image)
+    d.rectangle((0,208,255,255),fill=(133,131,119))
+    d.line((0,206,255,206),fill=(167,159,138),width=3)
+    d.rounded_rectangle((49,55,230,268),radius=18,fill=(161,151,126))
+    d.rounded_rectangle((54,63,225,268),radius=15,fill=(53,57,51))
+    d.rectangle((61,74,218,252),fill=paint)
+    for x in range(65,218,8):
+        d.line((x,77,x,251),fill=tone(paint,.8),width=2)
+    for x in (64,139,214):
+        d.line((x,73,x,251),fill=tone(paint,1.3),width=5)
+    for y in (76,154,245):
+        d.line((62,y,218,y),fill=tone(paint,.78),width=6)
+    d.line((130,159,150,159),fill=(49,48,41),width=5)
+    return image
+
+
+def mapped_shop(kind):
+    # A point in OSM gives a use, so lettering describes the use and omits the business name.
+    letter, paint, goods = [
+        ('PEKARA', (107,59,37), (196,151,88)),
+        ('MARKET', (66,92,67), (171,132,83)),
+        ('', (50,57,67), (168,111,100)),
+        ('', (77,83,89), (126,135,127)),
+        ('KAFE', (93,51,45), (159,122,90)),
+        ('APOTEKA', (43,99,76), (176,185,158)),
+    ][kind-1]
+    rng = Random(2107+kind)
+    image = Image.new('RGB', (SIZE,SIZE), (198,183,161))
+    d = ImageDraw.Draw(image)
+    d.rectangle((0,225,255,255),fill=(112,107,98))
+    d.rectangle((9,43,247,248),fill=tone(paint,.51))
+    d.rectangle((13,48,242,86),fill=paint)
+    d.line((13,48,242,48),fill=tone(paint,1.4),width=3)
+    if letter:
+        d.text((128,66),letter,fill=(242,231,202),font=SIGN_FONT,anchor='mm')
+    d.rectangle((17,96,161,218),fill=(40,53,54))
+    d.rectangle((171,94,239,251),fill=tone(paint,.75))
+    d.rectangle((182,103,229,210),fill=(55,71,74))
+    if kind in (1,2,4,6):
+        for y in (151,182,211):
+            for x in range(26,150,14):
+                d.rectangle((x,y-rng.randrange(9,23),x+rng.randrange(6,11),y),fill=tone(goods,rng.uniform(.62,1.18)))
+            d.line((21,y+2,156,y+2),fill=(130,112,92),width=3)
+    elif kind == 3:
+        for x in (46,100,131):
+            d.rounded_rectangle((x-9,138,x+8,196),radius=5,fill=tone(goods,rng.uniform(.8,1.3)))
+    else:
+        d.ellipse((36,176,139,189),fill=(155,124,94))
+        d.line((87,187,87,217),fill=(109,85,67),width=7)
+        for x in (42,121):
+            d.line((x,170,x,216),fill=(134,104,78),width=7)
+    d.polygon([(21,101),(157,101),(157,110),(21,166)],fill=(107,125,129))
+    d.polygon([(185,106),(227,106),(185,143)],fill=(114,135,136))
+    for x in (16,86,158,175,233):
+        d.line((x,96,x,219 if x<170 else 250),fill=tone(paint,1.52),width=4)
+    d.rectangle((181,217,228,244),outline=tone(paint,1.15),width=2)
+    d.line((211,191,224,191),fill=(203,183,142),width=3)
+    d.rectangle((12,218,165,241),fill=tone(paint,.91))
+    return image
+
+
 SIGN_FONT = ImageFont.load_default(size=22)
 atlas = Image.new('RGB',(SIZE*8,ROW*8))
 for family in range(8):
-    for row in range(8 if family in (0,1,2,3) else 6):
+    for row in range(8 if family in (0,1,2,3,4) else 7 if family == 7 else 6):
         atlas.paste(facade(family,row),(family*SIZE,row*ROW))
 atlas.save(ROOT/'public/textures/city-facades.webp',quality=91,method=6)
