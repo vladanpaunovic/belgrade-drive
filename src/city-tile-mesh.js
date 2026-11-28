@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { drapePolygon } from './terrain-paint.js';
+import { addTramTracks } from './tram-track-mesh.js';
 import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
 import { addRealmSurfaces } from './public-realm-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
@@ -649,6 +650,7 @@ function roadMeshes(group, tile, height, materials, core, step) {
     }
   }
   const oldTown = tile.key === '-3_-2' || tile.key === '-3_-3';
+  addTramTracks(tile.tramTracks,paths,details,height,step,core);
   if (tile.surcinRoadside) addOverheadWires(details,tile.surcinRoadside.poles,height);
   addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step,{paths,setts,verges},oldTown);
   if (tile.realm.parkingBays) addRealmSurfaces(group,tile.realm.parkingBays,height,materials,step,{paths,setts,verges},oldTown);

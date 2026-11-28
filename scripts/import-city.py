@@ -23,6 +23,7 @@ from street_detail import StreetDetail
 from building_detail import building_form, finish, roof_ground
 from building_height import apartment_sample, estimate_apartment_height, fit_apartment_heights
 from public_realm import add_public_realm
+from tram_tracks import import_tram_tracks
 from city_projection import lonlat, xy
 from curb_parking import fit_curbs, sources as curb_sources
 
@@ -495,13 +496,14 @@ def main():
     mode.add_argument('--public-realm-only',action='store_true',help='Refresh ground-level details in existing tiles.')
     mode.add_argument('--curb-parking-only',action='store_true',help='Refresh curbside parking without rebuilding the ground layer.')
     mode.add_argument('--building-heights-only',action='store_true',help='Refresh inferred apartment heights in existing tiles using the same source inputs.')
+    mode.add_argument('--tram-tracks-only',action='store_true',help='Refresh street-visible tram tracks in existing tiles.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    if not (args.navigation_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only) and not args.dem:
+    if not (args.navigation_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only or args.tram_tracks_only) and not args.dem:
         parser.error('provide the GLO-30 tiles for a scenery rebuild')
     boundary = load_boundary(args.boundary)
-    if not (args.scenery_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only):
+    if not (args.scenery_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only or args.tram_tracks_only):
         roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
         for kind, data in [('roads', roads), ('search', search)]:
             output = directory/f'navigation-{kind}.json.gz'
@@ -509,6 +511,19 @@ def main():
                                              compresslevel=6,mtime=0))
         print(f"Navigation · {len(roads['ways'])} road ways · {len(roads['turns'])} turn rules · {len(search['addresses'])} addresses",flush=True)
     if args.navigation_only:
+        return
+    if args.tram_tracks_only:
+        tram_tracks = import_tram_tracks(args.pbf,boundary.buffer(125),TILE)
+        manifest = json.loads((directory/'manifest.json').read_text())
+        for key in manifest['tiles']:
+            path = directory/f'{key}.json'
+            tile = json.loads(path.read_text())
+            tracks = tram_tracks.get(tuple(map(int,key.split('_'))))
+            if tracks:
+                tile['tramTracks'] = tracks
+            elif tile.pop('tramTracks', None) is None:
+                continue
+            plain(tile,path)
         return
     core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
     if args.building_heights_only or args.public_realm_only:
@@ -553,6 +568,7 @@ def main():
     terrain = Elevation(args.dem,origin)
     tiles, overview, totals, grades, height_edits = import_map(args.pbf,boundary,terrain,core)
     totals['publicRealm'] = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
+    tram_tracks = import_tram_tracks(args.pbf,boundary.buffer(125),TILE)
     # The existing terrain and public-realm bakes use the original height fallback.
     for owner,edits in height_edits.items():
         for index,height in edits.items():
@@ -577,6 +593,8 @@ def main():
         tile['height'] = base64.b64encode(np.rint(height*10).astype('<i2').tobytes()).decode()
     totals['curbParking'] = add_curb_parking(args.pbf,tiles,boundary.buffer(125),core['bounds'])
     for (i,j),tile in tiles.items():
+        if tracks := tram_tracks.get((i,j)):
+            tile['tramTracks'] = tracks
         plain(tile,directory/f'{i}_{j}.json')
     locations = [[label,*map(round,xy(lon,lat))] for label,lat,lon in DESTINATIONS]
     manifest = dict(tileSize=TILE, step=STEP, bounds=bounds, coverage=[outline(p) for p in polygons(boundary.buffer(125).simplify(18))],
