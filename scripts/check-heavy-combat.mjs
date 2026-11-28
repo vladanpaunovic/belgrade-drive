@@ -551,10 +551,10 @@ if (!automated) {
     await touch.goto(url+'/?side=a&fresh=1&npcOnly=1');
     await ready(touch,0);
     await touch.waitForFunction(() => combatQA.placeNpc(false));
-    await touch.locator('[data-key="KeyL"]').tap();
+    await touch.locator('.touch-controls [data-key="KeyL"]').tap();
     await touch.waitForFunction(() => combatQA.history.some(entry => entry.text === 'Heavy hit'));
     await touch.waitForFunction(() => combatQA.state().remaining <= 0);
-    const guard = touch.locator('[data-key="KeyK"]');
+    const guard = touch.locator('.touch-controls [data-key="KeyK"]');
     const { x, y, width, height } = await guard.boundingBox();
     const input = await touch.context().newCDPSession(touch);
     await input.send('Input.dispatchTouchEvent', {
