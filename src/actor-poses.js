@@ -6,7 +6,7 @@ export function gestureWeight(elapsed, duration) {
   return smoothstep(elapsed, 0, .24) * (1 - smoothstep(elapsed, duration - .3, duration));
 }
 
-export function actorPose(pedestrian, face, body) {
+export function actorPose(pedestrian, face, body, rig) {
   const bone = name => pedestrian.getObjectByName(`Bip01_${name}`);
   const arms = {
     left: [bone('L_UpperArm'), bone('L_Forearm'), bone('L_Hand')],
@@ -37,6 +37,7 @@ export function actorPose(pedestrian, face, body) {
   const axis = new THREE.Vector3();
   const bodyRest = new THREE.Vector3();
   let shifted = false;
+  let tipped = false;
   const animatedBones = [spine, head, jaw, ...arms.left, ...arms.right, ...legs.left, ...legs.right].filter(Boolean);
   const rest = new Map(animatedBones.map(joint => [joint, joint.quaternion.clone()]));
   const changed = new Set();
@@ -92,6 +93,20 @@ export function actorPose(pedestrian, face, body) {
       changed.clear();
       if (shifted) body.position.copy(bodyRest);
       shifted = false;
+      if (tipped) {
+        rig.quaternion.identity();
+        rig.position.y = 0;
+        tipped = false;
+      }
+    },
+    fall(x, z, lift) {
+      tipped = true;
+      rig.position.y = lift;
+      const angle = Math.hypot(x, z);
+      const heading = pedestrian.rotation.y;
+      axis.set(z * Math.cos(heading) + x * Math.sin(heading), 0,
+        z * Math.sin(heading) - x * Math.cos(heading)).normalize();
+      if (angle) rig.quaternion.setFromAxisAngle(axis, angle);
     },
     lean(radians) {
       axis.set(1, 0, 0).applyQuaternion(pedestrian.quaternion);

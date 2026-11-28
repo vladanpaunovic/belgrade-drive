@@ -42,7 +42,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -343,7 +343,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
           const targetSwing=target.nextFight ?? target.fight;
           const interruptedHeavy=!message.blocked && targetSwing?.kind==='swing' && targetSwing.heavy;
           const playbackAt=landed || interruptedHeavy ? at : at+nearbyPlaybackDelay;
-          target.nextFight={kind,at:playbackAt,heading:message.heading,heavy:message.heavy,guardBroken:message.guardBroken};
+          target.nextFight={kind,at:playbackAt,heading:message.heading,force:message.force,heavy:message.heavy,guardBroken:message.guardBroken};
           if (landed && !reducedMotion.matches) holdMeleePose(target.nextFight,playbackAt,accent);
         }
         if (hitLocal) {
@@ -746,7 +746,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
           entity.fight=entity.nextFight;
           entity.nextFight=undefined;
         }
-        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined);
+        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined,ground,meleeBlocked,reducedMotion);
       }
       const name=names.get(pid)??'Player';
       if (label.textContent!==name) label.textContent=name;

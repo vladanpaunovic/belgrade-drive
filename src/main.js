@@ -423,7 +423,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       combatFeedback('hurt', guardBroken ? 'Your guard broke' : down ? 'Knocked down' : heavy ? 'Heavy hit taken' : 'Hit taken');
       if (down) notice('Knocked down. Getting back up…');
     }
-    fightEffect = { kind, at: now, hitAt, heading, heavy, guardBroken };
+    fightEffect = { kind, at: now, hitAt, heading, force, heavy, guardBroken };
     if (!reducedMotion.matches) holdMeleePose(fightEffect, now, accent);
     impactAccent.show(pedestrian.position, heading, accent, now, force, true);
   }
@@ -431,15 +431,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     onHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken) {
       if (!blocked) multiplayer.npcHit(heading, guardBroken ? 'break' : heavy ? 'heavy' : 'quick', down);
       takeHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken);
-      if (down) {
-        const { x, z } = pedestrian.position;
-        // A floor pose needs more clearance than the standing collision capsule.
-        const fall = [0, -.65, .65, -1.3, 1.3, -1.8, 1.8].map(offset => heading + offset)
-          .find(angle => [.5, .9, 1.3, 1.75].every(span =>
-            !meleeBlocked(x + Math.sin(angle) * span, z + Math.cos(angle) * span, .27)));
-        fightEffect.fallHeading = fall;
-        if (fall === undefined) fightEffect.crumple = true;
-      }
     }, onSwing(heavy) {
       sound.swing(.55);
       if (heavy) combatFeedback('heavy', 'Heavy incoming · Move', meleeStyle('npc', true).windup);
@@ -801,7 +792,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   const prepareDetail = object => cityRenderer.prepare(object, camera, scene);
   cityWorld.setDetailPreparation(prepareDetail);
-  multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, vehicleWeather, reducedMotion,
+  multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
     prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
@@ -1192,7 +1183,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (queuedPunch >= now && now >= nextPunch) handleAction('KeyJ');
     npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now), policeStoppedFight, guard);
     const currentGuard = paused ? undefined : guardHeading(now);
-    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard);
+    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard, walkGround, meleeBlocked, reducedMotion);
     if (guarding !== (currentGuard !== undefined)) {
       guarding = currentGuard !== undefined;
       for (const button of guardButtons) button.setAttribute('aria-pressed', String(guarding));

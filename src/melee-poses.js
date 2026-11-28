@@ -1,6 +1,6 @@
 import { MathUtils } from 'three';
-import { angleDelta } from './driving.js';
 import { hitStagger, knockdownTime, meleeStyle, punchDuration, punchWindup } from './melee.js';
+import { sampleMeleeFall } from './melee-fall.js';
 
 export function holdMeleePose(effect, now, kind) {
   const duration = kind === 'block' ? 40 : kind === 'down' || kind === 'break' || kind === 'heavy' ? 76 : 58;
@@ -10,7 +10,7 @@ export function holdMeleePose(effect, now, kind) {
   effect.hold = { until: now + duration, at: effect.at + contact };
 }
 
-export function poseMelee(actor, effect, now, guardHeading) {
+export function poseMelee(actor, effect, now, guardHeading, ground, blocked, reducedMotion) {
   if (!effect && guardHeading === undefined) return;
   const poseTime = now < effect?.hold?.until ? effect.hold.at : now;
   const elapsed = effect ? (poseTime - effect.at) / 1000 : Infinity;
@@ -60,22 +60,21 @@ export function poseMelee(actor, effect, now, guardHeading) {
   if (elapsed >= duration) return;
   const smooth = MathUtils.smoothstep;
   if (down) {
-    const recover = smooth(elapsed, duration - .67, duration);
-    const fall = smooth(elapsed, .04, .31) * (1 - recover);
-    const heading = effect.fallHeading ?? effect.heading;
-    if (heading !== undefined && !effect.crumple) {
-      pedestrian.rotation.y += angleDelta(heading + Math.PI, pedestrian.rotation.y) * fall;
+    if (reducedMotion?.matches) {
+      pose.brace(0, -.32, .08, .19, .16, 1);
+      pose.lean(.25);
+      return;
     }
-    pedestrian.rotation.order = 'YXZ';
-    pedestrian.rotation.x = effect.crumple ? 0 : -Math.PI / 2 * fall;
-    const buckle = smooth(elapsed, 0, .095) * (1 - smooth(elapsed, .095, .29));
-    const rise = Math.sin(recover * Math.PI);
-    const brace = Math.max(buckle, rise, effect.crumple ? fall : .44 * fall);
-    pose.brace(.05 * brace, -(effect.crumple ? .49 : .24) * brace, .09 * brace, .19, .17, brace);
-    pose.lean((effect.crumple ? .50 * fall : -.21 * buckle) + .43 * rise);
-    pose.nod(.27 * rise + .20 * fall);
+    const fall = sampleMeleeFall(effect, now, pedestrian.position, pedestrian.rotation.y, ground, blocked);
+    const tipped = smooth(Math.hypot(fall.x, fall.z), 0, 1);
+    const rise = Math.sin(fall.recovery * Math.PI);
+    const brace = Math.max(.60 * tipped, rise, fall.tuck);
+    pose.brace(.03 * brace, -.36 * fall.tuck - .17 * rise, .06 * brace, .19, .17, brace);
+    pose.lean(.40 * rise);
+    pose.nod(.27 * rise + .16 * tipped);
     pose.reach('left', .31, .84, .21, brace);
     pose.reach('right', -.19, 1.04 - .29 * rise, .15 + .29 * rise, brace);
+    pose.fall(fall.x, fall.z, fall.lift);
     return;
   }
   const angle = (effect.heading ?? pedestrian.rotation.y + Math.PI) - pedestrian.rotation.y;

@@ -31,7 +31,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
     }
     const guardBroken = guarded && heavy;
     const down = takeMeleeHit(fight, impactAt, heavy, guardBroken);
-    fight.effect = { kind: down ? 'down' : 'hit', at: now, hitAt: impactAt, heading, heavy, guardBroken };
+    fight.effect = { kind: down ? 'down' : 'hit', at: now, hitAt: impactAt, heading, force, heavy, guardBroken };
     if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, guardBroken ? 'break' : down ? 'down' : heavy ? 'heavy' : 'hit');
     fight.bracePending = !heavy && impactAt - (fight.lastQuick ?? -Infinity) <= quickPressureWindow;
     fight.lastQuick = heavy ? undefined : impactAt;
@@ -65,7 +65,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
       if (blocksMelee(guardHeading, heading)) fight.guardSince ??= now;
       else fight.guardSince = undefined;
       if (!down && (policeStoppedFight || now >= fight.until || gap > 12)) {
-        pedestrian.rotation.x = 0;
+        if (fight.effect.kind === 'down') animate('idle', 0);
         actor.fighting = false;
         actor.sit?.();
         fights.delete(actor);
@@ -133,7 +133,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
         }
       }
       animate(speed ? 'walk' : 'idle', dt, retreating ? -speed : speed);
-      poseMelee(actor, fight.effect, now, guard(actor, now)?.heading);
+      poseMelee(actor, fight.effect, now, guard(actor, now)?.heading, ground, blocked, reducedMotion);
     }
   }
 
