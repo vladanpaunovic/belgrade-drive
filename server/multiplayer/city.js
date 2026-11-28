@@ -5,7 +5,7 @@ import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
-import { blockedRecovery, blocksMelee, counterWindow, meleeContact, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, takeMeleeHit } from '../../src/melee.js';
+import { blockedRecovery, blocksMelee, counterWindow, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
 import { garage, vehicleSpecs } from '../../src/vehicles.js';
@@ -465,7 +465,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const input = p.ws ? command : idleInput;
         simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
-        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now));
+        const strikeHeading=p.strike && now<p.strike.at && canPunch(p,now) ? p.strike.heading : undefined;
+        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now),strikeHeading);
       }
       if (p.police) {
         const wasWarned=p.police.warned;
@@ -477,12 +478,16 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     for (const p of players.values()) {
       if (!p.strike || now<p.strike.at) continue;
       const {targetId,heading,counter}=p.strike;
-      p.strike=undefined;
       const target=players.get(targetId);
-      if (canPunch(p,now) && target?.ws && target!==p && !target.car && !target.police?.warned &&
+      const active=canPunch(p,now);
+      if (active && now<p.strike.at+meleeActiveTime && target?.ws && target!==p && !target.car && !target.police?.warned &&
           now>=(target.downUntil??0) && meleeContact(p,target,heading,streetBlocked)) {
+        p.strike=undefined;
         (contacts??=[]).push([p,target,counter]);
-      } else if (targetId!==undefined && canPunch(p,now)) send(p.ws,{t:'miss'});
+      } else if (!active || targetId===undefined || now>=p.strike.at+meleeActiveTime) {
+        p.strike=undefined;
+        if (active && targetId!==undefined) send(p.ws,{t:'miss'});
+      }
     }
     // Collect contacts before applying them so equal-tick punches can trade.
     if (contacts) for (const [attacker,target,counter] of contacts) {

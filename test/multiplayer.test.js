@@ -8,7 +8,7 @@ import { createActivities } from '../server/multiplayer/activities.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
-import { blockedRecovery, knockdownTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
+import { blockedRecovery, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -80,7 +80,7 @@ const impacts = ws => ws.messages.filter(({t})=>t==='impact');
 
 test('a windup can miss, hits push the target, and a knockdown denies movement and punches', () => {
   let wall = false;
-  const map = meleeTestMap((x,z) => wall && x===.6 && z===0);
+  const map = meleeTestMap((x,z,radius) => wall && Math.abs(x-.58)<radius && z===0);
   const { setup, send, tick } = simulation(4, map);
   const { ws:a } = setup('Ana');
   const { ws:b } = setup('Bojan');
@@ -142,6 +142,41 @@ test('a windup can miss, hits push the target, and a knockdown denies movement a
   send(b,{t:'input',input:[2,1,0,0,1,0]});
   tick(knockdownTime);
   assert(b.player.x>1.2);
+});
+
+test('a swing commits the attacker and can connect once during its active frames', () => {
+  const { setup,send,tick }=simulation(2,meleeTestMap(()=>false));
+  const {ws:a}=setup('Ana',{character:'student'});
+  const {ws:b}=setup('Bojan');
+  const {windup}=meleeStyle('student');
+  Object.assign(a.player,{x:0,z:0});
+  Object.assign(b.player,{x:1.7,z:0});
+  const swing = () => send(a,{t:'punch',target:b.player.id,heading:Math.PI/2});
+  swing();
+  for (let i=1;i<=9;i++) {
+    send(a,{t:'input',input:[i,1,0,1,0,1]});
+    tick(1000/30);
+    assert.equal(a.player.heading,Math.PI/2);
+    assert(a.player.speed<=1);
+  }
+  tick(windup-300);
+  assert.equal(impacts(b).length,0);
+  Object.assign(b.player,{x:1.3,z:a.player.z});
+  tick(33);
+  assert.equal(impacts(b).length,1);
+  tick(33);
+  assert.equal(impacts(b).length,1);
+
+  tick(1100);
+  Object.assign(b.player,{x:3,z:3});
+  swing();
+  tick(windup);
+  assert.equal(a.messages.filter(({t})=>t==='miss').length,0);
+  tick(meleeActiveTime);
+  assert.equal(a.messages.filter(({t})=>t==='miss').length,1);
+  Object.assign(b.player,{x:1.2,z:a.player.z});
+  tick(33);
+  assert.equal(impacts(b).length,1);
 });
 
 test('same-tick punches trade and collision stops recoil against a curb', () => {

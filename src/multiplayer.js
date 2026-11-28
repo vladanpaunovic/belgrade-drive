@@ -37,7 +37,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, onHorn, vehicleWeather }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeHeading, onHorn, vehicleWeather }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -333,6 +333,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         if (message.target===ownId) {
           if (!message.blocked) {
             own.stagger=true;
+            if (message.down) own.down=knockdownTime;
             predicted.vx=predicted.vz=predicted.speed=0;
           }
           pushMelee(predicted,message.heading,message.force,message.down);
@@ -496,7 +497,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
 
   function simulate(command) {
     if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive,own.grade);
-    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6]);
+    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6],strikeHeading(performance.now()));
   }
 
   function reconcile(next,hard=false) {

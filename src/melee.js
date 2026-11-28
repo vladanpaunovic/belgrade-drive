@@ -1,6 +1,7 @@
 const meleeRange = 1.55;
+export const meleeActiveTime = 95;
 export const knockdownTime = 1800;
-export const meleeStagger = 160;
+export const meleeStagger = 220;
 export const counterWindow = 520;
 export const blockedRecovery = 240;
 export const punchWindup = (style, counter) => counter ? Math.round(style.windup * .78) : style.windup;
@@ -22,7 +23,12 @@ const styles = {
 export const meleeStyle = character => Object.hasOwn(styles, character) ? styles[character] : styles.miki;
 
 export function clearMeleePath(a, b, blocked) {
-  return [.25, .5, .75].every(t => !blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, .12));
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const steps = Math.ceil(Math.hypot(dx, dz) / .18);
+  for (let i = 1; i < steps; i++) {
+    if (blocked(a.x + dx * i / steps, a.z + dz * i / steps, .12)) return false;
+  }
+  return true;
 }
 
 export function takeMeleeHit(state, now) {
@@ -38,7 +44,7 @@ export function meleeContact(origin, point, heading, blocked, range = meleeRange
   const dx = point.x - origin.x, dz = point.z - origin.z;
   const distance = Math.hypot(dx, dz);
   return distance <= range && Math.abs((point.y ?? 0) - (origin.y ?? 0)) < 1.25 &&
-    (distance < .32 || dx * Math.sin(heading) + dz * Math.cos(heading) > distance * .55) &&
+    (distance === 0 || dx * Math.sin(heading) + dz * Math.cos(heading) > distance * .66) &&
     clearMeleePath(origin, point, blocked);
 }
 
@@ -48,24 +54,43 @@ export function pushMelee(body, heading, force, down) {
   body.kickZ = Math.cos(heading) * speed;
 }
 
+export function slideOnFoot(body, dx, dz, blocked) {
+  if (!dx && !dz) return;
+  const { x, z } = body;
+  const radius = .34;
+  if (dx && dz && !blocked(x + dx, z + dz, radius)) {
+    body.x += dx;
+    body.z += dz;
+    return;
+  }
+  // Try the larger component first so a glancing impact keeps its wall-parallel motion.
+  if (Math.abs(dx) >= Math.abs(dz) && dx && !blocked(x + dx, z, radius)) body.x += dx;
+  else if (dz && !blocked(x, z + dz, radius)) body.z += dz;
+  else if (dx && !blocked(x + dx, z, radius)) body.x += dx;
+}
+
 export function stepMeleePush(body, dt, blocked) {
   if (!body.kickX && !body.kickZ) return;
-  const decay = Math.exp(-12 * dt);
-  const distance = (1 - decay) / 12;
-  const x = body.x + body.kickX * distance, z = body.z + body.kickZ * distance;
-  if (blocked(x, z, .34) || Math.hypot(body.kickX, body.kickZ) < .08) {
+  if (Math.hypot(body.kickX, body.kickZ) < .08) {
     body.kickX = body.kickZ = 0;
     return;
   }
-  body.x = x;
-  body.z = z;
+  const decay = Math.exp(-12 * dt);
+  const distance = (1 - decay) / 12;
+  const steps = Math.max(1, Math.ceil(Math.hypot(body.kickX, body.kickZ) * distance / .12));
+  for (let i = 0; i < steps; i++) {
+    const { x, z } = body;
+    slideOnFoot(body, body.kickX * distance / steps, body.kickZ * distance / steps, blocked);
+    if (body.x === x) body.kickX = 0;
+    if (body.z === z) body.kickZ = 0;
+  }
   body.kickX *= decay;
   body.kickZ *= decay;
 }
 
 export function meleeTarget(origin, heading, candidates, blocked) {
   let nearest;
-  let range = 1.8;
+  let range = 1.75;
   for (const candidate of candidates) {
     const point = candidate.position;
     const dx = point.x - origin.x, dz = point.z - origin.z;

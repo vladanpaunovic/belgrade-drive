@@ -24,7 +24,7 @@ import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
-import { counterWindow, knockdownTime, meleeContact, meleeStagger, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup } from './melee.js';
+import { counterWindow, knockdownTime, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup } from './melee.js';
 import { poseMelee } from './melee-poses.js';
 import { neighborhoodFootTraffic } from './neighborhood-sites.js';
 import { createNpcMelee } from './npc-melee.js';
@@ -226,11 +226,14 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const fightButtons = document.querySelectorAll('[data-key="KeyJ"], [data-key="KeyK"]');
   const guardButtons = document.querySelectorAll('[data-key="KeyK"]');
   const combatResult = document.getElementById('combat-result');
+  const impactMarker = document.getElementById('combat-impact');
+  const impactPoint = new THREE.Vector3();
   const punchStyle = meleeStyle(profile.character);
   let fightEffect, localStrike;
   let nextPunch = 0;
   let queuedPunch = 0;
   let feedbackUntil = 0;
+  let impactAt = -Infinity;
   let counterUntil = 0;
   let counterAgainst;
   let guarding = false;
@@ -251,6 +254,16 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     feedbackUntil = performance.now() + duration;
   }
 
+  function showImpact(position, heading, kind, now) {
+    if (!position) return;
+    impactPoint.copy(position);
+    impactPoint.x -= Math.sin(heading) * .32;
+    impactPoint.z -= Math.cos(heading) * .32;
+    impactPoint.y += 1.32;
+    impactMarker.dataset.kind = kind;
+    impactAt = now;
+  }
+
   function missedPunch() {
     combatFeedback('miss', 'Miss');
     sound.combatMiss();
@@ -262,6 +275,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       counterAgainst = attacker;
       fightEffect = { kind: 'block', at: now, heading };
       sound.combatBlock();
+      showImpact(pedestrian.position, heading, 'block', now);
       combatFeedback('block', 'Blocked · Counter ready', counterWindow);
       return;
     }
@@ -271,25 +285,30 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     counterUntil = 0;
     fightEffect = { kind: down ? 'down' : 'hit', at: now, heading };
     sound.scuffle(down);
+    showImpact(pedestrian.position, heading, down ? 'down' : 'hit', now);
     combatFeedback('hurt', down ? 'Knocked down' : 'Hit taken');
     if (down) notice('Knocked down. Getting back up…');
   }
-  const npcMelee = createNpcMelee({ sidewalk, cafes: cafePatrons, blocked: meleeBlocked, ground: walkGround, onHit: takeHit });
+  const npcMelee = createNpcMelee({ sidewalk, cafes: cafePatrons, blocked: meleeBlocked, ground: walkGround,
+    onHit: takeHit, onSwing: () => sound.swing(.55) });
   let localPolice, localOfficer;
 
   function landLocalPunch(now) {
     const { actor, heading, counter } = localStrike;
     const origin = pedestrian.position;
     const target = actor?.pedestrian;
-    localStrike = undefined;
-    if (!target?.visible || !meleeContact(origin, target.position, heading, meleeBlocked)) {
+    if (!target?.visible || now >= localStrike.at + meleeActiveTime) {
+      localStrike = undefined;
       missedPunch();
       return;
     }
+    if (!meleeContact(origin, target.position, heading, meleeBlocked)) return;
+    localStrike = undefined;
     const impactHeading = Math.atan2(target.position.x - origin.x, target.position.z - origin.z);
     const impact = npcMelee.hit(actor, now, impactHeading, punchForce(punchStyle, counter));
     if (!impact) return;
     sound.scuffle(impact === 'down');
+    showImpact(target.position, impactHeading, counter ? 'counter' : impact, now);
     combatFeedback('hit', impact === 'down' ? 'Knockdown' : counter ? 'Counter' : 'Hit');
     // shortcut: ambient NPCs live on this client, share this response if their fights become server-owned.
     if (!localPolice && !multiplayer.own.police) {
@@ -520,7 +539,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         return;
       }
       if (now < nextPunch) {
-        if (nextPunch - now <= 120) queuedPunch = now + 160;
+        if (nextPunch - now <= 150) queuedPunch = now + 200;
         return;
       }
       queuedPunch = 0;
@@ -612,6 +631,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       });
     },
     onRemark: playRemark,
+    strikeHeading(now) {
+      if (fightEffect?.kind === 'swing' && !state.driving && !isDown(now) && !isStaggered(now) &&
+          now - fightEffect.at < punchWindup(punchStyle, fightEffect.counter)) return fightEffect.heading;
+    },
     onPunch({t,down,heading,blocked,attacker,counter}, at, hit, landed, origin) {
       if (t === 'miss') missedPunch();
       else if (hit) takeHit(down, at, heading, blocked, attacker);
@@ -624,6 +647,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
           sound.combatBlock();
         }
         else sound.scuffle(down);
+        showImpact(origin, heading, blocked ? 'block' : down ? 'down' : counter ? 'counter' : 'hit', at);
         combatFeedback(blocked ? 'block' : 'hit', blocked ? 'Punch blocked' : down ? 'Knockdown' : counter ? 'Counter' : 'Hit');
       }
       else if (origin) {
@@ -634,8 +658,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
           const volume = .7 * (1 - distance / 13);
           const pan = clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9);
           if (t === 'punch') sound.swing(volume, pan);
-          else if (blocked) sound.combatBlock(volume, pan);
-          else sound.scuffle(down, volume, pan);
+          else {
+            if (blocked) sound.combatBlock(volume, pan);
+            else sound.scuffle(down, volume, pan);
+            showImpact(origin, heading, blocked ? 'block' : down ? 'down' : counter ? 'counter' : 'hit', at);
+          }
         }
       }
     },
@@ -935,12 +962,19 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (localStrike && now >= localStrike.at) landLocalPunch(now);
     if (queuedPunch >= now && now >= nextPunch) handleAction('KeyJ');
     npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now), policeStoppedFight, guard);
-    if (!state.driving) poseMelee(avatar, fightEffect, now, guard);
-    if (guarding !== (guard !== undefined)) {
-      guarding = guard !== undefined;
+    const currentGuard = paused ? undefined : guardHeading(now);
+    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard);
+    if (guarding !== (currentGuard !== undefined)) {
+      guarding = currentGuard !== undefined;
       for (const button of guardButtons) button.setAttribute('aria-pressed', String(guarding));
     }
     if (!combatResult.hidden && now >= feedbackUntil) combatResult.hidden = true;
+    const impactAge = (now - impactAt) / 190;
+    if (!paused && view.mode !== 2 && impactAge < 1) {
+      project(impactMarker, impactPoint.x, impactPoint.y, impactPoint.z);
+      impactMarker.style.opacity = String(1 - Math.max(0, impactAge));
+      impactMarker.style.scale = reducedMotion.matches ? '1' : String(.75 + Math.max(0, impactAge) * .65);
+    } else if (!impactMarker.hidden) impactMarker.hidden = true;
     const darkness = weather.render(dt, camera, follow);
     cityWorld.lightBillboards(darkness);
     const engineModel = multiplayer.own?.model ?? 'yugo';

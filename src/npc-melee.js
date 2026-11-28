@@ -1,7 +1,7 @@
-import { blockedRecovery, blocksMelee, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, stepMeleePush, takeMeleeHit } from './melee.js';
+import { blockedRecovery, blocksMelee, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, slideOnFoot, stepMeleePush, takeMeleeHit } from './melee.js';
 import { poseMelee } from './melee-poses.js';
 
-export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit }) {
+export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwing }) {
   const fights = new Map();
   const playerDamage = {};
   const style = meleeStyle('npc');
@@ -10,7 +10,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit }) {
     let fight = fights.get(actor);
     if (fight && now < (fight.downUntil ?? 0)) return false;
     if (!fight) {
-      fight = { nextPunch: now + 670 };
+      fight = { nextPunch: now + 580, left: false };
       fights.set(actor, fight);
       actor.fighting = true;
       actor.reaction = undefined;
@@ -46,33 +46,37 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit }) {
         continue;
       }
       let speed = 0;
-      if (fight.strike && now >= fight.strike.at) {
-        if (canFight && !playerDown && meleeContact(point, player.position, fight.strike.heading, blocked)) {
-          const blocked = blocksMelee(guardHeading, heading);
-          if (blocked) {
+      if (fight.strike) {
+        const { at, heading: aim } = fight.strike;
+        if (!canFight || playerDown || now >= at + meleeActiveTime) fight.strike = undefined;
+        else if (now >= at && meleeContact(point, player.position, aim, blocked)) {
+          fight.strike = undefined;
+          const guarded = blocksMelee(guardHeading, heading);
+          if (guarded) {
             fight.effect.blocked = true;
             fight.nextPunch += blockedRecovery;
           }
-          onHit(!blocked && takeMeleeHit(playerDamage, now), now, heading, blocked, actor);
+          onHit(!guarded && takeMeleeHit(playerDamage, now), now, heading, guarded, actor);
         }
-        fight.strike = undefined;
       }
       const recovering = now - fight.effect.at < (fight.effect.kind === 'swing'
         ? punchDuration(style, false, fight.effect.blocked) : meleeStagger + 40);
       if (!down && !recovering && canFight && !playerDown && Math.abs(player.position.y - point.y) < 1.25) {
         pedestrian.rotation.y = heading;
         if (gap < 1.44 && now >= fight.nextPunch && meleeContact(point, player.position, heading, blocked)) {
-          fight.effect = { kind: 'swing', at: now, heading, character: 'npc', left: !fight.effect.left };
+          fight.left = !fight.left;
+          fight.effect = { kind: 'swing', at: now, heading, character: 'npc', left: fight.left };
           fight.strike = { at: now + style.windup, heading };
-          fight.nextPunch = now + punchDuration(style, false);
-        } else if (gap > 1.25 && gap < 9) {
-          const step = Math.min(2.65 * dt, gap - 1.25);
-          const x = point.x + dx * step / gap, z = point.z + dz * step / gap;
-          const y = ground(x, z);
-          if (Math.abs(point.y - y) < 1.25 && !blocked(x, z, .27)) {
-            point.set(x, y, z);
-            speed = 2.65;
-          }
+          fight.nextPunch = now + punchDuration(style, false) + (fight.left ? 270 : 460);
+          onSwing?.();
+        } else if (gap > .02 && gap < 9 && dt > 0) {
+          const approach = Math.min(2.65 * dt, Math.max(0, gap - 1.28));
+          const circle = gap < 1.65 && now < fight.nextPunch ? (fight.left ? .95 : -.95) * dt : 0;
+          const { x, z } = point;
+          slideOnFoot(point, (dx * approach - dz * circle) / gap, (dz * approach + dx * circle) / gap,
+            (x, z, radius) => Math.abs(point.y - ground(x, z)) >= 1.25 || blocked(x, z, radius));
+          speed = Math.hypot(point.x - x, point.z - z) / dt;
+          if (speed) point.y = ground(point.x, point.z);
         }
       }
       animate(speed ? 'walk' : 'idle', dt, speed);

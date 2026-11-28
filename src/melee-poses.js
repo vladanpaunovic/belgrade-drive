@@ -25,9 +25,9 @@ export function poseMelee(actor, effect, now, guardHeading) {
     if (!swinging) return;
     const contact = punchWindup(style, effect.counter) / 1000;
     const smooth = MathUtils.smoothstep;
-    const release = smooth(elapsed, contact - .080, contact);
+    const release = smooth(elapsed, contact - .065, contact);
     const load = smooth(elapsed, 0, .100) * (1 - release);
-    const extend = release * (1 - smooth(elapsed, contact + .042, contact + .165));
+    const extend = release * (1 - smooth(elapsed, contact + .025, contact + .135));
     const recovery = release * (1 - smooth(elapsed, contact + .075, end));
     const side = effect.left ? 1 : -1;
     const weight = load + recovery;
@@ -35,8 +35,8 @@ export function poseMelee(actor, effect, now, guardHeading) {
     pose.lean((effect.blocked ? -.12 : .22) * recovery - .20 * load);
     pose.bank(side * (.26 * load - .20 * recovery));
     pose.nod(.12 * load + .08 * recovery);
-    pose.reach(effect.left ? 'left' : 'right', side * (.18 + style.arc * load - style.arc * .4 * extend),
-      1.08 + .27 * load + .25 * extend, .10 + .60 * extend, weight);
+    pose.reach(effect.left ? 'left' : 'right', side * (.18 + style.arc * load - style.arc * .5 * extend),
+      1.08 + .27 * load + .27 * extend, .10 + (effect.blocked ? .49 : .69) * extend, weight);
     pose.reach(effect.left ? 'right' : 'left', -side * .19, 1.18 + .24 * load, .27, weight * .88);
     return;
   }
@@ -59,9 +59,11 @@ export function poseMelee(actor, effect, now, guardHeading) {
     pose.reach('right', -.25, .82, .31, brace);
     return;
   }
-  const recoil = smooth(elapsed, 0, .048) * (1 - smooth(elapsed, .08, duration));
+  const recoil = smooth(elapsed, 0, .036) * (1 - smooth(elapsed, .085, duration));
   const angle = (effect.heading ?? pedestrian.rotation.y + Math.PI) - pedestrian.rotation.y;
   pose.lean(Math.cos(angle) * .43 * recoil);
   pose.bank(Math.sin(angle) * .30 * recoil);
   pose.nod(-.15 * recoil);
+  pose.reach('left', .34, 1.17, -.12, .7 * recoil);
+  pose.reach('right', -.34, 1.17, -.12, .7 * recoil);
 }
