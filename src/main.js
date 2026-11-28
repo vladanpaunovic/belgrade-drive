@@ -13,6 +13,7 @@ import { createMultiplayer } from './multiplayer.js';
 import { createCityRenderer } from './city-renderer.js';
 import { setupCityEvents } from './city-events.js';
 import { cityManifest, createCityWorld } from './city-world.js';
+import { freezeStaticTransforms } from './city-tile-builder.js';
 import { placeCityScans } from './city-scans.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta, damp, resetDriving } from './driving.js';
@@ -121,6 +122,7 @@ async function loadMaterials(renderer, scene, onProgress) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (!key.endsWith('Normal')) texture.colorSpace = THREE.SRGBColorSpace;
+    renderer.initTexture(texture);
     return track([key, texture]);
   }));
   const [entries] = await Promise.all([textures, environment, sky]);
@@ -1030,11 +1032,19 @@ async function init() {
     const wetness = { value: 0 };
     const vehicleWeather = { wetness, snow: { value: 0 } };
     const cityWorld = createCityWorld({ scene, manifest, center: map, terrain: centerTerrain, elevations, textures, wetness, gardos });
-    await cityWorld.prepare(...spawn);
+    const [layout, lightFortress] = await Promise.all([
+      Promise.resolve().then(() => {
+        const center = new THREE.Group();
+        const layout = buildCity(center, map, textures, centerTerrain, wetness);
+        freezeStaticTransforms(center);
+        scene.add(center);
+        return layout;
+      }),
+      Promise.resolve().then(() => buildFortress(scene, map, centerTerrain, textures)),
+      cityWorld.prepare(...spawn),
+    ]);
     loading.report('city', .5);
     const { terrain, blocked: worldBlocked } = cityWorld;
-    const layout = buildCity(scene, map, textures, centerTerrain, wetness);
-    const lightFortress = buildFortress(scene, map, centerTerrain, textures);
     void placeCityScans(scene, centerTerrain).catch(error => console.warn('Makedonska scan unavailable', error));
     const scenery = dressStreets(scene, map, centerTerrain, worldBlocked, layout, sourceModels,
       [textures.treeSide, textures.treeFront], textures.linden, [textures.parkShrub, textures.parkBloom]);

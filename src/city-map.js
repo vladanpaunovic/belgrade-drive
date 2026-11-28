@@ -210,10 +210,11 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
   });
 
   bitmap.addEventListener('load',draw);
-  bitmap.src = `${import.meta.env.BASE_URL}data/city/overview.webp`;
+
   ui['map-central'].addEventListener('click',()=>setView(urban));
   ui['map-whole'].addEventListener('click',()=>setView(full));
   ui['open-city-map'].addEventListener('click',()=>{
+    bitmap.src ||= `${import.meta.env.BASE_URL}data/city/overview.webp`;
     ui['landmark-progress'].textContent = `Landmarks · ${visited.size} of ${sites.length} visited`;
     for (const {site} of landmarks) {
       const seen = visited.has(site.id);

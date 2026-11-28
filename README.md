@@ -160,3 +160,5 @@ The tile worker builds meshes, computes bounds and draws minimap tiles before ha
 Run `CITY_ROUTE=vracar`, `CITY_ROUTE=novi` or `CITY_ROUTE=mladenovac` with the browser benchmark above for drives through Slavija, Novi Beograd’s apartment blocks or Mladenovac town centre. Use `FULL_ROUTE=1` for the matched 6.47 km courier test. The replay verifies the street names shown by the game. `PROFILE=mobile CONSTRAINED=1` applies mobile dimensions, 4× CPU throttling and the restricted connection after initial loading.
 
 Run `node scripts/benchmark-city-tiles.mjs` for an offline sweep of every worker-built tile. It measures CPU mesh construction and transferred geometry sizes. [Citywide performance results](reports/citywide-performance.json) · [Makenzijeva in the game](reports/citywide-vracar.webp).
+
+For first controllable frame and streaming measurements, see the [loading and streaming benchmark](reports/loading-streaming-performance.md).

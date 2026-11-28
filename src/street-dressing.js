@@ -7,6 +7,7 @@ import { streetFurniture } from './street-furniture.js';
 import { stops } from './route.js';
 import { landscapeAcademicPark } from './park-landscape.js';
 import { cafePoint, cafeSeats } from './cafe-props.js';
+import { spatialIndex } from './spatial-index.js';
 
 const modelHeights = {
   lamp: 5.5, bench: 0.86, cafe: 0.9, bin: 0.86, planter: 0.51, manhole: 0.045,
@@ -362,14 +363,14 @@ function streetLights(scene, positions, model) {
   };
 }
 
-function addStreetFurniture(scene, streets, promenades, stores, ground, available, colliders) {
+function addStreetFurniture(scene, streets, promenades, stores, ground, available, addSolid) {
   const kit = streetFurniture();
   const placements = new Map(Object.keys(kit).map(kind => [kind, []]));
   function place(kind, x, z, yaw, clearX, clearZ) {
     const { radius } = kit[kind];
     if (!available(x, z, radius) || !available(clearX, clearZ, .36)) return false;
     placements.get(kind).push({ x, y: ground(x, z) + .014, z, yaw });
-    colliders.push(circleCollider('street', x, z, radius));
+    addSolid('street', x, z, radius);
     return true;
   }
   for (const store of stores) {
@@ -428,7 +429,11 @@ export function dressStreets(scene, map, terrain, blocked, layout, source, treeC
       ? 2.65 + i % 8 * 0.16 : 0.92 + i % 9 * 0.075, color: treeColors[i % treeColors.length],
   }));
   const sidewalks = [];
-  const canPlace = (x, z, radius) => !blocked(x, z, radius) && roads.every(road => roadGap(road, x, z) > radius);
+  const roadIndex = spatialIndex(32);
+  const placementMargin = 2.1;
+  for (const road of roads) roadIndex.insert(road, [road.a, road.b], road.width / 2 + placementMargin);
+  const canPlace = (x, z, radius) => !blocked(x, z, radius) &&
+    (radius <= placementMargin ? roadIndex.at(x, z) : roads).every(road => roadGap(road, x, z) > radius);
 
   function place(name, x, z, yaw, level, scale = 1) {
     spots[name].push({ x, y: terrain.height(x, z) + level, z, yaw, scale });
@@ -534,24 +539,33 @@ export function dressStreets(scene, map, terrain, blocked, layout, source, treeC
   addStorefronts(scene, storefrontSites);
   addMuseumRailing(scene, terrain.height);
 
-  const solids = Object.entries(obstacleRadii).flatMap(([name, radius]) =>
-    spots[name].map(spot => circleCollider('street', spot.x, spot.z, radius * spot.scale)));
+  const solids = [];
+  const solidIndex = spatialIndex(24);
+  const indexedMargin = 3;
+  function addSolid(kind, x, z, radius) {
+    const solid = circleCollider(kind, x, z, radius);
+    solids.push(solid);
+    solidIndex.insert(solid, [[x, z]], radius + indexedMargin);
+  }
+  for (const [name, radius] of Object.entries(obstacleRadii)) {
+    for (const spot of spots[name]) addSolid('street', spot.x, spot.z, radius * spot.scale);
+  }
   for (const table of spots.cafe) {
     for (const { x, y, z } of cafeSeats) {
       const seat = cafePoint(table, x, y, z);
-      solids.push(circleCollider('street', seat.x, seat.z, .24 * table.scale));
+      addSolid('street', seat.x, seat.z, .24 * table.scale);
     }
   }
-  solids.push(...trees.map(tree => circleCollider('tree', tree.x, tree.z, 0.19 * tree.scale)));
-  if (fortressSign) solids.push(circleCollider('street', fortressSign.x, fortressSign.z, fortressSign.radius));
+  for (const tree of trees) addSolid('tree', tree.x, tree.z, 0.19 * tree.scale);
+  if (fortressSign) addSolid('street', fortressSign.x, fortressSign.z, fortressSign.radius);
   const [a, b] = museumRailing;
   const fence = segmentData({ a, b, length: distance(...a, b), width: 0.09 });
   const rails = [fence, ...parkBoundary].map(section => segmentCollider('street', section, section.width / 2));
-  const colliderAt = (x, z, radius) => solids.find(solid => solid.overlaps(x, z, radius)) ??
-    rails.find(rail => rail.distance(x, z) < radius);
+  const colliderAt = (x, z, radius) => (radius >= 0 && radius <= indexedMargin ? solidIndex.at(x, z) : solids)
+    .find(solid => solid.overlaps(x, z, radius)) ?? rails.find(rail => rail.distance(x, z) < radius);
   const ground = (x, z) => terrain.height(x, z) + layout.groundLevel(x, z);
   addStreetFurniture(scene, roads, layout.promenades, storefrontSites, ground,
-    (x, z, radius) => canPlace(x, z, radius) && !colliderAt(x, z, radius + .14), solids);
+    (x, z, radius) => canPlace(x, z, radius) && !colliderAt(x, z, radius + .14), addSolid);
   const free = ([x, z]) => !blocked(x, z, .27) && !colliderAt(x, z, .27);
   const clearLeg = (a, b, pavement = false) => {
     const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5);

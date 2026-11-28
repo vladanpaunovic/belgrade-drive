@@ -1,7 +1,7 @@
 import { showNearbyStreetMeshes } from './city-street-mesh.js';
 import { createUsceDetail } from './usce-detail.js';
 import { blendElevation, mapLayer, readTile } from './city-tile-data.js';
-import { cityTileBuilder, restoreCityTile } from './city-tile-builder.js';
+import { cityTileBuilder, freezeStaticTransforms, restoreCityTile } from './city-tile-builder.js';
 import * as THREE from 'three';
 import { polygonCollider, signedDistance, staticColliders } from './city.js';
 import { createCityBillboards } from './city-billboards.js';
@@ -144,6 +144,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       }
       landmarks.show(key,elevation);
       billboards.add(key,tile.group,elevation);
+      freezeStaticTransforms(tile.group);
       scene.add(tile.group);
       tiles.set(key,tile);
       backoff.delete(key);

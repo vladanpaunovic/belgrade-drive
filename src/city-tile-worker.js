@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTerrain } from './terrain.js';
-import { blendElevation, mapLayer, rasterSample, readTile } from './city-tile-data.js';
+import { blendElevation, mapLayer, rasterSample, readTileGeometry } from './city-tile-data.js';
 import { buildCityTile } from './city-tile-mesh.js';
 
 // Material names travel with the geometry. Textures and GPU materials stay on the renderer thread.
@@ -20,7 +20,7 @@ self.onmessage = ({data}) => {
   const {key,raw,neighbours,hidden} = data;
   try {
     const {core,size,step} = config;
-    const tile = readTile(raw,key,size,step);
+    const tile = readTileGeometry(raw,key,size,step);
     const rasters = new Map(neighbours.map(([k,raster])=>{
       const [i,j] = k.split('_').map(Number);
       return [k,rasterSample(raster,step,size,i*size,j*size)];

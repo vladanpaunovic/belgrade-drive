@@ -9,6 +9,7 @@ import { isFortressBuilding, isThroughGate } from './fortress.js';
 import { lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
 import { aroundOpening } from './facade-openings.js';
 import { locateStorefronts } from './storefront-layout.js';
+import { spatialIndex } from './spatial-index.js';
 
 const wallColors = ['#e9dbc2', '#d9c1a8', '#e0d2b6', '#c6c8c0', '#c9beb0', '#dfb69e', '#e0dbc9', '#c2ccd0'];
 const roofColors = ['#b18171', '#b58776', '#928782', '#b29685', '#aa776c', '#a49a94'];
@@ -541,6 +542,8 @@ function groundLevels(map, layout) {
       a, b, length, half: width / 2, level, asphalt,
       dx: (b[0] - a[0]) / length, dz: (b[1] - a[1]) / length,
     }));
+  const roadIndex = spatialIndex(32);
+  for (const road of roads) roadIndex.insert(road, [road.a, road.b], road.half);
   const greens = map.greens.map(ring => {
     const xs = ring.map(([x]) => x);
     const zs = ring.map(([, z]) => z);
@@ -549,7 +552,7 @@ function groundLevels(map, layout) {
   return (x, z) => {
     let level = 0;
     let onRoad = false;
-    for (const { a, b, length, half, level: base, asphalt, dx, dz } of roads) {
+    for (const { a, b, length, half, level: base, asphalt, dx, dz } of roadIndex.at(x, z)) {
       if (x < Math.min(a[0], b[0]) - half || x > Math.max(a[0], b[0]) + half ||
           z < Math.min(a[1], b[1]) - half || z > Math.max(a[1], b[1]) + half) continue;
       const along = (x - a[0]) * dx + (z - a[1]) * dz;

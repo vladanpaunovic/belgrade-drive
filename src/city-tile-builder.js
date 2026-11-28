@@ -25,6 +25,15 @@ export function cityTileBuilder(config) {
   });
 }
 
+// These groups are attached to the untransformed city scene and never move.
+export function freezeStaticTransforms(group) {
+  group.updateMatrixWorld(true);
+  group.traverse(object => {
+    object.matrixAutoUpdate = false;
+    object.matrixWorldAutoUpdate = false;
+  });
+}
+
 export function restoreCityTile(key, packets, materials) {
   const group = new THREE.Group();
   group.userData.streetMeshes = [];

@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { courierPickup, courierHandoff } from '../src/shared-places.js';
 import { createRouteFinder } from '../src/navigation-route.js';
-import { makeDriveState, packDrive } from '../src/multiplayer-motion.js';
+import { makeDriveState, motionStep, packDrive } from '../src/multiplayer-motion.js';
 
 // Replay passenger snapshots into the production client. Both directions use legal mapped routes.
 const roadFile = new URL('../public/data/city/navigation-roads.json.gz', import.meta.url);
@@ -40,6 +40,8 @@ const routes = trips.map(([a,b]) => {
     return { x:leg.left+t*leg.dx, z:leg.top+t*leg.dz, h:leg.h };
   }};
 });
+const stream = process.env.STREAM_ROUTE === '1';
+if (stream) assert(fullRoute,'STREAM_ROUTE uses the first 3 km of FULL_ROUTE');
 const mobile = process.env.PROFILE === 'mobile';
 const browser = await chromium.launch({executablePath:process.env.CHROME_PATH,
   args:process.platform === 'darwin' ? ['--use-angle=metal'] : []});
@@ -58,6 +60,20 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('belgrade-drive.player-profile', JSON.stringify({name:'Replay',character:'miki',carModel:'yugo'}));
     performance.setResourceTimingBufferSize(3000);
+    const nativeFrame = requestAnimationFrame;
+    const nativeDraw = WebGL2RenderingContext.prototype.drawElements;
+    let drawing = false;
+    const renderCpu = window.replayRenderCpu = [];
+    WebGL2RenderingContext.prototype.drawElements = function(...args) {
+      drawing = true;
+      return nativeDraw.apply(this, args);
+    };
+    window.requestAnimationFrame = callback => nativeFrame.call(window, now => {
+      drawing = false;
+      const start = performance.now();
+      callback(now);
+      if (drawing) renderCpu.push([now, performance.now() - start]);
+    });
     const observer = new MutationObserver(()=>{
       const loading = document.getElementById('loading'), game = document.getElementById('game');
       if (!loading?.hidden || !game || game.classList.contains('city-pending')) return;
@@ -108,14 +124,17 @@ try {
   const drive = packDrive({...makeDriveState(),speed});
   await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
     let ack = 0;
+    const connectedAt = performance.now();
     function send(welcome) {
-      const meters = started ? (performance.now()-started)*speed/1000 : parkedMeters;
+      const now = performance.now();
+      const tick = Math.floor((now - connectedAt) / (motionStep * 1000));
+      const meters = started ? (now-started)*speed/1000 : parkedMeters;
       const pos = routes[leg].at(meters);
       const own = {...pos,car:2,owned:2,role:'passenger',model:'yugo',garageModel:'yugo',ack,speed,vx:0,vz:0,drive};
       const lead = routes[leg].at(meters+32);
       socket.send(JSON.stringify(welcome ? {t:'welcome',id:1,resume:'bench',own,names:[[1,'Replay',0,true,'miki']]} :
         {t:'state',own,players:[],cars:[[2,pos.x,pos.z,pos.h,speed,'yugo',0,1,1,null],
-          [-2,lead.x,lead.z,lead.h,speed,'golf6',0,0,0,null]],tick:ack}));
+          [-2,lead.x,lead.z,lead.h,speed,'golf6',0,0,0,null]],tick}));
     }
     socket.onMessage(raw => {
       const msg = JSON.parse(raw);
@@ -162,6 +181,7 @@ try {
         await profiler.send('Profiler.start');
       }
       started = performance.now();
+      const routeMeters = stream ? 3000 : route.length;
       const result = await page.evaluate(duration => new Promise(resolve => {
         let first, last;
         const frames = [], stalls = [];
@@ -182,7 +202,10 @@ try {
           last = now;
           if (now-first < duration) return requestAnimationFrame(sample);
           const sorted = frames.toSorted((a,b) => a-b);
-          const pct = p => +sorted[Math.ceil(p*sorted.length)-1].toFixed(1);
+          const percentile = (samples, p) => +samples[Math.ceil(p*samples.length)-1]?.toFixed(1);
+          const pct = p => percentile(sorted, p);
+          const renderCpu = window.replayRenderCpu.filter(([at]) => at >= first && at <= now)
+            .map(([, ms]) => ms).sort((a,b) => a-b);
           const resources = performance.getEntriesByType('resource');
           const longFrames = performance.getEntriesByType('long-animation-frame')
             .filter(f=>f.startTime>=first).sort((a,b)=>b.duration-a.duration).slice(0,3);
@@ -190,6 +213,8 @@ try {
             .filter(s=>s.duration>15).map(s=>({fn:s.sourceFunctionName,invoker:s.invoker,ms:Math.round(s.duration)}))}));
           resolve({frames:frames.length,fps:+(1000*frames.length/(now-first)).toFixed(1),
             p95Ms:pct(.95),p99Ms:pct(.99),maxMs:pct(1),over50ms:frames.filter(t=>t>50).length,
+            renderCpuP50Ms:percentile(renderCpu,.5),renderCpuP95Ms:percentile(renderCpu,.95),renderCpuSamples:renderCpu.length,
+            streamedTiles:resources.filter(r=>r.startTime>=first && /\/data\/city\/-?\d+_-?\d+\.json$/.test(r.name)).length,
             blocking,worstStalls:stalls.sort((a,b)=>b.ms-a.ms),streets:[...streets],
             heapMB:Math.round(performance.memory.usedJSHeapSize/1048576),
             transferredBytes:resources.filter(r=>r.startTime>=first).reduce((sum,r)=>sum+r.transferSize,0),
@@ -197,7 +222,7 @@ try {
             pilotChunks:resources.filter(r=>r.name.includes('/usce/')).length});
         }
         requestAnimationFrame(sample);
-      }), route.length/speed*1000);
+      }), routeMeters/speed*1000);
       if (profiler) {
         const {profile} = await profiler.send('Profiler.stop');
         const glStalls = await page.evaluate(()=>window.replayGLStalls);
@@ -206,12 +231,13 @@ try {
       }
       assert(result.frames>60);
       console.log(JSON.stringify({browser:browser.version(),profile:mobile?'phone viewport':'desktop',
-        ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(route.length),...result}));
+        ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(routeMeters),...result}));
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
+      if (stream) assert(result.streamedTiles > 0, 'Replay never requested a new city tile');
       if (process.env.MAX_FRAME_MS) assert(result.maxMs<=Number(process.env.MAX_FRAME_MS),
         `Slowest frame was ${result.maxMs} ms (budget ${process.env.MAX_FRAME_MS} ms)`);
     }
-    if (fullRoute) {
+    if (fullRoute && !stream) {
       const cdp = await page.context().newCDPSession(page);
       const samples = [];
       started = undefined;
