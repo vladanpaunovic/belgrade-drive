@@ -175,8 +175,11 @@ test('a windup can miss, hits push the target, and a knockdown denies movement a
   assert.equal(impacts(b).at(-1).target,b.player.id);
   assert.deepEqual(impacts(b).at(-1),impacts(observer).at(-1));
   assert.equal(impacts(distant).length,0);
-  tick();
+  send(b,{t:'input',input:[1,0,0,0,0,0],npcHit:{kind:'heavy',heading:Math.PI}});
+  tick(1000/30);
   assert(b.player.x>1.2);
+  assert.equal(b.player.npcDamage,undefined);
+  assert(b.player.kickX>0 && Math.abs(b.player.kickZ)<1e-8);
   const swings = () => observer.messages.filter(({t})=>t==='punch').length;
   const count = swings();
   swing(Math.PI/2);
@@ -190,14 +193,14 @@ test('a windup can miss, hits push the target, and a knockdown denies movement a
     assert.equal(impacts(b).at(-1).down,i===2);
   }
   b.player.kickX=b.player.kickZ=0;
-  send(b,{t:'input',input:[1,1,0,0,1,0]});
+  send(b,{t:'input',input:[2,1,0,0,1,0]});
   tick();
   assert.equal(b.player.x,1.2);
   assert(send(b,{t:'seat'}).own?.down>0);
   const before = swings();
   send(b,{t:'punch',target:a.player.id,heading:-Math.PI/2});
   assert.equal(swings(),before);
-  send(b,{t:'input',input:[2,1,0,0,1,0]});
+  send(b,{t:'input',input:[3,1,0,0,1,0]});
   tick(knockdownTime);
   assert(b.player.x>1.2);
 });

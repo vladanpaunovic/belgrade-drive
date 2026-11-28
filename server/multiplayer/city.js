@@ -490,7 +490,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
         let recoil;
-        if (npcHit && now>=(p.downUntil??0) && now>=(p.npcDamage?.downUntil??0) &&
+        if (npcHit && canPunch(p,now) && now>=(p.npcDamage?.downUntil??0) &&
             now-(p.npcDamage?.lastHit??-Infinity)>=180) {
           p.npcDamage ??= {};
           const down=takeMeleeHit(p.npcDamage,now,npcHit.kind!=='quick',npcHit.kind==='break');

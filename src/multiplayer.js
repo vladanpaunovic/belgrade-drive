@@ -833,7 +833,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
       send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});
     },
     npcHit(heading,kind,down) {
-      if (own?.role==='foot' && !nextNpcHit?.down) nextNpcHit={heading,kind,down};
+      if (own?.role==='foot' && !own.down && !own.stagger && own.police!=='warning' && !nextNpcHit?.down) {
+        nextNpcHit={heading,kind,down};
+      }
     },
     *meleeTargets(now) {
       for (const [id,entity] of people) {
