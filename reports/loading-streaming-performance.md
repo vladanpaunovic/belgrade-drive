@@ -1,5 +1,20 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated cold entry and driving at `9d4e713`
+
+Five new Chrome profiles reached first control in a median of 1.592 s on the local network. Three profiles at 10 Mbit/s, 50 ms latency and 4× CPU throttling reached control in 13.333 s, with 13.47 MB completed by then. The corresponding original medians were 2.659 s and 37.594 s. The original constrained run completed 39.45 MB before control.
+
+| Route and control | Distance | FPS | Frame p99 | Longest frame | Frames over 50 ms | Newly fetched tiles drawn |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Borča, keyboard from cold entry | 1,414 m | 60 | 16.8 ms | 33.4 ms | 0 | 2/2 |
+| Tašmajdan–Đeram, keyboard from cold entry | 1,646 m | 60 | 16.8 ms | 33.4 ms | 0 | 2/3 |
+| Bridge approach, keyboard | 260 m | 60 | 16.8 ms | 16.8 ms | 0 | No new tiles |
+| Dorćol–Zemun, passenger replay | 3,000 m | 60 | 16.8 ms | 33.3 ms | 0 | 2/2 |
+
+The driver on Bulevar kralja Aleksandra entered tile `1_1` and drew its façades and nearby street geometry. Two of the three newly fetched tiles produced visible draws during that route. The capture did not register a draw for the third. The 1,539-tile sweep measured 32.60 ms p95 worker thread CPU and 32.69 ms p95 elapsed time per tile. Geometry packets were 5.44 MB p95 and 15.30 MB at the maximum, tile `1_1`. At `21d717a` the p95 and maximum packets were 6.40 MB and 17.99 MB. The original game had less geometry and a lower worker build time.
+
+The drives used muted Chrome 158 on Apple M5/Metal with fixture multiplayer. The phone profile uses the Mac GPU. The bridge and passenger runs apply throttling after entry. Separate onboarding and model-loading checks covered the first-time player choice, the saved car, the avatar, traffic and progressively loaded street photos. [Dense tile methodology](dense-tile-performance.md) · [Live outer-room traffic checks](outer-traffic.md)
+
 ## Integrated cold drive and Safari audio
 
 At `21d717a`, measured crowns ship in their existing city tiles. Five fresh Chrome profiles reached first control in a median 1.475 s on the local network. Three profiles at 10 Mbit/s, 50 ms latency and 4× CPU throttling reached control in 12.869 s with 13.28 MB of completed responses. The original medians on this setup were 2.659 s and 37.594 s, with 39.45 MB at constrained entry.
