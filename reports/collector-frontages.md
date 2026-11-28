@@ -52,7 +52,15 @@ The worker audit built all 1,539 tiles sequentially for each variant. It measure
 | Grocka `13_10` | 122,304 | 3,020 | 2 |
 | Rural `12_13` and `-3_-15` | 0 in each | 0 in each | 0 in each |
 
-The full revised sweep had one 222 ms worker CPU observation in `-3_3`. In a separate ten-tile sweep the same tile took 64.49 ms with the layer disabled and 62.90 ms with it enabled. Treat CPU timings as single-run diagnostics. The desktop GPU, browser frame time and road-level image comparison are pending visual review.
+The full revised sweep had one 222 ms worker CPU observation in `-3_3`. In a separate ten-tile sweep the same tile took 64.49 ms with the layer disabled and 62.90 ms with it enabled. Treat CPU timings as single-run diagnostics.
+
+## From the driver's seat
+
+Five pairs use identical chase-camera positions on the shared local preview before and after `636e8b9`. The new railings and walls are easiest to see on Vojvode Stepe and Bulevar revolucije. Nikole Pašića gained hedging and an entrance apron. The changes in Rakovica and Borča are primarily small trees. Long gaps between houses remain visible. [Five matched street views](collector-frontages-driving.webp)
+
+A second comparison uses two streets selected from daytime street photographs before this layer was implemented. Dubrovačka in Zemun still misses the closely parked cars and lines of street trees in the photograph. Fricka Loha on Avala has a more plausible mix of low-rise housing than the original game; the wooded slope and long stone wall are still missing from this view. The original, revised and photographic views have corresponding road headings. The revised shots use the fixed-position passenger fixture and stock chase camera. [Original game, revised game and source photos](ordinary-road-holdouts.webp)
+
+The street photographs and their perspective crops are © BrackoNe, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The photographic columns were cropped and resized. [Dubrovačka, December 2023](https://api.panoramax.xyz/api/collections/f3d95fb2-8519-40ee-9c0f-bc19db639480/items/f6ef943d-ee7f-4c38-bbf5-b23b2813da84) · [Fricka Loha, September 2024](https://api.panoramax.xyz/api/collections/460d4e1c-8ec3-498a-bad7-a57822a5dc4c/items/7ed69fa9-b1c8-4920-b103-15ccdc691d12)
 
 ## Reproduce
 

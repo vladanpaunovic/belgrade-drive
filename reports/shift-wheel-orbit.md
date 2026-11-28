@@ -44,3 +44,8 @@ Tests replay both native event groupings at 30, 60 and 120 Hz and verify the fin
 
 
 At `6142b4f`, a muted Chromium replay on the production client applied all 198° requested by eight consecutive 120-pixel wheel updates. The camera settled 83 ms after the last event on foot and in the steering trial. The car heading changed by 3.9° during that trial. A single 216-pixel batch applied 44.55° over 133 ms, with a 6.01° largest rendered step. With the touch D-pad held, the browser marked the second finger on the canvas as non-primary. Its 80-pixel drag turned the view 0.462 radians while the player travelled 1.19 m. The identical drag alone also turned the view 0.462 radians. These results used injected input and a real local room.
+## Shared preview engine checks
+
+At `6142b4f`, WebKit 27.2 and Chromium 159 completed the same walking and steering replay on the single game listener. WebKit measured a maximum 6.44° frame step after a grouped swipe. Three consecutive diagnostic runs in Chromium measured 5.98–6.01°. Each Chromium run exercised 200–201 steering commands, both follow-camera zoom limits, wall clearance and off-canvas browser zoom.
+
+Two earlier Chromium runs missed a requested pinch limit during the scripted sequence. One drove the zoom to 1.44× of the expected 1.45×. Subsequent diagnostic runs passed, including ten alternating native pinch-in and pinch-out trials. The intermittent result has no confirmed cause. Chromium used DevTools-generated gestures. WebKit pinch used DOM events. Neither measures physical trackpad feel.
