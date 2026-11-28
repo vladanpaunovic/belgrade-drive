@@ -1331,5 +1331,548 @@
         ]
       }
     ]
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#b1886a",
+    "roofColor": "#915f48",
+    "roof": 1,
+    "rise": 2.3,
+    "height": 5.15,
+    "faces": [
+      {
+        "edge": [
+          [
+            -131.5,
+            -5991.5
+          ],
+          [
+            -131.0,
+            -6019.0
+          ]
+        ],
+        "box": [
+          6,
+          6,
+          620,
+          116
+        ],
+        "awning": [
+          0.475,
+          0.645,
+          3.03,
+          0.94
+        ],
+        "dormers": [
+          [
+            0.23,
+            1.8,
+            1.18,
+            2.1
+          ],
+          [
+            0.43,
+            2.1,
+            1.37,
+            2.9
+          ],
+          [
+            0.625,
+            2.0,
+            1.48,
+            2.9
+          ],
+          [
+            0.821,
+            1.86,
+            1.5,
+            2.9
+          ]
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "-1_-4",
+    "atlasSize": [
+      1024,
+      256
+    ]
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#889082",
+    "roofColor": "#956348",
+    "roof": 2,
+    "rise": 2.25,
+    "height": 5.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            -123.0,
+            -6032.5
+          ],
+          [
+            -123.0,
+            -6038.5
+          ]
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#b0b2a8",
+    "roofColor": "#825448",
+    "roof": 1,
+    "rise": 2.1,
+    "height": 2.85,
+    "faces": [
+      {
+        "edge": [
+          [
+            -103.0,
+            -6006.0
+          ],
+          [
+            -106.5,
+            -5997.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#bd8e77",
+    "roofColor": "#925940",
+    "roof": 1,
+    "rise": 3.2,
+    "height": 3.5,
+    "faces": [
+      {
+        "edge": [
+          [
+            -110.5,
+            -5959.0
+          ],
+          [
+            -111.0,
+            -5947.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#b87b68",
+    "roofColor": "#995b44",
+    "roof": 1,
+    "rise": 2.6,
+    "height": 4.7,
+    "faces": [
+      {
+        "edge": [
+          [
+            -113.0,
+            -5947.0
+          ],
+          [
+            -113.5,
+            -5936.0
+          ]
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#b27459",
+    "roofColor": "#9e6551",
+    "roof": 1,
+    "rise": 1.85,
+    "height": 6.85,
+    "faces": [
+      {
+        "edge": [
+          [
+            -133.0,
+            -5912.5
+          ],
+          [
+            -132.5,
+            -5928.0
+          ]
+        ],
+        "box": [
+          638,
+          6,
+          356,
+          157
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "-1_-4",
+    "atlasSize": [
+      1024,
+      256
+    ]
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#cd9a73",
+    "roofColor": "#a76444",
+    "roof": 2,
+    "rise": 1.85,
+    "height": 7.1,
+    "faces": [
+      {
+        "edge": [
+          [
+            -116.0,
+            -5879.5
+          ],
+          [
+            -116.5,
+            -5867.5
+          ]
+        ]
+      }
+    ],
+    "levels": 3,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#abb1a2",
+    "roofColor": "#8c6956",
+    "roof": 2,
+    "rise": 2.15,
+    "height": 3.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            -109.5,
+            -5843.0
+          ],
+          [
+            -120.5,
+            -5843.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "borcaPanorama",
+    "color": "#a6a6a2",
+    "roofColor": "#85624c",
+    "roof": 2,
+    "rise": 2.1,
+    "height": 5.5,
+    "faces": [
+      {
+        "edge": [
+          [
+            -137.0,
+            -5817.5
+          ],
+          [
+            -137.0,
+            -5827.5
+          ]
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "-1_-4"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#a9816b",
+    "roofColor": "#b57957",
+    "roof": 2,
+    "rise": 1.75,
+    "height": 3.7,
+    "faces": [
+      {
+        "edge": [
+          [
+            20371.0,
+            15980.5
+          ],
+          [
+            20344.5,
+            15966.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#a6947e",
+    "roofColor": "#9d624a",
+    "roof": 2,
+    "rise": 1.45,
+    "height": 2.95,
+    "faces": [
+      {
+        "edge": [
+          [
+            20397.0,
+            15997.5
+          ],
+          [
+            20388.5,
+            15990.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#8d8677",
+    "roofColor": "#7d7364",
+    "roof": 5,
+    "rise": 0.45,
+    "height": 2.1,
+    "faces": [
+      {
+        "edge": [
+          [
+            20409.0,
+            16006.0
+          ],
+          [
+            20398.5,
+            15998.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#ad785f",
+    "roofColor": "#a76b4e",
+    "roof": 1,
+    "rise": 2.05,
+    "height": 5.85,
+    "faces": [
+      {
+        "edge": [
+          [
+            20433.0,
+            16005.0
+          ],
+          [
+            20427.0,
+            15996.5
+          ]
+        ]
+      }
+    ],
+    "levels": 2,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#bfa184",
+    "roofColor": "#b46d4e",
+    "roof": 2,
+    "rise": 1.45,
+    "height": 3.8,
+    "faces": [
+      {
+        "edge": [
+          [
+            20448.5,
+            16021.5
+          ],
+          [
+            20445.5,
+            16016.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#b3a999",
+    "roofColor": "#a2674b",
+    "roof": 1,
+    "rise": 1.8,
+    "height": 4.4,
+    "faces": [
+      {
+        "edge": [
+          [
+            20454,
+            16020
+          ],
+          [
+            20461,
+            16031
+          ]
+        ],
+        "box": [
+          6,
+          6,
+          326,
+          110
+        ],
+        "clip": 0.14
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10",
+    "atlasSize": [
+      512,
+      256
+    ]
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#b4b4ad",
+    "roofColor": "#9a5d43",
+    "roof": 1,
+    "rise": 3,
+    "height": 3.55,
+    "faces": [
+      {
+        "edge": [
+          [
+            20412.5,
+            16024.0
+          ],
+          [
+            20417.0,
+            16030.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#9ba58c",
+    "roofColor": "#a66c4c",
+    "roof": 2,
+    "rise": 1.45,
+    "height": 3.55,
+    "faces": [
+      {
+        "edge": [
+          [
+            20418.0,
+            16033.0
+          ],
+          [
+            20423.5,
+            16037.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#bcab97",
+    "roofColor": "#926048",
+    "roof": 2,
+    "rise": 1.5,
+    "height": 3.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            20430.0,
+            16041.0
+          ],
+          [
+            20437.5,
+            16046.5
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#a79885",
+    "roofColor": "#8e6450",
+    "roof": 2,
+    "rise": 1.45,
+    "height": 3.05,
+    "faces": [
+      {
+        "edge": [
+          [
+            20453.5,
+            16056.0
+          ],
+          [
+            20460.5,
+            16062.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
+  },
+  {
+    "panorama": "grockaPanorama",
+    "color": "#d9d9ca",
+    "roofColor": "#ac6d4f",
+    "roof": 2,
+    "rise": 1.55,
+    "height": 3.3,
+    "faces": [
+      {
+        "edge": [
+          [
+            20336.5,
+            15957.5
+          ],
+          [
+            20331.5,
+            15950.0
+          ]
+        ]
+      }
+    ],
+    "levels": 1,
+    "tile": "13_10"
   }
 ]

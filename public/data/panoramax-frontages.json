@@ -2517,6 +2517,3379 @@
         }
       ],
       "fences": []
+    },
+    "borca": {
+      "location": "Borča · Ivana Milutinovića and Ustavska",
+      "atlas": "textures/landmarks/borca-panorama.webp",
+      "items": {
+        "a050c461-eb05-4d6c-a538-9508ae60acfe": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:16.649000+00:00",
+          "published": "2026-05-22T14:17:09.319539+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/a050c461-eb05-4d6c-a538-9508ae60acfe",
+          "rank": 109,
+          "position": [
+            20.45647337,
+            44.871539932
+          ],
+          "heading": 197,
+          "asset": "https://panoramax.osm-hr.org/permanent/a0/50/c4/61/eb05-4d6c-a538-9508ae60acfe.jpg",
+          "imageCenterBearing": 241,
+          "projectedOffset": [
+            0,
+            0
+          ],
+          "sha256": "f779a87adb043a286148924e3270091767ec168550f5184427b916edbec7985d"
+        },
+        "9e794774-dd1f-4fb8-9415-32d42b6eb1f1": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:17.650000+00:00",
+          "published": "2026-05-22T14:17:09.564713+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/9e794774-dd1f-4fb8-9415-32d42b6eb1f1",
+          "rank": 110,
+          "position": [
+            20.456438271,
+            44.871459929
+          ],
+          "heading": 196,
+          "asset": "https://panoramax.osm-hr.org/derivatives/9e/79/47/74/dd1f-4fb8-9415-32d42b6eb1f1/sd.jpg",
+          "imageCenterBearing": 240,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "520e3114-c97f-465b-86fb-6aa1af6962f2": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:14.647000+00:00",
+          "published": "2026-05-22T14:17:08.855441+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/520e3114-c97f-465b-86fb-6aa1af6962f2",
+          "rank": 107,
+          "position": [
+            20.456553353,
+            44.871704937
+          ],
+          "heading": 208,
+          "asset": "https://panoramax.osm-hr.org/derivatives/52/0e/31/14/c97f-465b-86fb-6aa1af6962f2/sd.jpg",
+          "imageCenterBearing": 252,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "b4ef91e6-130c-4689-bef8-bf40a6091ba3": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:13.646000+00:00",
+          "published": "2026-05-22T14:17:08.613262+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/b4ef91e6-130c-4689-bef8-bf40a6091ba3",
+          "rank": 106,
+          "position": [
+            20.456618348,
+            44.871784949
+          ],
+          "heading": 216,
+          "asset": "https://panoramax.osm-hr.org/derivatives/b4/ef/91/e6/130c-4689-bef8-bf40a6091ba3/sd.jpg",
+          "imageCenterBearing": 260,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:22.655000+00:00",
+          "published": "2026-05-22T14:17:10.412696+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+          "rank": 115,
+          "position": [
+            20.456426708,
+            44.871111643
+          ],
+          "heading": 174,
+          "asset": "https://panoramax.osm-hr.org/derivatives/1e/bf/e8/b5/1a48-4705-a6cf-0467ccfa65cd/sd.jpg",
+          "imageCenterBearing": 218,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "c9eecfcf-79ae-417c-97d0-875f82d2a202": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:21.654000+00:00",
+          "published": "2026-05-22T14:17:10.206324+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/c9eecfcf-79ae-417c-97d0-875f82d2a202",
+          "rank": 114,
+          "position": [
+            20.456418307,
+            44.87116334
+          ],
+          "heading": 175,
+          "asset": "https://panoramax.osm-hr.org/derivatives/c9/ee/cf/cf/79ae-417c-97d0-875f82d2a202/sd.jpg",
+          "imageCenterBearing": 219,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:24.657000+00:00",
+          "published": "2026-05-22T14:17:10.857267+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+          "rank": 117,
+          "position": [
+            20.456435006,
+            44.870993222
+          ],
+          "heading": 177,
+          "asset": "https://panoramax.osm-hr.org/derivatives/0c/bf/6e/53/bb4b-40ae-a84e-9ee85bf9944e/sd.jpg",
+          "imageCenterBearing": 221,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "f5cc1bd3-d358-46d8-9977-12177edb42cf": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:26.659000+00:00",
+          "published": "2026-05-22T14:17:11.249640+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/f5cc1bd3-d358-46d8-9977-12177edb42cf",
+          "rank": 119,
+          "position": [
+            20.456428294,
+            44.870838192
+          ],
+          "heading": 182,
+          "asset": "https://panoramax.osm-hr.org/permanent/f5/cc/1b/d3/d358-46d8-9977-12177edb42cf.jpg",
+          "imageCenterBearing": 226,
+          "projectedOffset": [
+            0,
+            -3
+          ],
+          "sha256": "632c682b172609999724fa79de7169638b0a056aabcf317682b9ad8a681040e9"
+        },
+        "cee6dcc4-c59f-4113-89c5-7229f24920c7": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:27.660000+00:00",
+          "published": "2026-05-22T14:17:11.435556+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/cee6dcc4-c59f-4113-89c5-7229f24920c7",
+          "rank": 120,
+          "position": [
+            20.456421691,
+            44.870748179
+          ],
+          "heading": 183,
+          "asset": "https://panoramax.osm-hr.org/derivatives/ce/e6/dc/c4/c59f-4113-89c5-7229f24920c7/sd.jpg",
+          "imageCenterBearing": 227,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:30.630000+00:00",
+          "published": "2026-05-22T14:17:12.072159+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+          "rank": 123,
+          "position": [
+            20.4564034,
+            44.870436698
+          ],
+          "heading": 181,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f2/d8/82/a6/f0f4-447e-8bc7-7d4ecf62dd10/sd.jpg",
+          "imageCenterBearing": 225,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "78dd610c-adba-428b-a101-c658254c38d3": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:32.632000+00:00",
+          "published": "2026-05-22T14:17:12.493078+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/78dd610c-adba-428b-a101-c658254c38d3",
+          "rank": 125,
+          "position": [
+            20.4563967,
+            44.870229989
+          ],
+          "heading": 181,
+          "asset": "https://panoramax.osm-hr.org/derivatives/78/dd/61/0c/adba-428b-a101-c658254c38d3/sd.jpg",
+          "imageCenterBearing": 225,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "28c1e06b-b05b-4849-9040-ac2721bb5b2a": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:33.633000+00:00",
+          "published": "2026-05-22T14:16:57.133545+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/28c1e06b-b05b-4849-9040-ac2721bb5b2a",
+          "rank": 126,
+          "position": [
+            20.456395,
+            44.870123284
+          ],
+          "heading": 181,
+          "asset": "https://panoramax.osm-hr.org/derivatives/28/c1/e0/6b/b05b-4849-9040-ac2721bb5b2a/sd.jpg",
+          "imageCenterBearing": 225,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "254412b3-88ac-4f24-bec5-8a5245c24e64": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:34.634000+00:00",
+          "published": "2026-05-22T14:17:12.680485+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/254412b3-88ac-4f24-bec5-8a5245c24e64",
+          "rank": 127,
+          "position": [
+            20.4563933,
+            44.870014979
+          ],
+          "heading": 181,
+          "asset": "https://panoramax.osm-hr.org/derivatives/25/44/12/b3/88ac-4f24-bec5-8a5245c24e64/sd.jpg",
+          "imageCenterBearing": 225,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "12540ee2-1b3f-4935-9f0f-53d80f8eb89d": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:35.635000+00:00",
+          "published": "2026-05-22T14:17:12.873544+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/12540ee2-1b3f-4935-9f0f-53d80f8eb89d",
+          "rank": 128,
+          "position": [
+            20.456384998,
+            44.869906675
+          ],
+          "heading": 184,
+          "asset": "https://panoramax.osm-hr.org/derivatives/12/54/0e/e2/1b3f-4935-9f0f-53d80f8eb89d/sd.jpg",
+          "imageCenterBearing": 228,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "2c8acc4a-0f03-4fe1-b5ff-3e11142918d6": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:36.636000+00:00",
+          "published": "2026-05-22T14:17:13.083759+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/2c8acc4a-0f03-4fe1-b5ff-3e11142918d6",
+          "rank": 129,
+          "position": [
+            20.456378298,
+            44.869799971
+          ],
+          "heading": 183,
+          "asset": "https://panoramax.osm-hr.org/derivatives/2c/8a/cc/4a/0f03-4fe1-b5ff-3e11142918d6/sd.jpg",
+          "imageCenterBearing": 227,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "52046f6e-082b-4714-b62a-6e8aa16f60de": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:20.653000+00:00",
+          "published": "2026-05-22T14:17:09.974288+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/52046f6e-082b-4714-b62a-6e8aa16f60de",
+          "rank": 113,
+          "position": [
+            20.45641341,
+            44.871221628
+          ],
+          "heading": 175,
+          "asset": "https://panoramax.osm-hr.org/derivatives/52/04/6f/6e/082b-4714-b62a-6e8aa16f60de/sd.jpg",
+          "imageCenterBearing": 219,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "7566a23a-4bf9-46c8-9a7f-a18a964cc696": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:10.643000+00:00",
+          "published": "2026-05-22T14:17:07.929509+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/7566a23a-4bf9-46c8-9a7f-a18a964cc696",
+          "rank": 103,
+          "position": [
+            20.456861551,
+            44.871966669
+          ],
+          "heading": 228,
+          "asset": "https://panoramax.osm-hr.org/derivatives/75/66/a2/3a/4bf9-46c8-9a7f-a18a964cc696/sd.jpg",
+          "imageCenterBearing": 272,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "9db2c648-4f6c-42b7-bcf4-73964272f6b2": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:18.651000+00:00",
+          "published": "2026-05-22T14:17:09.770698+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/9db2c648-4f6c-42b7-bcf4-73964272f6b2",
+          "rank": 111,
+          "position": [
+            20.456406676,
+            44.871378226
+          ],
+          "heading": 193,
+          "asset": "https://panoramax.osm-hr.org/derivatives/9d/b2/c6/48/4f6c-42b7-bcf4-73964272f6b2/sd.jpg",
+          "imageCenterBearing": 237,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "7b718072-7110-435e-9ca2-245b2e206140": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:29.662000+00:00",
+          "published": "2026-05-22T14:17:11.889312+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/7b718072-7110-435e-9ca2-245b2e206140",
+          "rank": 122,
+          "position": [
+            20.45640499,
+            44.870543152
+          ],
+          "heading": 183,
+          "asset": "https://panoramax.osm-hr.org/derivatives/7b/71/80/72/7110-435e-9ca2-245b2e206140/sd.jpg",
+          "imageCenterBearing": 227,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "2abfc099-9534-4aaa-adb2-995bc2c6faad": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:38.638000+00:00",
+          "published": "2026-05-22T14:17:13.471655+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/2abfc099-9534-4aaa-adb2-995bc2c6faad",
+          "rank": 131,
+          "position": [
+            20.456364998,
+            44.869594965
+          ],
+          "heading": 182,
+          "asset": "https://panoramax.osm-hr.org/derivatives/2a/bf/c0/99/9534-4aaa-adb2-995bc2c6faad/sd.jpg",
+          "imageCenterBearing": 226,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:15.648000+00:00",
+          "published": "2026-05-22T14:17:09.079677+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+          "rank": 108,
+          "position": [
+            20.456506666,
+            44.871621632
+          ],
+          "heading": 200,
+          "asset": "https://panoramax.osm-hr.org/derivatives/8e/79/ba/d6/ea44-44ae-acc7-fbc49c6e6bd6/sd.jpg",
+          "imageCenterBearing": 244,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "2859c540-fce5-4e39-8e4b-546477a6a3bb": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:28.661000+00:00",
+          "published": "2026-05-22T14:17:11.671805+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/2859c540-fce5-4e39-8e4b-546477a6a3bb",
+          "rank": 121,
+          "position": [
+            20.45641329,
+            44.870648163
+          ],
+          "heading": 183,
+          "asset": "https://panoramax.osm-hr.org/derivatives/28/59/c5/40/fce5-4e39-8e4b-546477a6a3bb/sd.jpg",
+          "imageCenterBearing": 227,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "bc854bc0-0f10-4c76-9ca2-4d3b47dae0a3": {
+          "creator": "BrackoNe",
+          "captured": "2024-10-07T10:53:12.645000+00:00",
+          "published": "2026-05-22T14:17:08.397129+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/bc854bc0-0f10-4c76-9ca2-4d3b47dae0a3",
+          "rank": 105,
+          "position": [
+            20.456691644,
+            44.871851657
+          ],
+          "heading": 223,
+          "asset": "https://panoramax.osm-hr.org/derivatives/bc/85/4b/c0/0f10-4c76-9ca2-4d3b47dae0a3/sd.jpg",
+          "imageCenterBearing": 267,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        }
+      },
+      "walls": [
+        {
+          "edge": [
+            [
+              -131.5,
+              -5991.5
+            ],
+            [
+              -131.0,
+              -6019.0
+            ]
+          ],
+          "source": "a050c461-eb05-4d6c-a538-9508ae60acfe",
+          "matchFrame": "9e794774-dd1f-4fb8-9415-32d42b6eb1f1",
+          "box": [
+            6,
+            6,
+            620,
+            116
+          ],
+          "visibleHeight": 116,
+          "match": {
+            "widthRatio": 0.97,
+            "maxEdgeOverrun": 0
+          },
+          "awning": [
+            0.475,
+            0.645,
+            3.03,
+            0.94
+          ],
+          "dormers": [
+            [
+              0.23,
+              1.8,
+              1.18,
+              2.1
+            ],
+            [
+              0.43,
+              2.1,
+              1.37,
+              2.9
+            ],
+            [
+              0.625,
+              2.0,
+              1.48,
+              2.9
+            ],
+            [
+              0.821,
+              1.86,
+              1.5,
+              2.9
+            ]
+          ],
+          "levels": 2,
+          "estimatedEaves": 5.15,
+          "osmBuilding": "https://www.openstreetmap.org/way/428944751"
+        },
+        {
+          "edge": [
+            [
+              -123.0,
+              -6032.5
+            ],
+            [
+              -123.0,
+              -6038.5
+            ]
+          ],
+          "source": "520e3114-c97f-465b-86fb-6aa1af6962f2",
+          "matchFrame": "b4ef91e6-130c-4689-bef8-bf40a6091ba3",
+          "levels": 2,
+          "estimatedEaves": 5.3,
+          "osmBuilding": "https://www.openstreetmap.org/way/428944754"
+        },
+        {
+          "edge": [
+            [
+              -103.0,
+              -6006.0
+            ],
+            [
+              -106.5,
+              -5997.5
+            ]
+          ],
+          "source": "a050c461-eb05-4d6c-a538-9508ae60acfe",
+          "matchFrame": "520e3114-c97f-465b-86fb-6aa1af6962f2",
+          "levels": 1,
+          "estimatedEaves": 2.85,
+          "osmBuilding": "https://www.openstreetmap.org/way/428954320"
+        },
+        {
+          "edge": [
+            [
+              -110.5,
+              -5959.0
+            ],
+            [
+              -111.0,
+              -5947.0
+            ]
+          ],
+          "source": "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+          "matchFrame": "c9eecfcf-79ae-417c-97d0-875f82d2a202",
+          "levels": 1,
+          "estimatedEaves": 3.5,
+          "osmBuilding": "https://www.openstreetmap.org/way/428940477"
+        },
+        {
+          "edge": [
+            [
+              -113.0,
+              -5947.0
+            ],
+            [
+              -113.5,
+              -5936.0
+            ]
+          ],
+          "source": "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+          "matchFrame": "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+          "levels": 2,
+          "estimatedEaves": 4.7,
+          "osmBuilding": "https://www.openstreetmap.org/way/428940476"
+        },
+        {
+          "edge": [
+            [
+              -133.0,
+              -5912.5
+            ],
+            [
+              -132.5,
+              -5928.0
+            ]
+          ],
+          "source": "f5cc1bd3-d358-46d8-9977-12177edb42cf",
+          "matchFrame": "cee6dcc4-c59f-4113-89c5-7229f24920c7",
+          "box": [
+            638,
+            6,
+            356,
+            157
+          ],
+          "visibleHeight": 157,
+          "match": {
+            "widthRatio": 1.12,
+            "maxEdgeOverrun": 0.22
+          },
+          "levels": 2,
+          "estimatedEaves": 6.85,
+          "osmBuilding": "https://www.openstreetmap.org/way/428940494"
+        },
+        {
+          "edge": [
+            [
+              -116.0,
+              -5879.5
+            ],
+            [
+              -116.5,
+              -5867.5
+            ]
+          ],
+          "source": "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+          "matchFrame": "78dd610c-adba-428b-a101-c658254c38d3",
+          "levels": 3,
+          "estimatedEaves": 7.1,
+          "osmBuilding": "https://www.openstreetmap.org/way/428940466"
+        },
+        {
+          "edge": [
+            [
+              -109.5,
+              -5843.0
+            ],
+            [
+              -120.5,
+              -5843.5
+            ]
+          ],
+          "source": "28c1e06b-b05b-4849-9040-ac2721bb5b2a",
+          "matchFrame": "254412b3-88ac-4f24-bec5-8a5245c24e64",
+          "levels": 1,
+          "estimatedEaves": 3.3,
+          "osmBuilding": "https://www.openstreetmap.org/way/429296538"
+        },
+        {
+          "edge": [
+            [
+              -137.0,
+              -5817.5
+            ],
+            [
+              -137.0,
+              -5827.5
+            ]
+          ],
+          "source": "12540ee2-1b3f-4935-9f0f-53d80f8eb89d",
+          "matchFrame": "2c8acc4a-0f03-4fe1-b5ff-3e11142918d6",
+          "levels": 2,
+          "estimatedEaves": 5.5,
+          "osmBuilding": "https://www.openstreetmap.org/way/429932526"
+        }
+      ],
+      "fences": [],
+      "atlasSize": [
+        1024,
+        256
+      ],
+      "street": {
+        "boundaries": [
+          {
+            "value": [
+              7,
+              [
+                [
+                  -230,
+                  -11926
+                ],
+                [
+                  -230,
+                  -11917
+                ]
+              ],
+              1.6,
+              "#8c6958"
+            ],
+            "items": [
+              "52046f6e-082b-4714-b62a-6e8aa16f60de",
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd"
+            ]
+          },
+          {
+            "value": [
+              4,
+              [
+                [
+                  -230,
+                  -11917
+                ],
+                [
+                  -231,
+                  -11897
+                ]
+              ],
+              1.41,
+              "#c1ab94"
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              4,
+              [
+                [
+                  -231,
+                  -11897
+                ],
+                [
+                  -231,
+                  -11881
+                ]
+              ],
+              1.29,
+              "#bba48c"
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  -231,
+                  -11881
+                ],
+                [
+                  -232,
+                  -11873
+                ]
+              ],
+              1.44,
+              "#6c5b47"
+            ],
+            "items": [
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+              "f5cc1bd3-d358-46d8-9977-12177edb42cf"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  -264,
+                  -11883
+                ],
+                [
+                  -265,
+                  -11857
+                ]
+              ],
+              1.5,
+              "#a28b72"
+            ],
+            "items": [
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+              "f5cc1bd3-d358-46d8-9977-12177edb42cf"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  -237,
+                  -11763
+                ],
+                [
+                  -238,
+                  -11741
+                ]
+              ],
+              1.18,
+              "#aaa79b"
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "78dd610c-adba-428b-a101-c658254c38d3"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  -238,
+                  -11741
+                ],
+                [
+                  -238,
+                  -11725
+                ]
+              ],
+              1.21,
+              "#b2ab9c"
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "78dd610c-adba-428b-a101-c658254c38d3"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  -275,
+                  -11627
+                ],
+                [
+                  -276,
+                  -11619
+                ]
+              ],
+              1.45,
+              "#766b5a"
+            ],
+            "items": [
+              "12540ee2-1b3f-4935-9f0f-53d80f8eb89d",
+              "2c8acc4a-0f03-4fe1-b5ff-3e11142918d6"
+            ]
+          }
+        ],
+        "poles": [
+          {
+            "value": [
+              "utility",
+              -108.5,
+              -6044.5,
+              143,
+              7.1,
+              -1
+            ],
+            "items": [
+              "7566a23a-4bf9-46c8-9a7f-a18a964cc696",
+              "b4ef91e6-130c-4689-bef8-bf40a6091ba3"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -123.0,
+              -6019.0,
+              117,
+              7.55,
+              -1
+            ],
+            "items": [
+              "520e3114-c97f-465b-86fb-6aa1af6962f2",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -127.0,
+              -5986.5,
+              90,
+              7.65,
+              -1
+            ],
+            "items": [
+              "a050c461-eb05-4d6c-a538-9508ae60acfe",
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -128.5,
+              -5962.5,
+              90,
+              7.7,
+              -1
+            ],
+            "items": [
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2",
+              "c9eecfcf-79ae-417c-97d0-875f82d2a202"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -129.5,
+              -5939.5,
+              90,
+              7.4,
+              -1
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -131.5,
+              -5896.0,
+              90,
+              7.4,
+              -1
+            ],
+            "items": [
+              "f5cc1bd3-d358-46d8-9977-12177edb42cf",
+              "7b718072-7110-435e-9ca2-245b2e206140"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -133.0,
+              -5861.0,
+              90,
+              7.15,
+              -1
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "78dd610c-adba-428b-a101-c658254c38d3"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -134.0,
+              -5837.0,
+              90,
+              7.65,
+              -1
+            ],
+            "items": [
+              "78dd610c-adba-428b-a101-c658254c38d3",
+              "254412b3-88ac-4f24-bec5-8a5245c24e64"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -136.5,
+              -5785.5,
+              90,
+              7.4,
+              -1
+            ],
+            "items": [
+              "2c8acc4a-0f03-4fe1-b5ff-3e11142918d6",
+              "2abfc099-9534-4aaa-adb2-995bc2c6faad"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -112.0,
+              -6005.5,
+              90,
+              6.9,
+              0
+            ],
+            "items": [
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -114.5,
+              -5979.5,
+              90,
+              7.0,
+              0
+            ],
+            "items": [
+              "a050c461-eb05-4d6c-a538-9508ae60acfe",
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -116.5,
+              -5946.5,
+              90,
+              6.85,
+              0
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              -117.5,
+              -5922.5,
+              90,
+              6.9,
+              0
+            ],
+            "items": [
+              "f5cc1bd3-d358-46d8-9977-12177edb42cf",
+              "2859c540-fce5-4e39-8e4b-546477a6a3bb"
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "value": [
+              [
+                -108.5,
+                -6044.5,
+                7.1
+              ],
+              [
+                -123.0,
+                -6019.0,
+                7.55
+              ],
+              2
+            ],
+            "items": [
+              "7566a23a-4bf9-46c8-9a7f-a18a964cc696",
+              "b4ef91e6-130c-4689-bef8-bf40a6091ba3"
+            ]
+          },
+          {
+            "value": [
+              [
+                -123.0,
+                -6019.0,
+                7.55
+              ],
+              [
+                -127.0,
+                -5986.5,
+                7.65
+              ],
+              3
+            ],
+            "items": [
+              "520e3114-c97f-465b-86fb-6aa1af6962f2",
+              "9e794774-dd1f-4fb8-9415-32d42b6eb1f1"
+            ]
+          },
+          {
+            "value": [
+              [
+                -127.0,
+                -5986.5,
+                7.65
+              ],
+              [
+                -128.5,
+                -5962.5,
+                7.7
+              ],
+              3
+            ],
+            "items": [
+              "9e794774-dd1f-4fb8-9415-32d42b6eb1f1",
+              "52046f6e-082b-4714-b62a-6e8aa16f60de"
+            ]
+          },
+          {
+            "value": [
+              [
+                -128.5,
+                -5962.5,
+                7.7
+              ],
+              [
+                -129.5,
+                -5939.5,
+                7.4
+              ],
+              3
+            ],
+            "items": [
+              "52046f6e-082b-4714-b62a-6e8aa16f60de",
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd"
+            ]
+          },
+          {
+            "value": [
+              [
+                -129.5,
+                -5939.5,
+                7.4
+              ],
+              [
+                -131.5,
+                -5896.0,
+                7.4
+              ],
+              3
+            ],
+            "items": [
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+              "2859c540-fce5-4e39-8e4b-546477a6a3bb"
+            ]
+          },
+          {
+            "value": [
+              [
+                -131.5,
+                -5896.0,
+                7.4
+              ],
+              [
+                -133.0,
+                -5861.0,
+                7.15
+              ],
+              3
+            ],
+            "items": [
+              "2859c540-fce5-4e39-8e4b-546477a6a3bb",
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10"
+            ]
+          },
+          {
+            "value": [
+              [
+                -133.0,
+                -5861.0,
+                7.15
+              ],
+              [
+                -134.0,
+                -5837.0,
+                7.65
+              ],
+              3
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "28c1e06b-b05b-4849-9040-ac2721bb5b2a"
+            ]
+          },
+          {
+            "value": [
+              [
+                -134.0,
+                -5837.0,
+                7.65
+              ],
+              [
+                -136.5,
+                -5785.5,
+                7.4
+              ],
+              3
+            ],
+            "items": [
+              "254412b3-88ac-4f24-bec5-8a5245c24e64",
+              "2c8acc4a-0f03-4fe1-b5ff-3e11142918d6"
+            ]
+          },
+          {
+            "value": [
+              [
+                -123.0,
+                -6019.0,
+                7.55
+              ],
+              [
+                -112.0,
+                -6005.5,
+                6.9
+              ],
+              2
+            ],
+            "items": [
+              "520e3114-c97f-465b-86fb-6aa1af6962f2",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          },
+          {
+            "value": [
+              [
+                -127.0,
+                -5986.5,
+                7.65
+              ],
+              [
+                -114.5,
+                -5979.5,
+                7.0
+              ],
+              2
+            ],
+            "items": [
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2"
+            ]
+          },
+          {
+            "value": [
+              [
+                -129.5,
+                -5939.5,
+                7.4
+              ],
+              [
+                -116.5,
+                -5946.5,
+                6.85
+              ],
+              2
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              [
+                -116.5,
+                -5946.5,
+                6.85
+              ],
+              [
+                -117.5,
+                -5922.5,
+                6.9
+              ],
+              2
+            ],
+            "items": [
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e",
+              "f5cc1bd3-d358-46d8-9977-12177edb42cf"
+            ]
+          }
+        ],
+        "surfaces": [
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -173,
+                    -12097
+                  ],
+                  [
+                    -185,
+                    -12087
+                  ],
+                  [
+                    -196,
+                    -12077
+                  ],
+                  [
+                    -189,
+                    -12070
+                  ],
+                  [
+                    -179,
+                    -12079
+                  ],
+                  [
+                    -167,
+                    -12089
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "7566a23a-4bf9-46c8-9a7f-a18a964cc696",
+              "bc854bc0-0f10-4c76-9ca2-4d3b47dae0a3"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -204,
+                    -12070
+                  ],
+                  [
+                    -213,
+                    -12058
+                  ],
+                  [
+                    -220,
+                    -12048
+                  ],
+                  [
+                    -211,
+                    -12043
+                  ],
+                  [
+                    -205,
+                    -12052
+                  ],
+                  [
+                    -196,
+                    -12064
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "bc854bc0-0f10-4c76-9ca2-4d3b47dae0a3",
+              "520e3114-c97f-465b-86fb-6aa1af6962f2"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -224,
+                    -12040
+                  ],
+                  [
+                    -228,
+                    -12029
+                  ],
+                  [
+                    -218,
+                    -12025
+                  ],
+                  [
+                    -215,
+                    -12035
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "b4ef91e6-130c-4689-bef8-bf40a6091ba3",
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -230,
+                    -12022
+                  ],
+                  [
+                    -232,
+                    -12015
+                  ],
+                  [
+                    -232,
+                    -12010
+                  ],
+                  [
+                    -222,
+                    -12009
+                  ],
+                  [
+                    -222,
+                    -12012
+                  ],
+                  [
+                    -220,
+                    -12019
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "520e3114-c97f-465b-86fb-6aa1af6962f2",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -233,
+                    -12002
+                  ],
+                  [
+                    -233,
+                    -11990
+                  ],
+                  [
+                    -234,
+                    -11978
+                  ],
+                  [
+                    -224,
+                    -11977
+                  ],
+                  [
+                    -223,
+                    -11989
+                  ],
+                  [
+                    -222,
+                    -12001
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "a050c461-eb05-4d6c-a538-9508ae60acfe",
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -263,
+                    -11756
+                  ],
+                  [
+                    -263,
+                    -11744
+                  ],
+                  [
+                    -269,
+                    -11745
+                  ],
+                  [
+                    -269,
+                    -11757
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "7b718072-7110-435e-9ca2-245b2e206140",
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    -264,
+                    -11736
+                  ],
+                  [
+                    -264,
+                    -11727
+                  ],
+                  [
+                    -264,
+                    -11718
+                  ],
+                  [
+                    -271,
+                    -11719
+                  ],
+                  [
+                    -270,
+                    -11728
+                  ],
+                  [
+                    -270,
+                    -11737
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "78dd610c-adba-428b-a101-c658254c38d3"
+            ]
+          },
+          {
+            "value": [
+              5,
+              [
+                [
+                  [
+                    -246,
+                    -12033
+                  ],
+                  [
+                    -250,
+                    -12022
+                  ],
+                  [
+                    -251,
+                    -12010
+                  ],
+                  [
+                    -252,
+                    -11999
+                  ],
+                  [
+                    -252,
+                    -11989
+                  ],
+                  [
+                    -266,
+                    -11989
+                  ],
+                  [
+                    -265,
+                    -12000
+                  ],
+                  [
+                    -265,
+                    -12010
+                  ],
+                  [
+                    -263,
+                    -12025
+                  ],
+                  [
+                    -259,
+                    -12038
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          }
+        ],
+        "trees": [
+          {
+            "value": [
+              -93.0,
+              -6036.0,
+              11.5,
+              7.2
+            ],
+            "items": [
+              "7566a23a-4bf9-46c8-9a7f-a18a964cc696",
+              "b4ef91e6-130c-4689-bef8-bf40a6091ba3"
+            ]
+          },
+          {
+            "value": [
+              -107.5,
+              -6019.0,
+              15,
+              5.8
+            ],
+            "items": [
+              "b4ef91e6-130c-4689-bef8-bf40a6091ba3",
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6"
+            ]
+          },
+          {
+            "value": [
+              -113.0,
+              -6004.5,
+              9.8,
+              8.4
+            ],
+            "items": [
+              "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+              "a050c461-eb05-4d6c-a538-9508ae60acfe"
+            ]
+          },
+          {
+            "value": [
+              -113.0,
+              -5994.5,
+              8.9,
+              7.1
+            ],
+            "items": [
+              "a050c461-eb05-4d6c-a538-9508ae60acfe",
+              "9db2c648-4f6c-42b7-bcf4-73964272f6b2"
+            ]
+          },
+          {
+            "value": [
+              -133.0,
+              -5937.5,
+              6.3,
+              3.2
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              -134.0,
+              -5933.5,
+              6,
+              2.3
+            ],
+            "items": [
+              "1ebfe8b5-1a48-4705-a6cf-0467ccfa65cd",
+              "0cbf6e53-bb4b-40ae-a84e-9ee85bf9944e"
+            ]
+          },
+          {
+            "value": [
+              -135.5,
+              -5870.5,
+              4.9,
+              2.7
+            ],
+            "items": [
+              "f2d882a6-f0f4-447e-8bc7-7d4ecf62dd10",
+              "78dd610c-adba-428b-a101-c658254c38d3"
+            ]
+          },
+          {
+            "value": [
+              -122.0,
+              -5825.5,
+              8.1,
+              5.4
+            ],
+            "items": [
+              "254412b3-88ac-4f24-bec5-8a5245c24e64",
+              "12540ee2-1b3f-4935-9f0f-53d80f8eb89d"
+            ]
+          }
+        ]
+      }
+    },
+    "grocka": {
+      "location": "Grocka · Bulevar revolucije",
+      "atlas": "textures/landmarks/grocka-panorama.webp",
+      "items": {
+        "42949992-6183-4291-bfc3-5a869992e515": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:44.333000+00:00",
+          "published": "2026-05-21T17:51:09.292324+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/42949992-6183-4291-bfc3-5a869992e515",
+          "rank": 225,
+          "position": [
+            20.716144788,
+            44.673688554
+          ],
+          "heading": 120,
+          "asset": "https://panoramax.osm-hr.org/derivatives/42/94/99/92/6183-4291-bfc3-5a869992e515/sd.jpg",
+          "imageCenterBearing": 150,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "03b6a53d-87b6-4884-a502-460d98f64bfc": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:45.333000+00:00",
+          "published": "2026-05-21T17:51:09.438102+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/03b6a53d-87b6-4884-a502-460d98f64bfc",
+          "rank": 226,
+          "position": [
+            20.716288608,
+            44.673631262
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/03/b6/a5/3d/87b6-4884-a502-460d98f64bfc/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "7ef44a09-2119-4f1b-8b3f-96ba044263a4": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:47.333000+00:00",
+          "published": "2026-05-21T17:51:09.716573+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/7ef44a09-2119-4f1b-8b3f-96ba044263a4",
+          "rank": 228,
+          "position": [
+            20.716572954,
+            44.67351535
+          ],
+          "heading": 122,
+          "asset": "https://panoramax.osm-hr.org/derivatives/7e/f4/4a/09/2119-4f1b-8b3f-96ba044263a4/sd.jpg",
+          "imageCenterBearing": 152,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:46.333000+00:00",
+          "published": "2026-05-21T17:51:09.574263+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+          "rank": 227,
+          "position": [
+            20.716432988,
+            44.67357385
+          ],
+          "heading": 121,
+          "asset": "https://panoramax.osm-hr.org/derivatives/5b/ac/d4/c2/edb7-4dd9-b7dd-8e58f532cb84/sd.jpg",
+          "imageCenterBearing": 151,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "eb20e7bd-481d-4020-80fa-9391a4f1a1b0": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:48.333000+00:00",
+          "published": "2026-05-21T17:51:09.861246+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+          "rank": 229,
+          "position": [
+            20.716704904,
+            44.673461012
+          ],
+          "heading": 120,
+          "asset": "https://panoramax.osm-hr.org/derivatives/eb/20/e7/bd/481d-4020-80fa-9391a4f1a1b0/sd.jpg",
+          "imageCenterBearing": 150,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "21ecab49-f8c7-4991-99b9-67eb2819af02": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:50.333000+00:00",
+          "published": "2026-05-21T17:51:10.176603+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/21ecab49-f8c7-4991-99b9-67eb2819af02",
+          "rank": 231,
+          "position": [
+            20.716975796,
+            44.673355529
+          ],
+          "heading": 120,
+          "asset": "https://panoramax.osm-hr.org/derivatives/21/ec/ab/49/f8c7-4991-99b9-67eb2819af02/sd.jpg",
+          "imageCenterBearing": 150,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "865fa0c8-d0ea-44fb-8124-b349fd33f523": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:52.333000+00:00",
+          "published": "2026-05-21T17:51:10.474782+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/865fa0c8-d0ea-44fb-8124-b349fd33f523",
+          "rank": 233,
+          "position": [
+            20.717285604,
+            44.673232383
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/86/5f/a0/c8/d0ea-44fb-8124-b349fd33f523/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "cce9215c-6d56-4776-a18c-a1406053cf51": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:53.333000+00:00",
+          "published": "2026-05-21T17:51:10.623664+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/cce9215c-6d56-4776-a18c-a1406053cf51",
+          "rank": 234,
+          "position": [
+            20.717430117,
+            44.673175275
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/permanent/cc/e9/21/5c/6d56-4776-a18c-a1406053cf51.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ],
+          "sha256": "9cce7d12cd20cd7ac92a1d2a5532804854e38409d59195c283af5a73e90492fe"
+        },
+        "03f2c35c-aa0b-4638-a957-39dafe846e62": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:54.333000+00:00",
+          "published": "2026-05-21T17:51:10.775624+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/03f2c35c-aa0b-4638-a957-39dafe846e62",
+          "rank": 235,
+          "position": [
+            20.717578592,
+            44.673116483
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/03/f2/c3/5c/aa0b-4638-a957-39dafe846e62/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "43b91a1b-412c-48ec-a798-d5ee9753cc2d": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:41.333000+00:00",
+          "published": "2026-05-21T17:51:08.998035+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/43b91a1b-412c-48ec-a798-d5ee9753cc2d",
+          "rank": 222,
+          "position": [
+            20.715791579,
+            44.673869025
+          ],
+          "heading": 136,
+          "asset": "https://panoramax.osm-hr.org/derivatives/43/b9/1a/1b/412c-48ec-a798-d5ee9753cc2d/sd.jpg",
+          "imageCenterBearing": 166,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "91057668-bbdb-48dc-8985-d1686788d4eb": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:40.333000+00:00",
+          "published": "2026-05-21T17:51:08.847592+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/91057668-bbdb-48dc-8985-d1686788d4eb",
+          "rank": 221,
+          "position": [
+            20.715708138,
+            44.673940088
+          ],
+          "heading": 142,
+          "asset": "https://panoramax.osm-hr.org/derivatives/91/05/76/68/bbdb-48dc-8985-d1686788d4eb/sd.jpg",
+          "imageCenterBearing": 172,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "831cb18b-68ae-4cbf-9834-6f4e57dccb6e": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:49.333000+00:00",
+          "published": "2026-05-21T17:51:10.016890+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+          "rank": 230,
+          "position": [
+            20.716846233,
+            44.673406529
+          ],
+          "heading": 117,
+          "asset": "https://panoramax.osm-hr.org/derivatives/83/1c/b1/8b/68ae-4cbf-9834-6f4e57dccb6e/sd.jpg",
+          "imageCenterBearing": 147,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "77958fc2-8412-4d89-9c59-2f6bd25bbd3e": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:55.333000+00:00",
+          "published": "2026-05-21T17:51:10.917458+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/77958fc2-8412-4d89-9c59-2f6bd25bbd3e",
+          "rank": 236,
+          "position": [
+            20.717734175,
+            44.673053496
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/77/95/8f/c2/8412-4d89-9c59-2f6bd25bbd3e/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "a6e2a606-ff75-49ce-9d98-4c46b48efb55": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:42.333000+00:00",
+          "published": "2026-05-21T17:51:09.147007+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/a6e2a606-ff75-49ce-9d98-4c46b48efb55",
+          "rank": 223,
+          "position": [
+            20.715891367,
+            44.673803954
+          ],
+          "heading": 127,
+          "asset": "https://panoramax.osm-hr.org/derivatives/a6/e2/a6/06/ff75-49ce-9d98-4c46b48efb55/sd.jpg",
+          "imageCenterBearing": 157,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "f71493f6-a8a3-4d16-9f0d-f1c220b1c182": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:57.333000+00:00",
+          "published": "2026-05-21T17:50:43.415870+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/f71493f6-a8a3-4d16-9f0d-f1c220b1c182",
+          "rank": 238,
+          "position": [
+            20.718042679,
+            44.672934233
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f7/14/93/f6/a8a3-4d16-9f0d-f1c220b1c182/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "a6396ea6-caff-4c81-a0bd-d56bb212df10": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:59.333000+00:00",
+          "published": "2026-05-21T17:51:11.351263+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/a6396ea6-caff-4c81-a0bd-d56bb212df10",
+          "rank": 240,
+          "position": [
+            20.718351729,
+            44.672815858
+          ],
+          "heading": 118,
+          "asset": "https://panoramax.osm-hr.org/derivatives/a6/39/6e/a6/caff-4c81-a0bd-d56bb212df10/sd.jpg",
+          "imageCenterBearing": 148,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "fa1263d4-6b3c-461d-b87c-1ef5c783a300": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:18:01.333000+00:00",
+          "published": "2026-05-21T17:51:11.628260+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/fa1263d4-6b3c-461d-b87c-1ef5c783a300",
+          "rank": 242,
+          "position": [
+            20.718647192,
+            44.672699262
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/fa/12/63/d4/6b3c-461d-b87c-1ef5c783a300/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "358b0993-7ffd-4096-a9e4-a672aff3b078": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:18:03.333000+00:00",
+          "published": "2026-05-21T17:51:11.927885+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/358b0993-7ffd-4096-a9e4-a672aff3b078",
+          "rank": 244,
+          "position": [
+            20.718931288,
+            44.672584962
+          ],
+          "heading": 120,
+          "asset": "https://panoramax.osm-hr.org/derivatives/35/8b/09/93/7ffd-4096-a9e4-a672aff3b078/sd.jpg",
+          "imageCenterBearing": 150,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "a654391b-0657-481e-9d46-f315a0170e61": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:18:04.333000+00:00",
+          "published": "2026-05-21T17:51:12.078744+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/a654391b-0657-481e-9d46-f315a0170e61",
+          "rank": 245,
+          "position": [
+            20.719071692,
+            44.672529371
+          ],
+          "heading": 119,
+          "asset": "https://panoramax.osm-hr.org/derivatives/a6/54/39/1b/0657-481e-9d46-f315a0170e61/sd.jpg",
+          "imageCenterBearing": 149,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "f9f293f9-33a4-48eb-bb51-cadeb7f1535f": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:56.333000+00:00",
+          "published": "2026-05-21T17:51:11.066560+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/f9f293f9-33a4-48eb-bb51-cadeb7f1535f",
+          "rank": 237,
+          "position": [
+            20.717890996,
+            44.672992858
+          ],
+          "heading": 120,
+          "asset": "https://panoramax.osm-hr.org/derivatives/f9/f2/93/f9/33a4-48eb-bb51-cadeb7f1535f/sd.jpg",
+          "imageCenterBearing": 150,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        },
+        "17e2b8ba-a076-4f7c-a12d-eaeff9f99e83": {
+          "creator": "BrackoNe",
+          "captured": "2025-03-20T08:17:58.333000+00:00",
+          "published": "2026-05-21T17:51:11.208108+00:00",
+          "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "item": "https://panoramax.osm-hr.org/api/collections/82417154-fbef-4ad5-b44a-9f78f586818a/items/17e2b8ba-a076-4f7c-a12d-eaeff9f99e83",
+          "rank": 239,
+          "position": [
+            20.718198842,
+            44.672874571
+          ],
+          "heading": 117,
+          "asset": "https://panoramax.osm-hr.org/derivatives/17/e2/b8/ba/a076-4f7c-a12d-eaeff9f99e83/sd.jpg",
+          "imageCenterBearing": 147,
+          "projectedOffset": [
+            0,
+            0
+          ]
+        }
+      },
+      "walls": [
+        {
+          "edge": [
+            [
+              20371.0,
+              15980.5
+            ],
+            [
+              20344.5,
+              15966.0
+            ]
+          ],
+          "source": "42949992-6183-4291-bfc3-5a869992e515",
+          "matchFrame": "03b6a53d-87b6-4884-a502-460d98f64bfc",
+          "levels": 1,
+          "estimatedEaves": 3.7,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345296298"
+        },
+        {
+          "edge": [
+            [
+              20397.0,
+              15997.5
+            ],
+            [
+              20388.5,
+              15990.5
+            ]
+          ],
+          "source": "7ef44a09-2119-4f1b-8b3f-96ba044263a4",
+          "matchFrame": "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+          "levels": 1,
+          "estimatedEaves": 2.95,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345294625"
+        },
+        {
+          "edge": [
+            [
+              20409.0,
+              16006.0
+            ],
+            [
+              20398.5,
+              15998.0
+            ]
+          ],
+          "source": "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+          "matchFrame": "7ef44a09-2119-4f1b-8b3f-96ba044263a4",
+          "levels": 1,
+          "estimatedEaves": 2.1,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345294626"
+        },
+        {
+          "edge": [
+            [
+              20433.0,
+              16005.0
+            ],
+            [
+              20427.0,
+              15996.5
+            ]
+          ],
+          "source": "21ecab49-f8c7-4991-99b9-67eb2819af02",
+          "matchFrame": "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+          "levels": 2,
+          "estimatedEaves": 5.85,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345294629"
+        },
+        {
+          "edge": [
+            [
+              20448.5,
+              16021.5
+            ],
+            [
+              20445.5,
+              16016.5
+            ]
+          ],
+          "source": "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+          "matchFrame": "cce9215c-6d56-4776-a18c-a1406053cf51",
+          "levels": 1,
+          "estimatedEaves": 3.8,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345294627"
+        },
+        {
+          "edge": [
+            [
+              20454,
+              16020
+            ],
+            [
+              20461,
+              16031
+            ]
+          ],
+          "source": "cce9215c-6d56-4776-a18c-a1406053cf51",
+          "matchFrame": "03f2c35c-aa0b-4638-a957-39dafe846e62",
+          "box": [
+            6,
+            6,
+            326,
+            110
+          ],
+          "visibleHeight": 95,
+          "match": {
+            "widthRatio": 0.95,
+            "maxEdgeOverrun": 0.07
+          },
+          "levels": 1,
+          "estimatedEaves": 4.4,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345294628"
+        },
+        {
+          "edge": [
+            [
+              20412.5,
+              16024.0
+            ],
+            [
+              20417.0,
+              16030.0
+            ]
+          ],
+          "source": "21ecab49-f8c7-4991-99b9-67eb2819af02",
+          "matchFrame": "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+          "levels": 1,
+          "estimatedEaves": 3.55,
+          "osmBuilding": "https://www.openstreetmap.org/way/1015285628"
+        },
+        {
+          "edge": [
+            [
+              20418.0,
+              16033.0
+            ],
+            [
+              20423.5,
+              16037.5
+            ]
+          ],
+          "source": "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+          "matchFrame": "21ecab49-f8c7-4991-99b9-67eb2819af02",
+          "levels": 1,
+          "estimatedEaves": 3.55,
+          "osmBuilding": "https://www.openstreetmap.org/way/1015285626"
+        },
+        {
+          "edge": [
+            [
+              20430.0,
+              16041.0
+            ],
+            [
+              20437.5,
+              16046.5
+            ]
+          ],
+          "source": "cce9215c-6d56-4776-a18c-a1406053cf51",
+          "matchFrame": "03f2c35c-aa0b-4638-a957-39dafe846e62",
+          "levels": 1,
+          "estimatedEaves": 3.3,
+          "osmBuilding": "https://www.openstreetmap.org/way/1015285623"
+        },
+        {
+          "edge": [
+            [
+              20453.5,
+              16056.0
+            ],
+            [
+              20460.5,
+              16062.0
+            ]
+          ],
+          "source": "03f2c35c-aa0b-4638-a957-39dafe846e62",
+          "matchFrame": "cce9215c-6d56-4776-a18c-a1406053cf51",
+          "levels": 1,
+          "estimatedEaves": 3.05,
+          "osmBuilding": "https://www.openstreetmap.org/way/1015285624"
+        },
+        {
+          "edge": [
+            [
+              20336.5,
+              15957.5
+            ],
+            [
+              20331.5,
+              15950.0
+            ]
+          ],
+          "source": "43b91a1b-412c-48ec-a798-d5ee9753cc2d",
+          "matchFrame": "91057668-bbdb-48dc-8985-d1686788d4eb",
+          "levels": 1,
+          "estimatedEaves": 3.3,
+          "osmBuilding": "https://www.openstreetmap.org/way/1345296299"
+        }
+      ],
+      "fences": [],
+      "atlasSize": [
+        512,
+        256
+      ],
+      "street": {
+        "boundaries": [
+          {
+            "value": [
+              4,
+              [
+                [
+                  40755,
+                  32016
+                ],
+                [
+                  40775,
+                  32027
+                ]
+              ],
+              1.18,
+              "#898576"
+            ],
+            "items": [
+              "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40777,
+                  32028
+                ],
+                [
+                  40784,
+                  32032
+                ]
+              ],
+              1.57,
+              "#455541"
+            ],
+            "items": [
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40817,
+                  32048
+                ],
+                [
+                  40821,
+                  32051
+                ]
+              ],
+              1.43,
+              "#91715b"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40832,
+                  32057
+                ],
+                [
+                  40844,
+                  32064
+                ]
+              ],
+              1.38,
+              "#9e7b62"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40844,
+                  32064
+                ],
+                [
+                  40851,
+                  32068
+                ]
+              ],
+              1.38,
+              "#647768"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40850,
+                  32070
+                ],
+                [
+                  40861,
+                  32076
+                ]
+              ],
+              1.46,
+              "#927962"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40862,
+                  32076
+                ],
+                [
+                  40871,
+                  32081
+                ]
+              ],
+              1.45,
+              "#4b5c4e"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40871,
+                  32081
+                ],
+                [
+                  40880,
+                  32086
+                ]
+              ],
+              1.5,
+              "#997561"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40880,
+                  32086
+                ],
+                [
+                  40883,
+                  32087
+                ]
+              ],
+              1.48,
+              "#999e93"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40883,
+                  32087
+                ],
+                [
+                  40896,
+                  32095
+                ]
+              ],
+              1.47,
+              "#a28570"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40896,
+                  32095
+                ],
+                [
+                  40903,
+                  32099
+                ]
+              ],
+              1.43,
+              "#aeb2a7"
+            ],
+            "items": [
+              "cce9215c-6d56-4776-a18c-a1406053cf51",
+              "03f2c35c-aa0b-4638-a957-39dafe846e62"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40903,
+                  32099
+                ],
+                [
+                  40915,
+                  32106
+                ]
+              ],
+              1.36,
+              "#987762"
+            ],
+            "items": [
+              "cce9215c-6d56-4776-a18c-a1406053cf51",
+              "03f2c35c-aa0b-4638-a957-39dafe846e62"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40915,
+                  32106
+                ],
+                [
+                  40922,
+                  32110
+                ]
+              ],
+              1.55,
+              "#7d8280"
+            ],
+            "items": [
+              "cce9215c-6d56-4776-a18c-a1406053cf51",
+              "03f2c35c-aa0b-4638-a957-39dafe846e62"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40922,
+                  32110
+                ],
+                [
+                  40932,
+                  32115
+                ]
+              ],
+              1.42,
+              "#947965"
+            ],
+            "items": [
+              "03f2c35c-aa0b-4638-a957-39dafe846e62",
+              "77958fc2-8412-4d89-9c59-2f6bd25bbd3e"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40812,
+                  32009
+                ],
+                [
+                  40825,
+                  32016
+                ]
+              ],
+              1.87,
+              "#ada08a"
+            ],
+            "items": [
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40832,
+                  32018
+                ],
+                [
+                  40839,
+                  32022
+                ]
+              ],
+              1.72,
+              "#a37a51"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40839,
+                  32022
+                ],
+                [
+                  40847,
+                  32026
+                ]
+              ],
+              1.63,
+              "#aaaca3"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40847,
+                  32026
+                ],
+                [
+                  40850,
+                  32028
+                ]
+              ],
+              1.45,
+              "#657d6f"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40850,
+                  32028
+                ],
+                [
+                  40858,
+                  32033
+                ]
+              ],
+              1.35,
+              "#ad7964"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40858,
+                  32033
+                ],
+                [
+                  40861,
+                  32035
+                ]
+              ],
+              1.48,
+              "#a1aaa1"
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  40861,
+                  32035
+                ],
+                [
+                  40870,
+                  32040
+                ]
+              ],
+              1.35,
+              "#ad7964"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40869,
+                  32043
+                ],
+                [
+                  40883,
+                  32051
+                ]
+              ],
+              1.5,
+              "#aaa38b"
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              7,
+              [
+                [
+                  40883,
+                  32051
+                ],
+                [
+                  40887,
+                  32053
+                ]
+              ],
+              1.56,
+              "#526d56"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40887,
+                  32053
+                ],
+                [
+                  40902,
+                  32061
+                ]
+              ],
+              1.5,
+              "#b6ad93"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              8,
+              [
+                [
+                  40902,
+                  32061
+                ],
+                [
+                  40918,
+                  32070
+                ]
+              ],
+              1.47,
+              "#b7ad94"
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              4,
+              [
+                [
+                  40918,
+                  32070
+                ],
+                [
+                  40927,
+                  32075
+                ]
+              ],
+              1.33,
+              "#999e92"
+            ],
+            "items": [
+              "cce9215c-6d56-4776-a18c-a1406053cf51",
+              "03f2c35c-aa0b-4638-a957-39dafe846e62"
+            ]
+          }
+        ],
+        "poles": [
+          {
+            "value": [
+              "utility",
+              20337.0,
+              15985.0,
+              27,
+              8.1,
+              -1
+            ],
+            "items": [
+              "43b91a1b-412c-48ec-a798-d5ee9753cc2d",
+              "a6e2a606-ff75-49ce-9d98-4c46b48efb55"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20373.5,
+              16005.0,
+              27,
+              7.45,
+              -1
+            ],
+            "items": [
+              "03b6a53d-87b6-4884-a502-460d98f64bfc",
+              "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20399.0,
+              16018.5,
+              27,
+              7.7,
+              -1
+            ],
+            "items": [
+              "7ef44a09-2119-4f1b-8b3f-96ba044263a4",
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20423.0,
+              16032.0,
+              27,
+              7.65,
+              -1
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20436.5,
+              16041.0,
+              37,
+              7.95,
+              -1
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20460.0,
+              16053.5,
+              27,
+              7.6,
+              0
+            ],
+            "items": [
+              "cce9215c-6d56-4776-a18c-a1406053cf51",
+              "03f2c35c-aa0b-4638-a957-39dafe846e62"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20485.5,
+              16067.5,
+              34,
+              7.4,
+              -1
+            ],
+            "items": [
+              "77958fc2-8412-4d89-9c59-2f6bd25bbd3e",
+              "f71493f6-a8a3-4d16-9f0d-f1c220b1c182"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20517.0,
+              16084.5,
+              37,
+              7.6,
+              -1
+            ],
+            "items": [
+              "f71493f6-a8a3-4d16-9f0d-f1c220b1c182",
+              "a6396ea6-caff-4c81-a0bd-d56bb212df10"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20535.0,
+              16095.0,
+              30,
+              7.8,
+              -1
+            ],
+            "items": [
+              "a6396ea6-caff-4c81-a0bd-d56bb212df10",
+              "fa1263d4-6b3c-461d-b87c-1ef5c783a300"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20577.0,
+              16118.0,
+              27,
+              7.75,
+              -1
+            ],
+            "items": [
+              "358b0993-7ffd-4096-a9e4-a672aff3b078",
+              "a654391b-0657-481e-9d46-f315a0170e61"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20423.0,
+              16013.0,
+              27,
+              7.0,
+              0
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              "utility",
+              20450.5,
+              16029.5,
+              27,
+              7.4,
+              0
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "value": [
+              [
+                20337.0,
+                15985.0,
+                8.1
+              ],
+              [
+                20373.5,
+                16005.0,
+                7.45
+              ],
+              2
+            ],
+            "items": [
+              "a6e2a606-ff75-49ce-9d98-4c46b48efb55",
+              "03b6a53d-87b6-4884-a502-460d98f64bfc"
+            ]
+          },
+          {
+            "value": [
+              [
+                20373.5,
+                16005.0,
+                7.45
+              ],
+              [
+                20399.0,
+                16018.5,
+                7.7
+              ],
+              3
+            ],
+            "items": [
+              "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0"
+            ]
+          },
+          {
+            "value": [
+              [
+                20399.0,
+                16018.5,
+                7.7
+              ],
+              [
+                20423.0,
+                16032.0,
+                7.65
+              ],
+              3
+            ],
+            "items": [
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              [
+                20423.0,
+                16032.0,
+                7.65
+              ],
+              [
+                20436.5,
+                16041.0,
+                7.95
+              ],
+              3
+            ],
+            "items": [
+              "21ecab49-f8c7-4991-99b9-67eb2819af02",
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523"
+            ]
+          },
+          {
+            "value": [
+              [
+                20436.5,
+                16041.0,
+                7.95
+              ],
+              [
+                20460.0,
+                16053.5,
+                7.6
+              ],
+              3
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              [
+                20460.0,
+                16053.5,
+                7.6
+              ],
+              [
+                20485.5,
+                16067.5,
+                7.4
+              ],
+              3
+            ],
+            "items": [
+              "03f2c35c-aa0b-4638-a957-39dafe846e62",
+              "f9f293f9-33a4-48eb-bb51-cadeb7f1535f"
+            ]
+          },
+          {
+            "value": [
+              [
+                20485.5,
+                16067.5,
+                7.4
+              ],
+              [
+                20517.0,
+                16084.5,
+                7.6
+              ],
+              3
+            ],
+            "items": [
+              "f9f293f9-33a4-48eb-bb51-cadeb7f1535f",
+              "17e2b8ba-a076-4f7c-a12d-eaeff9f99e83"
+            ]
+          },
+          {
+            "value": [
+              [
+                20517.0,
+                16084.5,
+                7.6
+              ],
+              [
+                20535.0,
+                16095.0,
+                7.8
+              ],
+              3
+            ],
+            "items": [
+              "a6396ea6-caff-4c81-a0bd-d56bb212df10",
+              "fa1263d4-6b3c-461d-b87c-1ef5c783a300"
+            ]
+          },
+          {
+            "value": [
+              [
+                20535.0,
+                16095.0,
+                7.8
+              ],
+              [
+                20577.0,
+                16118.0,
+                7.75
+              ],
+              3
+            ],
+            "items": [
+              "fa1263d4-6b3c-461d-b87c-1ef5c783a300",
+              "358b0993-7ffd-4096-a9e4-a672aff3b078"
+            ]
+          },
+          {
+            "value": [
+              [
+                20423.0,
+                16032.0,
+                7.65
+              ],
+              [
+                20423.0,
+                16013.0,
+                7.0
+              ],
+              2
+            ],
+            "items": [
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              [
+                20436.5,
+                16041.0,
+                7.95
+              ],
+              [
+                20450.5,
+                16029.5,
+                7.4
+              ],
+              2
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          }
+        ],
+        "surfaces": [
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    40981,
+                    32112
+                  ],
+                  [
+                    40992,
+                    32118
+                  ],
+                  [
+                    41002,
+                    32124
+                  ],
+                  [
+                    41013,
+                    32129
+                  ],
+                  [
+                    41023,
+                    32135
+                  ],
+                  [
+                    41028,
+                    32127
+                  ],
+                  [
+                    41017,
+                    32121
+                  ],
+                  [
+                    41007,
+                    32115
+                  ],
+                  [
+                    40996,
+                    32109
+                  ],
+                  [
+                    40986,
+                    32103
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "f9f293f9-33a4-48eb-bb51-cadeb7f1535f",
+              "f71493f6-a8a3-4d16-9f0d-f1c220b1c182"
+            ]
+          },
+          {
+            "value": [
+              6,
+              [
+                [
+                  [
+                    41037,
+                    32144
+                  ],
+                  [
+                    41049,
+                    32151
+                  ],
+                  [
+                    41061,
+                    32158
+                  ],
+                  [
+                    41066,
+                    32149
+                  ],
+                  [
+                    41054,
+                    32142
+                  ],
+                  [
+                    41042,
+                    32135
+                  ]
+                ]
+              ]
+            ],
+            "items": [
+              "17e2b8ba-a076-4f7c-a12d-eaeff9f99e83",
+              "a6396ea6-caff-4c81-a0bd-d56bb212df10"
+            ]
+          }
+        ],
+        "trees": [
+          {
+            "value": [
+              20368.0,
+              16005.0,
+              15.5,
+              7.8
+            ],
+            "items": [
+              "03b6a53d-87b6-4884-a502-460d98f64bfc",
+              "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84"
+            ]
+          },
+          {
+            "value": [
+              20376.5,
+              16011.5,
+              17.5,
+              8.2
+            ],
+            "items": [
+              "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0"
+            ]
+          },
+          {
+            "value": [
+              20400.0,
+              16023.0,
+              17,
+              9.1
+            ],
+            "items": [
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+              "831cb18b-68ae-4cbf-9834-6f4e57dccb6e"
+            ]
+          },
+          {
+            "value": [
+              20403.5,
+              16025.5,
+              15,
+              6.7
+            ],
+            "items": [
+              "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+              "21ecab49-f8c7-4991-99b9-67eb2819af02"
+            ]
+          },
+          {
+            "value": [
+              20439.0,
+              16045.5,
+              14,
+              7.4
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              20443.5,
+              16048.0,
+              12.7,
+              6.2
+            ],
+            "items": [
+              "865fa0c8-d0ea-44fb-8124-b349fd33f523",
+              "cce9215c-6d56-4776-a18c-a1406053cf51"
+            ]
+          },
+          {
+            "value": [
+              20515.0,
+              16063.5,
+              7.3,
+              6.2
+            ],
+            "items": [
+              "f71493f6-a8a3-4d16-9f0d-f1c220b1c182",
+              "17e2b8ba-a076-4f7c-a12d-eaeff9f99e83"
+            ]
+          },
+          {
+            "value": [
+              20527.0,
+              16069.0,
+              7.9,
+              7.4
+            ],
+            "items": [
+              "17e2b8ba-a076-4f7c-a12d-eaeff9f99e83",
+              "a6396ea6-caff-4c81-a0bd-d56bb212df10"
+            ]
+          }
+        ]
+      }
     }
   }
 }

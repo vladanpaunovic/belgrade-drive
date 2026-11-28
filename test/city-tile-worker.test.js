@@ -10,9 +10,11 @@ import surveyed from '../src/zemun-frontages.json' with {type:'json'};
 import towns from '../src/town-frontages.json' with {type:'json'};
 import corridors from '../src/corridor-frontages.json' with {type:'json'};
 import corridorBarriers from '../src/corridor-barriers.json' with {type:'json'};
+import corridorStreets from '../src/corridor-streets.json' with {type:'json'};
 import storefronts from '../src/mapped-storefronts.json' with {type:'json'};
 import { facadeBatch } from '../src/streamed-facades.js';
 import {createCityCollision} from '../server/multiplayer/map.js';
+import {streamedBuildings} from '../src/building-massing.js';
 
 test('transferred tile preserves geometry, instance placement, bounds, and shadows',async () => {
   const read = name=>JSON.parse(readFileSync(new URL('../public/data/'+name,import.meta.url)));
@@ -30,13 +32,15 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   try {
     await import('../src/city-tile-worker.js');
     self.onmessage({data:{config:{core,size,step,elevations}}});
-    for (const [key,atlas] of [['-10_1','surcinPanorama'],['-13_11','obrenovacPanorama']]) {
+    for (const [key,atlas] of [['-10_1','surcinPanorama'],['-13_11','obrenovacPanorama'],
+      ['-1_-4','borcaPanorama'],['13_10','grockaPanorama']]) {
       self.onmessage({data:{key,raw:read(`city/${key}.json`),neighbours:[],hidden:[]}});
       assert.ifError(response.error);
       assert(response.meshes.some(mesh=>mesh.material===atlas && mesh.attributes.some(attr=>attr.name==='uv')));
       assert(response.meshes.every(mesh=>mesh.material),key);
     }
     self.onmessage({data:{key,raw,neighbours:[['-1_0',neighbour.height]],hidden:[]}});
+    assert(!response.meshes.some(mesh=>mesh.material.endsWith('Panorama')));
   } finally {
     delete globalThis.self;
   }
@@ -113,9 +117,9 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
 });
 
 test('every surveyed façade keys to a distinct shipped footprint edge', () => {
-  const edges = new Set(['-3_-2','-3_-3','12_27','-13_11','-14_11','-10_1','-9_1'].flatMap(key => {
+  const edges = new Set(['-3_-2','-3_-3','12_27','-13_11','-14_11','-10_1','-9_1','-1_-4','-1_-5','13_10'].flatMap(key => {
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
-    return raw.buildings.flatMap(([, ,packed])=>{
+    return streamedBuildings(raw).flatMap(([, ,packed])=>{
       const ring = packed.map(([x,z])=>[x/2,z/2]);
       return ring.map((a,i)=>[a,ring[(i+1)%ring.length]].sort().join('|'));
     });
@@ -128,7 +132,7 @@ test('every surveyed façade keys to a distinct shipped footprint edge', () => {
 test('corridor atlas panels have attributable sources and bounded texture cost', () => {
   const source = JSON.parse(readFileSync(new URL('../public/data/panoramax-frontages.json',import.meta.url)));
   const edge = points => points.toSorted().join('|');
-  for (const [key,{atlas,items,walls}] of Object.entries(source.areas)) {
+  for (const [key,{atlas,atlasSize = [2048,1024],items,walls,street}] of Object.entries(source.areas)) {
     const packed = readFileSync(new URL('../public/'+atlas,import.meta.url));
     assert(packed.length < 160_000,key);
     const runtime = corridors.filter(site=>site.panorama===key+'Panorama').flatMap(site=>site.faces);
@@ -145,12 +149,22 @@ test('corridor atlas panels have attributable sources and bounded texture cost',
       assert.deepEqual(face.box,record.box);
       assert.match(items[record.source].sha256,/^[a-f0-9]{64}$/);
       const [x,y,width,height] = face.box;
-      assert(x>=2 && y>=2 && width>0 && height>0 && x+width<=2046 && y+height<=1022);
+      assert(x>=2 && y>=2 && width>0 && height>0 && x+width<=atlasSize[0]-2 && y+height<=atlasSize[1]-2);
+    }
+    if (!street) continue;
+    for (const entry of Object.values(street).flat()) {
+      assert.equal(new Set(entry.items).size,2);
+      for (const id of entry.items) {
+        assert.equal(items[id].license,source.license);
+        assert.equal(items[id].creator,'BrackoNe');
+        assert(Number.isFinite(items[id].imageCenterBearing));
+        assert.notEqual(items[id].imageCenterBearing,items[id].heading+180);
+      }
     }
   }
 });
 
-test('surveyed Surčin brick wall contributes a tile-local collision footprint', () => {
+test('surveyed boundaries and utility poles share client and server collision footprints', () => {
   const map = createCityCollision();
   for (const [key,rows] of Object.entries(corridorBarriers)) {
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
@@ -160,6 +174,15 @@ test('surveyed Surčin brick wall contributes a tile-local collision footprint',
       const x = (a[0]+b[0])/4, z = (a[1]+b[1])/4;
       const client = tile.buildingIndex.at(x,z).find(wall=>wall.kind==='street' && wall.distance(x,z)<0);
       assert(client);
+      assert.equal(map.collide(x,z,.1)?.distance(x,z),client.distance(x,z));
+    }
+  }
+  for (const [key,{poles = []}] of Object.entries(corridorStreets)) {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    const tile = readTile(raw,key,1536,48);
+    for (const [,x,z] of poles) {
+      const client = tile.buildingIndex.at(x,z).find(pole=>pole.kind==='street' && pole.distance(x,z)<0);
+      assert(client,`${key} pole ${x},${z}`);
       assert.equal(map.collide(x,z,.1)?.distance(x,z),client.distance(x,z));
     }
   }

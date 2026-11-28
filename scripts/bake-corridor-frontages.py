@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["numpy==2.5.5", "pillow==13.0.0", "scipy==1.18.1"]
+# dependencies = ["numpy==2.5.5", "pillow==13.0.0", "scipy==1.18.1", "shapely==2.2.0"]
 # ///
-"""Verify the Panoramax items, rectify selected wall planes and bake two lazy atlases."""
+"""Verify Panoramax items, rectify selected wall planes and bake lazy atlases."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 from scipy.ndimage import map_coordinates
+from shapely.geometry import LineString, Point, Polygon
 
 from city_projection import xy
 
@@ -32,6 +33,10 @@ AREAS = {
     'obrenovac': ('Obrenovac · Kralja Petra prvog and Miloša Obrenovića', '9ab3f6c6-d700-4885-83ea-14e1747c6319',
                   ('-13_11', '-14_11', '-13_12', '-14_12')),
 }
+STREET_AREAS = {
+    'borca': ('Borča · Ivana Milutinovića and Ustavska', 'bdeb58b6-1324-42a6-8702-b7444288ad22', ('-1_-4', '-1_-5'), '2024-10-07'),
+    'grocka': ('Grocka · Bulevar revolucije', '82417154-fbef-4ad5-b44a-9f78f586818a', ('13_10',), '2025-03-20'),
+}
 
 
 def source(url, path):
@@ -44,7 +49,7 @@ def source(url, path):
     return path
 
 
-def verify_item(cache, sequence, expected, texture):
+def verify_item(cache, sequence, expected, texture, date):
     uuid = expected['id']
     url = f'https://{HOST}/api/collections/{sequence}/items/{uuid}'
     item = json.loads(source(url, cache / f'{uuid}.json').read_text())
@@ -60,7 +65,7 @@ def verify_item(cache, sequence, expected, texture):
     gps = item['geometry']['coordinates']
     heading = properties['view:azimuth']
     assert heading == expected['heading'] and gps == expected['gps'], url
-    assert properties['datetime'].startswith('2024-08-27') and properties['geovisio:rank_in_collection'] == expected['rank'], url
+    assert properties['datetime'].startswith(date) and properties['geovisio:rank_in_collection'] == expected['rank'], url
 
     asset = item['assets']['hd' if texture else 'sd']['href']
     assert urlsplit(asset).hostname == HOST, url
@@ -72,6 +77,8 @@ def verify_item(cache, sequence, expected, texture):
         'published': properties['created'], 'license': LICENSE, 'item': url, 'rank': expected['rank'],
         'position': gps, 'heading': heading, 'asset': asset,
     }
+    if 'center' in expected:
+        result.update(imageCenterBearing=expected['center'], projectedOffset=expected['offset'])
     if texture:
         digest = hashlib.sha256(file.read_bytes()).hexdigest()
         assert digest == expected['sha256'], f'Changed source image: {asset}'
@@ -87,14 +94,14 @@ def camera(frame, edge):
     return location, azimuth, focal
 
 
-def rectify_sphere(path, frame, edge):
+def rectify_sphere(path, frame, edge, scale=1):
     _, azimuth, focal = camera(frame, edge)
     image = np.asarray(Image.open(path).convert('RGB'))
     height, width, _ = image.shape
-    axis = (np.arange(SIZE) + .5 - SIZE / 2) / focal
+    axis = ((np.arange(SIZE*scale) + .5) / scale - SIZE / 2) / focal
     x, y = np.meshgrid(axis, axis)
-    # The matched street and side-wall motion place these captures' image centers 180° from EXIF.
-    theta = azimuth + np.arctan(x) - math.radians(frame['heading'] + 180)
+    # The original Surčin/Obrenovac survey uses a 180° offset; subsequent surveys supply their own calibration.
+    theta = azimuth + np.arctan(x) - math.radians(frame.get('center', frame['heading'] + 180))
     phi = np.arctan2(y, np.sqrt(1 + x*x))
     u = ((theta / (2 * math.pi) + .5) * width - .5) % width
     v = (phi / math.pi + .5) * height - .5
@@ -136,7 +143,7 @@ def pad_edges(image, padding):
 
 
 def wall_edges(keys, protected):
-    result = set()
+    result = {}
     for key in keys:
         tile = json.loads((DATA / f'city/{key}.json').read_text())
         for _, style, packed, *extra in tile['buildings']:
@@ -145,7 +152,7 @@ def wall_edges(keys, protected):
             ring = [tuple(n / 2 for n in point) for point in packed]
             edges = {tuple(sorted((a, b))) for a, b in zip(ring, ring[1:]+ring[:1])}
             if edges.isdisjoint(protected):
-                result.update(edges)
+                result.update(dict.fromkeys(edges,key))
     return result
 
 
@@ -185,29 +192,95 @@ def sampled_barrier(fence, edge, frames, tiles):
                  round(float(np.mean(heights)), 2), fence['color']], round(clearance, 2)
 
 
+def ordinary_street(street, tiles, frames, barriers):
+    manifest = json.loads((DATA/'city/manifest.json').read_text())
+    size = manifest['tileSize']
+    raw = {k: json.loads((DATA/f'city/{k}.json').read_text()) for k in tiles}
+    roads = [(LineString(np.array(points)/2), width/2, mode)
+             for tile in raw.values() for width, mode, _, layer, points, *_ in tile['roads'] if not layer]
+    existing = [LineString(np.array(points)/2) for tile in raw.values()
+                for _, points in tile.get('realm', {}).get('barriers', [])]
+    buildings = [Polygon(np.array(points)/2) for tile in raw.values() for _, _, points, *_ in tile['buildings']]
+    buildings = [building for building in buildings if building.is_valid]
+    def clear_of_roads(shape, road_margin, path_margin):
+        for road, half, mode in roads:
+            margin = path_margin if mode == 1 else road_margin
+            assert shape.distance(road)-half >= margin, ('mapped carriageway or path', round(shape.distance(road)-half, 2), shape.wkt)
+    runtime = {}
+    evidence = {'street': {key: [] for key in street}}
+    poles = [item['value'] for item in street.get('poles', [])]
+    for kind, entries in street.items():
+        for item in entries:
+            value = item['value']
+            first, second = [frames[key] for key in item['frames']]
+            assert 0 < abs(first['rank'] - second['rank']) <= 8, item
+            if kind == 'boundaries':
+                barrier, points, height, color = value
+                shape = LineString(np.array(points)/2)
+                assert barrier in (4, 6, 7, 8) and shape.length >= 1 and .5 <= height <= 2.6, item
+                # Reserve room for the ordinary inferred sidewalk alongside a drivable carriageway.
+                clear_of_roads(shape, 1.85, .55)
+                assert all(shape.distance(line) >= .45 for line in existing), ('existing barrier', item)
+                assert not any(shape.crosses(building) or building.contains(shape) for building in buildings), ('building', item)
+            elif kind == 'poles':
+                _, x, z, _, height, *_ = value
+                shape = Point(x,z)
+                assert 5.7 <= height <= 10, item
+                clear_of_roads(shape, .35, .35)
+                assert not any(building.covers(shape) for building in buildings), ('building', item)
+            elif kind == 'wires':
+                assert all(endpoint in [[*pole[1:3],pole[4]] for pole in poles] for endpoint in value[:2]), item
+                shape = LineString(value[:2])
+                assert 3 < shape.length <= 65 and value[2] in (1, 2, 3), item
+            elif kind == 'trees':
+                x, z, height, width = value
+                shape = Point(x,z)
+                assert 3 <= height <= 19 and 1.5 <= width <= 12, item
+                clear_of_roads(shape, .75, .75)
+                assert not any(building.covers(shape) for building in buildings), ('building', item)
+            else:
+                assert kind == 'surfaces' and value[0] in (5, 6), item
+                shape = Polygon(np.array(value[1][0])/2)
+                assert shape.is_valid, item
+                clear_of_roads(shape, -.2, -.2)
+            x, z = shape.centroid.coords[0]
+            key = f'{math.floor(x/size)}_{math.floor(z/size)}'
+            assert key in tiles and all(shape.distance(Point(xy(*frame['gps']))) < 65
+                                        for frame in (first, second)), item
+            if kind == 'boundaries':
+                barriers.setdefault(key, []).append(value)
+            else:
+                runtime.setdefault(key, {}).setdefault(kind, []).append(value)
+            evidence['street'][kind].append({'value': value, 'items': [first['id'], second['id']]})
+    return runtime, evidence
+
+
 def bake(args):
     recipe = json.loads((ROOT / 'scripts/corridor-frontage-survey.json').read_text())
+    recipe.update(json.loads((ROOT / 'scripts/street-frontage-survey.json').read_text()))
     protected = {
         tuple(sorted(map(tuple, face['edge'])))
         for file in ('town-frontages.json', 'zemun-frontages.json')
         for site in json.loads((ROOT / 'src' / file).read_text()) for face in site['faces']
     }
-    runtime, barriers, attribution, atlases = [], {}, {}, {}
-    for area, (name, collection, tiles) in AREAS.items():
+    runtime, barriers, attribution, atlases, streets = [], {}, {}, {}, {}
+    areas = {**{key: (*area, '2024-08-27') for key, area in AREAS.items()}, **STREET_AREAS}
+    for area, (name, collection, tiles, date) in areas.items():
         survey = recipe[area]
+        atlas_size = tuple(survey.get('atlasSize', ATLAS))
         valid = wall_edges(tiles, protected)
         used = set()
         reference = {site['source'] for site in survey['sites'] if 'crop' in site}
         files = {}
         items = {}
         with ThreadPoolExecutor(max_workers=6) as pool:
-            results = pool.map(lambda key: verify_item(args.cache, collection, survey['frames'][key], key in reference),
+            results = pool.map(lambda key: verify_item(args.cache, collection, survey['frames'][key], key in reference, date),
                                survey['frames'])
             for key, (file, details) in zip(survey['frames'], results):
                 files[key] = file
                 items[key] = details
 
-        atlas = Image.new('RGB', ATLAS, '#a49888')
+        atlas = Image.new('RGB', atlas_size, '#a49888')
         x = y = PAD
         shelf = 0
         records = []
@@ -233,15 +306,16 @@ def bake(args):
                 assert 1.65 < height < 12, (edge, height)
                 if reverse:
                     face['edge'] = edge[::-1]
-                width = min(356, max(132, round(math.dist(*edge)*25)))
+                width = site.get('panelWidth', min(356, max(132, round(math.dist(*edge)*25))))
+                scale = 2 if width > 356 else 1
                 total_height = round(width * height / math.dist(*edge))
                 crop_height = round(total_height * (1 - clip))
-                if x + width + PAD > ATLAS[0]:
+                if x + width + PAD > atlas_size[0]:
                     x, y = PAD, y+shelf+2*PAD
                     shelf = 0
-                assert y + total_height + PAD <= ATLAS[1], (area, edge)
-                projected = rectify_sphere(files[site['source']], first, edge)
-                adapted = perspective(projected, crop, width, crop_height)
+                assert x + width + PAD <= atlas_size[0] and y + total_height + PAD <= atlas_size[1], (area, edge)
+                projected = rectify_sphere(files[site['source']], first, edge, scale)
+                adapted = perspective(projected, np.multiply(crop,scale), width, crop_height)
                 adapted = ImageEnhance.Color(adapted).enhance(.92)
                 atlas.paste(pad_edges(adapted, PAD), (x-PAD, y-PAD))
                 face['box'] = [x, y, width, total_height]
@@ -251,6 +325,11 @@ def bake(args):
                                'match': {'widthRatio': round(width_ratio, 2), 'maxEdgeOverrun': round(margin, 2)}})
                 x += width + 2*PAD
                 shelf = max(shelf, total_height)
+            for field in ('awning', 'dormers'):
+                if field in site:
+                    assert site[field] and 'crop' in site, (edge, field)
+                    face[field] = site[field]
+                    public[field] = site[field]
             if args.review:
                 for frame, key in ((first, 'source'), (second, 'check')):
                     view = rectify_sphere(files[site[key]], frame, edge)
@@ -262,6 +341,13 @@ def bake(args):
                 'panorama': area+'Panorama', 'color': site['color'], 'roofColor': site['roofColor'],
                 'roof': site['roof'], 'rise': site['rise'], 'height': height, 'faces': [face],
             })
+            if 'levels' in site:
+                runtime[-1].update(levels=site['levels'],tile=valid[edge_key])
+                public['levels'] = site['levels']
+                public['estimatedEaves'] = height
+                public['osmBuilding'] = site['osmBuilding']
+            if 'atlasSize' in survey and 'box' in face:
+                runtime[-1]['atlasSize'] = atlas_size
             records.append(public)
         atlases[filename] = atlas
         fence_records = []
@@ -276,6 +362,12 @@ def bake(args):
             })
         attribution[area] = {'location': name, 'atlas': filename, 'items': {i['id']: items[k] for k, i in survey['frames'].items()},
                              'walls': records, 'fences': fence_records}
+        if 'atlasSize' in survey:
+            attribution[area]['atlasSize'] = atlas_size
+        if 'street' in survey:
+            scenery, evidence = ordinary_street(survey['street'], tiles, survey['frames'], barriers)
+            streets.update(scenery)
+            attribution[area].update(evidence)
 
     def write(path, data):
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+'\n')
@@ -284,6 +376,7 @@ def bake(args):
         atlas.save(ROOT / 'public' / filename, quality=88, method=6)
     write(ROOT / 'src/corridor-frontages.json', runtime)
     write(ROOT / 'src/corridor-barriers.json', barriers)
+    write(ROOT / 'src/corridor-streets.json', streets)
     write(DATA / 'panoramax-frontages.json', {
         'license': LICENSE,
         'adaptation': 'Equirectangular reprojection, perspective rectification, crop and mild color adjustment. '

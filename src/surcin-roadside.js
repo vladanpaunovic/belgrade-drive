@@ -41,16 +41,29 @@ export function addOverheadWires(layer,poles,height) {
     boxRelief(layer,plane,-.099,.099,top-7.47,top,-.099,.099,concrete);
     boxRelief(layer,plane,-.075,.075,top-.28,top-.19,-.57,.57,concrete);
     if (previous && x-previous[0] <= 62) {
-      const [fromX,fromY,fromZ] = previous;
-      for (const side of [-.46,.46]) {
-        const point = u=>[lerp(fromX,x,u),lerp(fromY,top,u)-.15-Math.sin(Math.PI*u)*.43,lerp(fromZ,z,u)+side];
-        for (let i=0;i<5;i++) {
-          const a = point(i/5), b = point((i+1)/5);
-          const raised = ([px,py,pz])=>[px,py+.045,pz];
-          layer.quad(a,b,raised(b),raised(a),wire);
-        }
-      }
+      wireSpan(layer,previous,[x,top,z],[[0,-.46],[0,.46]],.045);
     }
     previous = [x,top,z];
+  }
+}
+
+export function addWireSpan(layer,[ax,ay,az],[bx,by,bz],count) {
+  const length = Math.hypot(bx-ax,bz-az);
+  const nx = (az-bz)/length, nz = (bx-ax)/length;
+  const offsets = Array.from({length:count},(_,cable)=>{
+    const side = (cable-(count-1)/2)*.46;
+    return [nx*side,nz*side];
+  });
+  wireSpan(layer,[ax,ay,az],[bx,by,bz],offsets,.038);
+}
+
+function wireSpan(layer,[ax,ay,az],[bx,by,bz],offsets,width) {
+  for (const [dx,dz] of offsets) {
+    const point = u=>[lerp(ax,bx,u)+dx,lerp(ay,by,u)-.15-Math.sin(Math.PI*u)*.43,lerp(az,bz,u)+dz];
+    for (let i=0;i<5;i++) {
+      const a = point(i/5), b = point((i+1)/5);
+      const raised = ([x,y,z])=>[x,y+width,z];
+      layer.quad(a,b,raised(b),raised(a),wire);
+    }
   }
 }

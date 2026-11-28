@@ -9,8 +9,8 @@ const gatePaint = colors(['#6d5e4e','#5e6f64','#64514b','#6a6d64']);
 const coping = colors(['#aa6f56','#8b5e4e']);
 const metal = new THREE.Color('#4c5351');
 const [parking,paving,grass,garden,gravel,apron] = colors(['#797a74','#bbb4a8','#8d9c76','#87936c','#9f9482','#ada498']);
-const surfaces = [parking,paving,grass,garden,gravel,apron];
-const lifts = [.045,.073,-.015,-.007,.031,.058];
+const surfaces = [parking,paving,grass,garden,gravel,apron,new THREE.Color('#83b659')];
+const lifts = [.045,.073,-.015,-.007,.031,.058,.006];
 
 export function addRealmSurfaces(group,rows,height,materials,step,{paths,setts,verges},zemun) {
   const planted = batch(11,undefined,true);
@@ -19,7 +19,7 @@ export function addRealmSurfaces(group,rows,height,materials,step,{paths,setts,v
     const loops = rings.map(ring=>ring.map(([x,z])=>new THREE.Vector2(x/2,z/2)));
     const triangles = THREE.ShapeUtils.triangulateShape(loops[0],loops.slice(1));
     const vertices = loops.flat().map(({x,y:z})=>[x,height(x,z)+lift,z]);
-    const surface = kind===2 || kind===3 ? planted : kind===4 ? verges :
+    const surface = kind===2 || kind===3 || kind===6 ? planted : kind===4 ? verges :
       kind===1 && zemun ? setts : paths;
     for (const [a,b,c] of triangles) drapePolygon(surface,[vertices[a],vertices[c],vertices[b]],height,lift,surfaces[kind],step);
   }
@@ -35,7 +35,7 @@ export function addRealmBarriers(cellAt,rows,height) {
       const half = barrierWidths[kind]/2;
       const solid = kind===1 || kind===6;
       const observedColor = surveyColor && new THREE.Color(surveyColor);
-      const plaster = solid && observedColor || walls[seed%walls.length];
+      const plaster = observedColor && kind !== 7 ? observedColor : walls[seed%walls.length];
       const pieces = Math.ceil(length/(kind===3 ? 4.5 : 9));
       const y = (u,v,dy) => {
         const [px,pz] = point(u,v);
@@ -69,9 +69,9 @@ export function addRealmBarriers(cellAt,rows,height) {
           strip(seam-.02,seam+.02,.077,top,top,.08,metal);
           strip(start+.25,end-.25,.079,top-.23,top-.23,top-.27,metal);
         } else {
-          const plinth = kind===3 || kind===4;
-          const base = kind===3 ? .24 : kind===4 ? .32 : .05;
-          const top = plinth ? 1.09 : 1.32;
+          const plinth = kind===3 || kind===4 || kind===8;
+          const base = kind===3 ? .24 : kind===4 ? .32 : kind===8 ? .68 : .05;
+          const top = surveyHeight ?? (plinth ? 1.09 : 1.32);
           if (plinth) strip(start,end,half*.83,base,base,-.08,plaster);
           const front = (along,dy)=>y(along,0,dy);
           for (const level of [Math.max(.22,base+.12),top-.06]) {

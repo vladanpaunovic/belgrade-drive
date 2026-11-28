@@ -9,11 +9,12 @@ export function streetFrame([,x,z,degrees]) {
 // Matching footprints are used by the streaming client and the authoritative movement server.
 export function furnitureFootprints(feature) {
   const kind = feature[0];
-  if (!['signal','stop','lamp','bench','bin'].includes(kind)) return [];
+  if (!['signal','stop','lamp','bench','bin','utility'].includes(kind)) return [];
   const point = streetFrame(feature);
   const rect = (a,c,w,d) => [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>point(a+u*w/2,c+v*d/2));
   if (kind==='bench') return [rect(0,0,1.65,.48)];
   if (kind==='bin') return [rect(0,0,.44,.44)];
+  if (kind==='utility') return [rect(0,0,.22,.22)];
   if (kind==='stop') {
     const roof=feature[4], flags=stopAmenities(feature);
     const rings=roof ? [rect(-2.1,.78,.10,.10),rect(2.1,.78,.10,.10)] : [rect(0,0,.14,.14)];

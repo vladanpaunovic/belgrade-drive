@@ -41,6 +41,8 @@ const brick = color('#a67259');
 const flashing = color('#77766d');
 const railColor = color('#747e82');
 const white = color('#d5d1c1');
+const awningCanvas = color('#d4d2bb');
+const awningGreen = color('#527570');
 const brickPavers = color('#ab8e80');
 const sandShoulder = color('#b6a98a');
 const townStreets = {
@@ -86,6 +88,7 @@ const frontageSites = edgeLookup([...corridorFrontages,...zemunFrontages,...town
   const [a,b] = face.edge;
   return [[a,b,{site,face,reverse:false}],[b,a,{site,face,reverse:true}]];
 })));
+const surveyedStreetTiles = new Set(corridorFrontages.flatMap(site=>site.tile ? [site.tile] : []));
 // Mapped addresses and shop points place mixed-use ground floors on the entrance side.
 const zemunShopEdges = edgeLookup([
   [[-3923,-2896.5],[-3915.5,-2904.5]], // Gundulićeva 10
@@ -132,6 +135,8 @@ export function cityMaterials(textures, wetness) {
     get townFrontage() { return loadSurveySheet(this,'townFrontage','town-frontages.webp'); },
     get surcinPanorama() { return loadSurveySheet(this,'surcinPanorama','surcin-panorama.webp'); },
     get obrenovacPanorama() { return loadSurveySheet(this,'obrenovacPanorama','obrenovac-panorama.webp'); },
+    get borcaPanorama() { return loadSurveySheet(this,'borcaPanorama','borca-panorama.webp'); },
+    get grockaPanorama() { return loadSurveySheet(this,'grockaPanorama','grocka-panorama.webp'); },
     tree: [
       new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
       new THREE.MeshLambertMaterial({ map: textures.treeSide, side: THREE.DoubleSide, alphaTest: 0.48 }),
@@ -235,7 +240,7 @@ function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, build
   }
 }
 
-export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefronts,massing = []}, height, materials, hasLandmark) {
+export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,storefronts,massing = []}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const trim = batch(0, undefined, false, true);
@@ -270,7 +275,7 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
     const profile = facadeProfile(building,x,z,area,seed);
     const lowRise = profile.family <= 1 && meters < 11;
     const pannonian = townStreet === 'surcin' && lowRise && use <= 1 && area >= 34;
-    const photos = style < 4 && (profile.zemun || town) &&
+    const photos = style < 4 && (profile.zemun || town || surveyedStreetTiles.has(key)) &&
       ring.map((a,i)=>frontageSites(a,ring[(i+1)%ring.length]));
     const survey = photos && (photos.find(entry=>entry && !entry.site.panorama) ?? photos.find(Boolean))?.site;
     const palette = townPlaster[townStreet];
@@ -300,7 +305,7 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
     const observedHeight = survey?.panorama && !unmeasured ? undefined : survey?.height;
     const wallHeight = observedHeight ?? (houseFloors ? (houseFloors === 2 ? 5.35 : 2.85) + (seed>>>3)%6*.15 :
       cottage ? 3.1 + seed % 5 * .16 : meters);
-    if (survey?.levels) profile.levels = survey.levels;
+    if (survey?.levels && (!survey.panorama || observedHeight !== undefined)) profile.levels = survey.levels;
     else if (houseFloors) profile.levels = houseFloors;
     else if (cottage || (lowRise && unmeasured && seed % 4 === 0)) profile.levels = cottage ? 1 : 2;
     const eaves = (Math.max(...heights) + bottom) / 2 + wallHeight - (form & 64 ? roofRise : 0);
@@ -329,9 +334,10 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
         const layer = surveyed.get(key);
         const plane = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
         const [px,py,w,h] = panel.box;
-        const left = (px+2)/2048, right = (px+w-2)/2048;
+        const [atlasWidth,atlasHeight] = site.atlasSize ?? [2048,1024];
+        const left = (px+2)/atlasWidth, right = (px+w-2)/atlasWidth;
         const coverage = 1-(panel.clip ?? 0);
-        const low = 1-(py+Math.round(h*coverage)-2)/1024, high = 1-(py+2)/1024;
+        const low = 1-(py+Math.round(h*coverage)-2)/atlasHeight, high = 1-(py+2)/atlasHeight;
         const uv = [[left,low],[right,low],[right,high],[left,high]];
         const grade = Math.min(heights[i],heights[(i+1)%ring.length]) + .04;
         const base = lerp(eaves,grade,coverage);
@@ -347,6 +353,29 @@ export function buildingMeshes(group, {buildings,buildingIndex,roadIndex,storefr
           layer.addRecessed(plane,0,1,base,eaves,uv,reverse,
             [{left:reverse ? 1-r : l,right:reverse ? 1-l : r,bottom:b,top:t}],.17);
         } else layer.add(plane,0,1,base,eaves,uv,reverse,.06);
+        const observedPlane = (u,y,d) => plane(reverse ? 1-u : u,y,d);
+        if (panel.awning) {
+          const [left,right,metresAboveGround,depth] = panel.awning;
+          const top = grade+metresAboveGround;
+          for (let stripe=0;stripe<15;stripe++) {
+            const a = lerp(left,right,stripe/15), b = lerp(left,right,(stripe+1)/15);
+            const fabric = stripe%2 ? awningCanvas : awningGreen;
+            trim.quad(observedPlane(a,top,.065),observedPlane(b,top,.065),
+              observedPlane(b,top-.32,depth),observedPlane(a,top-.32,depth),fabric);
+            trim.quad(observedPlane(a,top-.32,depth),observedPlane(b,top-.32,depth),
+              observedPlane(b,top-.49,depth),observedPlane(a,top-.49,depth),fabric);
+          }
+        }
+        for (const [center,width,rise,depth] of panel.dormers ?? []) {
+          const half = width/length/2;
+          const l = center-half, r = center+half;
+          const left = observedPlane(l,eaves+.14,.04), right = observedPlane(r,eaves+.14,.04);
+          const peak = observedPlane(center,eaves+rise,.04);
+          const ridge = observedPlane(center,eaves+rise,-depth);
+          wall.tri(left,right,peak,shade);
+          roof.tri(left,peak,ridge,tiles);
+          roof.tri(peak,right,ridge,tiles);
+        }
         if (!site.panorama) boxRelief(trim,plane,0,1,eaves-.15,eaves,0,.28,site.atlas ? stoneSill : shade);
         if (panel.parapet) {
           const span = reverse ? [.21,.97] : [.03,.79];
@@ -737,6 +766,9 @@ function tileTrees(group, tile, height, tree, core, size) {
   const [geometry, side, front, shrubMaterial, crownMaterial] = tree;
   const [west, east, north, south] = core;
   const positions = [...tile.trees];
+  const surveyedTrees = (tile.surveyedTrees ?? []).filter(([x,z])=>
+    !positions.some(([px,pz])=>Math.hypot(x-px,z-pz)<3));
+  for (const [x,z,height,width] of surveyedTrees) positions.push([x,z,1,height,width]);
   // The narrow roadside tree stands between the mapped footway and Vojvođanska in the geolocated street photo.
   const poplar = [-13610,2649];
   if (tile.key === '-9_1' && !positions.some(([x,z])=>Math.hypot(x-poplar[0],z-poplar[1]) < 4)) {
@@ -803,7 +835,7 @@ function tileTrees(group, tile, height, tree, core, size) {
     group.add(planting);
   }
   for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
-  const localTrees = [...(tile.surcinRoadside?.trees ?? [])];
+  const localTrees = [...(tile.surcinRoadside?.trees ?? []),...surveyedTrees];
   if (tile.key === '-9_1') localTrees.push(poplar);
   for (const tree of urbanTrees(tile.urbanCanopy,tile.left,tile.top)) {
     const [x,z,,,width] = tree;
@@ -852,7 +884,7 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
   roadMeshes(group, tile, height, materials, core, step, size);
-  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.realm.parking);
+  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.realm.parking,tile.wires);
   tileTrees(group, tile, height, materials.tree, core, size);
   addWoodland(group, tile, height, size, materials);
   return group;

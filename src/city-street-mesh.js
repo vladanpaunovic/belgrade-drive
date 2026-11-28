@@ -5,10 +5,11 @@ import {panelLayer} from './architecture.js';
 import {streetFrame,stopAmenities} from './street-fixtures.js';
 import {addRealmBarriers} from './public-realm-mesh.js';
 import {addParkingMeshes} from './parked-car-mesh.js';
+import {addWireSpan} from './surcin-roadside.js';
 
 const palette = Object.fromEntries(Object.entries({
   paint:'#e5dfc9',metal:'#646e70',roof:'#454f52',red:'#b53732',blue:'#245881',
-  wood:'#a07f5b',concrete:'#bcb6a7',green:'#7e956b',lamp:'#e4ddc3',dark:'#262e2d',
+  wood:'#a07f5b',concrete:'#bcb6a7',green:'#7e956b',lamp:'#e4ddc3',dark:'#262e2d',utility:'#928a7e',
 }).map(([name,value])=>[name,new THREE.Color(value)]));
 const glyphs = Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ČĆŠĐŽ-./()&’':+„”–");
 const cols = 16, rows = Math.ceil(glyphs.length/cols);
@@ -95,6 +96,14 @@ function addFeature(cell, feature, height, step) {
     box(0,0,3.35,.13,.13,6.7,'metal');
     box(0,-.54,6.65,.09,1.17,.10,'metal');
     box(0,-1.15,6.58,.30,.65,.14,'lamp');
+  } else if (kind==='utility') {
+    box(0,0,value/2,.22,.22,value+.08,'utility');
+    box(0,0,value-.19,.10,1.1,.09,'utility');
+    if (feature[5]) {
+      const side = feature[5];
+      box(0,side*.57,value-.73,.085,1.14,.08,'metal');
+      box(0,side*1.15,value-.75,.24,.38,.10,'lamp');
+    }
   } else if (kind==='bench') {
     box(0,0,.51,1.65,.48,.10,'wood');
     box(0,.23,.82,1.65,.075,.39,'wood');
@@ -135,7 +144,7 @@ function addFeature(cell, feature, height, step) {
 }
 
 const cellSize = 192;
-export function addStreetMeshes(group,features,height,materials,step,barriers = [],parking = []) {
+export function addStreetMeshes(group,features,height,materials,step,barriers = [],parking = [],wires = []) {
   const cells = new Map();
   function cellAt(x,z) {
     const i=Math.floor(x/cellSize), j=Math.floor(z/cellSize);
@@ -144,6 +153,10 @@ export function addStreetMeshes(group,features,height,materials,step,barriers = 
     return cells.get(key);
   }
   for (const feature of features) addFeature(cellAt(feature[1],feature[2]),feature,height,step);
+  for (const [[ax,az,ah],[bx,bz,bh],count] of wires) {
+    const body = cellAt((ax+bx)/2,(az+bz)/2).body;
+    addWireSpan(body,[ax,height(ax,az)+ah,az],[bx,height(bx,bz)+bh,bz],count);
+  }
   addRealmBarriers(cellAt,barriers,height);
   addParkingMeshes(cellAt,parking,height,step);
   for (const cell of cells.values()) {

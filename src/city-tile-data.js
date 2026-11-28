@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { polygonCollider, signedDistance } from './world-collision.js';
 import { furnitureFootprints } from './street-fixtures.js';
-import { barrierFootprints, realmBarriers } from './realm-barriers.js';
+import { barrierFootprints, realmBarriers, realmStreet, realmStreetScenery } from './realm-barriers.js';
 import { parkedColliders } from './parked-cars.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
@@ -43,9 +43,11 @@ export function readTileGeometry(raw, key, size, step) {
     ({meters,style,ring:decode(footprint),landmark,finish,form}));
   const massing = raw.buildingMassing?.shells ?? [];
   const massingFootprints = [];
-  const street = raw.street ?? [];
+  const street = realmStreet(raw.street,key);
+  const {surfaces,wires,trees:surveyedTrees} = realmStreetScenery(key) ?? {};
   const barriers = realmBarriers(raw.realm?.barriers,key);
-  const realm = barriers === raw.realm?.barriers ? raw.realm ?? {} : {...raw.realm,barriers};
+  const realm = surfaces || barriers !== raw.realm?.barriers ? {...raw.realm,barriers} : raw.realm ?? {};
+  if (surfaces) realm.surfaces = [...(realm.surfaces ?? []),...surfaces];
   const water = raw.water.map(shape => {
     const rings = shape.map(decode);
     const samples = rings[0].map(point=>height(...point)).sort((a,b)=>a-b);
@@ -93,8 +95,8 @@ export function readTileGeometry(raw, key, size, step) {
   for (const segment of segments) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
-  return {left,top,key,inside:raw.inside,street,realm,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments,
-    parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
+  return {left,top,key,inside:raw.inside,street,realm,wires,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments,
+    parks, parkIndex, trees:raw.trees, surveyedTrees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
 export function readTile(raw, key, size, step) {
