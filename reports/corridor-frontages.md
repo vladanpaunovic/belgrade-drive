@@ -1,5 +1,7 @@
 # Konjarnik storefronts and Surčin house frontages
 
+The [integrated driver views](driving-street-samples-round-five.webp) show the same four corridors and fixed 60, 230 and 400 metre stops as the [previous review](driving-street-samples.webp). Both use the stock chase camera with the HUD hidden. The current captures include mapped parking, the updated canopies and the combined yard boundaries.
+
 [Konjarnik and Obrenovac comparison](frontages-konjarnik-holdout.webp) · [Surčin comparison](frontages-surcin-comparison.webp)
 
 Each row shows the production game at `8162cd1` and the revision from the same road position, stock chase camera and daylight setting. The frames came from the existing passenger replay with the HUD hidden.

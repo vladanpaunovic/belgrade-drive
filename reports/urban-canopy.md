@@ -2,6 +2,10 @@
 
 [Matched chase-camera views](urban-canopy-drives.webp) use the original `1543342` build on the left and the canopy build on the right. Both use the same car, route distance, heading, afternoon lighting and 1440 × 900 viewport. B‑60 m and 125 m gain visible trees around the estate while much of the foreground lawn stays open. Farther along Blagajska and on several town streets, nearby crowns are behind façades or outside the forward view, so the change is subtle. The Fenek field retains its open horizon.
 
+## Integrated map tiles
+
+The integrated city stores each crown in the same response as its streets and buildings. All 1,539 tiles were regenerated using the combined parking and yard geometry. Reapplying the clearances removed one candidate from tile `-1_4`, leaving **64,688 crowns on 699 tiles**. Photos and performance measurements below describe the preceding implementation.
+
 ## Source and fit
 
 Meta and World Resources Institute (WRI) (2026), *Version 2 High Resolution Canopy Height Maps (CHMv2)*, CC BY 4.0. Source imagery for CHM © 2016 Vantor. Accessed 28 November 2026. The bundled layer contains derived tree positions and dimensions. The importer uses the metre-height and cloud-mask bands in the zoom‑10 GeoTIFFs. [Dataset and attribution](https://registry.opendata.aws/dataforgood-fb-forestsv2/) · [Format and mask documentation](https://github.com/facebookresearch/dinov3/blob/main/notebooks/chmv2_dataset_exploration.ipynb) · [License](https://creativecommons.org/licenses/by/4.0/)
@@ -46,7 +50,7 @@ The layer contributes 64,689 crown estimates on 699 of 1,539 city tiles. As an e
 
 Fenek has zero retained crowns within 500 m. The distances count crown centres in any direction, including behind the driver and buildings.
 
-In this sidecar build, the 93 regional files total 354 kB raw or 266 kB gzipped, calculated by compressing each separately. The median file is 1.7 kB gzipped and the largest is 22.0 kB. Only nearby regions are requested and the cache holds up to 12. Each crown is four bytes before Base64 and uses the two existing tree planes. The most populated tile contributes 530 crowns, 2,120 triangles and 67,840 bytes of instance matrices. A tile that already draws trees keeps its two tree draw calls.
+In this sidecar build, the 93 regional files total 354 kB raw or 266 kB gzipped, calculated by compressing each separately. The median file is 1.7 kB gzipped and the largest is 22.0 kB. That build requested nearby regions and cached up to 12. Each crown is four bytes before Base64 and uses the two existing tree planes. The most populated tile contributes 530 crowns, 2,120 triangles and 67,840 bytes of instance matrices. A tile that already draws trees keeps its two tree draw calls.
 
 The production worker sweep ran all 1,539 tiles with and without the canopy payload. Median mesh-build time was 3.31 → 3.39 ms and p95 was 29.20 → 30.31 ms on the shared host. The p95 geometry packet grew from 6,106,428 to 6,140,974 bytes and the p95 triangle count from 83,900 to 84,744.
 
