@@ -460,7 +460,7 @@ def build_massing(pbf, boundary, tiles, core, audit=None):
     sites = [site for catalog in ('landmark-sites.json','skyline-sites.json')
              for site in json.loads((ROOT/'src'/catalog).read_text())]
     surveyed = [LineString(face['edge']).buffer(.5)
-                for catalog in ('zemun-frontages.json','town-frontages.json')
+                for catalog in ('zemun-frontages.json','town-frontages.json','corridor-frontages.json')
                 for site in json.loads((ROOT/'src'/catalog).read_text()) for face in site['faces']]
     shops = json.loads((ROOT/'src/mapped-storefronts.json').read_text())
     surveyed.extend(LineString([(x/2,z/2),(a/2,b/2)]).buffer(.25)
