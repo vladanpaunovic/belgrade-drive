@@ -21,6 +21,7 @@ from shapely.ops import polygonize, unary_union
 from navigation_data import extract_navigation
 from street_detail import StreetDetail
 from building_detail import building_form, finish, roof_ground
+from building_height import apartment_sample, estimate_apartment_height, fit_apartment_heights
 from public_realm import add_public_realm
 from city_projection import lonlat, xy
 
@@ -98,8 +99,12 @@ def street_form(tags, highway):
     return sides[0] | (sides[1] << 2) | (paving << 4) | (verge << 6)
 
 
+def packed(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+
+
 def plain(data, file):
-    file.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+    file.write_text(packed(data) + '\n')
 
 
 def load_boundary(path):
@@ -219,7 +224,7 @@ def roof_height(tags, area):
     return min(160, round(height, 1))
 
 
-def import_map(pbf, boundary, terrain, core):
+def import_map(pbf, boundary, terrain, core, *, buildings_only=False):
     playable = boundary.buffer(125)
     tiles = {}
     for i, j in slices(playable.bounds):
@@ -235,15 +240,21 @@ def import_map(pbf, boundary, terrain, core):
         return (min(p[0] for p in coords) <= east and max(p[0] for p in coords) >= west
                 and min(p[1] for p in coords) <= south and max(p[1] for p in coords) >= north)
 
-    detail = StreetDetail(PILOT,core,TILE)
+    detail = None if buildings_only else StreetDetail(PILOT,core,TILE)
     overview = {key: [] for key in ('roads', 'water', 'parks')}
     totals = defaultdict(int)
+    apartment_references = []
+    apartment_targets = []
     parked_ids = {b['id'] for b in core['buildings']}
     for tag in tiles:
         tiles[tag]['inside'] = playable.covers(box(tag[0]*TILE, tag[1]*TILE, (tag[0]+1)*TILE, (tag[1]+1)*TILE))
-    rel_filter = osmium.filter.TagFilter(('natural','water'), ('natural','wood'), ('waterway','riverbank'),
-                                         ('landuse','forest'), ('leisure','park'))
-    source = osmium.FileProcessor(str(pbf)).with_locations().with_areas(rel_filter)
+    source = osmium.FileProcessor(str(pbf)).with_locations()
+    if buildings_only:
+        source.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+        source.with_filter(osmium.filter.KeyFilter('building','building:part'))
+    else:
+        source.with_areas(osmium.filter.TagFilter(('natural','water'), ('natural','wood'), ('waterway','riverbank'),
+                                                  ('landuse','forest'), ('leisure','park')))
     factory = osmium.geom.WKBFactory()
     for obj in source:
         tags = obj.tags
@@ -287,11 +298,11 @@ def import_map(pbf, boundary, terrain, core):
         highway = tags.get('highway')
         landmark = LANDMARKS.get(obj.id)
         building = tags.get('building') or (landmark and tags.get('building:part'))
-        road = highway in WIDTHS and tags.get('area') != 'yes' and tags.get('tunnel') in (None,'no')
+        road = not buildings_only and highway in WIDTHS and tags.get('area') != 'yes' and tags.get('tunnel') in (None,'no')
         building = building and building != 'no' and obj.id not in parked_ids and tags.get('location') != 'underground'
-        platform = (highway=='platform' or tags.get('public_transport')=='platform' or
-                    tags.get('shelter_type')=='public_transport')
-        tree_row = tags.get('natural') == 'tree_row'
+        platform = not buildings_only and (highway=='platform' or tags.get('public_transport')=='platform' or
+                                          tags.get('shelter_type')=='public_transport')
+        tree_row = not buildings_only and tags.get('natural') == 'tree_row'
         if not (road or building or platform or tree_row):
             continue
         nodes = [n.location for n in obj.nodes if n.location.valid()]
@@ -339,6 +350,14 @@ def import_map(pbf, boundary, terrain, core):
                                     entry.append(form)
                             elif landmark:
                                 entry.append(landmark)
+                            if not landmark and obj.id not in USCE_BUILDINGS:
+                                sample = apartment_sample(tags,area,ring,core['bounds'])
+                                if sample is not None:
+                                    band, height = sample
+                                    if height is None:
+                                        apartment_targets.append((owner,band,len(tiles[owner]['buildings'])))
+                                    else:
+                                        apartment_references.append((owner,band,height))
                             tiles[owner]['buildings'].append(entry)
                             totals['buildings'] += 1
 
@@ -392,10 +411,45 @@ def import_map(pbf, boundary, terrain, core):
                 tiles[key]['roads'].append(road)
                 totals['roadMeters'] += round(line.length)
         totals['roads'] += 1
-    totals['streetFeatures'] = detail.finish(tiles,playable)
-    grades, corrected = roof_ground(tiles,detail.tile_roads,terrain,core['bounds'],USCE_ROOFS,STEP)
-    totals['roofGroundBuildings'] = corrected
-    return tiles, overview, totals, grades
+    grades = {}
+    if not buildings_only:
+        totals['streetFeatures'] = detail.finish(tiles,playable)
+        grades, corrected = roof_ground(tiles,detail.tile_roads,terrain,core['bounds'],USCE_ROOFS,STEP)
+        totals['roofGroundBuildings'] = corrected
+    apartment_model = fit_apartment_heights(apartment_references)
+    height_edits = defaultdict(dict)
+    for owner,band,index in apartment_targets:
+        fallback = tiles[owner]['buildings'][index][0]
+        height = estimate_apartment_height(apartment_model,owner,band,fallback)
+        if height != fallback:
+            height_edits[owner][index] = height
+    return tiles, overview, totals, grades, height_edits
+
+
+def refresh_building_heights(directory, tiles, height_edits):
+    pending = {}
+    for owner, edits in height_edits.items():
+        i,j = owner
+        path = directory/f'{i}_{j}.json'
+        raw = path.read_bytes()
+        buildings = json.loads(raw)['buildings']
+        imported = tiles[owner]['buildings']
+        if [row[2] for row in buildings] != [row[2] for row in imported]:
+            raise ValueError(f'Building footprints differ from the source import in {path}')
+        before = ('"buildings":' + packed(buildings)).encode()
+        for index,height in edits.items():
+            if buildings[index][0] not in (imported[index][0], height):
+                raise ValueError(f'Existing height differs from the source import in {path} at building {index}')
+            buildings[index][0] = height
+        after = ('"buildings":' + packed(buildings)).encode()
+        if raw.count(before) != 1:
+            raise ValueError(f'Expected one compact buildings field in {path}')
+        if before != after:
+            pending[path] = raw.replace(before, after, 1)
+    for path,raw in pending.items():
+        path.write_bytes(raw)
+    print(f"Applied {sum(map(len,height_edits.values())):,} apartment height estimates across "
+          f"{len(height_edits):,} tiles ({len(pending):,} tiles updated)",flush=True)
 
 
 def draw_overview(path, boundary, bounds, overview):
@@ -431,13 +485,14 @@ def main():
     mode.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
     mode.add_argument('--scenery-only',action='store_true',help='Rebuild the scenery while retaining the routing and address indexes.')
     mode.add_argument('--public-realm-only',action='store_true',help='Refresh ground-level details in existing tiles.')
+    mode.add_argument('--building-heights-only',action='store_true',help='Refresh inferred apartment heights in existing tiles using the same source inputs.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    if not (args.navigation_only or args.public_realm_only) and not args.dem:
-        parser.error('provide the GLO-30 tiles or use --navigation-only or --public-realm-only')
+    if not (args.navigation_only or args.public_realm_only or args.building_heights_only) and not args.dem:
+        parser.error('provide the GLO-30 tiles for a scenery rebuild')
     boundary = load_boundary(args.boundary)
-    if not (args.scenery_only or args.public_realm_only):
+    if not (args.scenery_only or args.public_realm_only or args.building_heights_only):
         roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
         for kind, data in [('roads', roads), ('search', search)]:
             output = directory/f'navigation-{kind}.json.gz'
@@ -447,12 +502,28 @@ def main():
     if args.navigation_only:
         return
     core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
+    if args.building_heights_only or args.public_realm_only:
+        imported, _, _, _, height_edits = import_map(args.pbf,boundary,None,core,buildings_only=True)
+    if args.building_heights_only:
+        refresh_building_heights(directory,imported,height_edits)
+        return
     if args.public_realm_only:
         path = directory/'manifest.json'
         manifest = json.loads(path.read_text())
         tiles = {tuple(map(int,key.split('_'))): json.loads((directory/f'{key}.json').read_text())
                  for key in manifest['tiles']}
+        # Reuse pre-inference heights when the ground detail heuristics test for low-rise homes.
+        inferred = []
+        for owner,edits in height_edits.items():
+            existing = tiles.get(owner, {}).get('buildings', [])
+            source = imported[owner]['buildings']
+            for index,height in edits.items():
+                if index < len(existing) and existing[index][0] == height and existing[index][2] == source[index][2]:
+                    inferred.append((existing[index], height))
+                    existing[index][0] = source[index][0]
         totals = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
+        for entry,height in inferred:
+            entry[0] = height
         for (i,j),tile in tiles.items():
             plain(tile,directory/f'{i}_{j}.json')
         manifest['publicRealm'] = totals
@@ -461,8 +532,12 @@ def main():
         return
     origin = json.loads((ROOT/'public/data/elevation.json').read_text())['originMeters']
     terrain = Elevation(args.dem,origin)
-    tiles, overview, totals, grades = import_map(args.pbf,boundary,terrain,core)
+    tiles, overview, totals, grades, height_edits = import_map(args.pbf,boundary,terrain,core)
     totals['publicRealm'] = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
+    # The existing terrain and public-realm bakes use the original height fallback.
+    for owner,edits in height_edits.items():
+        for index,height in edits.items():
+            tiles[owner]['buildings'][index][0] = height
     west,north,east,south = boundary.bounds
     bounds = [math.floor(west),math.ceil(east),math.floor(north),math.ceil(south)]
     map_scale = draw_overview(directory/'overview.webp',boundary,bounds,overview)
