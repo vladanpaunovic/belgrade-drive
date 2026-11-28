@@ -7,6 +7,7 @@ import { createCityCollision } from '../server/multiplayer/map.js';
 const automated = process.argv.includes('--run');
 const port = Number(process.env.COMBAT_PORT ?? (automated ? 0 : 5338));
 const latency = 50;
+const jitter = process.env.COMBAT_JITTER === '1';
 const poses = [{ x: 166.1, z: 65 }, { x: 166.38, z: 65.90 }];
 for (const [i, from] of poses.entries()) {
   const to = poses[1 - i];
@@ -92,6 +93,17 @@ async function replay(name) {
 
 sockets.on('connection', (socket, request) => {
   const playerSide = new URL(request.url, 'http://localhost').searchParams.get('side') === 'b' ? 1 : 0;
+  // WebSocket preserves message order even when successive packets wait different lengths of time.
+  function link(phase) {
+    let lastDelivery = 0;
+    return deliver => {
+      const now = performance.now();
+      const delay = jitter ? latency + 25 * Math.sin(now / 240 + phase) : latency;
+      lastDelivery = Math.max(lastDelivery, now + delay);
+      setTimeout(deliver, Math.ceil(lastDelivery - now));
+    };
+  }
+  const incoming = link(playerSide * 2), outgoing = link(playerSide * 2 + 1);
   const connection = {
     readyState: 1, bufferedAmount: 0, close: () => socket.close(),
     send(raw) {
@@ -99,15 +111,15 @@ sockets.on('connection', (socket, request) => {
       if (['punch', 'impact', 'miss', 'punch-denied'].includes(event.t)) {
         events.push({ ms: elapsed(), to: playerSide, ...event });
       }
-      setTimeout(() => { if (socket.readyState === 1) socket.send(raw); }, latency);
+      outgoing(() => { if (socket.readyState === 1) socket.send(raw); });
     },
   };
   clients.set(playerSide, connection);
-  socket.on('message', raw => setTimeout(() => {
+  socket.on('message', raw => incoming(() => {
     if (connection.readyState !== 1) return;
     side = playerSide;
     city.receive(connection, raw);
-  }, latency));
+  }));
   socket.on('close', () => {
     connection.readyState = 3;
     city.close(connection);

@@ -27,6 +27,8 @@ NPCs commit to a heavy when they read a close, correctly facing guard held for 2
 
 The two-client run used the regular browser controls, the real room simulation and a symmetric 50 ms delay on each direction of the room socket. It exercises simulated 100 ms RTT without added jitter or loss. The NPC hitch pauses browser rendering and advances the game frame timestamp by exactly 106 ms, from 5 ms before contact to 6 ms after the 95 ms contact window. Ambient NPC fights run locally, including their pose reactions. The reduced-motion replay overrides the game’s media-query result in the harness. The impact unit test checks that the flash remains visible while moving shards and camera motion are removed.
 
+A second run used ordered, varying one-way delays of 25–75 ms on each connection. Both players saw the guard break, clean heavy, whiff punishment and quick counter. The same run passed both local 106 ms hitch cases. Reproduce with `COMBAT_JITTER=1 node scripts/check-heavy-combat.mjs --run`.
+
 ## Reproduce
 
 Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium browser installed for an automated two-client replay. It starts its own local room, verifies all four PvP outcomes, and tests a 106 ms hitch in both directions of NPC combat. The incoming heavy must still break a held guard with reduced motion enabled. The result for each encounter prints to the terminal.
