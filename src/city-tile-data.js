@@ -62,19 +62,23 @@ export function readTileGeometry(raw, key, size, step) {
       along += length;
     }
   }
-  return {left,top,key,inside:raw.inside,street,heightData:raw.height,height,buildings,water,roads,segments,
+  const buildingIndex = spatialIndex(48);
+  for (const {ring} of buildings) buildingIndex.insert(polygonCollider(ring),ring,5);
+  for (const ring of usceSolids(left,top,size)) buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
+  for (const feature of street) for (const ring of furnitureFootprints(feature)) {
+    buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
+  }
+
+  const roadIndex = spatialIndex(64);
+  for (const segment of segments) {
+    roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
+  }
+  return {left,top,key,inside:raw.inside,street,heightData:raw.height,height,buildings,buildingIndex,roadIndex,water,roads,segments,
     parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? []};
 }
 
 export function readTile(raw, key, size, step) {
   const tile = readTileGeometry(raw,key,size,step);
-  const buildingIndex = spatialIndex(48);
-  for (const {ring} of tile.buildings) buildingIndex.insert(polygonCollider(ring),ring,3);
-  for (const ring of usceSolids(tile.left,tile.top,size)) buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
-  for (const feature of tile.street) for (const ring of furnitureFootprints(feature)) {
-    buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
-  }
-
   const waterIndex = spatialIndex(96);
   for (const body of tile.water) {
     const {rings} = body;
@@ -83,11 +87,7 @@ export function readTile(raw, key, size, step) {
     waterIndex.insert(body,rings[0],2);
   }
 
-  const roadIndex = spatialIndex(64);
-  for (const segment of tile.segments) {
-    roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
-  }
-  return Object.assign(tile,{buildingIndex,waterIndex,roadIndex});
+  return Object.assign(tile,{waterIndex});
 }
 
 export function mapLayer(tile, size, canvas) {
