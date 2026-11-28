@@ -29,6 +29,18 @@ const start = Date.now();
 const elapsed = () => Date.now() - start;
 const ticks = setInterval(() => city.tick(), 1000 / 30);
 
+function checkFallFraming(frames, label) {
+  const composed = frames.filter(frame => frame.framing);
+  assert(composed.some(frame => frame.framing.age < 800) && composed.some(frame => frame.framing.age > 1250),
+    `${label} must sample the fall and the get-up`);
+  for (const { framing: { age, head, pelvis, bottom } } of composed) {
+    for (const [x, y, z] of [head, pelvis]) {
+      assert(Math.abs(x) < 1 && Math.abs(z) < 1 && y > bottom && y < 1,
+        `${label} clipped the posed body at ${age.toFixed(0)} ms: ${JSON.stringify({ head, pelvis, bottom })}`);
+    }
+  }
+}
+
 async function replay(name) {
   const qa = window.combatQA;
   const student = new URLSearchParams(location.search).get('side') === 'b';
@@ -204,6 +216,7 @@ async function replay(name) {
       if (!qa.track.some(frame => frame[key] > 1.4) || qa.track.at(-1)[key] > .01) {
         throw Error('Missing PvP fall or recovery');
       }
+      return { frames: qa.track };
     } else if (!student) {
       tap(name === 'counter' ? 'KeyJ' : 'KeyL');
       if (name !== 'counter') qa.key('KeyK', true);
@@ -436,7 +449,7 @@ const server = await createServer({
             combatQA.lastHitch = now;
             combatQA.frames.push(frameGap);
           }`)
-        .replace('const impactPitch = impactAccent.update(now, paused);', `
+        .replace('const darkness = weather.render(dt, camera, follow);', `
           if (combatQA.track) {
             const { x, y, z } = pedestrian.position;
             const { x: roomX, z: roomZ, ack } = multiplayer.own;
@@ -447,17 +460,25 @@ const server = await createServer({
             if (fightEffect?.fall && tilt(pedestrian)) pose.fallProbes((p, radius) => {
               torsoBlocked ||= Boolean(meleeBlocked(p.x, p.z, radius));
             });
-            combatQA.track.push({ now, x, y, z, roomX, roomZ, ack, tilt: tilt(pedestrian),
+            let framing;
+            const age = fightEffect?.kind === 'down' ? now - (fightEffect.hitAt ?? fightEffect.at) : Infinity;
+            if (age > 400 && age < 1660 && !reducedMotion.matches) {
+              const pelvis = pedestrian.getObjectByName('Bip01_Pelvis').getWorldPosition(new THREE.Vector3());
+              const legend = document.querySelector('.controls').getBoundingClientRect().top;
+              framing = { age, head: head.clone().project(camera).toArray(), pelvis: pelvis.project(camera).toArray(),
+                bottom: 1 - 2 * ((legend || innerHeight) - 12) / innerHeight };
+            }
+            combatQA.track.push({ now, x, y, z, roomX, roomZ, ack, tilt: tilt(pedestrian), framing,
               opponentTilt: tilt(opponent), wallContact: fightEffect?.fall?.wall !== undefined,
               glance: Boolean(fightEffect?.fall?.glance), torsoBlocked,
               headGroundDelta: walkGround(head.x, head.z) - y,
               headBlocked: Boolean(worldBlocked(head.x, head.z, .07)),
               blocked: worldBlocked(x, z, .339), roomBlocked: worldBlocked(roomX, roomZ, .339) });
           }
-          const impactPitch = impactAccent.update(now, paused);
           if (fightEffect && now < fightEffect.at + 200 && fightEffect.kind !== 'swing' && !combatResult.hidden) {
             combatQA.impact = { pitch: impactPitch, hold: Boolean(fightEffect.hold) };
-          }`)
+          }
+          const darkness = weather.render(dt, camera, follow);`)
         .replace(schedule, `
           if (hitch) setTimeout(() => loop(now + 106), Math.max(0, now + 106 - performance.now()));
           else requestAnimationFrame(loop);
@@ -504,7 +525,10 @@ if (!automated) {
       if (phase === 'clean') assert(impacts[0]?.heavy && !impacts[0].guardBroken && impacts[1]?.blocked);
       if (phase === 'miss') assert(events.some(e => e.t === 'miss') && impacts.length === 1 && !impacts[0].blocked);
       if (phase === 'counter') assert(impacts[0]?.blocked && impacts[1]?.counter);
-      if (phase === 'pvp-down') assert(impacts.length === 2 && impacts[1]?.down);
+      if (phase === 'pvp-down') {
+        assert(impacts.length === 2 && impacts[1]?.down);
+        checkFallFraming(trials[0].value.frames, 'PvP defender');
+      }
       console.log(JSON.stringify({ phase, impacts }));
     }
     if (retransmit) {
@@ -535,7 +559,8 @@ if (!automated) {
     await ready(a,0);
     const { start, end, backstep, frames } = await play(a,'wall-recoil');
     console.log(JSON.stringify({ phase:'wall-recoil', start, end, backstep, frames:frames.length }));
-    for (const site of ['curb', 'wall', 'reduced']) {
+    for (const site of ['curb', 'wall', 'reduced', 'narrow']) {
+      if (site === 'narrow') await a.setViewportSize({ width: 390, height: 690 });
       await a.emulateMedia({ reducedMotion: site === 'reduced' ? 'reduce' : 'no-preference' });
       await a.goto(url+'/?side=a&fresh=1&npcOnly=1&'+site+'=1');
       await ready(a,0);
@@ -548,8 +573,10 @@ if (!automated) {
         assert(down.frames.some(frame => frame.glance), 'The live collider must supply a wall normal');
       }
       if (site === 'curb') assert(peak.tilt > 1.4 && peak.headGroundDelta > .07 && !wallContact);
+      if (site !== 'reduced') checkFallFraming(down.frames, site);
       console.log(JSON.stringify({ phase:'knockdown', site, peak, wallContact, final:down.frames.at(-1) }));
     }
+    await a.setViewportSize({ width: 800, height: 500 });
     await a.emulateMedia({ reducedMotion: 'no-preference' });
     await a.goto(url+'/?side=a&fresh=1&npcOnly=1');
     await ready(a,0);

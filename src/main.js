@@ -566,10 +566,16 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const target = new THREE.Vector3();
   const projection = new THREE.Vector3();
   const follow = new THREE.Vector3();
+  const fallJoints = ['Head', 'Pelvis'].map(name => ({
+    bone: pedestrian.getObjectByName(`Bip01_${name}`), point: new THREE.Vector3(),
+  }));
+  const lowerHud = document.querySelector('.footer');
+  const touchHud = document.querySelector('.touch-controls');
   const look = createCameraLook(initialHeading + Math.PI);
   const view = {
     yaw: look.yaw, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
+    neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0,
   };
   const state = { driving: false, speed: 0 };
   let footSpeed = 0;
@@ -1068,12 +1074,48 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       target.set(follow.x - sin * lookAhead + cos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
         follow.z - cos * lookAhead - sin * offset * .64);
       const lookDistance = Math.hypot(target.x - x, target.z - z);
-      const neutralPitch = Math.atan2(target.y - chase.position.y, lookDistance);
-      target.y = chase.position.y + Math.tan(clamp(neutralPitch + look.pitch, -1.45, 1.45)) * lookDistance;
+      view.neutralPitch = Math.atan2(target.y - chase.position.y, lookDistance);
+      view.pitch = clamp(view.neutralPitch + look.pitch, -1.45, 1.45);
+      target.y = chase.position.y + Math.tan(view.pitch) * lookDistance;
       if (state.driving && !reducedMotion.matches) target.y -= state.cameraJolt;
     }
     camera.lookAt(target);
     camera.updateMatrixWorld();
+  }
+
+  function frameKnockdown(dt, now, paused) {
+    if (state.driving || view.mode >= 2 || skyTrack || reducedMotion.matches) {
+      view.fallPitch = view.fallLift = 0;
+      return 0;
+    }
+    let correction = 0;
+    let lift = 0;
+    const pitchLimit = -1.55;
+    if (!paused && fightEffect?.kind === 'down' && now - (fightEffect.hitAt ?? fightEffect.at) < knockdownTime) {
+      const hudTop = Math.min(lowerHud.getBoundingClientRect().top, touchHud.getBoundingClientRect().top || renderHeight);
+      const bottom = clamp(hudTop / renderHeight - .082, .55, .80);
+      const screenAngle = Math.atan((1 - 2 * bottom) * Math.tan(THREE.MathUtils.degToRad(chase.fov / 2)));
+      const dx = target.x - chase.position.x, dz = target.z - chase.position.z;
+      const distance = Math.hypot(dx, dz);
+      // A wall can collapse the boom until a joint falls behind it. Lift in place at the pitch limit.
+      for (const { bone, point } of fallJoints) {
+        bone.getWorldPosition(point).sub(chase.position);
+        point.z = (point.x * dx + point.z * dz) / distance;
+        if (point.z < 0) lift = Math.max(lift, point.y - point.z * Math.tan(pitchLimit + screenAngle));
+      }
+      // Use the posed joints and the neutral aim so hand-controlled pitch stays additive.
+      lift = Math.min(1.9, lift);
+      for (const { point } of fallJoints) {
+        const pitch = Math.atan2(point.y - lift, point.z);
+        correction = Math.min(correction, pitch - screenAngle - view.neutralPitch);
+      }
+    }
+    view.fallLift = damp(view.fallLift, lift, 18, dt);
+    view.fallPitch = damp(view.fallPitch, Math.max(-.6, correction), 24, dt);
+    if (Math.abs(view.fallLift) < .001) view.fallLift = 0;
+    if (Math.abs(view.fallPitch) < .0001) view.fallPitch = 0;
+    chase.position.y += view.fallLift;
+    return Math.max(view.fallPitch, pitchLimit - view.pitch);
   }
 
   function updateOnlinePlayer(dt,now,paused,guard) {
@@ -1198,8 +1240,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     if (!combatResult.hidden && now >= feedbackUntil) combatResult.hidden = true;
     const impactPitch = impactAccent.update(now, paused);
-    if (impactPitch && !state.driving && view.mode < 2 && !skyTrack && !phone.open) {
-      camera.rotateX(impactPitch);
+    const fallPitch = frameKnockdown(dt, now, paused);
+    if (!state.driving && view.mode < 2 && !skyTrack && (impactPitch || fallPitch || view.fallLift)) {
+      camera.rotateX((phone.open ? 0 : impactPitch) + fallPitch);
       camera.updateMatrixWorld();
     }
     const darkness = weather.render(dt, camera, follow);
