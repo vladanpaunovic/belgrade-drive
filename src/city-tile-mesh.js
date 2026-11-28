@@ -19,6 +19,7 @@ import { matureCanopyHeight, treeCardSpans, urbanTrees } from './urban-canopy.js
 import { addWoodland, woodlandMaterial } from './woodland.js';
 import { massingPoint } from './building-massing.js';
 import { inferredSidewalks, mappedSidewalk } from './road-sidewalks.js';
+import { spatialIndex } from './spatial-index.js';
 
 const { lerp } = THREE.MathUtils;
 const stockCrownWidths = [226,322];
@@ -765,12 +766,17 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
 function tileTrees(group, tile, height, tree, core, size) {
   const [geometry, side, front, shrubMaterial, crownMaterial] = tree;
   const [west, east, north, south] = core;
-  const positions = [...tile.trees];
   const surveyedTrees = (tile.surveyedTrees ?? []).filter(([x,z])=>
-    !positions.some(([px,pz])=>Math.hypot(x-px,z-pz)<3));
-  for (const [x,z,height,width] of surveyedTrees) positions.push([x,z,1,height,width]);
+    !tile.trees.some(([px,pz])=>Math.hypot(x-px,z-pz)<3));
+  const localTrees = [...(tile.surcinRoadside?.trees ?? []),...surveyedTrees];
   // The narrow roadside tree stands between the mapped footway and Vojvođanska in the geolocated street photo.
   const poplar = [-13610,2649];
+  if (tile.key === '-9_1') localTrees.push(poplar);
+  const estimates = [...urbanTrees(tile.urbanCanopy,tile.left,tile.top)].filter(([x,z,,,width])=>
+    !localTrees.some(([px,pz])=>Math.hypot(px-x,pz-z) < width/2+3));
+  const measuredStems = new Set(estimates.map(([x,z])=>`${x},${z}`));
+  const positions = tile.trees.filter(([x,z])=>!measuredStems.has(`${x},${z}`));
+  for (const [x,z,height,width] of surveyedTrees) positions.push([x,z,1,height,width]);
   if (tile.key === '-9_1' && !positions.some(([x,z])=>Math.hypot(x-poplar[0],z-poplar[1]) < 4)) {
     positions.push([...poplar,4]);
   }
@@ -780,7 +786,7 @@ function tileTrees(group, tile, height, tree, core, size) {
   const used = new Set(tile.trees.map(([x,z])=>`${Math.round(x/3)},${Math.round(z/3)}`));
   for (const [x,z] of tile.treeRows) {
     const key = `${Math.round(x/3)},${Math.round(z/3)}`;
-    if (used.has(key) || tile.buildingIndex.at(x,z).some(b=>b.distance(x,z)<.8)) continue;
+    if (used.has(key) || measuredStems.has(`${x},${z}`) || tile.buildingIndex.at(x,z).some(b=>b.distance(x,z)<.8)) continue;
     const road = tile.roadIndex.at(x,z).some(s => {
       if (s.startY !== undefined) return false;
       const t = THREE.MathUtils.clamp((x-s.a[0])*s.dx+(z-s.a[1])*s.dz,0,s.length);
@@ -807,8 +813,16 @@ function tileTrees(group, tile, height, tree, core, size) {
     }
   }
   const outsideCore = ([x,z]) => x < west || x > east || z < north || z > south;
+  const measured = spatialIndex(12);
+  for (const tree of estimates) {
+    const [x,z,,canopyHeight,width] = tree;
+    positions.push(tree);
+    if (canopyHeight >= matureCanopyHeight) measured.insert(tree,[tree],width/2+1);
+  }
   const shrubs = [];
   for (const [x,z,shrub] of tile.realm.planting ?? []) {
+    // Let a measured crown take precedence over the inferred garden plant.
+    if (measured.at(x,z).some(([px,pz,,,width])=>Math.hypot(px-x,pz-z) < (shrub ? 1.25 : width/2+1))) continue;
     if (shrub) shrubs.push([x,z,1]);
     else positions.push([x,z,1]);
   }
@@ -835,12 +849,6 @@ function tileTrees(group, tile, height, tree, core, size) {
     group.add(planting);
   }
   for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
-  const localTrees = [...(tile.surcinRoadside?.trees ?? []),...surveyedTrees];
-  if (tile.key === '-9_1') localTrees.push(poplar);
-  for (const tree of urbanTrees(tile.urbanCanopy,tile.left,tile.top)) {
-    const [x,z,,,width] = tree;
-    if (!localTrees.some(([px,pz])=>Math.hypot(px-x,pz-z) < width/2+3)) positions.push(tree);
-  }
   const filtered = positions.filter(outsideCore);
   if (!filtered.length) return;
   const matureCount = filtered.filter(tree => tree[3] >= matureCanopyHeight).length;

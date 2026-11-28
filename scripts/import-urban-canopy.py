@@ -13,6 +13,7 @@ from functools import lru_cache
 import json
 import math
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import osmium
@@ -23,6 +24,7 @@ from shapely import STRtree, make_valid, points, transform, unary_union, wkb
 from shapely.geometry import LineString, Polygon, box
 
 from city_projection import lonlat, xy
+from parking_detail import parking_bay_clearance
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ('https://dataforgood-fb-data.s3.amazonaws.com/'
@@ -34,6 +36,27 @@ STAND_RADIUS = [0, 6.5, 10.5, 15]
 SPORTS = [('leisure', kind) for kind in ('pitch', 'playground', 'track', 'golf_course')]
 MATURE_HEIGHT = 8
 TRUNK_CLEARANCE = .75
+ROAD_CLEARANCE = 4.5
+# Width from the centre of the rendered mature card below each fraction of its height.
+# Includes both rotated planes, alpha-test edges and room for texture filtering.
+MATURE_CARD_PROFILE = ((.29,.05), (.42,.09), (.50,.29), (.56,.37), (.59,.45))
+
+
+class Geometry(NamedTuple):
+    buildings: list
+    homes: list
+    roads: list
+    streets: list
+    blocked: list
+    mapped: list
+    low_clearances: list
+    ground: np.ndarray | None
+    parking: list
+    hard_roads: list
+    trunk_space: list
+    inferred: list
+    landmarks: list
+    terrain: np.ndarray
 
 
 def read(path):
@@ -94,7 +117,9 @@ def scenery(raw, x, z, size):
     massing = raw.get('buildingMassing', {})
     buildings = [polygon(rings, 4) for rings in massing.get('ground', [])]
     replaced = set(massing.get('omit', []))
-    homes, roads, streets, blocked, planted, low_clearances = [], [], [], [], [], []
+    homes, roads, streets, blocked, mapped, low_clearances = [], [], [], [], [], []
+    parking, hard_roads, trunk_space, landmarks = [], [], [], []
+    approaches = defaultdict(set)
     for _, track, *_ in raw.get('tramTracks', []):
         # At-grade tracks can follow a separate reservation outside the street.
         blocked.append(LineString(np.asarray(track)/100).buffer(1.34))
@@ -106,29 +131,47 @@ def scenery(raw, x, z, size):
         use = details[2] & 7 if len(details) > 2 else 0
         if not landmark and (use in (1, 2) or (use == 0 and 3.8 <= meters <= 13 and 45 <= shape.area <= 350)):
             homes.append(shape)
-    for width, mode, _, layer, coords, elevated, *details in raw['roads']:
+    for width, mode, name, layer, coords, elevated, *details in raw['roads']:
         line = LineString(np.asarray(coords)/2)
         form = details[1] if len(details) > 1 else 0
         if mode == 0 and width >= 3.5 and not layer and not elevated and not form & 64:
             streets.append(line)
+        if mode == 0 and not layer and not elevated:
+            for a,b in zip(coords,coords[1:]):
+                approaches[tuple(a)].add(tuple(b))
+                approaches[tuple(b)].add(tuple(a))
         if mode == 1 and not layer and not elevated:
-            low_clearances.append(line.buffer(width/2+.6))
+            path = line.buffer(width/2+.6)
+            low_clearances.append(path)
+            trunk_space.append(path)
         elif mode == 0 and not layer and not elevated:
             roads.append(line.buffer(width/2))
             low_clearances.append(line.buffer(width/2+2.4))
+            trunk_space.extend(parking_bay_clearance(line, width, mode, name, form, elevated))
+            if form & 64:
+                hard_roads.append(roads[-1])
         else:
             roads.append(line.buffer(width/2+(2.4 if mode == 0 else .6)))
+            hard_roads.append(roads[-1])
+    landmarks.extend(points(qx/2,qz/2).buffer(8) for (qx,qz), branches in approaches.items() if len(branches) >= 3)
+    for kind, px, pz, *_ in raw.get('street', []):
+        if kind in ('signal', 'stop', 'crossing'):
+            landmarks.append(points(px,pz).buffer(8))
+        elif kind in ('lamp', 'bench', 'bin'):
+            landmarks.append(points(px,pz).buffer(1.15 if kind == 'bench' else .35))
     realm = raw.get('realm', {})
     for kind, rings in realm.get('surfaces', []):
-        if kind in (0, 1, 4, 5):
+        if kind == 0:
+            parking.append(polygon(rings))
+        elif kind in (1, 4, 5):
             blocked.append(polygon(rings))
-    blocked.extend(polygon(rings) for _, rings in realm.get('parkingBays', []))
+    parking.extend(polygon(rings) for _, rings in realm.get('parkingBays', []))
     for qx, qz, heading, _, *style in realm.get('parking', []):
         angle = math.radians(heading)
         c, s = math.cos(angle), math.sin(angle)
         paint = style[0] if style else 0
         half_width, half_length = [(1.1,2.55),(1.3,2.6),(1.25,3.1)][paint]
-        blocked.append(Polygon([(qx/4+c*u+s*v, qz/4-s*u+c*v)
+        parking.append(Polygon([(qx/4+c*u+s*v, qz/4-s*u+c*v)
                                 for u,v in ((-half_width,-half_length),(half_width,-half_length),
                                             (half_width,half_length),(-half_width,half_length))]))
     # Curb parking offsets the footway on this side of the road segment.
@@ -144,17 +187,20 @@ def scenery(raw, x, z, size):
         first = a+tangent*max(0,start/4)+normal*width/2
         last = a+tangent*min(length,end/4)+normal*width/2
         edge = normal*depth/20
-        parking = Polygon([first,last,last+edge,first+edge])
-        blocked.append(parking)
-        low_clearances.append(parking.buffer(2.4))
+        bay = Polygon([first,last,last+edge,first+edge])
+        parking.append(bay)
+        low_clearances.append(bay.buffer(2.4))
+        trunk_space.append(bay.buffer(2.4))
     for _, coords, *_ in realm.get('barriers', []):
-        low_clearances.append(LineString(np.asarray(coords)/2).buffer(.5))
+        barrier = LineString(np.asarray(coords)/2).buffer(.5)
+        low_clearances.append(barrier)
+        trunk_space.append(barrier)
     for rings in raw['water'] + raw['parks']:
         blocked.append(polygon(rings))
     for field in ('trees', 'treeRows'):
-        planted.extend(row[:2] for row in raw.get(field, []))
-    planted.extend(row[:2] for row in realm.get('planting', []))
-    planted = list(points(np.asarray(planted).reshape(-1, 2)))
+        mapped.extend(row[:2] for row in raw.get(field, []))
+    mapped = list(points(np.asarray(mapped).reshape(-1, 2)))
+    inferred = list(points(np.asarray([row[:2] for row in realm.get('planting', [])]).reshape(-1, 2)))
     cover = raw.get('cover') or []
     ground = None
     if cover:
@@ -170,11 +216,13 @@ def scenery(raw, x, z, size):
             seed = (seed ^ (seed >> 16))*np.uint32(0x45d9f3b)
             if field == 1:
                 for point in points(cx+3+seed%19, cz+3+(seed>>8)%19):
-                    planted.append(point)
+                    mapped.append(point)
             else:
                 for point, tier in zip(points(cx+8+seed%9, cz+8+(seed>>8)%9), values[rows,cols]):
                     blocked.append(point.buffer(STAND_RADIUS[tier]))
-    return buildings, homes, roads, streets, blocked, planted, low_clearances, ground
+    terrain = np.frombuffer(base64.b64decode(raw['height']), dtype='<i2')
+    return Geometry(buildings, homes, roads, streets, blocked, mapped, low_clearances, ground,
+                    parking, hard_roads, trunk_space, inferred, landmarks, terrain)
 
 
 def unpack(packed, width, bits=2):
@@ -200,15 +248,7 @@ def sports_surfaces(pbf, bounds):
     return STRtree(shapes)
 
 
-def crowns(height):
-    smooth = gaussian_filter(height.astype(np.float32), .85)
-    local = (smooth == maximum_filter(smooth, size=7)) & (smooth >= 4.5)
-    local &= uniform_filter(smooth, size=3) >= 3.9
-    labels, count = label(local)
-    if not count:
-        return np.empty((0, 4), dtype=int)
-    rc = np.array(maximum_position(height, labels, np.arange(1, count+1)))
-    r, c = rc.T
+def dimensions(smooth, r, c):
     h = np.clip(np.rint(smooth[r,c]), 5, 19).astype(int)
     # Estimate the crown width along the four axes at about half its peak height.
     arms = []
@@ -219,56 +259,130 @@ def crowns(height):
         arms.append(np.logical_and.accumulate(samples, axis=0).sum(axis=0))
     width = (sum(arms[:2])+sum(arms[2:]))*STEP/2+STEP
     width = np.round(np.clip(width, 3.5, np.minimum(11, h*1.15)) * 2).astype(int)
-    return np.column_stack((c*STEP-PAD, r*STEP-PAD, h, width))
+    return h, width
+
+
+def crowns(height, anchors, x, z, size):
+    smooth = gaussian_filter(height.astype(np.float32), .85)
+    local = (smooth == maximum_filter(smooth, size=7)) & (smooth >= 4.5)
+    local &= uniform_filter(smooth, size=3) >= 3.9
+    labels, count = label(local)
+    estimates = np.empty((0, 5), dtype=int)
+    if count:
+        r, c = np.array(maximum_position(height, labels, np.arange(1, count+1))).T
+        estimates = np.column_stack((c*STEP-PAD,r*STEP-PAD,*dimensions(smooth,r,c),np.zeros(count,dtype=int)))
+    if not anchors:
+        return estimates
+    # A mapped stem anchors the geometry. Read the local crown profile within
+    # one raster cell of it, even where overlapping crowns share a higher peak.
+    anchors = np.unique(np.asarray(anchors)-[x,z],axis=0)
+    anchors = anchors[np.all((anchors >= 0) & (anchors < size),axis=1)]
+    c, r = np.rint((anchors+PAD)/STEP).astype(int).T
+    offsets = np.array([(i,j) for i in (-1,0,1) for j in (-1,0,1)]).T
+    rr, cc = r[:,None]+offsets[0], c[:,None]+offsets[1]
+    choice = smooth[rr,cc].argmax(axis=1)
+    best_r, best_c = rr[np.arange(len(r)),choice],cc[np.arange(len(c)),choice]
+    support = (smooth[r,c] >= 6) & (smooth[best_r,best_c] >= MATURE_HEIGHT)
+    upgrades = np.column_stack((anchors[support],*dimensions(smooth,best_r[support],best_c[support]),
+                                np.ones(support.sum(),dtype=int)))
+    return np.concatenate((estimates,upgrades))
 
 
 def query(index, samples, margin):
     return index.query(samples, predicate='dwithin', distance=margin)[0]
 
 
-def fit(candidates, x, z, size, neighbour, protected, cover, coverage):
+def grade_bound(terrain, step, size, candidates, radius):
+    grid = terrain.reshape((size//step+1, size//step+1)).astype(np.float32)
+    a, b, c, d = grid[:-1,:-1], grid[:-1,1:], grid[1:,:-1], grid[1:,1:]
+    # Both triangles in the game's terrain cell have constant slopes.
+    slope = np.maximum(np.hypot(b-a,c-a), np.hypot(d-c,d-b)) / (10*step)
+    i, j = (candidates[:,:2]//step).T
+    return maximum_filter(slope, size=3)[j,i]*radius
+
+
+def clearance_radius(height, width, rise):
+    fraction = (ROAD_CLEARANCE + .4 + rise) / height
+    profile = np.select([fraction <= limit for limit,_ in MATURE_CARD_PROFILE],
+                        [reach for _,reach in MATURE_CARD_PROFILE], default=.5)
+    return np.maximum(TRUNK_CLEARANCE, profile*width+.25)
+
+
+def fit(candidates, x, z, size, neighbour, protected, cover, coverage, terrain, step, blend):
     candidates = candidates[np.all((candidates[:,:2] >= 0)&(candidates[:,:2] < size), axis=1)]
     if not len(candidates):
-        return candidates
+        return candidates[:,:4], candidates[:,:4]
     samples = points(candidates[:,0]+x, candidates[:,1]+z)
     radius = candidates[:,3]/4
-    indexes = [STRtree([feature for tile in neighbour for feature in tile[i]]) for i in range(7)]
-    buildings, homes, roads, streets, blocked, planted, low_clearances = indexes
+    def index(field):
+        return STRtree([feature for tile in neighbour for feature in getattr(tile, field)])
+
+    buildings, homes, roads, streets, blocked, mapped, low_clearances, parking, inferred = [
+        index(field) for field in ('buildings','homes','roads','streets','blocked','mapped','low_clearances','parking','inferred')]
     allowed = np.zeros(len(samples), dtype=bool)
     # Tagged housing and house-sized unclassified footprints anchor the street envelope.
     allowed[query(streets, samples, 68)] = True
     nearby = np.bincount(query(homes, samples, 83), minlength=len(samples))
     allowed &= nearby >= 3
-    # Mature silhouettes keep foliage above footways and fences while the trunk stays outside both.
-    low_margin = np.where(candidates[:,2] >= MATURE_HEIGHT, TRUNK_CLEARANCE, radius+.25)
-    for index, margin in ((buildings,radius+1.4), (roads,radius+.25), (low_clearances,low_margin), (blocked,radius),
-                          (planted,radius+4), (protected,radius)):
-        active = np.flatnonzero(allowed)
-        allowed[active[query(index,samples[active],margin if np.isscalar(margin) else margin[active])]] = False
     if cover is not None:
         allowed &= cover[candidates[:,1]//CELL+1,candidates[:,0]//CELL+1] != 1
     if coverage is not None:
         allowed &= coverage.covers(samples)
-    return candidates[allowed]
+
+    def exclude(mask, exclusions):
+        for features, margin in exclusions:
+            active = np.flatnonzero(mask)
+            mask[active[query(features,samples[active],margin if np.isscalar(margin) else margin[active])]] = False
+
+    anchored = candidates[:,4].astype(bool)
+    exclude(allowed, ((buildings,radius+1.4), (blocked,radius), (protected,radius)))
+    legacy = allowed & ~anchored
+    exclude(legacy, ((mapped,radius+4),))
+    low_margin = np.where(candidates[:,2] >= MATURE_HEIGHT, TRUNK_CLEARANCE, radius+.25)
+    exclude(legacy, ((roads,radius+.25), (low_clearances,low_margin), (parking,radius), (inferred,radius+4)))
+
+    # Recover only supported mature crowns near a street. Existing mapped trees
+    # and high obstructions remain authoritative.
+    added = allowed & ~legacy & (candidates[:,2] >= MATURE_HEIGHT)
+    verges = np.zeros(len(samples), dtype=bool)
+    verges[query(streets,samples,22)] = True
+    added &= verges
+    if added.any():
+        rise = grade_bound(terrain,step,size,candidates,radius)
+        paved_margin = clearance_radius(candidates[:,2],candidates[:,3]/2,rise)
+        # Elevation blends and tile seams may use another height sampler.
+        border = np.min(np.column_stack((candidates[:,:2],size-candidates[:,:2])),axis=1)
+        reliable = (border > radius+.25) & ~blend.covers(samples)
+        paved_margin = np.where(reliable,paved_margin,radius+.25)
+        disallowed = added & ~anchored
+        exclude(disallowed, ((mapped,radius+4),))
+        added &= anchored | disallowed
+        exclude(added, ((roads,paved_margin), (parking,paved_margin),
+                        (index('hard_roads'),radius+.25), (index('trunk_space'),TRUNK_CLEARANCE),
+                        (index('landmarks'),radius)))
+    return candidates[legacy,:4], candidates[added,:4]
 
 
 def thin(tiles, size):
     picked, occupied, quota = defaultdict(list), defaultdict(list), defaultdict(int)
-    rank = []
-    for (i,j), rows in tiles:
-        rank.extend((int(h), int(w), int(x+i*size), int(z+j*size)) for x,z,h,w in rows)
-    for height,width,x,z in sorted(rank, reverse=True):
-        ix,iz = tile_at(x,z,16)
-        limit = tile_at(x,z,96)
-        # Keep the strongest crowns where detection is dense.
-        if quota[limit] >= 9:
-            continue
-        if any((x-a)**2+(z-b)**2 < max(6, (width+other)/4+.5)**2
-               for i in range(ix-1,ix+2) for j in range(iz-1,iz+2) for a,b,other in occupied[i,j]):
-            continue
-        quota[limit] += 1
-        occupied[ix,iz].append((x,z,width))
-        picked[tile_at(x,z,size)].append((x%size,z%size,height,width))
+    # Keep the existing choices and fill gaps with the stricter of the remaining
+    # roadside estimates. A block can add up to four verge trees.
+    for pass_index, cap in ((0,9), (1,13)):
+        rank = [(int(h),int(w),int(x+i*size),int(z+j*size))
+                for (i,j), choices in tiles for x,z,h,w in choices[pass_index]]
+        extra = defaultdict(int)
+        for height,width,x,z in sorted(rank, reverse=True):
+            ix,iz = tile_at(x,z,16)
+            limit = tile_at(x,z,96)
+            if quota[limit] >= cap or (pass_index and extra[limit] >= 4):
+                continue
+            if any((x-a)**2+(z-b)**2 < max(6, (width+other)/4+.5)**2
+                   for i in range(ix-1,ix+2) for j in range(iz-1,iz+2) for a,b,other in occupied[i,j]):
+                continue
+            quota[limit] += 1
+            extra[limit] += 1
+            occupied[ix,iz].append((x,z,width))
+            picked[tile_at(x,z,size)].append((x%size,z%size,height,width))
     return picked
 
 
@@ -292,6 +406,7 @@ def main():
     data = ROOT/'public/data'
     manifest = read(args.city_tiles/'manifest.json')
     size = manifest['tileSize']
+    step = manifest['step']
     assert size <= 2048 and size % CELL == 0
     keys = {tuple(map(int,key.split('_'))):key for key in manifest['tiles']}
     core = read(data/'stari-grad.json')['bounds']
@@ -299,23 +414,28 @@ def main():
     protected = sports_surfaces(args.osm, coverage.envelope)
     west, east, north, south = core
     protected = STRtree([*protected.geometries, box(west,north,east,south)])
+    blend = box(west,north,east,south).buffer(172)
     selected = set(args.tiles or keys.values())
     assert selected <= set(keys.values()), 'Unknown tile in --tiles'
 
     @lru_cache(maxsize=80)
     def tile(i,j):
         raw = read(args.city_tiles/f'{keys[i,j]}.json')
-        return scenery(raw,i*size,j*size,size), raw['inside']
+        # The same positions the renderer already uses, excluding garden inference.
+        anchors = raw['trees'] + raw.get('treeRows',[])
+        return scenery(raw,i*size,j*size,size), raw['inside'], anchors
 
     def run(item):
         i,j = item
-        here, inside = tile(i,j)
+        here, inside, anchors = tile(i,j)
         x,z = i*size,j*size
-        if not here[3] or len(here[1]) < 10:
-            return item, np.empty((0,4), dtype=int)
+        if not here.streets or len(here.homes) < 10:
+            empty = np.empty((0,4), dtype=int)
+            return item, (empty,empty)
         neighbours = [tile(a,b)[0] for a in range(i-1,i+2) for b in range(j-1,j+2) if (a,b) in keys]
         height = window(args.cache, x,z,size)
-        return item, fit(crowns(height), x,z,size,neighbours,protected,here[7],None if inside else coverage)
+        return item, fit(crowns(height,anchors,x,z,size), x,z,size,neighbours,protected,here.ground,None if inside else coverage,
+                         here.terrain,step,blend)
 
     items = [key for key,value in keys.items() if value in selected]
     with ThreadPoolExecutor(args.jobs) as executor:
@@ -332,7 +452,7 @@ def main():
         print(counts)
         return
     for tile_key, filename in keys.items():
-        path = data/'city'/f'{filename}.json'
+        path = args.city_tiles/f'{filename}.json'
         raw = read(path)
         previous = raw.pop('urbanCanopy', None)
         trees = picked.get(tile_key)
