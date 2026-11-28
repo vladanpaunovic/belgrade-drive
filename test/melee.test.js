@@ -37,6 +37,28 @@ test('the player strike sampler bridges a 106 ms gap only at eligible contact ti
   assert.equal(observe(1600), undefined);
 });
 
+test('a retreating target in reach at activation is hit on both early and late frames', () => {
+  const origin = { x: 0, z: 0 };
+  for (const frames of [[995, 1012, 1050, 1101], [995, 1050, 1101], [995, 1101]]) {
+    const strike = { at: 1000, heading: 0 };
+    let hit;
+    for (const now of frames) {
+      const z = now <= 1050 ? 1.50 + .12 * (now - 995) / 55 : 1.62 + .11 * (now - 1050) / 51;
+      hit = sampleMeleeStrike(strike, now, origin, { x: 0, z }, () => false, now < 1000 ? Math.PI : undefined);
+      if (hit) break;
+    }
+    assert.deepEqual(hit, { at: 1000, guard: Math.PI, heading: 0 });
+  }
+});
+
+test('the current guard applies at the observed instant of contact', () => {
+  const strike = { at: 1000, heading: 0 };
+  const origin = { x: 0, z: 0 }, target = { x: 0, z: 1.3 };
+  sampleMeleeStrike(strike, 990, origin, target, () => false);
+  assert.deepEqual(sampleMeleeStrike(strike, 1000, origin, target, () => false, Math.PI),
+    { at: 1000, guard: Math.PI, heading: 0 });
+});
+
 test('reduced motion keeps the contact flash and removes moving shards and camera motion', () => {
   const scene = new Group();
   const reducedMotion = { matches: false };

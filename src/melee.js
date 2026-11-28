@@ -71,24 +71,26 @@ export function sampleMeleeStrike(strike, now, origin, target, blocked, guard, g
       at: time, guard: defense,
       heading: from.x === to.x && from.z === to.z ? heading : Math.atan2(to.x - from.x, to.z - from.z),
     };
+  if (now >= at && sample && sample.at < now && now - sample.at <= maxMeleeSampleGap) {
+    // Reconstruct elapsed contact before replacing a sample, even when this frame is still active.
+    const first = Math.max(at, sample.at);
+    const last = Math.min(now, end - .001);
+    const steps = Math.max(1, Math.ceil((last - first) / 16));
+    for (let i = 0; i <= steps && first <= last; i++) {
+      const time = i === steps ? last : first + (last - first) * i / steps;
+      if (time >= now) break; // The observed endpoint uses the current guard below.
+      const fraction = (time - sample.at) / (now - sample.at);
+      const impact = contact(time, interpolatePoint(sample.origin, origin, fraction),
+        interpolatePoint(sample.target, target, fraction), time < sample.guardUntil ? sample.guard : undefined);
+      if (impact) return impact;
+    }
+  }
   if (now < end) {
     if (now >= at) {
       const impact = contact(now, origin, target, guard);
       if (impact) return impact;
     }
     strike.sample = { at: now, origin: contactPoint(origin), target: contactPoint(target), guard, guardUntil };
-  } else if (sample && now - sample.at <= maxMeleeSampleGap) {
-    // Sample only the portion of the active window that elapsed between these observations.
-    const first = Math.max(at, sample.at);
-    const last = end - .001;
-    const steps = Math.max(1, Math.ceil((last - first) / 32));
-    for (let i = 0; i <= steps; i++) {
-      const time = first + (last - first) * i / steps;
-      const fraction = (time - sample.at) / (now - sample.at);
-      const impact = contact(time, interpolatePoint(sample.origin, origin, fraction),
-        interpolatePoint(sample.target, target, fraction), time < sample.guardUntil ? sample.guard : undefined);
-      if (impact) return impact;
-    }
   }
 }
 
