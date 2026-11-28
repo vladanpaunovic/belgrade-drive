@@ -7,13 +7,14 @@ import { spatialIndex } from './spatial-index.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const decode = points => points.map(([x,z]) => [x/2,z/2]);
+export const elevationBlendWidth = 165;
 
 export function blendElevation(x,z,core,centerHeight,tileHeight) {
   const [west,east,north,south] = core;
   const distance = Math.hypot(Math.max(west-x,0,x-east),Math.max(north-z,0,z-south));
-  if (distance>=165) return tileHeight(x,z);
+  if (distance>=elevationBlendWidth) return tileHeight(x,z);
   if (distance===0) return centerHeight(x,z);
-  return lerp(centerHeight(x,z),tileHeight(x,z),smoothstep(distance,0,165));
+  return lerp(centerHeight(x,z),tileHeight(x,z),smoothstep(distance,0,elevationBlendWidth));
 }
 
 export function rasterSample(data, step, size, left, top) {

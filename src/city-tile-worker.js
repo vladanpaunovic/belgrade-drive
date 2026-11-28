@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTerrain } from './terrain.js';
-import { blendElevation, mapLayer, rasterSample, readTileGeometry } from './city-tile-data.js';
+import { blendElevation, elevationBlendWidth, mapLayer, rasterSample, readTileGeometry } from './city-tile-data.js';
 import { buildCityTile } from './city-tile-mesh.js';
 
 // Material names travel with the geometry. Textures and GPU materials stay on the renderer thread.
@@ -46,9 +46,17 @@ self.onmessage = ({data}) => {
       const [i,j] = k.split('_').map(Number);
       return [k,rasterSample(raster,step,size,i*size,j*size)];
     }));
-    rasters.set(key,tile.height);
-    const height = (x,z) => blendElevation(x,z,core,centerHeight,
-      rasters.get(`${Math.floor(x/size)}_${Math.floor(z/size)}`) ?? tile.height);
+    const east = tile.left+size, south = tile.top+size;
+    const outsideBlend = east <= core[0]-elevationBlendWidth || tile.left >= core[1]+elevationBlendWidth ||
+      south <= core[2]-elevationBlendWidth || tile.top >= core[3]+elevationBlendWidth;
+    const height = (x,z) => {
+      if (x >= tile.left && x < east && z >= tile.top && z < south) {
+        return outsideBlend ? tile.height(x,z) : blendElevation(x,z,core,centerHeight,tile.height);
+      }
+      // Footprints, trees and draped surfaces can extend across the tile boundary.
+      const other = rasters.get(`${Math.floor(x/size)}_${Math.floor(z/size)}`) ?? tile.height;
+      return blendElevation(x,z,core,centerHeight,other);
+    };
     const group = buildCityTile(tile,height,materials,core,step,size,id=>hidden.includes(id));
     const transfers = [];
     const meshes = group.children.map(mesh=>{

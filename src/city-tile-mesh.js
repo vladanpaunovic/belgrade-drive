@@ -3,7 +3,8 @@ import { drapePolygon } from './terrain-paint.js';
 import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
 import { addRealmSurfaces } from './public-realm-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
-import { batch, signedDistance } from './city.js';
+import { batch } from './city.js';
+import { parkInterior } from './park-interior.js';
 import { roadSurface } from './road-surface.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
@@ -118,8 +119,7 @@ function terrainMesh(group, tile, height, materials, core, step, size) {
       const y = height(x, z);
       positions.push(x, y - 0.065, z);
       uv.push(x / 11, z / 11);
-      const inPark = tile.parkIndex.at(x,z).some(rings => signedDistance(x,z,rings[0]) < 0 &&
-        rings.slice(1).every(ring => signedDistance(x,z,ring) >= 0));
+      const inPark = tile.parkIndex.at(x,z).some(rings => parkInterior(rings)(x,z));
       const base = grassColors[Number(y < 38) + Number(y > 95) * 2];
       const land = inPark ? undefined : cover?.(x,z,base);
       const shade = inPark ? forest : land?.shade ?? base;
@@ -498,7 +498,8 @@ function tileTrees(group, tile, height, tree, core, size) {
       positions.push([x,z]);
     }
   }
-  for (const [ring, ...holes] of tile.parks) {
+  for (const rings of tile.parks) {
+    const ring = rings[0], contains = parkInterior(rings);
     const xs = ring.map(point => point[0]), zs = ring.map(point => point[1]);
     const minX = Math.max(tile.left, Math.min(...xs)), maxX = Math.max(...xs);
     const minZ = Math.max(tile.top, Math.min(...zs)), maxZ = Math.max(...zs);
@@ -506,7 +507,7 @@ function tileTrees(group, tile, height, tree, core, size) {
       for (let x = minX + 16; x < maxX; x += 31) {
         const px = x + Math.sin(z*13.63+x*0.51)*10;
         const pz = z + Math.cos(x*2.44+z*3.27)*10;
-        if (signedDistance(px,pz,ring) < -4 && holes.every(hole => signedDistance(px,pz,hole) >= 4)) {
+        if (contains(px,pz,true)) {
           positions.push([px,pz]);
         }
       }

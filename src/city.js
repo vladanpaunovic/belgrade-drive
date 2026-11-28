@@ -28,14 +28,16 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
     }
     if (elevation) {
       for (const [x, y, z] of [a, b, c]) positions.push(x, y + elevation(x, z), z);
-    } else positions.push(...a, ...b, ...c);
-    for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
+    } else positions.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+    const {r,g,b:blue} = color;
+    colors.push(r,g,blue, r,g,blue, r,g,blue);
     if (tile) {
       const horizontal = horizontalTexture || elevation || (a[1] === b[1] && b[1] === c[1]);
       const spanX = Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]);
       const spanZ = Math.max(a[2], b[2], c[2]) - Math.min(a[2], b[2], c[2]);
       const uAxis = horizontal || spanX >= spanZ ? 0 : 2;
-      for (const vertex of [a, b, c]) uv.push(vertex[uAxis] / tile, vertex[horizontal ? 2 : 1] / tile);
+      const vAxis = horizontal ? 2 : 1;
+      uv.push(a[uAxis]/tile,a[vAxis]/tile, b[uAxis]/tile,b[vAxis]/tile, c[uAxis]/tile,c[vAxis]/tile);
     }
   }
 
