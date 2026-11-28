@@ -34,7 +34,9 @@ export function readPlayerProfile(storage) {
     const saved = JSON.parse(storage.getItem(playerProfileKey));
     const name = playerName(saved?.name);
     if (name && validCharacter(saved.character)) {
-      return { name, character: saved.character, carModel: garage.includes(saved.carModel) ? saved.carModel : 'yugo' };
+      const profile = { name, character: saved.character, carModel: garage.includes(saved.carModel) ? saved.carModel : 'yugo' };
+      if (saved.firstRide === 'drive' || saved.firstRide === 'meet') profile.firstRide = saved.firstRide;
+      return profile;
     }
   } catch { /* A blocked or malformed save opens character setup. */ }
 }

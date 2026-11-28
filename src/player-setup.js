@@ -129,7 +129,7 @@ export function createPlayerSetup(assets) {
     if (!validCharacter(character)) return;
     const carModel = firstRun ? car.value : profile.carModel;
     if (!garage.includes(carModel)) return;
-    const next = { name: clean, character, carModel };
+    const next = { name: clean, character, carModel, firstRide: firstRun ? 'drive' : profile.firstRide };
     const changed = !profile || clean !== profile.name || character !== profile.character;
     try {
       localStorage.setItem(playerProfileKey, JSON.stringify(next));
@@ -152,7 +152,20 @@ export function createPlayerSetup(assets) {
 
   return {
     get open() { return dialog.open; },
-    get needsProfile() { return !profile; },
+    get needsIntroduction() { return !profile || Boolean(profile.firstRide); },
+    setFirstRide(stage) {
+      if (!profile?.firstRide || profile.firstRide === stage) return;
+      profile.firstRide = stage;
+      for (const scope of ['localStorage', 'sessionStorage']) {
+        try {
+          const storage = window[scope];
+          const saved = readPlayerProfile(storage);
+          if (saved?.firstRide && saved.name === profile.name && saved.character === profile.character) {
+            storage.setItem(playerProfileKey, JSON.stringify({ ...saved, firstRide: stage }));
+          }
+        } catch { /* Progress still applies for this visit. */ }
+      }
+    },
     choose() {
       if (profile) return Promise.resolve(profile);
       return new Promise(resolve => {

@@ -348,7 +348,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const firstCarMarker = document.getElementById('starter-car-marker');
   const touch = window.matchMedia('(pointer: coarse)');
   let firstDrive = firstVisit;
-  let firstDriveUntil, firstMeeting;
+  let firstDriveUntil;
   const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
   const meleeBlocked = (x, z, radius) => cityWorld.colliderAt(x, z, radius) || scenery.colliderAt(x, z, radius) ||
     multiplayer?.carColliderAt(x, z, radius);
@@ -440,7 +440,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       counterUntil = 0;
       sound.scuffle(down, .66 + force * .11);
       combatFeedback('hurt', guardBroken ? 'Your guard broke' : down ? 'Knocked down' : heavy ? 'Heavy hit taken' : 'Hit taken');
-      if (down) notice('Knocked down. Getting back up…');
+      if (down) notice('Knocked down. Getting back up…', true);
     }
     fightEffect = { kind, at: now, hitAt, heading, force, heavy, guardBroken };
     if (!reducedMotion.matches) holdMeleePose(fightEffect, now, accent);
@@ -607,6 +607,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let time = 0;
   let lastTime;
   let lastNotice = -1;
+  let knockdownNotice = false;
   let skyTrack;
   const spottedEvents = new Set();
 
@@ -643,10 +644,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
   });
 
-  function notice(message) {
+  function notice(message, whileDown = false) {
     ui.notice.textContent = message;
     ui.notice.hidden = false;
     lastNotice = time;
+    knockdownNotice = whileDown;
   }
   let renderWidth, renderHeight;
   function resize() {
@@ -907,7 +909,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       if (own.role !== 'foot') models.push(own.model);
       await Promise.all([cityWorld.prepare(own.x,own.z), ...models.map(model => people.load(model))]);
       if (!stillJoining()) return;
-      firstMeeting = meeting;
+      if (meeting) playerSetup.setFirstRide(meeting.player ? 'meet' : 'drive');
       cityWorld.enter(own.x,own.z);
       navigation.clear();
       tripDistance = 0;
@@ -954,9 +956,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const activity = multiplayer.activityGuide();
     if (firstDrive && multiplayer.ready) {
       firstDriveUntil ??= time + 75;
-      if (role === 'passenger' || Math.abs(state.speed) > 1 || time >= firstDriveUntil) firstDrive = false;
+      if (role === 'passenger' || (role === 'driver' && Math.abs(state.speed) > 1)) {
+        firstDrive = false;
+        playerSetup.setFirstRide(undefined);
+      }
     }
-    const guide = firstDrive && multiplayer.ready && !activity;
+    const guide = firstDrive && multiplayer.ready && time < firstDriveUntil && !activity;
     const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
     const owned = multiplayer.own?.owned;
     if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
@@ -972,7 +977,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       else if (Math.hypot(x - starter.x, z - starter.z) < 3.2) welcomeDetail = `${seatHint} to get in.`;
       else if (firstCarMarker.hidden) welcomeDetail = `Follow the gold marker on the map. ${seatHint} when close.`;
       else welcomeDetail = `Walk to the marked car. ${seatHint} when close.`;
-    } else if (guide && firstMeeting?.player) {
+    } else if (guide && profile.firstRide === 'meet') {
       welcomeTitle = 'Meet your friend';
       welcomeDetail = `Walk to the same parked car. ${seatHint} to take a seat.`;
     } else if (guide) {
@@ -985,7 +990,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const detail = activity?.detail ?? welcomeDetail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
-    if (!ui.notice.hidden && time - lastNotice > 4.5) ui.notice.hidden = true;
+    if (!ui.notice.hidden && (knockdownNotice ? !isDown(performance.now()) : time - lastNotice > 4.5)) ui.notice.hidden = true;
     if (!state.driving) {
       const site = sites.find(site => !visits.visited.has(site.id) && Math.hypot(x - site.visit[0], z - site.visit[1]) < 6);
       if (site) {
@@ -1373,7 +1378,7 @@ async function init() {
     const trackMap = countCompletedLoads(mapFiles.length, fraction => loading.report('map', fraction));
     const sourceModels = createSourceModels();
     const playerSetup = createPlayerSetup(sourceModels);
-    const firstVisit = playerSetup.needsProfile;
+    const firstVisit = playerSetup.needsIntroduction;
     const profileReady = playerSetup.choose();
     const common = ['fountain', 'lamp', 'bench', 'cafe', 'bin', 'planter', 'manhole', 'tree',
       'walker', 'neighbor', 'commuter', 'local', 'rade'];

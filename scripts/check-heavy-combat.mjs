@@ -109,6 +109,10 @@ async function replay(name) {
       if (!qa.state().down) throw Error('Movement opened before recovery');
       qa.key('KeyW', false);
       await wait(1330);
+      const notice = document.getElementById('notice');
+      if (!qa.state().down && !notice.hidden && notice.textContent.startsWith('Knocked down')) {
+        throw Error('The knockdown notice outlasted recovery');
+      }
       const { track } = qa;
       const fell = track.some(frame => frame.tilt > .12);
       if (fell !== (name === 'knockdown') || track.at(-1).tilt > .01 || qa.state().down) {

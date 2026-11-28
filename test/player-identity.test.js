@@ -15,6 +15,14 @@ test('a saved starter car carries into later visits', () => {
   assert.deepEqual(readPlayerProfile(storageWith(profile)), profile);
 });
 
+test('an interrupted first drive survives reload for drivers and invited guests', () => {
+  for (const firstRide of ['drive', 'meet']) {
+    const profile = { ...identity, carModel: 'fica', firstRide };
+    assert.deepEqual(readPlayerProfile(storageWith(profile)), profile);
+  }
+  assert.equal(readPlayerProfile(storageWith({ ...identity, firstRide: 'old' })).firstRide, undefined);
+});
+
 test('older profiles and invalid starter models keep the Yugo without repeating setup', () => {
   const fallback = { ...identity, carModel: 'yugo' };
   assert.deepEqual(readPlayerProfile(storageWith(identity)), fallback);
