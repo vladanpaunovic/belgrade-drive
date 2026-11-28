@@ -1,3 +1,8 @@
+// Horizontal spans in street-tree-atlas.webp. The legacy cards retain their
+// original dimensions after the transparent margins are trimmed.
+export const treeCardSpans = [[0,232],[232,328],[560,208]];
+export const matureCanopyHeight = 8;
+
 export function* urbanTrees(packed, left, top) {
   if (!packed) return;
   const bytes = Uint8Array.from(atob(packed), byte => byte.charCodeAt(0));

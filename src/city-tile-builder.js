@@ -43,8 +43,8 @@ export function restoreCityTile(key, packets, materials) {
     const sphere = new THREE.Sphere(new THREE.Vector3(center.x,center.y,center.z),radius);
     let mesh;
     if (packet.instances) {
-      const [geometry,side,front,shrub] = materials.tree;
-      const material = packet.material==='shrub' ? shrub : packet.material==='treeSide' ? side : front;
+      const [geometry,side,front,shrub,crown] = materials.tree;
+      const material = {shrub,treeSide:side,treeFront:front,matureTree:crown}[packet.material];
       mesh = new THREE.InstancedMesh(geometry,material,0);
       mesh.instanceMatrix = new THREE.InstancedBufferAttribute(packet.instances,16);
       mesh.count = mesh.instanceMatrix.count;

@@ -33,7 +33,8 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   }
   assert.ifError(response.error);
   const materials = Object.fromEntries(response.meshes.map(({material})=>[material,new THREE.MeshBasicMaterial({name:material})]));
-  materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront, materials.shrub];
+  materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0), materials.treeSide, materials.treeFront,
+    materials.shrub, materials.matureTree];
   const tile = readTile(raw,key,size,step);
   tile.storefronts = storefronts[key];
   const center = createTerrain(elevations);
@@ -84,14 +85,16 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
     assert.deepEqual(mesh.geometry.index?.array,expected.geometry.index?.array);
   }
   assert(restored.children.some(mesh => mesh.material.name === 'woodland'));
-  for (const material of [materials.treeSide,materials.treeFront]) {
-    const batch = restored.children.find(mesh => mesh.material === material);
+  const crowns = restored.children.find(mesh => mesh.material === materials.matureTree);
+  assert.equal(crowns.count,2);
+  for (let i=0; i<crowns.count; i++) {
     const treeTransform = new THREE.Matrix4();
-    batch.getMatrixAt(batch.count-1,treeTransform);
+    crowns.getMatrixAt(i,treeTransform);
     const position = new THREE.Vector3(), scale = new THREE.Vector3();
     treeTransform.decompose(position,new THREE.Quaternion(),scale);
     assert.equal(position.x,-2*size+200);
     assert.equal(position.z,425);
+    assert.ok(Math.abs(position.y-height(position.x,position.z)-.04)<1e-5);
     assert.equal(scale.y,13);
     assert.ok(Math.abs(scale.x-8.5)<1e-5);
   }

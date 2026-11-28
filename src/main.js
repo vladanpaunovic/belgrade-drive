@@ -42,6 +42,7 @@ import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
 import { spawn, initialHeading } from './route.js';
 import { dressStreets } from './street-dressing.js';
+import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
 import { vehicleSpecs } from './vehicles.js';
@@ -161,7 +162,7 @@ function loadMaterials(renderer, scene, onProgress) {
     museumVasina: 'landmarks/museum-vasina.jpg', mural: 'landmarks/zmaj-jovina-mural.jpg',
     photographed: 'landmarks/stari-grad-frontages.webp',
     ...Object.fromEntries(photoSheets.map(sheet => [sheet.key, sheet.file])),
-    treeSide: 'tree-0.webp', treeFront: 'tree-1.webp',
+    treeAtlas: 'street-tree-atlas.webp',
     linden: 'linden-branch.webp',
     parkShrub: 'park-shrub.webp', parkBloom: 'park-bloom.webp',
     fortressStone: 'fortress-stone.jpg', fortressStoneNormal: 'fortress-stone-normal.jpg',
@@ -204,6 +205,13 @@ function loadMaterials(renderer, scene, onProgress) {
     renderer.initTexture(texture);
     track();
   }));
+  ['treeSide','treeFront','matureTree'].forEach((key,i) => {
+    const [left,width] = treeCardSpans[i];
+    const card = textures.treeAtlas.clone();
+    card.offset.x = left/768;
+    card.repeat.x = width/768;
+    textures[key] = card;
+  });
   async function refine(models) {
     let worker;
     let workerFailures = 0;

@@ -6,6 +6,7 @@ import { addStorefronts } from './shopfronts.js';
 import { streetFurniture } from './street-furniture.js';
 import { stops } from './route.js';
 import { landscapeAcademicPark } from './park-landscape.js';
+import { treeCardSpans } from './urban-canopy.js';
 import { cafePoint, cafeSeats } from './cafe-props.js';
 import { spatialIndex } from './spatial-index.js';
 
@@ -234,7 +235,8 @@ function lindenCrown(map, time, wind) {
 function makeTrees(scene, model, cards, linden, positions) {
   const height = 4.55;
   const hiPieces = piecesFor(model, height);
-  const lowPieces = cards.map((map, i) => foliageCard(4.91, 4.91, map, i * Math.PI / 2, height / 2, 0.43));
+  const lowPieces = cards.map((map, i) =>
+    foliageCard(4.91 * treeCardSpans[i][1]/384, 4.91, map, i * Math.PI / 2, height / 2, 0.43));
   const time = { value: 0 };
   const wind = { value: new THREE.Vector2() };
   const crown = [lindenCrown(linden, time, wind)];

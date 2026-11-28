@@ -13,10 +13,11 @@ import zemunFrontages from './zemun-frontages.json' with {type:'json'};
 import townFrontages from './town-frontages.json' with {type:'json'};
 import { surcinRoadside, addOverheadWires } from './surcin-roadside.js';
 import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
-import { urbanTrees } from './urban-canopy.js';
+import { matureCanopyHeight, treeCardSpans, urbanTrees } from './urban-canopy.js';
 import { addWoodland, woodlandMaterial } from './woodland.js';
 
 const { lerp } = THREE.MathUtils;
+const stockCrownWidths = [226,322];
 const color = hex => new THREE.Color(hex);
 const wallColors = ['#ded7c6', '#d2c6b7', '#dfc5af', '#cbd0cd', '#ccc9bb', '#d7bba3', '#e0dbcd'].map(color);
 const roofColors = ['#c47d5b', '#bc785d', '#a27a64', '#827873', '#ac684b'].map(color);
@@ -112,6 +113,7 @@ export function cityMaterials(textures, wetness) {
       new THREE.MeshLambertMaterial({ map: textures.treeSide, side: THREE.DoubleSide, alphaTest: 0.48 }),
       new THREE.MeshLambertMaterial({ map: textures.treeFront, side: THREE.DoubleSide, alphaTest: 0.48 }),
       new THREE.MeshLambertMaterial({ map: textures.parkShrub, side: THREE.DoubleSide, alphaTest: 0.47 }),
+      new THREE.MeshLambertMaterial({ map: textures.matureTree, side: THREE.DoubleSide, alphaTest: 0.48 }),
     ],
   };
 }
@@ -620,7 +622,7 @@ function roadMeshes(group, tile, height, materials, core, step) {
 }
 
 function tileTrees(group, tile, height, tree, core, size) {
-  const [geometry, side, front, shrubMaterial] = tree;
+  const [geometry, side, front, shrubMaterial, crownMaterial] = tree;
   const [west, east, north, south] = core;
   const positions = [...tile.trees];
   // The narrow roadside tree stands between the mapped footway and Vojvođanska in the geolocated street photo.
@@ -697,20 +699,35 @@ function tileTrees(group, tile, height, tree, core, size) {
   }
   const filtered = positions.filter(outsideCore);
   if (!filtered.length) return;
-  const billboards = [new THREE.InstancedMesh(geometry, side, filtered.length),new THREE.InstancedMesh(geometry, front, filtered.length)];
-  for (const [index,[x,z,yard,canopyHeight,canopyWidth]] of filtered.entries()) {
+  const matureCount = filtered.filter(tree => tree[3] >= matureCanopyHeight).length;
+  const looseCount = filtered.length-matureCount;
+  const billboards = looseCount ? [side,front].map(material=>new THREE.InstancedMesh(geometry,material,looseCount)) : [];
+  const crowns = matureCount ? new THREE.InstancedMesh(geometry,crownMaterial,matureCount*2) : null;
+  let matureIndex = 0, looseIndex = 0;
+  for (const [x,z,yard,canopyHeight,canopyWidth] of filtered) {
     const hash = Math.sin(x * 12.79 + z * 16.3);
+    const mature = canopyHeight >= matureCanopyHeight;
     const scale = canopyHeight ?? (yard === 4 ? 15.2 : yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
       lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5));
-    matrix.scale.set(canopyWidth ?? scale * (yard === 4 ? .27 : yard === 3 ? .92 : .82),scale,scale);
-    matrix.position.set(x,height(x,z)+.04,z);
+    const width = scale * (yard === 4 ? .27 : yard === 3 ? .92 : .82);
+    // Short measured trees use the stock silhouette with its clear margins measured out.
+    const shortMeasured = canopyHeight && !mature;
+    const cardHeight = shortMeasured ? scale*384/356 : scale;
+    matrix.position.set(x,height(x,z)+.04-(shortMeasured ? cardHeight*14/384 : 0),z);
     for (let i = 0; i < 2; i++) {
+      const cardWidth = treeCardSpans[i][1];
+      const placedWidth = mature ? canopyWidth : shortMeasured ?
+        canopyWidth*cardWidth/stockCrownWidths[i] : width*cardWidth/384;
+      matrix.scale.set(placedWidth,cardHeight,scale);
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
       matrix.updateMatrix();
-      billboards[i].setMatrixAt(index,matrix.matrix);
+      if (mature) crowns.setMatrixAt(matureIndex++,matrix.matrix);
+      else billboards[i].setMatrixAt(looseIndex,matrix.matrix);
     }
+    if (!mature) looseIndex++;
   }
   group.add(...billboards);
+  if (crowns) group.add(crowns);
 }
 
 export function buildCityTile(tile, height, materials, core, step, size, hasLandmark) {

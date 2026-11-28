@@ -32,6 +32,8 @@ PAD = 16
 CELL = 24
 STAND_RADIUS = [0, 6.5, 10.5, 15]
 SPORTS = [('leisure', kind) for kind in ('pitch', 'playground', 'track', 'golf_course')]
+MATURE_HEIGHT = 8
+TRUNK_CLEARANCE = .75
 
 
 def read(path):
@@ -89,7 +91,7 @@ def polygon(rings):
 
 
 def scenery(raw, x, z, size):
-    buildings, homes, roads, streets, blocked, planted = [], [], [], [], [], []
+    buildings, homes, roads, streets, blocked, planted, low_clearances = [], [], [], [], [], [], []
     for meters, _, ring, *details in raw['buildings']:
         shape = polygon([ring])
         buildings.append(shape)
@@ -102,14 +104,44 @@ def scenery(raw, x, z, size):
         form = details[1] if len(details) > 1 else 0
         if mode == 0 and width >= 3.5 and not layer and not elevated and not form & 64:
             streets.append(line)
-        roads.append(line.buffer(width/2 + (2.4 if mode == 0 else .6)))
+        if mode == 1 and not layer and not elevated:
+            low_clearances.append(line.buffer(width/2+.6))
+        elif mode == 0 and not layer and not elevated:
+            roads.append(line.buffer(width/2))
+            low_clearances.append(line.buffer(width/2+2.4))
+        else:
+            roads.append(line.buffer(width/2+(2.4 if mode == 0 else .6)))
     realm = raw.get('realm', {})
     for kind, rings in realm.get('surfaces', []):
         if kind in (0, 1, 4, 5):
             blocked.append(polygon(rings))
     blocked.extend(polygon(rings) for _, rings in realm.get('parkingBays', []))
+    for qx, qz, heading, _, *style in realm.get('parking', []):
+        angle = math.radians(heading)
+        c, s = math.cos(angle), math.sin(angle)
+        paint = style[0] if style else 0
+        half_width, half_length = [(1.1,2.55),(1.3,2.6),(1.25,3.1)][paint]
+        blocked.append(Polygon([(qx/4+c*u+s*v, qz/4-s*u+c*v)
+                                for u,v in ((-half_width,-half_length),(half_width,-half_length),
+                                            (half_width,half_length),(-half_width,half_length))]))
+    # Curb parking offsets the footway on this side of the road segment.
+    for road, vertex, side, start, end, depth, *_ in realm.get('curbParking', []):
+        width, _, _, _, coords, *_ = raw['roads'][road]
+        a, b = np.asarray(coords[vertex:vertex+2])/2
+        tangent = b-a
+        length = math.hypot(*tangent)
+        if not length:
+            continue
+        tangent /= length
+        normal = np.array([-tangent[1],tangent[0]])*side
+        first = a+tangent*max(0,start/4)+normal*width/2
+        last = a+tangent*min(length,end/4)+normal*width/2
+        edge = normal*depth/20
+        parking = Polygon([first,last,last+edge,first+edge])
+        blocked.append(parking)
+        low_clearances.append(parking.buffer(2.4))
     for _, coords, *_ in realm.get('barriers', []):
-        blocked.append(LineString(np.asarray(coords)/2).buffer(.5))
+        low_clearances.append(LineString(np.asarray(coords)/2).buffer(.5))
     for rings in raw['water'] + raw['parks']:
         blocked.append(polygon(rings))
     for field in ('trees', 'treeRows'):
@@ -135,7 +167,7 @@ def scenery(raw, x, z, size):
             else:
                 for point, tier in zip(points(cx+8+seed%9, cz+8+(seed>>8)%9), values[rows,cols]):
                     blocked.append(point.buffer(STAND_RADIUS[tier]))
-    return buildings, homes, roads, streets, blocked, planted, ground
+    return buildings, homes, roads, streets, blocked, planted, low_clearances, ground
 
 
 def unpack(packed, width, bits=2):
@@ -193,14 +225,16 @@ def fit(candidates, x, z, size, neighbour, protected, cover, coverage):
         return candidates
     samples = points(candidates[:,0]+x, candidates[:,1]+z)
     radius = candidates[:,3]/4
-    indexes = [STRtree([feature for tile in neighbour for feature in tile[i]]) for i in range(6)]
-    buildings, homes, roads, streets, blocked, planted = indexes
+    indexes = [STRtree([feature for tile in neighbour for feature in tile[i]]) for i in range(7)]
+    buildings, homes, roads, streets, blocked, planted, low_clearances = indexes
     allowed = np.zeros(len(samples), dtype=bool)
     # Tagged housing and house-sized unclassified footprints anchor the street envelope.
     allowed[query(streets, samples, 68)] = True
     nearby = np.bincount(query(homes, samples, 83), minlength=len(samples))
     allowed &= nearby >= 3
-    for index, margin in ((buildings,radius+1.4), (roads,radius+.25), (blocked,radius),
+    # Mature silhouettes keep foliage above footways and fences while the trunk stays outside both.
+    low_margin = np.where(candidates[:,2] >= MATURE_HEIGHT, TRUNK_CLEARANCE, radius+.25)
+    for index, margin in ((buildings,radius+1.4), (roads,radius+.25), (low_clearances,low_margin), (blocked,radius),
                           (planted,radius+4), (protected,radius)):
         active = np.flatnonzero(allowed)
         allowed[active[query(index,samples[active],margin if np.isscalar(margin) else margin[active])]] = False
@@ -274,7 +308,7 @@ def main():
             return item, np.empty((0,4), dtype=int)
         neighbours = [tile(a,b)[0] for a in range(i-1,i+2) for b in range(j-1,j+2) if (a,b) in keys]
         height = window(args.cache, x,z,size)
-        return item, fit(crowns(height), x,z,size,neighbours,protected,here[6],None if inside else coverage)
+        return item, fit(crowns(height), x,z,size,neighbours,protected,here[7],None if inside else coverage)
 
     items = [key for key,value in keys.items() if value in selected]
     with ThreadPoolExecutor(args.jobs) as executor:

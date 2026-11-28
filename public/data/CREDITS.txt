@@ -155,6 +155,7 @@ Street frontage photographs (CC BY-SA 4.0)
 
 Street furniture and vegetation (Poly Haven, CC0 1.0)
 Optimized models. The two distant-tree textures were baked from Tree Small 02.
+The street-tree atlas trims those cards and adds a mature canopy card made from the Tree Small 02 trunk and the game’s linden foliage.
 - https://polyhaven.com/a/street_lamp_01
 - https://polyhaven.com/a/painted_wooden_bench
 - https://polyhaven.com/a/outdoor_table_chair_set_01
