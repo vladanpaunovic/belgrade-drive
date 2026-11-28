@@ -104,6 +104,27 @@ try {
       };
     }
   });
+  if (stream) await page.addInitScript(() => {
+    const draws = window.replayTileDraws = new Map();
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail: scene}) => {
+      if (!scene.isScene) return;
+      scene.addEventListener('childadded', ({child}) => {
+        const match = /^Belgrade tile (-?\d+_-?\d+)$/.exec(child.name);
+        if (!match) return;
+        const meshes = child.children.filter(object => object.isMesh);
+        // Restore the original render hooks as soon as any mesh in this tile is drawn.
+        const original = meshes.map(mesh => mesh.onAfterRender);
+        meshes.forEach((mesh, index) => {
+          mesh.onAfterRender = function(...args) {
+            if (!draws.has(match[1])) draws.set(match[1], performance.now());
+            meshes.forEach((entry, i) => { entry.onAfterRender = original[i]; });
+            original[index].apply(this, args);
+          };
+        });
+      });
+    });
+  });
   if (fullRoute) await page.addInitScript(() => {
     const counts = {Buffer:0,Texture:0};
     window.replayResources = counts;
@@ -213,6 +234,9 @@ try {
           const renderCpu = window.replayRenderCpu.filter(([at]) => at >= first && at <= now)
             .map(([, ms]) => ms).sort((a,b) => a-b);
           const resources = performance.getEntriesByType('resource');
+          const fetchedTiles = resources.filter(r => r.startTime >= first)
+            .map(r => /\/data\/city\/(-?\d+_-?\d+)\.json$/.exec(r.name)?.[1]).filter(Boolean);
+          const drawnTiles = fetchedTiles.filter(key => window.replayTileDraws?.get(key) >= first);
           const longFrames = performance.getEntriesByType('long-animation-frame')
             .filter(f=>f.startTime>=first).sort((a,b)=>b.duration-a.duration).slice(0,3);
           const blocking = longFrames.map(f=>({start:f.startTime,ms:Math.round(f.duration),scripts:f.scripts
@@ -220,7 +244,7 @@ try {
           resolve({frames:frames.length,fps:+(1000*frames.length/(now-first)).toFixed(1),
             p95Ms:pct(.95),p99Ms:pct(.99),maxMs:pct(1),over50ms:frames.filter(t=>t>50).length,
             renderCpuP50Ms:percentile(renderCpu,.5),renderCpuP95Ms:percentile(renderCpu,.95),renderCpuSamples:renderCpu.length,
-            streamedTiles:resources.filter(r=>r.startTime>=first && /\/data\/city\/-?\d+_-?\d+\.json$/.test(r.name)).length,
+            streamedTiles:fetchedTiles.length, drawnStreamedTiles:drawnTiles,
             blocking,worstStalls:stalls.sort((a,b)=>b.ms-a.ms),streets:[...streets],
             heapMB:Math.round(performance.memory.usedJSHeapSize/1048576),
             transferredBytes:resources.filter(r=>r.startTime>=first).reduce((sum,r)=>sum+r.transferSize,0),
@@ -239,7 +263,7 @@ try {
       console.log(JSON.stringify({browser:browser.version(),profile:mobile?'phone viewport':'desktop',
         ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(routeMeters),...result}));
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
-      if (stream) assert(result.streamedTiles > 0, 'Replay never requested a new city tile');
+      if (stream) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
       if (process.env.MAX_FRAME_MS) assert(result.maxMs<=Number(process.env.MAX_FRAME_MS),
         `Slowest frame was ${result.maxMs} ms (budget ${process.env.MAX_FRAME_MS} ms)`);
     }
