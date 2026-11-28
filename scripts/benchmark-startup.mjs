@@ -72,6 +72,11 @@ try {
       }}}));
       await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*',
         route => route.fulfill({status: 503, body: ''}));
+      let modelRequests = 0;
+      if (process.env.RESET_MODEL === '1') {
+        await page.route('**/models/people/caci.glb.gz', route =>
+          ++modelRequests === 1 ? route.abort('connectionreset') : route.continue());
+      }
       const [x, z] = spawn;
       const own = {x, z, h: initialHeading, car: 0, owned: 0, role: 'foot', model: 'yugo', garageModel: 'yugo',
         ack: 0, speed: 0, vx: 0, vz: 0};
@@ -137,6 +142,7 @@ try {
         ]);
         assert(await page.locator('#city-map').evaluate(dialog => dialog.open));
       }
+      if (process.env.RESET_MODEL === '1') assert.equal(modelRequests, 2, 'Interrupted model was retried once');
       assert.deepEqual(errors, []);
 
       const result = await page.evaluate(diagnostics => {

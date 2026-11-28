@@ -68,24 +68,34 @@ const plateMounts = {
 };
 const originalPlateMaterials = new Set(['LicenseWhite', 'LicenseYellow', 'gt_license']);
 
-async function unpackModel(response) {
-  // Fetch already decodes HTTP Content-Encoding.
-  if (response.headers.get('content-encoding') === 'gzip') return response.arrayBuffer();
-  if (typeof DecompressionStream === 'function') {
-    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+async function fetchModelBytes(url, retry = true) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
+    return await response.arrayBuffer();
+  } catch (error) {
+    // Fetch and body reads reject with TypeError when the connection resets.
+    if (!retry || !(error instanceof TypeError)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    return fetchModelBytes(url, false);
   }
-  const [{ gunzipSync }, bytes] = await Promise.all([
-    import('three/addons/libs/fflate.module.js'), response.arrayBuffer(),
-  ]);
-  return gunzipSync(new Uint8Array(bytes)).buffer;
 }
 
 async function loadGLTF(file) {
   const url = `${import.meta.env.BASE_URL}models/${file}`;
-  if (!file.endsWith('.gz')) return loader.loadAsync(url);
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`Could not load ${file}: ${response.status}`);
-  return loader.parseAsync(await unpackModel(response), THREE.LoaderUtils.extractUrlBase(url));
+  let bytes = await fetchModelBytes(url);
+  const header = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 2));
+  // Some hosts decode a .gz response in HTTP. Inspect the delivered bytes.
+  if (header[0] === 0x1f && header[1] === 0x8b) {
+    if (typeof DecompressionStream === 'function') {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes = await new Response(stream).arrayBuffer();
+    } else {
+      const { gunzipSync } = await import('three/addons/libs/fflate.module.js');
+      bytes = gunzipSync(new Uint8Array(bytes)).buffer;
+    }
+  }
+  return loader.parseAsync(bytes, THREE.LoaderUtils.extractUrlBase(url));
 }
 
 export async function loadModel(file) {
@@ -99,10 +109,15 @@ export async function loadActor(file) {
 
 export async function loadSourceModels(onProgress) {
   const track = countCompletedLoads(Object.keys(files).length + 1, onProgress);
-  const jobs = Object.entries(files).map(async ([type, file]) => {
-    const gltf = await loadGLTF(file);
-    return track([type, file.startsWith('people/') ? { scene: gltf.scene, clips: gltf.animations, gait: gaitSpeeds[type] } : gltf.scene]);
-  });
+  const assets = {};
+  const pending = Object.entries(files).values();
+  async function loadNext() {
+    for (const [type, file] of pending) {
+      const gltf = await loadGLTF(file);
+      assets[type] = file.startsWith('people/') ? { scene: gltf.scene, clips: gltf.animations, gait: gaitSpeeds[type] } : gltf.scene;
+      track();
+    }
+  }
   const vehicleWear = new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/old-car-weathering.webp`).then(texture => {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = 4;
@@ -111,8 +126,9 @@ export async function loadSourceModels(onProgress) {
     console.warn('Car weathering texture unavailable', error);
     return null;
   });
-  jobs.push(vehicleWear.then(texture => track(['carWearTexture', texture])));
-  return Object.fromEntries(await Promise.all(jobs));
+  const [wear] = await Promise.all([vehicleWear.then(track), ...Array.from({length: 6}, loadNext)]);
+  assets.carWearTexture = wear;
+  return assets;
 }
 
 function groundModel(model, { width, length, height } = {}) {
