@@ -29,6 +29,10 @@ The two-client run used the regular browser controls, the real room simulation a
 
 ## Reproduce
 
+Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium browser installed for an automated two-client replay. It starts its own local room, verifies all four PvP outcomes, and tests a 106 ms hitch in both directions of NPC combat. The incoming heavy must still break a held guard with reduced motion enabled. The result for each encounter prints to the terminal.
+
+### Interactive replay
+
 1. Run `node scripts/check-heavy-combat.mjs` from the repo root. Open `http://localhost:5338/?side=a` and `http://localhost:5338/?side=b` in separate browser profiles, ideally at 960 × 600. Wait for `combatQA.ready()` and `combatQA.state().targets === 1` on both.
 2. Before each PvP phase, run `await fetch('/__combat', {method:'POST'})` to restore the marked positions. Wait for the players to settle. In B start `window.trial = combatQA.replay('break')` without awaiting it, then start the same phase in A. Inspect `await trial` in each tab and `await fetch('/__combat').then(r => r.json())` for room timings. Repeat with `clean`, `miss`, and `counter`. The miss sequence times the return against the heavy’s contact window.
 3. Close B. When A has zero player targets, reload A and run `await combatQA.replay('hitch')`. For the NPC guard break, reload A with `&reduce=1` and run `await combatQA.replay('reduced')`.

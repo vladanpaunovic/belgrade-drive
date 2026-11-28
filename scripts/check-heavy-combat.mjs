@@ -4,7 +4,8 @@ import { WebSocketServer } from 'ws';
 import { createSharedCity } from '../server/multiplayer/city.js';
 import { createCityCollision } from '../server/multiplayer/map.js';
 
-const port = Number(process.env.COMBAT_PORT ?? 5338);
+const automated = process.argv.includes('--run');
+const port = Number(process.env.COMBAT_PORT ?? (automated ? 0 : 5338));
 const latency = 50;
 const poses = [{ x: 166.1, z: 65 }, { x: 166.38, z: 65.90 }];
 for (const [i, from] of poses.entries()) {
@@ -20,7 +21,7 @@ map.spawnNear = (_x, _z, foot) => foot ? { ...poses[side] } : undefined;
 const city = createSharedCity({ map, trafficEnabled: false });
 const start = Date.now();
 const elapsed = () => Date.now() - start;
-setInterval(() => city.tick(), 1000 / 30);
+const ticks = setInterval(() => city.tick(), 1000 / 30);
 
 async function replay(name) {
   const qa = window.combatQA;
@@ -45,13 +46,12 @@ async function replay(name) {
   }
   try {
     if (name === 'hitch' || name === 'reduced') {
-      if (!qa.placeNpc(name === 'reduced')) throw Error('No ambient actor available');
+      await until(() => qa.placeNpc(name === 'reduced'));
+      const firstFrame = qa.frames.length;
+      qa.hitch = true;
       if (name === 'hitch') {
-        const firstFrame = qa.frames.length;
-        qa.hitch = true;
         tap('KeyL');
         await feedback('Heavy hit');
-        if (!qa.frames.slice(firstFrame).includes(106)) throw Error('Hitch was not injected');
       } else {
         qa.key('KeyK', true);
         await feedback('Your guard broke');
@@ -62,6 +62,7 @@ async function replay(name) {
         }
         await until(() => qa.state().guard);
       }
+      if (!qa.frames.slice(firstFrame).includes(106)) throw Error('Hitch was not injected');
     } else if (!student) {
       tap(name === 'counter' ? 'KeyJ' : 'KeyL');
       if (name !== 'counter') qa.key('KeyK', true);
@@ -161,6 +162,11 @@ const server = await createServer({
       ` }];
     },
     transform(source, id) {
+      if (id.endsWith('/src/npc-melee.js')) {
+        const notify = 'onSwing?.(heavy);';
+        assert(source.includes(notify));
+        return source.replace(notify, `if (heavy) window.combatQA.npcContactAt = fight.strike.at; ${notify}`);
+      }
       if (id.endsWith('/src/multiplayer.js')) {
         const marker = 'return new URL(path, location.href.replace(/^http/,\'ws\')).href;';
         assert(source.includes(marker));
@@ -201,7 +207,7 @@ const server = await createServer({
         }).observe(combatResult, { attributes: true, childList: true });
         ${marker}`)
         .replace('function loop(now) {', `function loop(now) {
-          const due = localStrike?.at;
+          const due = localStrike?.at ?? combatQA.npcContactAt;
           const hitch = combatQA.hitch && due !== undefined && due - now >= 5 && due - now < 28;
           if (hitch) { combatQA.hitch = false; now = due - 5; }`)
         .replace('const frameGap = now - (lastTime ?? now);', `
@@ -219,4 +225,47 @@ const server = await createServer({
   }],
 });
 await server.listen();
-console.log(`Combat QA listening on http://localhost:${port}/?side=a and /?side=b`);
+const url = `http://127.0.0.1:${server.httpServer.address().port}`;
+if (!automated) {
+  console.log(`Combat QA listening on ${url}/?side=a and /?side=b`);
+} else {
+  let browser;
+  try {
+    const { chromium } = await import('playwright-core');
+    browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] });
+    const open = () => browser.newPage({ viewport: { width: 960, height: 600 } });
+    const [a,b] = await Promise.all([open(),open()]);
+    const errors = [];
+    for (const page of [a,b]) page.on('pageerror', error => errors.push(error.message));
+    const ready = (page, targets) => page.waitForFunction(count =>
+      window.combatQA?.ready() && combatQA.state().targets === count, targets, { timeout: 45000 });
+    const play = (page, phase) => page.evaluate(name => combatQA.replay(name), phase);
+    await Promise.all([a.goto(url+'/?side=a'),b.goto(url+'/?side=b')]);
+    await Promise.all([ready(a,1),ready(b,1)]);
+    for (const phase of ['break','clean','miss','counter']) {
+      await fetch(url+'/__combat',{method:'POST'});
+      // Let the clients receive the reset and finish the preceding animation.
+      await a.waitForTimeout(1750);
+      await Promise.all([play(b,phase),play(a,phase)]);
+      const impacts = events.filter(e => e.to === 0 && e.t === 'impact');
+      if (phase === 'break') assert(impacts[0]?.guardBroken && impacts[1]?.blocked);
+      if (phase === 'clean') assert(impacts[0]?.heavy && !impacts[0].guardBroken && impacts[1]?.blocked);
+      if (phase === 'miss') assert(events.some(e => e.t === 'miss') && impacts.length === 1 && !impacts[0].blocked);
+      if (phase === 'counter') assert(impacts[0]?.blocked && impacts[1]?.counter);
+      console.log(JSON.stringify({ phase, impacts }));
+    }
+    await b.close();
+    for (const phase of ['hitch','reduced']) {
+      await a.goto(url+'/?side=a'+(phase === 'reduced' ? '&reduce=1' : ''));
+      await ready(a,0);
+      const { history,frames,impact } = await play(a,phase);
+      console.log(JSON.stringify({ phase,history,frames,impact }));
+    }
+    assert.deepEqual(errors,[]);
+  } finally {
+    await browser?.close();
+    clearInterval(ticks);
+    sockets.close();
+    await server.close();
+  }
+}

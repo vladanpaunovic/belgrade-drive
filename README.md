@@ -25,9 +25,9 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - **E** to take a seat or get out of a stopped car
 - **G** looks at a nearby player or opens the invite panel if there’s nobody nearby.
 - **H** or **Talk** plays a voiced Serbian remark from your character. Nearby players hear it and see a subtitle.
-- On foot, face a nearby pedestrian, café patron, or player and press **J** or tap **Punch**. Komšija hits hardest and takes longest to recover. Ćaci throws a wide hook, and Student throws a quicker, lighter straight. NPCs fight back. Four hits cause a brief knockdown.
+- On foot, face a nearby pedestrian, café patron, or player and press **J** or tap **Punch**. Komšija hits hardest and takes longest to recover. Ćaci throws a wide hook, and Student throws a quicker, lighter straight. NPCs fight back. Four quick hits in succession cause a brief knockdown.
 - Hold **K** or **Guard** while facing the attacker to block. Release and punch the same attacker right after a block for a faster, stronger counter.
-- Press **L** or tap **Heavy** to break a frontal guard. Heavy strikes have shorter reach and slow your movement through wind-up and recovery. When you see a heavy wind-up, step clear or interrupt it with a quick punch.
+- Press **L** or tap **Heavy** to break a frontal guard and recover ahead of the defender. An unguarded heavy counts as two hits toward knockdown. Heavy strikes have shorter reach and slow your movement through wind-up and recovery. When you see a heavy wind-up, step clear or interrupt it with a quick punch.
 - Watch for the raised fist. A swing commits the attacker to a direction and slows their footwork during the wind-up. Strafe while guarding or step clear and close in during recovery. The contact flash marks hits in gold, blocks in ice blue, counters in mint, heavy hits in orange, guard breaks in violet, and knockdowns in coral. Reduced motion keeps the flash and feedback text and disables the particle motion, pose hold, and camera nudge.
 - Land a hit and a uniformed officer responds when there’s a clear approach. If the officer reaches you, fighting pauses for four seconds. Nearby players see the police response to player fights.
 - At Stari Grad’s café terraces, patrons sit and chat over coffee. Some smoke, and their cigarette smoke drifts with the wind.
