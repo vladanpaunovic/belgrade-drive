@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { polygonCollider, signedDistance, staticColliders } from './city.js';
 import { createCityBillboards } from './city-billboards.js';
 import { createCityLandmarks } from './city-landmarks.js';
-import { cityMaterials } from './city-tile-mesh.js';
+import { buildingMeshes, cityMaterials } from './city-tile-mesh.js';
 import { findDispatchRoute } from './dispatch-route.js';
 import { vehiclePlacement } from './terrain.js';
 import { addZemunFortress, zemunFortressPoint, zemunWallFootprints } from './zemun-fortress.js';
@@ -126,11 +126,6 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       return response.json();
     }).then(async data=>{
       if (!active(key)) return;
-      const landmarkReady = landmarks.prepare(key);
-      if (landmarkReady) {
-        await landmarkReady;
-        if (!active(key)) return;
-      }
       const neighbours = Array.from(tiles.values(), t=>[t.key,t.heightData]);
       const hidden = [...new Set(data.buildings.map(row=>row[3]).filter(id=>id && landmarks.has(id)))];
       const {meshes,mini} = await build({key,raw:data,neighbours,hidden});
@@ -147,7 +142,16 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
         for (const ring of zemunWallFootprints) tile.buildingIndex.insert(polygonCollider(ring),ring,3);
         addZemunFortress(tile.group,elevation,materials);
       }
-      landmarks.show(key,elevation);
+      // Keep the street playable while the optional Gardoš scan downloads.
+      let fallback;
+      if (hidden.includes('gardos')) {
+        fallback = new THREE.Group();
+        fallback.name = 'Mapped Gardoš footprint';
+        buildingMeshes(fallback, { buildings: tile.buildings.filter(b => b.landmark === 'gardos'),
+          roadIndex: tile.roadIndex }, elevation, materials, () => false);
+        tile.group.add(fallback);
+      }
+      landmarks.show(key,elevation,fallback);
       billboards.add(key,tile.group,elevation);
       freezeStaticTransforms(tile.group);
       scene.add(tile.group);

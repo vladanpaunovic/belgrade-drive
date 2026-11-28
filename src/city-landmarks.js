@@ -69,7 +69,7 @@ export function createCityLandmarks(scene, tileKey, textures) {
   const templates = new Map();
   const gardos = sites.find(site => site.id === 'gardos');
   const gardosTile = tileKey(...gardos.point);
-  let gardosRequest, gardosAvailable = false;
+  let gardosRequest, currentFallback, scan;
 
   function register(site, model) {
     if (site.yaw !== undefined) model.rotation.y = site.yaw;
@@ -88,17 +88,26 @@ export function createCityLandmarks(scene, tileKey, textures) {
   }
 
   return {
-    prepare(key) {
-      if (key !== gardosTile) return;
-      // Keep the mapped building if the scan fails, and only attach the scan to an active tile.
-      return gardosRequest ??= loadGardos().then(model => {
-        if (!model) return;
-        register(gardos, model);
-        gardosAvailable = true;
-      });
-    },
-    has: id => id === 'gardos' ? gardosAvailable : Object.hasOwn(registry, id),
-    show(key, height) {
+    has: id => id === 'gardos' || Object.hasOwn(registry, id),
+    show(key, height, fallback) {
+      if (key === gardosTile && fallback) {
+        currentFallback = fallback;
+        gardosRequest ??= loadGardos();
+        gardosRequest.then(model => {
+          if (!model) {
+            gardosRequest = undefined;
+            return;
+          }
+          if (currentFallback !== fallback) return;
+          scan = model;
+          const [x,z] = gardos.point;
+          scan.name = gardos.name;
+          scan.position.set(x,height(x,z),z);
+          if (!scan.parent) scene.add(scan);
+          scan.visible = true;
+          fallback.visible = false;
+        });
+      }
       for (const {point:[x,z],model} of byTile.get(key) ?? []) {
         model.position.set(x, height(x,z), z);
         model.visible = true;
@@ -106,6 +115,10 @@ export function createCityLandmarks(scene, tileKey, textures) {
       }
     },
     hide(key) {
+      if (key === gardosTile) {
+        currentFallback = undefined;
+        if (scan) scan.visible = false;
+      }
       for (const {model} of byTile.get(key) ?? []) model.visible = false;
     },
   };

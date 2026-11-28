@@ -121,7 +121,8 @@ function loadMaterials(renderer, scene, onProgress) {
   }).then(track);
   const textures = {};
   const images = Object.entries(names).map(([key, file]) => new Promise((resolve, reject) => {
-    const texture = loader.load(texturePath + file, resolve, undefined, reject);
+    const texture = loader.load(texturePath + file, resolve, undefined, cause =>
+      reject(new Error(`Could not load texture ${file}`, { cause })));
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     if (!key.endsWith('Normal')) texture.colorSpace = THREE.SRGBColorSpace;

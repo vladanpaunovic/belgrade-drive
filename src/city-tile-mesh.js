@@ -104,7 +104,7 @@ function fill(layer, rings, y, shade) {
   }
 }
 
-function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLandmark) {
+export function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const facades = facadeBatch();
