@@ -5,7 +5,7 @@ import {createCityCollision} from '../server/multiplayer/map.js';
 import {furnitureFootprints} from '../src/street-fixtures.js';
 import {readTile} from '../src/city-tile-data.js';
 import {showNearbyStreetMeshes} from '../src/city-street-mesh.js';
-import {facadeProfile} from '../src/streamed-facades.js';
+import {facadeLayout,facadeProfile} from '../src/streamed-facades.js';
 
 test('mapped city stops remain solid as their street meshes leave the viewing range',()=>{
   const map=createCityCollision();
@@ -73,6 +73,16 @@ test('street façades retain building scale and distinguish low-rise districts f
   assert.equal(slab.levels,11);
   assert.equal(warehouse.levels,1);
   assert.equal(new Set([outer.family,zemun.family,slab.family,warehouse.family]).size,4);
+});
+
+test('one- and two-bay street façades always select a door bay while shops and rear walls use their own rows',()=>{
+  for (const phase of [0,1,2,16]) {
+    assert.deepEqual(facadeLayout(4,0,phase,true,1),{bays:1,door:0,frontage:2,family:0});
+    assert.deepEqual(facadeLayout(8,0,phase,true,1),{bays:2,door:phase%2,frontage:2+phase%2,family:0});
+  }
+  assert.equal(facadeLayout(8,1,16,true,3).frontage,1);
+  assert.equal(facadeLayout(8,1,16,false,3).frontage,0);
+  assert.equal(facadeLayout(2,1,16,false,1).family,7);
 });
 
 test('mapped sidewalks, stone paving and model replacements survive the offline import',()=>{

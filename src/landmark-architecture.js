@@ -431,26 +431,37 @@ export function saintMark(textures) {
 // The retail podium stays on its mapped footprint. The dark tower rises through it.
 export function belgradePalace(textures) {
   const model = architecture({instanceBoxes:true});
-  const cladding = masonry(textures,'#2d2927',.13);
-  const trim = surface('#373331',.79,.22);
-  const glass = surface('#243238',.39,.32);
-  const dull = surface('#343e42',.46,.24);
-  const width = 25.6, depth = 20.4, base = 15.5, crown = 96.2;
-  model.box(cladding,[0,(base+crown)/2,0],width,crown-base,depth);
-  model.box(trim,[0,95.4,0],width+.85,2.0,depth+.85);
-  model.box(cladding,[0,98.2,0],width-1.5,3.5,depth-1.5);
-  model.beam(trim,[-1,99.5,1],[-1,104.4,1],.14,.065,6);
+  const cladding = masonry(textures,'#373534',.13);
+  const trim = surface('#45423f',.66,.16);
+  const opening = surface('#25282a');
+  const glazing = ['#63737b','#76858a','#52636b','#8b8b80'].map(color=>surface(color,.38,.18));
+  const width = 25.6, depth = 20.4, base = 15.5, shaft = 91.8, roof = 100.15;
+  model.box(cladding,[0,(base+shaft)/2,0],width,shaft-base,depth);
+  model.box(opening,[0,(shaft+roof)/2,0],width-3,roof-shaft,depth-3);
+  model.box(trim,[0,99.65,0],width+.48,1.4,depth+.48);
+  model.box(cladding,[0,100.40,0],width+.16,.23,depth+.16);
+  model.box(trim,[3.3,100.96,1],8.2,.98,7.1);
+  model.beam(trim,[-3,100,1],[-3,106.8,1],.21,.085,6);
+  model.beam(trim,[1.2,101,-3],[1.2,104.4,-3],.15,.06,6);
   for (const [span,across,yaw,bays] of [[width,depth,0,12],[depth,width,Math.PI/2,9]]) {
     function at(x,y,z) { return [x*Math.cos(yaw)+z*Math.sin(yaw),y,z*Math.cos(yaw)-x*Math.sin(yaw)]; }
     for (const side of [-1,1]) {
+      const face = side*across/2;
+      const spacing = (span-1.9)/bays;
+      for (const x of [-span/2+.44,span/2-.44]) model.box(cladding,at(x,(base+roof)/2,face),.93,roof-base,.33,yaw);
+      model.box(trim,at(0,shaft-.22,face),span-1.8,.46,.25,yaw);
+      model.box(glazing[2],at(0,shaft+1.1,face-side*.46),span-2,2.4,.32,yaw);
       for (let i=0;i<=bays;i++) {
-        const x = (i/bays-.5)*(span-.95);
-        model.box(trim,at(x,(base+crown)/2,side*across/2),.17,crown-base,.25,yaw);
-      }
-      for (let floor=0;floor<23;floor++) {
-        const y = base+1.55+floor*3.42;
-        model.box(floor % 5 === 1 ? dull : glass,at(0,y,side*(across/2+.075)),span-.98,1.69,.13,yaw);
-        model.box(trim,at(0,y-1.17,side*(across/2+.13)),span,.2,.23,yaw);
+        const x = (i-bays/2)*spacing;
+        model.box(trim,at(x,(base+shaft)/2,face+side*.05),.24,shaft-base,.27,yaw);
+        model.box(trim,at(x,(shaft+roof)/2,face),.24,roof-shaft,.47,yaw);
+        if (i===bays) continue;
+        for (let floor=0;floor<23;floor++) {
+          const phase = (floor*13+i*7+bays*side+30)%23;
+          const pane = glazing[phase<3 ? 3 : phase<7 ? 1 : phase<12 ? 2 : 0];
+          const y = base+(shaft-base)/23*(floor+.54);
+          model.box(pane,at(x+spacing*.5,y,face+side*.035),spacing-.24,2.17,.14,yaw);
+        }
       }
     }
   }
@@ -459,33 +470,43 @@ export function belgradePalace(textures) {
 
 export function rudo(textures) {
   const model = architecture({instanceBoxes:true});
-  const concrete = masonry(textures,'#a7a59a',.42);
-  const seam = surface('#aaa79c');
-  const glass = surface('#53636c',.49,.11);
-  const blind = surface('#95958d');
-  const tiers = [[56,12],[49,24],[41,36],[34,48],[27,60],[21,72],[14,84.8]];
-  let bottom = -1.25;
-  for (const [width,top] of tiers) {
-    model.box(concrete,[0,(bottom+top)/2,0],width,top-bottom,18.4);
-    model.box(seam,[0,top-.15,0],width+.22,.3,18.65);
-    for (const side of [-1,1]) {
-      const z = side*9.23;
-      const count = Math.floor(width/3.55);
-      for (let y=bottom+3;y<top-1.1;y+=3) {
-        model.box(seam,[0,y-.89,z],width,.17,.27);
+  const concrete = masonry(textures,'#a19b8c',.36);
+  const bands = surface('#c4bcae');
+  const frame = surface('#e2ddd2');
+  const glass = surface('#4f5d60',.50,.09);
+  const blind = surface('#a1a9a4');
+  const widths = [56,49,41,34,27,21,14];
+  const depth = 18.4;
+  for (const [tier,width] of widths.entries()) {
+    const bottom = tier*12;
+    const top = bottom+12;
+    const base = tier === 0 ? -1.25 : bottom;
+    model.box(concrete,[0,(base+top)/2,0],width,top-base,depth,0,3);
+    model.box(bands,[0,top-.22,0],width+.28,.43,depth+.28);
+    for (let side=0;side<4;side++) {
+      const yaw = side*Math.PI/2;
+      const span = side%2 ? depth : width;
+      const edge = (side%2 ? width : depth)/2;
+      const at = (x,y,offset=0) => [x*Math.cos(yaw)+(edge+offset)*Math.sin(yaw),y,
+        (edge+offset)*Math.cos(yaw)-x*Math.sin(yaw)];
+      const count = Math.floor((span-.55)/3.53);
+      const spacing = (span-.62)/count;
+      for (let floor=0;floor<4;floor++) {
+        const y = bottom+floor*3+1.8;
         for (let i=0;i<count;i++) {
-          const x = (i+.5-count/2)*3.55;
-          if (Math.abs(x)<1.8 && side===1) continue;
-          const tint = (i+Math.round(y)+side)%7 === 1 ? blind : glass;
-          model.box(tint,[x,y,z],2.57,1.25,.15);
-          model.box(seam,[x-.38,y,z+side*.078],.095,1.29,.1);
+          const x = (i+.5-count/2)*spacing;
+          if (side===0 && Math.abs(x)<1.7) continue;
+          const phase = (i*7 + floor*11 + tier*5 + side*3)%17;
+          const balcony = i%4===1 && side%2===0 || side%2===1 && i===1;
+          model.box(phase<4 ? blind : glass,at(x,y,.05),spacing-.76,1.44,.16,yaw);
+          model.box(frame,at(x-.34,y,.16),.15,1.45,.12,yaw);
+          model.box(phase<7 ? frame : bands,at(x,y-.77,balcony ? .54 : .13),
+            spacing-.65,balcony ? .50 : .18,balcony ? 1.27 : .24,yaw);
         }
-        for (const edge of [-1,1]) model.box(glass,[edge*(width/2+.03),y,side*4.6],.1,1.16,1.95);
       }
     }
-    bottom = top;
   }
-  model.box(concrete,[0,43,9.5],3.25,84,1.12);
-  model.box(blind,[0,84.9,1.4],7.9,1.5,6.4);
+  model.box(concrete,[0,41.5,9.45],2.6,84,1.06);
+  model.box(bands,[0,84.54,1.4],7.9,1.15,6.4);
   return model.finish();
 }

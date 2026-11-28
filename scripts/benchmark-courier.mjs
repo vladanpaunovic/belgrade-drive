@@ -5,10 +5,12 @@ import { chromium } from 'playwright-core';
 import { courierPickup, courierHandoff } from '../src/shared-places.js';
 import { createRouteFinder } from '../src/navigation-route.js';
 import { makeDriveState, motionStep, packDrive } from '../src/multiplayer-motion.js';
+import { sampleResidentialRoute } from './scenery-samples.mjs';
 
 // Replay passenger snapshots into the production client. Both directions use legal mapped routes.
 const roadFile = new URL('../public/data/city/navigation-roads.json.gz', import.meta.url);
-const findRoute = createRouteFinder(JSON.parse(gunzipSync(await readFile(roadFile))));
+const roadGraph = JSON.parse(gunzipSync(await readFile(roadFile)));
+const findRoute = createRouteFinder(roadGraph);
 const approaches = [[[-1210,316],[-1530,91]], [[-1540,94],[-1210,330]]];
 const fullRoute = process.env.FULL_ROUTE === '1';
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
@@ -16,12 +18,16 @@ const districtRoutes = {
   vracar:{name:'Slavija to Vračar',points:[[460,1720],[1660,2070]],streets:['Trg Slavija','Makenzijeva']},
   novi:{name:'Novi Beograd blocks',points:[[-3800,400],[-2950,-530]],streets:['Bulevar umetnosti','Trešnjinog cveta']},
   zemun:{name:'Zemun old town',points:[[-4090,-2650],[-3610,-3500]],streets:['Gundulićeva','Zmaj Jovina']},
+  'zemun-shops':{name:'Zemun retail frontage',points:[[-3648,-3237.5],[-3578,-3249.8]],streets:['Karamatina']},
   mladenovac:{name:'Mladenovac town centre',points:[[18390,41430],[18950,42500]],streets:['Kralja Petra prvog','Nikole Pašića']},
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
   rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
 };
-const district = districtRoutes[process.env.CITY_ROUTE];
+const sample = process.env.SCENERY_SAMPLE;
+assert(!(sample && (process.env.CITY_ROUTE || fullRoute)),'Choose one district, scenery sample or FULL_ROUTE');
+const district = sample ? sampleResidentialRoute(sample,roadGraph) : districtRoutes[process.env.CITY_ROUTE];
+if (sample) console.log(JSON.stringify({sample,...district}));
 if (process.env.CITY_ROUTE) assert(district && !fullRoute,'Choose one district replay or FULL_ROUTE');
 const checkpoints = district?.streets ?? ['Bulevar Nikole Tesle','Bulevar Mihajla Pupina'];
 const speed = fullRoute || district ? 25 : 15;
@@ -292,7 +298,7 @@ try {
     }
     if (screenshot) {
       leg = 0;
-      parkedMeters = Number(process.env.CAPTURE_METERS ?? 140);
+      parkedMeters = Number(process.env.CAPTURE_METERS ?? district?.captureMeters ?? 140);
       if (process.env.CAPTURE_TARGET) {
         captureTarget = process.env.CAPTURE_TARGET.split(',').map(Number);
         assert(captureTarget.length===2 && captureTarget.every(Number.isFinite),'CAPTURE_TARGET is x,z');

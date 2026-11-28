@@ -4,7 +4,7 @@ import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
 import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
-import { facadeBatch, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
+import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
 import { boxRelief } from './frontages.js';
 
 const { lerp } = THREE.MathUtils;
@@ -19,6 +19,8 @@ const dirtColor = color('#a99b80');
 const concrete = color('#9a9b95');
 const curb = color('#89857a');
 const canopy = color('#777169');
+const stoneSill = color('#b7ab97');
+const verge = color('#ada491');
 const railColor = color('#747e82');
 const white = color('#d5d1c1');
 
@@ -106,6 +108,7 @@ function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLand
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
   const facades = facadeBatch();
+  const reliefCells = new Set();
   let usce;
   for (const building of buildings) {
     const {ring,meters,style,finish,form,landmark} = building;
@@ -122,10 +125,12 @@ function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLand
     const area = Math.abs(signedArea);
     const profile = facadeProfile(building,x,z,area,seed);
     const mappedRoof = (form >> 3) & 7;
-    const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2));
+    const lowRise = profile.family <= 1 && meters < 11;
+    const inferredHip = lowRise && ring.length >= 5 && ring.length <= 6 && area >= 45 && area < 130;
+    const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2) || inferredHip);
     const shape = !pitched ? 0 : mappedRoof || (seed % 3 === 0 ? 2 : 1);
     const simpleRoof = shape && ring.length === 4;
-    const compoundRoof = mappedRoof && shape && !simpleRoof && ring.length <= 10 && area < 220;
+    const compoundRoof = (mappedRoof || inferredHip) && shape && !simpleRoof && ring.length <= 10 && area < 220;
     const roofRise = simpleRoof || compoundRoof ? Math.min(3.8,meters*.42,Math.sqrt(area)*.28) : 0;
     const eaves = (Math.max(...heights) + bottom) / 2 + meters - (form & 64 ? roofRise : 0);
     const apex = eaves + roofRise;
@@ -156,16 +161,35 @@ function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLand
       const street = length >= 3 && profile.family !== 7 &&
         streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal);
       const use = form & 7;
-      facades.add(a,b,bottom,eaves,heights[i],heights[(i+1)%ring.length],length,profile,(seed + i*5)%17,
-        street ? (use === 3 ? 3 : length < 6 ? 2 : 1) : 0,signedArea>0);
-      if (!street || hasRelief || length < 6 || meters < 5 || seed % 3 === 0) continue;
+      const phase = (seed + i*5)%17;
+      const layout = facadeLayout(length,profile.family,phase,street,use);
+      const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
+      facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,layout,phase,signedArea>0);
+      if (!street || hasRelief || length < 4.5 || meters < 4) continue;
       const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
-      if (use === 3) {
-        const y = (heights[i]+heights[(i+1)%ring.length])/2+2.9;
-        boxRelief(wall,front,.09,.91,y-.12,y+.08,0,.64,canopy);
+      const floorHeight = (eaves - (gradeA+gradeB)/2) / profile.levels;
+      if (use === 3 && length >= 6) {
+        const y = (gradeA+gradeB)/2 + floorHeight*.82;
+        if (Math.abs(gradeA-gradeB) < .5 && phase % 3 !== 0) {
+          boxRelief(wall,front,.06,.94,y-.13,y+.07,0,.46,canopy);
+        }
         hasRelief = true;
-      } else if (profile.family <= 2 && roofRise > 0) {
-        boxRelief(wall,front,.02,.98,eaves-.24,eaves-.06,0,.28,shade);
+      } else if (lowRise && Math.abs(gradeA-gradeB) < .65) {
+        // Spread modeled relief along a street while bounding the payload in dense tiles.
+        const cell = `${Math.floor((a[0]+b[0])/144)},${Math.floor((a[1]+b[1])/144)}`;
+        if (reliefCells.has(cell)) continue;
+        reliefCells.add(cell);
+        const {bays,door} = layout;
+        const u = fraction => (door + fraction) / bays;
+        const grade = lerp(gradeA,gradeB,u(.75));
+        const groundY = ratio => lerp(grade,eaves,ratio/profile.levels);
+        // Align the modeled pieces to the door in both baked ground-floor variants.
+        boxRelief(wall,front,u(.595),u(.92),groundY(.018),groundY(.065),0,.22,stoneSill);
+        boxRelief(wall,front,u(.595),u(.92),groundY(.79),groundY(.835),0,.17,stoneSill);
+        if (roofRise > 0 || profile.family === 1 || phase % 3 === 0) {
+          boxRelief(wall,front,.01,.99,eaves-.19,eaves-.045,0,roofRise > 0 ? .24 : .13,
+            roofRise > 0 ? tiles : shade);
+        }
         hasRelief = true;
       }
     }
@@ -277,11 +301,15 @@ function roadMeshes(group, tile, height, materials, core, step) {
     if (!pieces.length) continue;
     const left = mode === 0 && !over ? walkWidth(tile,road,-1) : 0;
     const right = mode === 0 && !over ? walkWidth(tile,road,1) : 0;
+    const shoulder = mode === 0 && !over && road.name && width >= 4.7 && width <= 6.2 && !paving;
+    const edgeWidth = shoulder ? .44 : 0;
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
       for (let i = 1; i <= steps; i++) {
         const first = lerp(from,to,(i-1)/steps), last = lerp(from,to,i/steps);
-        if (left || right) ribbon(paths,first,last,-half-left,half+right,-.045,pathColor);
+        if (left || right || edgeWidth) {
+          ribbon(paths,first,last,-half-(left || edgeWidth),half+(right || edgeWidth),-.045,left || right ? pathColor : verge);
+        }
         ribbon(surface,first,last,-half,half,0,shade);
         if (left) ribbon(details,first,last,-half-.16,-half,-.012,curb);
         if (right) ribbon(details,first,last,half,half+.16,-.012,curb);
