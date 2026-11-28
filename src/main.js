@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic } from './actors.js';
-import { createSourceModels, placeFountain } from './asset-models.js';
+import { createSourceModels, placeFountain, prepareTrafficMaterial } from './asset-models.js';
 import { bindCameraInput } from './camera-input.js';
 import { createCameraLook } from './camera-look.js';
 import { createCarDriver } from './car-driver.js';
@@ -1227,7 +1227,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   window.addEventListener('resize', resize);
   resize();
   setMode(false);
-  await Promise.all([cityRenderer.prepare(scene, camera), screenReady]);
+  await Promise.all([cityRenderer.prepare(scene, camera), prepareTrafficMaterial(prepareDetail), screenReady]);
   loop(performance.now());
 }
 

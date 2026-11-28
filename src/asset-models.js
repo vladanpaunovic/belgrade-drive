@@ -267,6 +267,12 @@ const trafficGlass = new THREE.MeshLambertMaterial({ color: '#485359' });
 const trafficTire = new THREE.MeshLambertMaterial({ color: '#262729' });
 const trafficWheel = new THREE.CylinderGeometry(.29, .29, .17, 10);
 
+export function prepareTrafficMaterial(prepare) {
+  // Every temporary traffic body, cabin and tire uses this program. The first
+  // nearby car may arrive in a room snapshot after the spawn scene has drawn.
+  return prepare(new THREE.Mesh(trafficBox, trafficGlass));
+}
+
 export function trafficPlaceholder(type, color) {
   const spec = vehicleSpecs(type);
   const car = new THREE.Group();
