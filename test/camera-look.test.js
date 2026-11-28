@@ -3,6 +3,10 @@ import test from 'node:test';
 import { createCameraLook } from '../src/camera-look.js';
 import { angleDelta } from '../src/driving.js';
 
+function close(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 1e-12, `expected ${expected}, got ${actual}`);
+}
+
 test('a drag holds its view through a turn and starts the recenter delay on release', () => {
   const look = createCameraLook(0);
   look.beginDrag(4, 100, 100);
@@ -108,30 +112,99 @@ test('pinch zoom is bounded in both directions and reverses immediately at eithe
   assert.ok(look.zoom > .8);
 });
 
-test('coalesced native swipes have bounded render steps and preserve their full orbit', () => {
+test('isolated coalesced swipes spread both axes across frames and preserve the final angle', () => {
   for (const hz of [30, 60, 120]) {
-    for (const deltas of [[-162, -54, -5, -5], [-36, -90, -54, -36, -5, -5]]) {
+    for (const [dx, dy] of [[-162, 0], [0, 216], [-216, -36]]) {
       const look = createCameraLook(Math.PI);
-      for (let i = 0; i < hz; i++) {
-        if (i < deltas.length) look.swipe(deltas[i], -4, i * 1000 / hz);
-        const yaw = look.yaw;
+      look.swipe(dx, dy, 0);
+      for (let i = 0; i < Math.ceil(.125 * hz); i++) {
+        const { yaw, pitch } = look;
         look.advanceSwipe(1 / hz);
-        assert.ok(look.yaw - yaw <= 2 * Math.PI / hz + 1e-12);
+        assert.ok(Math.hypot(look.yaw - yaw, look.pitch - pitch) <= 2 * Math.PI / hz + 1e-12);
+        if (i === 0) {
+          if (dx) assert.ok(look.yaw > yaw && look.yaw < yaw - dx * .0036);
+          if (dy) assert.ok(Math.abs(look.pitch) > 0 && Math.abs(look.pitch) < Math.abs(dy * .0024));
+        }
       }
-      assert.ok(Math.abs(look.yaw - Math.PI - 226 * .0036) < 1e-12);
-      assert.ok(Math.abs(look.pitch + 4 * deltas.length * .0024) < 1e-12);
+      close(look.yaw, Math.PI - dx * .0036);
+      close(look.pitch, dy * .0024);
     }
   }
 });
 
-test('direct drag, focus loss and a new camera mode discard unapplied wheel motion', () => {
-  for (const stop of [look => look.beginDrag(1, 12, 32), look => look.cancelSwipe(), look => look.face(0)]) {
+test('differently grouped native swipes preserve their full orbit', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const deltas of [[-162, -54, -5, -5], [-36, -90, -54, -36, -5, -5]]) {
+      const look = createCameraLook(Math.PI);
+      for (let i = 0; i < deltas.length - 1 + Math.ceil(.125 * hz); i++) {
+        if (i < deltas.length) look.swipe(deltas[i], -4, i * 1000 / hz);
+        look.advanceSwipe(1 / hz);
+      }
+      close(look.yaw, Math.PI + 226 * .0036);
+      close(look.pitch, -4 * deltas.length * .0024);
+    }
+  }
+});
+
+test('a sustained fast swipe keeps turning during input and settles within 134 ms of the last batch', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const [dx, dy] of [[-216, 48], [24, 112]]) {
+      const look = createCameraLook(0);
+      const framesBetweenSamples = hz / 30;
+      for (let i = 0; i < 4; i++) {
+        look.swipe(dx, dy, i * 1000 / 30);
+        for (let j = 0; j < framesBetweenSamples; j++) look.advanceSwipe(1 / hz);
+      }
+      assert.ok(Math.abs(look.yaw) > 2 * Math.abs(dx * .0036), `${hz} Hz yaw lag`);
+      assert.ok(look.pitch > 2 * dy * .0024, `${hz} Hz pitch lag`);
+      for (let i = framesBetweenSamples; i < Math.ceil(.125 * hz); i++) look.advanceSwipe(1 / hz);
+      close(look.yaw, -4 * dx * .0036);
+      close(look.pitch, 4 * dy * .0024);
+    }
+  }
+});
+
+test('small wheel deltas apply in full on the next draw at every frame rate', () => {
+  for (const hz of [30, 60, 120]) {
     const look = createCameraLook(0);
-    look.swipe(220, -40, 10);
+    look.swipe(-9, 4, 0);
+    look.advanceSwipe(1 / hz);
+    close(look.yaw, 9 * .0036);
+    close(look.pitch, 4 * .0024);
+  }
+});
+
+test('overlapping swipes retain pitch limits and the final angle after reversing direction', () => {
+  for (const [dy, limit] of [[-216, -.49], [520, 1.19]]) {
+    const look = createCameraLook(0);
+    look.swipe(-216, dy, 0);
+    look.advanceSwipe(1 / 120);
+    const reverse = -Math.sign(dy) * 6;
+    look.swipe(0, reverse, 1000 / 120);
+    for (let i = 1; i < 15; i++) {
+      look.advanceSwipe(1 / 120);
+      assert.ok(look.pitch >= -.49 && look.pitch <= 1.19);
+    }
+    close(look.yaw, 216 * .0036);
+    close(look.pitch, limit + reverse * .0024);
+  }
+});
+
+test('direct drag, focus loss and a new camera mode discard queued and draining wheel motion', () => {
+  for (const stop of [
+    look => look.beginDrag(1, 12, 32),
+    look => look.cancelSwipe(),
+    look => look.face(0),
+  ]) {
+    const look = createCameraLook(0);
+    look.swipe(220, -40, 0);
+    look.advanceSwipe(1 / 60);
+    look.swipe(90, 110, 20);
     stop(look);
-    look.advanceSwipe(.5);
-    assert.equal(look.yaw, 0);
-    assert.equal(look.pitch, 0);
+    const { yaw, pitch } = look;
+    for (let i = 0; i < 10; i++) look.advanceSwipe(1 / 60);
+    assert.equal(look.yaw, yaw);
+    assert.equal(look.pitch, pitch);
   }
 });
 

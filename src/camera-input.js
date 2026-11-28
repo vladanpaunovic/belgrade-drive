@@ -59,7 +59,8 @@ export function bindCameraInput(canvas, look, { active, canZoom, startOrbit, shi
       canvas.setPointerCapture(pointerId);
       look.endDrag(look.pointerId, performance.now());
       touchDistance = distanceBetweenTouches();
-    } else if (event.isPrimary && !touches.size && look.beginDrag(pointerId, clientX, clientY)) {
+    } else if (!touches.size && (pointerType === 'touch' || event.isPrimary) &&
+        look.beginDrag(pointerId, clientX, clientY)) {
       endGesture();
       startOrbit();
       if (pointerType === 'touch') touches.set(pointerId, event);

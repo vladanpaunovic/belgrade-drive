@@ -4,7 +4,12 @@ const recenterDelay = 1300;
 const recenterSpeed = 1.8;
 const recenterRamp = 250;
 const dragDeadzone = 3;
-const maxSwipeRate = 2 * Math.PI; // radians per second, across both axes
+const targetSwipeRate = 2 * Math.PI; // radians per second
+const maxSwipeDuration = .125;
+
+function clampPitch(value) {
+  return Math.max(-.49, Math.min(1.19, value));
+}
 
 export function createCameraLook(initialYaw) {
   let yaw = initialYaw;
@@ -15,14 +20,18 @@ export function createCameraLook(initialYaw) {
   let drag;
   let swipeYaw = 0;
   let swipePitch = 0;
+  let swipePitchTarget;
+  const drainingSwipes = new Set();
 
   function cancelSwipe() {
     swipeYaw = swipePitch = 0;
+    swipePitchTarget = undefined;
+    drainingSwipes.clear();
   }
 
   function orbit(dx, dy) {
     yaw -= dx * .006;
-    pitch = Math.max(-.49, Math.min(1.19, pitch + dy * .004));
+    pitch = clampPitch(pitch + dy * .004);
   }
 
   function hold(now) {
@@ -46,20 +55,34 @@ export function createCameraLook(initialYaw) {
     swipe(dx, dy, now) {
       // WebKit can combine several trackpad deltas into one event between frames.
       swipeYaw -= dx * .0036;
-      swipePitch = Math.max(-.49, Math.min(1.19, pitch + swipePitch + dy * .0024)) - pitch;
+      const previousPitch = swipePitchTarget ?? pitch;
+      swipePitchTarget = clampPitch(previousPitch + dy * .0024);
+      swipePitch += swipePitchTarget - previousPitch;
       hold(now);
     },
     advanceSwipe(dt) {
-      const remaining = Math.hypot(swipeYaw, swipePitch);
-      if (!remaining) return;
-      // Small deltas arrive in full on the next draw. Spread large batches across draws.
-      const fraction = Math.min(1, maxSwipeRate * Math.min(dt, 1 / 30) / remaining);
-      const dx = swipeYaw * fraction;
-      const dy = swipePitch * fraction;
-      yaw += dx;
-      pitch += dy;
-      swipeYaw -= dx;
-      swipePitch -= dy;
+      if (swipePitchTarget === undefined || dt <= 0) return;
+      const step = Math.min(dt, 1 / 30);
+      const duration = Math.min(maxSwipeDuration, Math.hypot(swipeYaw, swipePitch) / targetSwipeRate);
+      // Overlapping batches drain in parallel so new input cannot extend an old batch.
+      if (duration > step) {
+        drainingSwipes.add({ yawRate: swipeYaw / duration, pitchRate: swipePitch / duration, remaining: duration });
+      } else {
+        yaw += swipeYaw;
+      }
+      swipeYaw = swipePitch = 0;
+
+      let pendingPitch = 0;
+      for (const batch of drainingSwipes) {
+        const elapsed = Math.min(step, batch.remaining);
+        yaw += batch.yawRate * elapsed;
+        batch.remaining -= elapsed;
+        pendingPitch += batch.pitchRate * batch.remaining;
+        if (!batch.remaining) drainingSwipes.delete(batch);
+      }
+      // Opposite pitch inputs can drain at different rates, so also bound the rendered pitch.
+      pitch = clampPitch(swipePitchTarget - pendingPitch);
+      if (!drainingSwipes.size) swipePitchTarget = undefined;
     },
     zoomBy(logScale) {
       logZoom = Math.max(Math.log(.8), Math.min(Math.log(1.45), logZoom + logScale));
