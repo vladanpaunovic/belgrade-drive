@@ -17,6 +17,9 @@ const findRoute = createRouteFinder(roadGraph);
 const approaches = [[[-1210,316],[-1530,91]], [[-1540,94],[-1210,330]]];
 const fullRoute = process.env.FULL_ROUTE === '1';
 const activeDriver = process.env.ACTIVE_DRIVER === '1';
+const coldDrive = process.env.COLD_DRIVE === '1';
+const constrained = process.env.CONSTRAINED === '1';
+if (coldDrive) assert(activeDriver && constrained, 'COLD_DRIVE requires ACTIVE_DRIVER=1 and CONSTRAINED=1');
 const activeDuration = 38_000;
 const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
@@ -102,6 +105,7 @@ try {
     const nativeFrame = requestAnimationFrame;
     const nativeDraw = WebGL2RenderingContext.prototype.drawElements;
     let drawing = false;
+    let drawCallback;
     const renderCpu = window.replayRenderCpu = [];
     WebGL2RenderingContext.prototype.drawElements = function(...args) {
       drawing = true;
@@ -110,8 +114,12 @@ try {
     window.requestAnimationFrame = callback => nativeFrame.call(window, now => {
       drawing = false;
       const start = performance.now();
-      callback(now);
-      if (drawing) renderCpu.push([now, performance.now() - start]);
+      if (callback === drawCallback && window.replayTimedDraw) window.replayTimedDraw(callback, now);
+      else callback(now);
+      if (drawing) {
+        drawCallback = callback;
+        renderCpu.push([now, performance.now() - start]);
+      }
     });
     const observer = new MutationObserver(()=>{
       const loading = document.getElementById('loading'), game = document.getElementById('game');
@@ -220,19 +228,21 @@ try {
     socket.onClose(() => clearInterval(timer));
   });
   try {
-    await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:4173');
-    await page.waitForSelector('#game:not(.city-pending)',{timeout:90000});
-    await page.locator('#loading').waitFor({state:'hidden',timeout:90000});
-    const readyMs = Math.round(await page.evaluate(()=>performance.getEntriesByName('courier-ready')[0].startTime));
-    await page.waitForFunction(() => document.getElementById('weather').textContent.includes('8°'),null,{timeout:45000});
-    const constrained = process.env.CONSTRAINED === '1';
-    if (constrained) {
-      // Apply after initial assets are ready, to isolate loading new scenery while driving.
+    async function throttleDevice() {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
       await cdp.send('Network.enable');
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:50,
         downloadThroughput:1250000,uploadThroughput:250000});
+    }
+    if (coldDrive) await throttleDevice();
+    await page.goto(process.env.GAME_URL ?? 'http://127.0.0.1:4173');
+    await page.waitForSelector('#game:not(.city-pending)',{timeout:90000});
+    await page.locator('#loading').waitFor({state:'hidden',timeout:90000});
+    const readyMs = Math.round(await page.evaluate(()=>performance.getEntriesByName('courier-ready')[0].startTime));
+    if (!coldDrive) {
+      await page.waitForFunction(() => document.getElementById('weather').textContent.includes('8°'),null,{timeout:45000});
+      if (constrained) await throttleDevice();
     }
     async function hold(key, down) {
       if (down && !held.has(key)) {
@@ -261,6 +271,32 @@ try {
       const debug = gl.getExtension('WEBGL_debug_renderer_info');
       return {gpu:debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unreported',
         pixels:[gl.drawingBufferWidth,gl.drawingBufferHeight]};
+    });
+    if (process.env.GPU_TIMING === '1') await page.evaluate(() => {
+      const gl = document.querySelector('#world canvas').getContext('webgl2');
+      const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      if (!timer) return;
+      const samples = window.replayGpu = [];
+      const pending = [];
+      let nextSample = 0;
+      window.replayTimedDraw = (callback, now) => {
+        if (now < nextSample) return callback(now);
+        nextSample = now + 200;
+        // Read completed GPU work only. A clock discontinuity invalidates the outstanding samples.
+        const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT);
+        while (pending.length && (disjoint || gl.getQueryParameter(pending[0].query, gl.QUERY_RESULT_AVAILABLE))) {
+          const { at, query } = pending.shift();
+          if (!disjoint) samples.push([at, gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6]);
+          gl.deleteQuery(query);
+        }
+        const query = gl.createQuery();
+        gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+        try { callback(now); }
+        finally {
+          gl.endQuery(timer.TIME_ELAPSED_EXT);
+          pending.push({ at: now, query });
+        }
+      };
     });
     const captureOnly = Boolean(screenshot && process.env.CAPTURE_ONLY);
     for (const [index,route] of (captureOnly ? [] : routes).entries()) {
@@ -302,6 +338,8 @@ try {
           const pct = p => percentile(sorted, p);
           const renderCpu = window.replayRenderCpu.filter(([at]) => at >= first && at <= now)
             .map(([, ms]) => ms).sort((a,b) => a-b);
+          const gpu = window.replayGpu?.filter(([at]) => at >= first && at <= now)
+            .map(([, ms]) => ms).sort((a,b) => a-b);
           const resources = performance.getEntriesByType('resource');
           const fetchedTiles = resources.filter(r => r.startTime >= first)
             .map(r => /\/data\/city\/(-?\d+_-?\d+)\.json$/.exec(r.name)?.[1]).filter(Boolean);
@@ -313,6 +351,7 @@ try {
           resolve({frames:frames.length,fps:+(1000*frames.length/(now-first)).toFixed(1),
             p95Ms:pct(.95),p99Ms:pct(.99),maxMs:pct(1),over50ms:frames.filter(t=>t>50).length,
             renderCpuP50Ms:percentile(renderCpu,.5),renderCpuP95Ms:percentile(renderCpu,.95),renderCpuSamples:renderCpu.length,
+            ...(gpu && {gpuP50Ms:percentile(gpu,.5),gpuP95Ms:percentile(gpu,.95),gpuSamples:gpu.length}),
             streamedTiles:fetchedTiles.length, drawnStreamedTiles:drawnTiles,
             blocking,worstStalls:stalls.sort((a,b)=>b.ms-a.ms),streets:[...streets],
             heapMB:Math.round(performance.memory.usedJSHeapSize/1048576),
@@ -333,7 +372,7 @@ try {
       }
       assert(result.frames>60);
       console.log(JSON.stringify({browser:browser.version(),profile:mobile?'phone viewport':'desktop',
-        ...display,readyMs,constrained,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(activeDriver ? route.nearest(driver.x, driver.z) - activeStart : routeMeters),
+        ...display,readyMs,constrained,coldDrive,approach:district?.name ?? (fullRoute?'Dorćol to Zemun':index?'from Zemun':'from bridge'),meters:Math.round(activeDriver ? route.nearest(driver.x, driver.z) - activeStart : routeMeters),
         ...(activeDriver && { driver:inputs, finish:[driver.x, driver.z] }), ...result}));
       if (activeDriver) {
         assert(inputs.throttle > 100 && inputs.steering > 20, 'The production client sent throttle and steering');

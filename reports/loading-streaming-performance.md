@@ -1,5 +1,20 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Driving immediately after a cold start
+
+Three runs per build kept the same 10 Mbit/s connection, 50 ms latency and 4× CPU limit from navigation through the first 38 seconds of keyboard driving. The earlier driver replay applied the limits after entry. These production builds used the same Chrome 158, M5 GPU and phone-sized viewport. The fixture drove 257–260 m with throttle and steering on Bulevar Nikole Tesle. The updated build includes deferred assets, packed geometry and WorldCover.
+
+| Metric | Original `42317eb` | Integrated `7b79007` |
+| --- | ---: | ---: |
+| Loading overlay closed, three runs (s) | 37.21 / 37.38 / 37.41 | 15.14 / 15.13 / 15.11 |
+| Driving p99 frame interval (ms) | 16.8 / 16.8 / 16.8 | 16.8 / 16.8 / 16.8 |
+| Longest driving frame (ms) | 183.4 / 33.3 / 166.7 | 33.4 / 33.3 / 33.4 |
+| Driving frames over 50 ms | 1 / 0 / 1 | 0 / 0 / 0 |
+
+Run `ACTIVE_DRIVER=1 COLD_DRIVE=1 CONSTRAINED=1 PROFILE=mobile node scripts/benchmark-courier.mjs` against each static build. Separately, the integrated build's first controllable WebGL frame measured 15.059, 15.017 and 14.999 s at 1440 × 900, with 16.08 MB of response bodies completed by that frame. All 1,539 tiles built, with a p95 geometry payload of 6.35 MB.
+
+On one matched 1.14 km Zemun drive per build, both ran at 60 FPS. GPU time increased with the extra street detail. Median and p95 went from 3.2 and 5.1 ms to 5.2 and 7.1 ms, on 223 GPU samples per build. The game callback's CPU p95 was 7.2 and 6.8 ms respectively. Run `CITY_ROUTE=zemun CONSTRAINED=1 PROFILE=mobile GPU_TIMING=1 node scripts/benchmark-courier.mjs` on a browser supporting `EXT_disjoint_timer_query_webgl2`. The optional query surrounds one game frame about every 200 ms, reads results asynchronously and discards outstanding samples if the GPU clock reports a discontinuity.
+
 ## Asset prioritization after `a669d6c`
 
 First control still waits for the player's selected avatar and garage car, the spawn geometry and its textured surfaces. Returning players skip the selection previews. A first-time player can make selections while the city loads, and each preview requests only the selected model. The game uses textured photo previews with the original atlas layout and progressively swaps in the original full-resolution images. Nearest billboard faces load at entry. Distant artwork loads on approach, and digital boards hold the previous ad while the next one downloads.
@@ -46,6 +61,8 @@ The asset checks apply to the updated build. They verify first-time Ćaci and Fi
 ## Portrait Safari check
 
 Safari 27 on an iPhone 17e simulator opened the production game in a 390 × 699 viewport. A tap on **Forward** reached the multiplayer fixture as a movement command. A two-contact simulator pinch moved the camera toward the player while Safari’s page scale stayed at 1. The portrait on-foot map now sits above the action, clear of the player's torso and both touch pads. The three captures show the previous map position, the revised position and the close camera after pinching. [iOS captures](mobile-camera.webp)
+
+With deferred textures enabled, the same simulator drew the preview façades at 3.19 s, accepted control at 3.33 s, and drew the full heritage and Stari Grad frontage textures at 3.79 and 5.76 s. These times came from draw callbacks on a warmed simulator with a fresh origin and local network. WebGL reported zero errors at the observed texture swaps.
 
 The simulator uses the Mac’s graphics hardware. Input and rendering were verified in mobile Safari. Battery usage and frame times on a physical phone remain unmeasured.
 
