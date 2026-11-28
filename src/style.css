@@ -626,6 +626,20 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .city-services-panel { bottom: 78px; }
 }
 
+/* The lower-left map otherwise covers the player's torso and the contact point. */
+@media (pointer: coarse) and (max-width: 540px) and (orientation: portrait) {
+  .lower-hud:has(#dashboard[hidden]) .minimap {
+    position: fixed;
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--phone-launch-height) + 6px);
+    left: max(var(--edge), env(safe-area-inset-left));
+    width: var(--map-width);
+  }
+  .lower-hud:has(#dashboard[hidden]) .city-services-panel {
+    position: static;
+    width: auto;
+  }
+}
+
 @media (max-height: 560px) and (min-width: 541px) {
   .lower-hud { --map-width: clamp(128px, 35dvh, 180px); }
   .street-subtitle { --subtitle-bottom: 128px; max-width: 44vw; }

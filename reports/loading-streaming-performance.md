@@ -1,5 +1,11 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Portrait Safari check
+
+Safari 27 on an iPhone 17e simulator opened the production game in a 390 × 699 viewport. A tap on **Forward** reached the multiplayer fixture as a movement command. A two-contact simulator pinch moved the camera toward the player while Safari’s page scale stayed at 1. The portrait on-foot map now sits above the action, clear of the player's torso and both touch pads. The three captures show the previous map position, the revised position and the close camera after pinching. [iOS captures](mobile-camera.webp)
+
+The simulator uses the Mac’s graphics hardware. Input and rendering were verified in mobile Safari. Battery usage and frame times on a physical phone remain unmeasured.
+
 ## Worker-to-GPU geometry
 
 Across all 1,539 tiles, packing unit normals and vertex colors into normalized 16-bit attributes cut the p95 mesh payload from 8,666,628 to 6,284,448 bytes (27%). The largest tile fell from 24,386,434 to 17,737,546 bytes. Triangle counts matched for every tile. Positions, UVs, indices and tree transforms retain their original precision.
