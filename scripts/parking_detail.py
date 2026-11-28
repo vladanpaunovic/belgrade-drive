@@ -9,8 +9,8 @@ from shapely.geometry import LineString
 from shapely.ops import unary_union
 
 
-def shape(rings):
-    outer,*holes = [[(x/2,z/2) for x,z in ring] for ring in rings]
+def shape(rings, scale=2):
+    outer,*holes = [[(x/scale,z/scale) for x,z in ring] for ring in rings]
     return Polygon(outer, holes)
 
 

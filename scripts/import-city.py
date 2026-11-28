@@ -24,6 +24,7 @@ from building_detail import building_form, finish, roof_ground
 from building_height import apartment_sample, estimate_apartment_height, fit_apartment_heights
 from public_realm import add_public_realm
 from city_projection import lonlat, xy
+from curb_parking import fit_curbs, sources as curb_sources
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -476,6 +477,13 @@ def draw_overview(path, boundary, bounds, overview):
     return [w,h,18,scale]
 
 
+def add_curb_parking(pbf, tiles, playable, core):
+    west,east,north,south = core
+    protected = box(west,north,east,south).buffer(12).union(USCE_ROOFS.buffer(15))
+    roads, access = curb_sources(pbf,playable.bounds,xy,name,TILE,slices)
+    return fit_curbs(tiles,TILE,STEP,protected,playable,roads,access)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pbf',type=Path)
@@ -485,14 +493,15 @@ def main():
     mode.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
     mode.add_argument('--scenery-only',action='store_true',help='Rebuild the scenery while retaining the routing and address indexes.')
     mode.add_argument('--public-realm-only',action='store_true',help='Refresh ground-level details in existing tiles.')
+    mode.add_argument('--curb-parking-only',action='store_true',help='Refresh curbside parking without rebuilding the ground layer.')
     mode.add_argument('--building-heights-only',action='store_true',help='Refresh inferred apartment heights in existing tiles using the same source inputs.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    if not (args.navigation_only or args.public_realm_only or args.building_heights_only) and not args.dem:
+    if not (args.navigation_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only) and not args.dem:
         parser.error('provide the GLO-30 tiles for a scenery rebuild')
     boundary = load_boundary(args.boundary)
-    if not (args.scenery_only or args.public_realm_only or args.building_heights_only):
+    if not (args.scenery_only or args.public_realm_only or args.curb_parking_only or args.building_heights_only):
         roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
         for kind, data in [('roads', roads), ('search', search)]:
             output = directory/f'navigation-{kind}.json.gz'
@@ -507,11 +516,20 @@ def main():
     if args.building_heights_only:
         refresh_building_heights(directory,imported,height_edits)
         return
-    if args.public_realm_only:
+    if args.public_realm_only or args.curb_parking_only:
         path = directory/'manifest.json'
         manifest = json.loads(path.read_text())
         tiles = {tuple(map(int,key.split('_'))): json.loads((directory/f'{key}.json').read_text())
                  for key in manifest['tiles']}
+        if args.curb_parking_only:
+            manifest['curbParking'] = add_curb_parking(args.pbf,tiles,boundary.buffer(125),core['bounds'])
+            for (i,j),tile in tiles.items():
+                file = directory/f'{i}_{j}.json'
+                if packed(tile)+'\n' != file.read_text():
+                    plain(tile,file)
+            plain(manifest,path)
+            print(manifest['curbParking'],flush=True)
+            return
         # Reuse pre-inference heights when the ground detail heuristics test for low-rise homes.
         inferred = []
         for owner,edits in height_edits.items():
@@ -524,6 +542,7 @@ def main():
         totals = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
         for entry,height in inferred:
             entry[0] = height
+        manifest['curbParking'] = add_curb_parking(args.pbf,tiles,boundary.buffer(125),core['bounds'])
         for (i,j),tile in tiles.items():
             plain(tile,directory/f'{i}_{j}.json')
         manifest['publicRealm'] = totals
@@ -556,6 +575,8 @@ def main():
             for row,col,grade in grade_cells: height[row,col] = grade
         height = remove_usce_rooftops(np.rint(height*10)/10,i,j)
         tile['height'] = base64.b64encode(np.rint(height*10).astype('<i2').tobytes()).decode()
+    totals['curbParking'] = add_curb_parking(args.pbf,tiles,boundary.buffer(125),core['bounds'])
+    for (i,j),tile in tiles.items():
         plain(tile,directory/f'{i}_{j}.json')
     locations = [[label,*map(round,xy(lon,lat))] for label,lat,lon in DESTINATIONS]
     manifest = dict(tileSize=TILE, step=STEP, bounds=bounds, coverage=[outline(p) for p in polygons(boundary.buffer(125).simplify(18))],

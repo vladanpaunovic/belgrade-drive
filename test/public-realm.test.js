@@ -65,6 +65,44 @@ test('parked wheels and paint follow the terrain triangle slope in one street ce
   assert.ok(Math.min(...wheelClearance) > -.02 && Math.min(...wheelClearance) < .05);
   assert.ok(Math.max(...wheelClearance) > 1.4);
   assert.ok(vertices.filter(([x,y,z])=>Math.abs(y-height(x,z)-.068) < 1e-7).length >= 8);
+  vertices.length = 0;
+  addParkingMeshes(()=>({body:{quad:receive,tri:receive}}),[[...row.slice(0,4),0,2]],height,48);
+  const minimum = Math.min(...vertices.map(([x,y,z])=>y-height(x,z)));
+  assert.ok(minimum > .158 && minimum < .169);
+});
+
+test('curb parking uses one tile owner and never touches the driving ribbon or footway', () => {
+  const map = createCityCollision();
+  const {tileSize,step,tiles,curbParking} = map.manifest;
+  let cars = 0, closest = {gap:Infinity};
+  for (const key of tiles) {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    if (!raw.realm?.curbParking) continue;
+    const tile = readTile(raw,key,tileSize,step);
+    const runs = tile.segments.filter(segment=>segment.curbParking);
+    for (const row of raw.realm.parking.filter(row=>row[5]===2)) {
+      const {x,z} = parkingFrame(row);
+      const [{ring}] = parkedColliders([row]);
+      const seam = Math.min(...ring.flatMap(([px,pz])=>[
+        px-tile.left,pz-tile.top,tile.left+tileSize-px,tile.top+tileSize-pz
+      ]));
+      assert.ok(seam>=.25,key);
+      if (seam < closest.gap) closest = {gap:seam,x,z,tile};
+      assert.ok(runs.some(road=>road.curbParking.some(run=>ring.every(([px,pz])=>{
+        const dx = px-road.a[0], dz = pz-road.a[1];
+        const along = dx*road.dx+dz*road.dz;
+        const lateral = (dz*road.dx-dx*road.dz)*run.side;
+        return run.from+run.width*1.5 < along && along < run.to-run.width*1.5 &&
+          road.width/2+.13 <= lateral && lateral <= road.width/2+run.width-.13;
+      }))),key);
+      cars++;
+    }
+  }
+  assert.ok(cars>0);
+  assert.equal(cars,curbParking.cars);
+  const {x,z,tile} = closest;
+  assert.ok(tile.buildingIndex.at(x,z).some(shape=>shape.kind==='street' && shape.distance(x,z)<0));
+  assert.equal(map.collide(x,z,.1)?.kind,'street');
 });
 
 test('Surčin walls and gates leave clearance to the mapped road and footways', () => {

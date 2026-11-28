@@ -1,0 +1,5 @@
+[
+  {"way": 1280786372, "side": "left", "ends": [[-19917.5, 18012.6], [-19960.5, 18037.1]], "orientation": "parallel", "date": "2024-08-27", "photo": "https://panoramax.osm-hr.org/?focus=pic&pic=dbb6ca53-794d-4c57-b924-f0a79f50f445", "authority": "https://bgsaobracaj.rs/dokumenti/31_Resenjeoopstimparkiralistima.pdf"},
+  {"way": 1321560794, "side": "left", "ends": [[-19970.5, 18046.4], [-20002.8, 18076.8]], "orientation": "parallel", "date": "2024-08-27", "photo": "https://panoramax.osm-hr.org/?focus=pic&pic=b9064169-8b07-452c-a2c1-88e935c7fd85", "authority": "https://bgsaobracaj.rs/dokumenti/31_Resenjeoopstimparkiralistima.pdf"},
+  {"way": 678022858, "side": "right", "ends": [[-14690, 2917.1], [-14632, 2900.9]], "orientation": "perpendicular", "date": "2022-08-02", "photo": "https://panoramax.osm-hr.org/?focus=pic&pic=f1e490dd-034b-4080-83a8-decd404bf8d2", "authority": "https://www.jpsurcin.org.rs/page/parking-servis/"}
+]

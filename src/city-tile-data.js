@@ -54,7 +54,13 @@ export function readTileGeometry(raw, key, size, step) {
     width,mode,name,layer,points:decode(coords),heights,lanes,form,
   }));
   const segments = [];
-  for (const {width,mode,name,layer,points,heights,lanes,form} of roads) {
+  const curbBySegment = new Map();
+  for (const [road,vertex,side,start,end,depth,bay] of realm.curbParking ?? []) {
+    const key = road+':'+vertex;
+    if (!curbBySegment.has(key)) curbBySegment.set(key,[]);
+    curbBySegment.get(key).push({side,from:start/4,to:end/4,width:depth/20,bay});
+  }
+  for (const [road,{width,mode,name,layer,points,heights,lanes,form}] of roads.entries()) {
     let along = 0;
     for (let n=1;n<points.length;n++) {
       const a=points[n-1], b=points[n];
@@ -62,6 +68,7 @@ export function readTileGeometry(raw, key, size, step) {
       if (!length) continue;
       const segment = {a,b,width,lanes,along,mode,name,length,layer,form,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
         startY:heights[n-1],endY:heights[n]};
+      if (curbBySegment.size) segment.curbParking = curbBySegment.get(road+':'+(n-1));
       segments.push(segment);
       along += length;
     }

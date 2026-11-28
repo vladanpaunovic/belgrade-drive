@@ -10,6 +10,7 @@ import { angleDelta } from '../src/driving.js';
 import { vehicleSpecs } from '../src/vehicles.js';
 import { createCityCollision } from '../server/multiplayer/map.js';
 import { sampleResidentialRoute } from './scenery-samples.mjs';
+import { rasterSample } from '../src/city-tile-data.js';
 
 // Drive the production client with passenger snapshots or active keyboard input.
 const roadFile = new URL('../public/data/city/navigation-roads.json.gz', import.meta.url);
@@ -34,6 +35,8 @@ if (chromeTrace) assert(entryDrive && cpuProfile, 'CHROME_TRACE requires a short
 if (engineRetry) assert(entryDrive && cpuProfile, 'ENTRY_ENGINE_RETRY requires a short entry CPU profile');
 const activeStart = 25;
 const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
+const eyeLevel = process.env.CAPTURE_EYE_LEVEL === '1';
+if (eyeLevel) assert(screenshot && process.env.CAPTURE_ONLY,'Use CAPTURE_EYE_LEVEL for stills');
 const districtRoutes = {
   borca:{name:'Zrenjaninski put through Borča',points:[[44.5,-8144.2],[-572.2,-9445]],streets:['Zrenjaninski put']},
   dense:{name:'Tašmajdan to Đeram',points:[[590,755],[1951,1718]],streets:['Bulevar kralja Aleksandra']},
@@ -53,6 +56,8 @@ const districtRoutes = {
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
   rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
+  'curb-konjarnik':{name:'Ustanička curb lane',points:[[3351,3694.5],[3099.5,3701.5]],streets:['Ustanička']},
+  'curb-novi':{name:'Evropska curb lane',points:[[-6061.5,1371],[-5517,1056]],streets:['Evropska']},
   woodland:{name:'Put za Koloniju woodland',points:[[2338.1,16839.9],[1761.9,17435.4]],
     streets:['Put za Koloniju'],captureMeters:100},
   mostanica:{name:'Mala Moštanica woodland',points:[[-12880,18291.5],[-13210.4,17531.8]],
@@ -124,6 +129,26 @@ try {
   const daylight = process.env.SCENERY_DAYLIGHT === '1';
   const epoch = new Date(daylight ? '2026-07-01T10:00:00Z' : '2026-11-27T21:00:00Z');
   await page.addInitScript(time => { Date.now = () => time; }, +epoch);
+  if (eyeLevel) await page.addInitScript(() => {
+    (window.__THREE_DEVTOOLS__ ??= new EventTarget()).addEventListener('observe', ({detail: renderer}) => {
+      if (!renderer.isWebGLRenderer) return;
+      const render = renderer.render;
+      renderer.render = function(scene,camera) {
+        const eye = window.replayEye;
+        if (!eye || !camera.isPerspectiveCamera) return render.apply(this,arguments);
+        const position = camera.position.clone(), rotation = camera.quaternion.clone();
+        camera.position.set(eye.x,eye.y,eye.z);
+        camera.lookAt(eye.x+10*Math.sin(eye.h),eye.y-.24,eye.z+10*Math.cos(eye.h));
+        camera.updateMatrixWorld();
+        try { return render.apply(this,arguments); }
+        finally {
+          camera.position.copy(position);
+          camera.quaternion.copy(rotation);
+          camera.updateMatrixWorld();
+        }
+      };
+    });
+  });
   await page.addInitScript(() => {
     localStorage.setItem('belgrade-drive.player-profile', JSON.stringify({name:'Replay',character:'miki',carModel:'yugo'}));
     performance.setResourceTimingBufferSize(3000);
@@ -622,8 +647,24 @@ try {
         captureTarget = process.env.CAPTURE_TARGET.split(',').map(Number);
         assert(captureTarget.length===2 && captureTarget.every(Number.isFinite),'CAPTURE_TARGET is x,z');
       }
+      const setEye = async () => {
+        if (!eyeLevel) return;
+        const {x:cx,z:cz,h:heading} = routes[leg].at(parkedMeters);
+        const [px,pz] = capturePosition ?? [cx,cz];
+        const h = captureTarget ? Math.atan2(captureTarget[0]-px,captureTarget[1]-pz) : heading;
+        // Put the optical center just ahead of the replay car at a seated eye height.
+        const x = px + 2.1*Math.sin(h)-.34*Math.cos(h);
+        const z = pz + 2.1*Math.cos(h)+.34*Math.sin(h);
+        const data = new URL('../public/data/city/',import.meta.url);
+        const {tileSize,step} = JSON.parse(await readFile(new URL('manifest.json',data)));
+        const i = Math.floor(x/tileSize), j = Math.floor(z/tileSize);
+        const {height} = JSON.parse(await readFile(new URL(i+'_'+j+'.json',data)));
+        const y = rasterSample(height,step,tileSize,i*tileSize,j*tileSize)(x,z)+.168+1.36;
+        await page.evaluate(pose => { window.replayEye = pose; },{x,y,z,h});
+      };
       started = undefined;
       await page.locator('#city-mode').dispatchEvent('click');
+      await setEye();
       await page.waitForTimeout(2500);
       if (process.env.CLEAN_VIEW === '1') {
         await page.addStyleTag({content:'#game > :not(#world):not(.vignette) { visibility: hidden !important; }'});
@@ -643,6 +684,7 @@ try {
         for (const meters of stops) {
           assert(meters >= 0 && meters < routes[0].length, 'Capture each stop within the replay');
           parkedMeters = meters;
+          await setEye();
           await page.waitForTimeout(1500);
           await page.screenshot({path:screenshot.replace(/(\.[^.]+)$/, `-${meters}$1`)});
         }

@@ -7,12 +7,11 @@ const glass = new Color('#384b55'), trim = new Color('#303236'), rubber = new Co
 const rim = new Color('#999e9e'), lamp = new Color('#d0d6d3'), tail = new Color('#a2262a');
 const plate = new Color('#deded7'), stripe = new Color('#365489');
 const contact = new Color('#444441'), marking = new Color('#b5b0a0');
-const parkingSurface = .045;
-
 export function addParkingMeshes(cellAt, rows, height, step) {
   for (const row of rows) {
     const {x,z,point,profile} = parkingFrame(row);
     const [,,,variant,paint] = row;
+    const parkingSurface = row[5] === 2 ? .168 : .045;
     const mesh = cellAt(x,z).body;
     const flat = (corners,color,lift) => drapePolygon(mesh,corners.map(([u,v])=>{
       const [px,pz] = point(u,v);
@@ -115,6 +114,6 @@ export function addParkingMeshes(cellAt, rows, height, step) {
       }
       for (let i=1;i<7;i++) mesh.tri(wheel(.157,half*.991,0),wheel(.157,half*.991,i),wheel(.157,half*.991,i+1),rim);
     }
-    flat([[-half*.88,-length*.43],[half*.88,-length*.43],[half*.88,length*.43],[-half*.88,length*.43]],contact,.064);
+    flat([[-half*.88,-length*.43],[half*.88,-length*.43],[half*.88,length*.43],[-half*.88,length*.43]],contact,parkingSurface+.019);
   }
 }

@@ -24,6 +24,8 @@ const roofColors = ['#c47d5b', '#bc785d', '#a27a64', '#827873', '#ac684b'].map(c
 const grassColors = ['#9aa783', '#a0ab86', '#8fa77e'].map(color);
 const forest = color('#849b7c');
 const roadColor = color('#b5b3ad');
+const parkingLaneColor = color('#a8a8a2');
+const parkingBayColor = color('#a5a294');
 const pathColor = color('#aba696');
 const dirtColor = color('#a99b80');
 const concrete = color('#9a9b95');
@@ -573,8 +575,8 @@ function roadMeshes(group, tile, height, materials, core, step) {
       const y = over ? lerp(startY, endY, t) : height(x,z);
       return [x, y + 0.168 + Math.max(0, layer) * 0.006 + lift, z];
     };
-    const ribbon = (mesh,t0,t1,left,right,lift,color) => {
-      const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,right,lift),point(t1,left,lift)];
+    const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right) => {
+      const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,endRight,lift),point(t1,endLeft,lift)];
       if (over) mesh.quad(...corners,color);
       else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step);
     };
@@ -587,18 +589,38 @@ function roadMeshes(group, tile, height, materials, core, step) {
     const surcinArterial = town === 'surcin' && name === 'Vojvođanska';
     const shoulder = mode === 0 && !over && road.name && width >= 4.7 && width <= 6.2 && !paving;
     const edgeWidth = shoulder ? .61 : surcinArterial && !over ? .48 : 0;
+    const parking = road.curbParking ?? [];
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
-      for (let i = 1; i <= steps; i++) {
-        const first = lerp(from,to,(i-1)/steps), last = lerp(from,to,i/steps);
+      const cuts = parking.length ? Array.from({length:steps+1},(_,i)=>lerp(from,to,i/steps)) : null;
+      for (const {from:start,to:end,width} of parking) {
+        for (const edge of [start,start+width*1.5,end-width*1.5,end]) {
+          const t = edge/length;
+          if (t > from && t < to) cuts.push(t);
+        }
+      }
+      cuts?.sort((a,b)=>a-b);
+      const grow = (part,t) => part ? Math.max(0,Math.min(part.width,(t*length-part.from)/1.5,(part.to-t*length)/1.5)) : 0;
+      for (let i = 1; i < (cuts?.length ?? steps+1); i++) {
+        const first = cuts?.[i-1] ?? lerp(from,to,(i-1)/steps);
+        const last = cuts?.[i] ?? lerp(from,to,i/steps);
+        if (last-first < 1e-8) continue;
+        const middle = (first+last)*length/2;
+        const leftBay = cuts && parking.find(p=>p.side===-1 && p.from<middle && middle<p.to);
+        const rightBay = cuts && parking.find(p=>p.side===1 && p.from<middle && middle<p.to);
+        const l0 = grow(leftBay,first), l1 = grow(leftBay,last);
+        const r0 = grow(rightBay,first), r1 = grow(rightBay,last);
         if (left || right || edgeWidth) {
           const edge = left || right ? paths : verges;
-          ribbon(edge,first,last,-half-(left || edgeWidth),half+(right || edgeWidth),-.05,
-            edge === paths ? highStreet ? brickPavers : pathColor : surcinArterial ? sandShoulder : verge);
+          const lo = -half-(left || edgeWidth), hi = half+(right || edgeWidth);
+          ribbon(edge,first,last,lo-l0,hi+r0,-.05,
+            edge === paths ? highStreet ? brickPavers : pathColor : surcinArterial ? sandShoulder : verge,lo-l1,hi+r1);
         }
         ribbon(surface,first,last,-half,half,0,shade);
-        if (left) ribbon(details,first,last,-half-.16,-half,-.012,curb);
-        if (right) ribbon(details,first,last,half,half+.16,-.012,curb);
+        if (leftBay) ribbon(surface,first,last,-half-l0,-half,0,leftBay.bay ? parkingBayColor : parkingLaneColor,-half-l1,-half);
+        if (rightBay) ribbon(surface,first,last,half,half+r0,0,rightBay.bay ? parkingBayColor : parkingLaneColor,half,half+r1);
+        if (left) ribbon(details,first,last,-half-l0-.16,-half-l0,-.012,curb,-half-l1-.16,-half-l1);
+        if (right) ribbon(details,first,last,half+r0,half+r0+.16,-.012,curb,half+r1,half+r1+.16);
         if (over) {
           for (const side of [-half,half]) {
             details.quad(point(first,side,-0.8),point(last,side,-0.8),point(last,side),point(first,side),concrete);
