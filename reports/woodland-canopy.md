@@ -35,6 +35,8 @@ Each 850 m drive ran on Chrome 158 and Apple M5 Metal. Desktop used 1,440 × 900
 
 The full worker sweep on Node 24.12.0 measured p95 build time at 34.26 → 34.09 ms, transferred geometry at 6.35 → 6.30 MB, and tile triangles at 83,158 → 83,661. The sweep measures mesh construction and packet sizes. The production build and all 101 tests passed.
 
+Two additional matched Mala Moštanica runs per build used GPU timer queries on the same M5 and throttled phone viewport. GPU p95 was 6.8 ms on both builds in the first pair and 6.7 ms on both in the reverse-order pair. Each drive held 60 FPS. With tile draw observation enabled, each build fetched five tiles and drew the same three new tiles in view. Reproduce with `CITY_ROUTE=mostanica SCENERY_DAYLIGHT=1 PROFILE=mobile CONSTRAINED=1 GPU_TIMING=1 VERIFY_TILE_DRAWS=1 node scripts/benchmark-courier.mjs`.
+
 ## Reproduce
 
 Use the same Serbia OSM PBF as the city import so park and woodland tags match the streamed map. Rebaking from the final city tiles also regenerates the clearance masks after a geometry or scenery merge. A repeat with the raster inputs reversed updated zero tiles.

@@ -78,6 +78,7 @@ const routes = trips.map(([a,b]) => {
   }};
 });
 const stream = process.env.STREAM_ROUTE === '1';
+const observeTileDraws = stream || process.env.VERIFY_TILE_DRAWS === '1';
 if (stream) assert(fullRoute,'STREAM_ROUTE uses the first 3 km of FULL_ROUTE');
 const mobile = process.env.PROFILE === 'mobile';
 const trafficMap = activeDriver && createCityCollision();
@@ -149,7 +150,7 @@ try {
       };
     }
   });
-  if (stream) await page.addInitScript(() => {
+  if (observeTileDraws) await page.addInitScript(() => {
     const draws = window.replayTileDraws = new Map();
     window.__THREE_DEVTOOLS__ = new EventTarget();
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail: scene}) => {
@@ -345,7 +346,7 @@ try {
           const resources = performance.getEntriesByType('resource');
           const fetchedTiles = resources.filter(r => r.startTime >= first)
             .map(r => /\/data\/city\/(-?\d+_-?\d+)\.json$/.exec(r.name)?.[1]).filter(Boolean);
-          const drawnTiles = fetchedTiles.filter(key => window.replayTileDraws?.get(key) >= first);
+          const drawnTiles = window.replayTileDraws && fetchedTiles.filter(key => window.replayTileDraws.get(key) >= first);
           const longFrames = performance.getEntriesByType('long-animation-frame')
             .filter(f=>f.startTime>=first).sort((a,b)=>b.duration-a.duration).slice(0,3);
           const blocking = longFrames.map(f=>({start:f.startTime,ms:Math.round(f.duration),scripts:f.scripts
@@ -354,7 +355,7 @@ try {
             p95Ms:pct(.95),p99Ms:pct(.99),maxMs:pct(1),over50ms:frames.filter(t=>t>50).length,
             renderCpuP50Ms:percentile(renderCpu,.5),renderCpuP95Ms:percentile(renderCpu,.95),renderCpuSamples:renderCpu.length,
             ...(gpu && {gpuP50Ms:percentile(gpu,.5),gpuP95Ms:percentile(gpu,.95),gpuSamples:gpu.length}),
-            streamedTiles:fetchedTiles.length, drawnStreamedTiles:drawnTiles,
+            streamedTiles:fetchedTiles.length, ...(drawnTiles && {drawnStreamedTiles:drawnTiles}),
             blocking,worstStalls:stalls.sort((a,b)=>b.ms-a.ms),streets:[...streets],
             heapMB:Math.round(performance.memory.usedJSHeapSize/1048576),
             transferredBytes:resources.filter(r=>r.startTime>=first).reduce((sum,r)=>sum+r.transferSize,0),
@@ -381,7 +382,7 @@ try {
         assert(route.nearest(driver.x, driver.z) - activeStart >= 160, 'The keyboard-driven car covered at least 160 m');
       }
       assert(checkpoints.every(name=>result.streets.includes(name)), 'Rendered drive missed a mapped checkpoint');
-      if (stream) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
+      if (observeTileDraws) assert(result.drawnStreamedTiles.length > 0, 'No newly fetched city tile was drawn on the route');
       if (process.env.MAX_FRAME_MS) assert(result.maxMs<=Number(process.env.MAX_FRAME_MS),
         `Slowest frame was ${result.maxMs} ms (budget ${process.env.MAX_FRAME_MS} ms)`);
     }
