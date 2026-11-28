@@ -11,7 +11,7 @@ import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta } from './driving.js';
 import { holdMeleePose, poseMelee } from './melee-poses.js';
 import { knockdownTime, pushMelee } from './melee.js';
-import { makeDriveState, motionStep, replayPendingInputs, simulateDrive, simulateWalk } from './multiplayer-motion.js';
+import { idleInput, makeDriveState, motionStep, replayPendingInputs, simulateDrive, simulateWalk } from './multiplayer-motion.js';
 import { appendMovement, createSnapshotClock, nearbyPlaybackDelay, sampleMovement, samplePredictedMotion } from './multiplayer-interpolation.js';
 import { garage, vehicleSpecs } from './vehicles.js';
 import { usceMeet, checkpointRun, zemunCafe } from './shared-places.js';
@@ -80,7 +80,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
 
   let epoch=0;
   let seq=0, elapsed=0, retries=0, lastPing=0;
-  let pending=[];
+  let pending=[], nextNpcHit;
   const bias={ x:0,z:0,heading:0 };
   let far=[];
   let lastFrame, bulletinAt=0, bulletinPending;
@@ -511,9 +511,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
   }
 
-  function simulate({command,windupHeading,heavy,guard}) {
+  function simulate({command,windupHeading,heavy,guard,npcHit}) {
     if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive,own.grade);
-    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,guard,windupHeading,heavy);
+    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,guard,windupHeading,heavy,npcHit);
   }
 
   function reconcile(next,hard=false) {
@@ -533,6 +533,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     if (swapped) {
       seq=Math.max(seq,next.ack);
       pending=[];
+      nextNpcHit=undefined;
       elapsed=0;
       previousMotion={...predicted};
       bias.x=bias.z=bias.heading=0;
@@ -762,10 +763,14 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         elapsed+=dt;
         while (elapsed>=motionStep) {
           elapsed-=motionStep;
-          const command=[++seq,...readControls()];
-          if (!send({t:'input',input:command})) break;
+          // Keep the recoil on the same pending input until the room acknowledges it.
+          const npcHit=nextNpcHit;
+          const command=[++seq,...(npcHit ? idleInput.slice(1) : readControls())];
+          const contact=npcHit && { heading:npcHit.heading, kind:npcHit.kind };
+          if (!send({t:'input',input:command,npcHit:contact})) break;
+          nextNpcHit=undefined;
           const {heading:windupHeading,heavy}=strikeMotion(now) ?? {};
-          const input={command,windupHeading,heavy,guard};
+          const input={command,windupHeading,heavy,guard,npcHit};
           if (pending.length < 90) pending.push(input);
           previousMotion={...predicted};
           simulate(input);
@@ -826,6 +831,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     seat() { send({t:'seat'}); },
     punch(target,heading,left,action,heavy,npcOnly) {
       send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});
+    },
+    npcHit(heading,kind,down) {
+      if (own?.role==='foot' && !nextNpcHit?.down) nextNpcHit={heading,kind,down};
     },
     *meleeTargets(now) {
       for (const [id,entity] of people) {

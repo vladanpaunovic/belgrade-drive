@@ -145,7 +145,29 @@ export function stepMeleePush(body, dt, blocked) {
   const steps = Math.max(1, Math.ceil(Math.hypot(body.kickX, body.kickZ) * distance / .12));
   for (let i = 0; i < steps; i++) {
     const { x, z } = body;
-    slideOnFoot(body, body.kickX * distance / steps, body.kickZ * distance / steps, blocked);
+    const dx = body.kickX * distance / steps, dz = body.kickZ * distance / steps;
+    const nextX = x + dx, nextZ = z + dz;
+    const obstacle = blocked(nextX, nextZ, .34);
+    if (!obstacle) {
+      body.x = nextX;
+      body.z = nextZ;
+      continue;
+    }
+    if (obstacle.distance) {
+      // Deflect against the actual face instead of stopping along a world axis.
+      const nx = obstacle.distance(nextX + .01, nextZ) - obstacle.distance(nextX - .01, nextZ);
+      const nz = obstacle.distance(nextX, nextZ + .01) - obstacle.distance(nextX, nextZ - .01);
+      const squared = nx * nx + nz * nz;
+      const inward = body.kickX * nx + body.kickZ * nz;
+      if (squared > 1e-8 && inward < 0) {
+        body.kickX -= nx * inward / squared;
+        body.kickZ -= nz * inward / squared;
+        slideOnFoot(body, body.kickX * distance / steps, body.kickZ * distance / steps, blocked);
+        if (body.x === x && body.z === z) body.kickX = body.kickZ = 0;
+        continue;
+      }
+    }
+    slideOnFoot(body, dx, dz, blocked);
     if (body.x === x) body.kickX = 0;
     if (body.z === z) body.kickZ = 0;
   }

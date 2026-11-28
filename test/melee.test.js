@@ -162,6 +162,33 @@ test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () 
   assert.equal(swings, 2);
 });
 
+test('an evaded NPC backsteps during recovery without entering a wall', () => {
+  let pace;
+  const actor = { pedestrian: new Group(), animate(_name, _dt, speed) { pace = speed; },
+    pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
+  const player = new Group();
+  player.position.z = 1.3;
+  const blocked = (_x, z, radius) => z - radius < -.48;
+  const fight = createNpcMelee({ sidewalk: { walkers: [actor] }, cafes: { patrons: [] }, blocked, ground: () => 0,
+    onHit: () => assert.fail('A retreated defender was out of reach') });
+  const update = now => fight.update(now, 1 / 60, player, true, false, false);
+  fight.hit(actor, 1000, 0, 0);
+  update(1580);
+  const impact = 1580 + meleeStyle('npc').windup;
+  player.position.z = 1.8;
+  update(impact);
+  assert.equal(actor.pedestrian.position.z, 0);
+  const end = impact + meleeActiveTime;
+  update(end);
+  assert(pace < 0);
+  for (let now = end + 1000 / 60; now < end + 240; now += 1000 / 60) update(now);
+  const { z } = actor.pedestrian.position;
+  assert(z < -.10 && !blocked(0, z, .34));
+  update(end + 255);
+  assert.equal(actor.pedestrian.position.z, z);
+  assert.equal(pace, 0);
+});
+
 test('an NPC reads a sustained close guard, can break it twice, and checks a late guard with a quick', () => {
   const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
   const player = new Group();

@@ -9,6 +9,7 @@ const port = Number(process.env.COMBAT_PORT ?? (automated ? 0 : 5338));
 const latency = 50;
 const jitter = process.env.COMBAT_JITTER === '1';
 const poses = [{ x: 166.1, z: 65 }, { x: 166.38, z: 65.90 }];
+const wallPose = { x: 175.88, z: 59.08, heading: 1.55 - Math.PI };
 for (const [i, from] of poses.entries()) {
   const to = poses[1 - i];
   from.heading = Math.atan2(to.x - from.x, to.z - from.z);
@@ -18,7 +19,8 @@ const sockets = new WebSocketServer({ noServer: true });
 const clients = new Map();
 const events = [];
 let side = 0;
-map.spawnNear = (_x, _z, foot) => foot ? { ...poses[side] } : undefined;
+let wallReplay = false;
+map.spawnNear = (_x, _z, foot) => foot ? { ...(wallReplay ? wallPose : poses[side]) } : undefined;
 const city = createSharedCity({ map, trafficEnabled: false });
 const start = Date.now();
 const elapsed = () => Date.now() - start;
@@ -29,8 +31,8 @@ async function replay(name) {
   const student = new URLSearchParams(location.search).get('side') === 'b';
   const mark = qa.history.length;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  async function until(predicate) {
-    const deadline = performance.now() + 4000;
+  async function until(predicate, timeout = 4000) {
+    const deadline = performance.now() + timeout;
     while (!predicate()) {
       if (performance.now() >= deadline) throw Error(JSON.stringify({
         history: qa.history.slice(mark), state: qa.state(), frames: qa.frames.slice(-5),
@@ -52,7 +54,46 @@ async function replay(name) {
     qa.key('ShiftLeft', false);
   }
   try {
-    if (name === 'late-entry') {
+    if (name === 'npc-whiff') {
+      await until(() => qa.placeNpc(true), 12000);
+      await until(() => qa.npcContactAt !== undefined);
+      qa.key('KeyS', true);
+      await until(() => {
+        const { x, z } = qa.state();
+        const npc = qa.npcPosition();
+        return Math.hypot(x - npc.x, z - npc.z) >= 1.73;
+      });
+      qa.key('KeyS', false);
+      const before = qa.npcPosition();
+      await until(() => performance.now() > qa.npcContactAt + 350);
+      const after = qa.npcPosition();
+      if (Math.hypot(after.x - before.x, after.z - before.z) < .17 || after.z <= before.z ||
+          qa.history.slice(mark).some(entry => entry.text === 'Hit taken')) throw Error('NPC failed to backstep after the whiff');
+      return { before, after };
+    } else if (name === 'wall-recoil' || name === 'knockdown') {
+      await until(() => qa.placeNpc(true), 12000);
+      const start = qa.state();
+      qa.track = [];
+      if (name === 'wall-recoil') {
+        await feedback('Hit taken');
+        await wait(500);
+        const frames = qa.track;
+        const end = qa.state();
+        if (end.x - start.x < .10 || end.z - start.z < .025) throw Error('Recoil did not deflect along the facade');
+        if (frames.some(frame => frame.blocked || frame.roomBlocked)) throw Error('Recoil entered the facade');
+        const progress = frames.map(frame => frame.x + frame.z);
+        const backstep = Math.max(...progress.slice(1).map((x, i) => progress[i] - x));
+        if (backstep > .015) throw Error('Recoil snapped back at a snapshot');
+        if (new Set(frames.map(frame => frame.ack)).size < 5 ||
+            Math.hypot(end.x - end.roomX, end.z - end.roomZ) > .01) throw Error('Recoil did not settle to ordinary room snapshots');
+        return { start, end, backstep, frames };
+      }
+      await until(() => qa.history.slice(mark).some(entry => entry.text === 'Knocked down'), 8500);
+      await wait(1950);
+      const { track } = qa;
+      if (!track.some(frame => frame.pitch < -1.4) || Math.abs(track.at(-1).pitch) > .01) throw Error('Missing fall or recovery');
+      return { history: qa.history.slice(mark), frames: track };
+    } else if (name === 'late-entry') {
       const previous = qa.incoming;
       if (student) {
         await until(() => qa.incoming !== previous);
@@ -60,7 +101,7 @@ async function replay(name) {
       } else tap('KeyL');
       await feedback(student ? 'Heavy hit taken' : 'Heavy hit');
     } else if (name === 'hitch' || name === 'late-npc' || name === 'reduced') {
-      await until(() => qa.placeNpc(name === 'reduced', name === 'late-npc' ? 2 : .94));
+      await until(() => qa.placeNpc(name === 'reduced', name === 'late-npc' ? 2 : .94), 12000);
       const firstFrame = qa.frames.length;
       qa.hitch = true;
       qa.lateNpc = name === 'late-npc';
@@ -79,7 +120,8 @@ async function replay(name) {
       }
       if (!qa.frames.slice(firstFrame).includes(106)) throw Error('Hitch was not injected');
     } else if (name.startsWith('brace-')) {
-      await until(() => qa.placeNpc(false));
+      await until(() => qa.placeNpc(false), 12000);
+      const before = qa.state();
       for (let i = 0; i < 2; i++) {
         await until(() => qa.state().remaining <= 0);
         const start = qa.history.length;
@@ -113,6 +155,8 @@ async function replay(name) {
         } else {
           qa.key('KeyK', true);
           await feedback('Blocked · Counter ready');
+          const after = qa.state();
+          if (Math.hypot(after.x - before.x, after.z - before.z) > .01) throw Error('A blocked NPC reply moved the defender');
           qa.key('KeyK', false);
           tap('KeyJ');
           await feedback('Counter');
@@ -147,7 +191,8 @@ async function replay(name) {
 }
 
 sockets.on('connection', (socket, request) => {
-  const playerSide = new URL(request.url, 'http://localhost').searchParams.get('side') === 'b' ? 1 : 0;
+  const params = new URL(request.url, 'http://localhost').searchParams;
+  const playerSide = params.get('side') === 'b' ? 1 : 0;
   // WebSocket preserves message order even when successive packets wait different lengths of time.
   function link(phase) {
     let lastDelivery = 0;
@@ -173,6 +218,7 @@ sockets.on('connection', (socket, request) => {
   socket.on('message', raw => incoming(() => {
     if (connection.readyState !== 1) return;
     side = playerSide;
+    wallReplay = params.has('wall');
     city.receive(connection, raw);
   }));
   socket.on('close', () => {
@@ -196,11 +242,14 @@ const server = await createServer({
         const url = new URL(req.url, 'http://localhost');
         if (url.pathname !== '/__combat') return next();
         if (req.method === 'POST') {
+          const offset = req.url === '/__combat?phase=miss' ? .23 : 0;
           events.length = 0;
           for (const [i, connection] of clients) {
             const player = connection.player;
             if (!player) continue;
             Object.assign(player, poses[i], {
+              x: poses[i].x - i * Math.sin(poses[i].heading) * offset,
+              z: poses[i].z - i * Math.cos(poses[i].heading) * offset,
               vx: 0, vz: 0, speed: 0, kickX: 0, kickZ: 0, hits: 0, police: undefined,
               punchAt: 0, downUntil: 0, staggerUntil: 0, guardUntil: 0, counterUntil: 0,
               strike: undefined, heavyCommit: undefined,
@@ -223,6 +272,7 @@ const server = await createServer({
       return [{ tag: 'script', injectTo: 'head-prepend', children: `
         const params = new URLSearchParams(location.search);
         const student = params.get('side') === 'b';
+        if (params.has('fresh')) sessionStorage.removeItem('belgrade-multiplayer-session');
         const request = window.fetch.bind(window);
         window.fetch = (url, ...args) => String(url).includes('api.open-meteo.com') ?
           Promise.resolve(Response.json({ current: { time: 1795863600, temperature_2m: 19, weather_code: 0, cloud_cover: 6 } })) :
@@ -237,7 +287,7 @@ const server = await createServer({
       if (id.endsWith('/src/npc-melee.js')) {
         const notify = 'onSwing?.(heavy);';
         assert(source.includes(notify));
-        return source.replace(notify, `if (heavy) window.combatQA.npcContactAt = fight.strike.at; ${notify}`);
+        return source.replace(notify, `window.combatQA.npcContactAt = fight.strike.at; ${notify}`);
       }
       if (id.endsWith('/src/multiplayer.js')) {
         const marker = 'return new URL(path, location.href.replace(/^http/,\'ws\')).href;';
@@ -250,6 +300,16 @@ const server = await createServer({
       const swing = "const ownSwing = fightEffect?.kind === 'swing' && (action === undefined || fightEffect.action === action);";
       assert([marker, schedule, swing].every(part => source.includes(part)));
       return source
+        .replace('function updateCamera(player, dt, now) {', `function updateCamera(player, dt, now) {
+          if (location.search.includes('sideView=1') && combatQA.shot) {
+            const { x, y, z } = combatQA.shot;
+            camera = chase;
+            const wall = location.search.includes('wall=1');
+            camera.position.set(x - (wall ? 1.7 : 3.35), y + 1.65, z + (wall ? 4.10 : -.35));
+            camera.lookAt(x + (wall ? .36 : .20), y + .88, z + (wall ? .24 : .48));
+            camera.updateMatrixWorld();
+            return;
+          }`)
         .replace('if (!localPolice && !multiplayer.own.police) {',
           "if (!location.search.includes('npcOnly=1') && !localPolice && !multiplayer.own.police) {")
         .replace("window.matchMedia('(prefers-reduced-motion: reduce)');",
@@ -262,6 +322,7 @@ const server = await createServer({
           ready: () => multiplayer.ready && !worldPaused(),
           state: () => ({
             x: pedestrian.position.x, z: pedestrian.position.z, guard: guardHeading(performance.now()) !== undefined,
+            roomX: multiplayer.own.x, roomZ: multiplayer.own.z, ack: multiplayer.own.ack,
             stagger: Boolean(isStaggered(performance.now())), effect: fightEffect?.kind,
             remaining: nextPunch - performance.now(), heavy: fightEffect?.heavy, reduced: reducedMotion.matches,
             targets: [...multiplayer.meleeTargets(performance.now())].length,
@@ -269,6 +330,7 @@ const server = await createServer({
             policeWarning: Boolean(localPolice?.warned),
           }),
           key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code })); },
+          npcPosition: () => placedNpc?.pedestrian.position.clone(),
           moveNpc(distance, heading = ${poses[0].heading}) {
             const x = pedestrian.position.x + distance * Math.sin(heading);
             const z = pedestrian.position.z + distance * Math.cos(heading);
@@ -279,7 +341,11 @@ const server = await createServer({
             if (!actor) return false;
             placedNpc = actor;
             actor.fighting = true;
-            this.moveNpc(distance);
+            combatQA.shot = pedestrian.position.clone();
+            if (location.search.includes('wall=1')) {
+              const x = pedestrian.position.x - 1.24, z = pedestrian.position.z - .025;
+              actor.pedestrian.position.set(x, walkGround(x, z), z);
+            } else this.moveNpc(distance);
             actor.pedestrian.rotation.y = Math.PI;
             if (provoke) npcMelee.hit(actor, performance.now(), Math.PI, 0);
             return true;
@@ -304,6 +370,12 @@ const server = await createServer({
           const frameGap = now - (lastTime ?? now);
           if (frameGap >= 95) combatQA.frames.push(frameGap);`)
         .replace('const impactPitch = impactAccent.update(now, paused);', `
+          if (combatQA.track) {
+            const { x, z } = pedestrian.position;
+            const { x: roomX, z: roomZ, ack } = multiplayer.own;
+            combatQA.track.push({ now, x, z, roomX, roomZ, ack, pitch: pedestrian.rotation.x,
+              blocked: worldBlocked(x, z, .339), roomBlocked: worldBlocked(roomX, roomZ, .339) });
+          }
           const impactPitch = impactAccent.update(now, paused);
           if (fightEffect && now < fightEffect.at + 200 && fightEffect.kind !== 'swing' && !combatResult.hidden) {
             combatQA.impact = { pitch: impactPitch, hold: Boolean(fightEffect.hold) };
@@ -324,7 +396,7 @@ if (!automated) {
   try {
     const { chromium } = await import('playwright-core');
     browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] });
-    const open = () => browser.newPage({ viewport: { width: 960, height: 600 } });
+    const open = () => browser.newPage({ viewport: { width: 800, height: 500 } });
     const [a,b] = await Promise.all([open(),open()]);
     const errors = [];
     for (const page of [a,b]) page.on('pageerror', error => errors.push(error.message));
@@ -357,7 +429,7 @@ if (!automated) {
     await b.close();
     for (const phase of ['hitch','late-npc','reduced','brace-repeat','brace-counter','brace-break','brace-police']) {
       const setting = phase === 'reduced' ? '&reduce=1' : phase.startsWith('brace-') && phase !== 'brace-police' ? '&npcOnly=1' : '';
-      await a.goto(url+'/?side=a'+setting);
+      await a.goto(url+'/?side=a&fresh=1'+setting);
       await ready(a,0);
       const mark = events.length;
       const { history,frames,impact } = await play(a,phase);
@@ -369,6 +441,18 @@ if (!automated) {
       }
       console.log(JSON.stringify({ phase,history,frames,impact }));
     }
+    await a.goto(url+'/?side=a&fresh=1&wall=1&npcOnly=1');
+    await ready(a,0);
+    const { start, end, backstep, frames } = await play(a,'wall-recoil');
+    console.log(JSON.stringify({ phase:'wall-recoil', start, end, backstep, frames:frames.length }));
+    await a.goto(url+'/?side=a&fresh=1&wall=1&npcOnly=1');
+    await ready(a,0);
+    const down = await play(a,'knockdown');
+    assert(down.frames.every(frame => !frame.blocked && !frame.roomBlocked));
+    console.log(JSON.stringify({ phase:'knockdown', history:down.history, final:down.frames.at(-1) }));
+    await a.goto(url+'/?side=a&fresh=1&npcOnly=1');
+    await ready(a,0);
+    console.log(JSON.stringify({ phase:'npc-whiff', ...await play(a,'npc-whiff') }));
     assert.deepEqual(errors,[]);
   } finally {
     await browser?.close();

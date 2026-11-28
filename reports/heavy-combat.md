@@ -37,6 +37,12 @@ Two quick hits within 1.15 s can cue an engaged NPC to raise its guard after sta
 
 The 60 Hz test reproduces the stationary matchup for Miki, Ćaci and Student. Each NPC blocks the third quick, stays up through the sequence and lands a reply. The browser replay also holds Guard after the blocked quick, then lands a counter. After a guard break, it verifies a second Heavy can land using the local recovery timing. A separate replay checks that normal police intervention still stops the fight.
 
+## Ambient return hits
+
+[Side-view replay](npc-return-hit.mp4) · 7.17 s · 1280 × 800 at 30 fps. Three clean quicks move the player along the facade. The fourth displaces him another 32 cm and sends him down beside the wall. The shot holds the camera in place and hides combat text so the feet, fall and recovery stay visible.
+
+With ordered 25–75 ms one-way delays, the recorded player moved 92.5 cm in total. The rendered position and regular room snapshots stayed outside the facade throughout the sampled sequence. The largest backward change in `x + z` was 0.22 mm, and the rendered position settled to the last room position. A separate evasion replay observed a 34 cm NPC backstep during the 240 ms after a missed active window. The wall regression checks that a backstep stops when the NPC runs out of space.
+
 ## Reproduce
 
 Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium browser installed for an automated two-client replay. It starts its own local room, verifies all four PvP outcomes, and tests a 106 ms hitch in both directions of NPC combat. The incoming heavy must still break a held guard with reduced motion enabled. The result for each encounter prints to the terminal.
@@ -47,4 +53,5 @@ Run `node scripts/check-heavy-combat.mjs --run` with the Playwright Chromium bro
 2. Before each PvP phase, run `await fetch('/__combat', {method:'POST'})` to restore the marked positions. Wait for the players to settle. In B start `window.trial = combatQA.replay('break')` without awaiting it, then start the same phase in A. Inspect `await trial` in each tab and `await fetch('/__combat').then(r => r.json())` for room timings. Repeat with `clean`, `miss`, and `counter`. The miss sequence times the return against the heavy’s contact window.
 3. Close B. When A has zero player targets, reload A and run `await combatQA.replay('hitch')`. For the NPC guard break, reload A with `&reduce=1` and run `await combatQA.replay('reduced')`.
 4. For the street NPC scenarios, reload A before each replay. Use `brace-police` on the regular URL. Add `&npcOnly=1` for `brace-repeat`, `brace-counter`, and `brace-break` to isolate the exchange from police.
-5. Run `npm test` and `npm run build` for the suite and production bundle.
+5. Open A with `&fresh=1&npcOnly=1&wall=1&sideView=1` for `wall-recoil` or `knockdown`. Reload between replays. Omit `wall=1` for `npc-whiff`.
+6. Run `npm test` and `npm run build` for the suite and production bundle.

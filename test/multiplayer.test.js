@@ -9,6 +9,7 @@ import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
 import { blockedRecovery, guardBreakRecovery, heavyPace, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchWindup } from '../src/melee.js';
+import { replayPendingInputs, simulateWalk } from '../src/multiplayer-motion.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -77,6 +78,63 @@ const meleeTestMap = collide => ({
 });
 
 const impacts = ws => ws.messages.filter(({t})=>t==='impact');
+
+test('an ambient return hit glances off a wall and survives snapshots before and after its input ack', () => {
+  const wall = { distance: (x, z) => .39 - (x - z) / Math.SQRT2 };
+  const collide = (x, z, radius) => wall.distance(x, z) < radius ? wall : undefined;
+  const { setup, send, tick } = simulation(2, meleeTestMap(collide));
+  const { ws } = setup('Ana');
+  const { ws: other } = setup('Bojan');
+  Object.assign(ws.player, { x: 0, z: 0 });
+  Object.assign(other.player, { x: -4, z: 0 });
+  const npcHit = { heading: Math.PI / 2, kind: 'quick' };
+  const pending = Array.from({ length: 12 }, (_, i) => ({
+    command: [i + 1, 0, 0, 0, 0, 0],
+    npcHit: i === 0 ? npcHit : undefined,
+  }));
+  function predict(body, ack) {
+    replayPendingInputs(pending, ack, ({ command, npcHit }) => {
+      simulateWalk(body, command, collide, false, undefined, undefined, undefined, npcHit);
+    });
+    return body;
+  }
+  const predicted = predict({ x: 0, z: 0, vx: 0, vz: 0, heading: 0 }, 0);
+  let mid;
+  for (const { command, npcHit } of pending) {
+    send(ws, { t: 'input', input: command, npcHit: npcHit && { ...npcHit, force: 500, down: true, target: other.player.id } });
+    tick(1000 / 30);
+    assert(!collide(ws.player.x, ws.player.z, .34));
+    if (command[0] === 2) mid = ws.messages.findLast(({ t }) => t === 'state').own;
+  }
+  assert.equal(mid.ack, 2);
+  const rebased = predict({ ...mid, heading: mid.h, kickX: mid.kick[0], kickZ: mid.kick[1] }, mid.ack);
+  assert(Math.hypot(rebased.x - predicted.x, rebased.z - predicted.z) < .001);
+  assert(Math.hypot(ws.player.x - predicted.x, ws.player.z - predicted.z) < 1e-8);
+  assert(predicted.x > .10 && predicted.z > .075);
+  assert.equal(ws.player.npcDamage.hits, 1);
+  assert.equal(other.player.x, -4);
+  assert.equal(impacts(ws).length, 0);
+});
+
+test('ambient recoil needs an idle foot input and uses room-owned heavy and knockdown weights', () => {
+  const { setup, send, tick } = simulation(1, meleeTestMap(() => false));
+  const { ws } = setup('Ana');
+  const contact = (seq, kind, heading, x = 0, time = 1000 / 30) => {
+    send(ws, { t: 'input', input: [seq, 0, 0, 0, x, 0], npcHit: { kind, heading } });
+    tick(time);
+  };
+  contact(1, 'down', 0);
+  contact(2, 'heavy', '0');
+  contact(3, 'heavy', 0, 1);
+  assert.equal(ws.player.npcDamage, undefined);
+  contact(4, 'heavy', 0);
+  const clean = ws.player.kickZ;
+  contact(5, 'heavy', 0);
+  assert.equal(ws.player.npcDamage.hits, 2);
+  contact(6, 'heavy', 0, 0, 1000);
+  assert.equal(ws.player.npcDamage.hits, 0);
+  assert(Math.abs(ws.player.kickZ - clean * 1.5) < 1e-8);
+});
 
 test('a windup can miss, hits push the target, and a knockdown denies movement and punches', () => {
   let wall = false;

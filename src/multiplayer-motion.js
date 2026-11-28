@@ -1,5 +1,5 @@
 import { angleDelta, damp, driveVehicle, resetDriving } from './driving.js';
-import { heavyPace, slideOnFoot, stepMeleePush } from './melee.js';
+import { heavyPace, meleeStyle, pushMelee, slideOnFoot, stepMeleePush } from './melee.js';
 
 export const motionStep = 1 / 30;
 export const idleInput = [0, 0, 0, 0, 0, 0];
@@ -30,9 +30,10 @@ export function simulateDrive(body, state, command, collide, profile, grade = 0)
   return next;
 }
 
-export function simulateWalk(body, command, collide, stunned = false, guardHeading, strikeHeading, heavy) {
+export function simulateWalk(body, command, collide, stunned = false, guardHeading, strikeHeading, heavy, npcHit) {
+  if (npcHit) pushMelee(body, npcHit.heading, meleeStyle('npc', npcHit.kind !== 'quick').force, npcHit.down);
   stepMeleePush(body, motionStep, collide);
-  if (stunned) {
+  if (stunned || npcHit) {
     body.vx = body.vz = body.speed = 0;
     return;
   }

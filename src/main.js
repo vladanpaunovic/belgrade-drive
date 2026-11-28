@@ -393,7 +393,19 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     impactAccent.show(pedestrian.position, heading, accent, now, force, true);
   }
   const npcMelee = createNpcMelee({ sidewalk, cafes: cafePatrons, blocked: meleeBlocked, ground: walkGround,
-    onHit: takeHit, onSwing(heavy) {
+    onHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken) {
+      if (!blocked) multiplayer.npcHit(heading, guardBroken ? 'break' : heavy ? 'heavy' : 'quick', down);
+      takeHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken);
+      if (down) {
+        const { x, z } = pedestrian.position;
+        // A floor pose needs more clearance than the standing collision capsule.
+        const fall = [0, -.65, .65, -1.3, 1.3, -1.8, 1.8].map(offset => heading + offset)
+          .find(angle => [.5, .9, 1.3, 1.75].every(span =>
+            !meleeBlocked(x + Math.sin(angle) * span, z + Math.cos(angle) * span, .27)));
+        fightEffect.fallHeading = fall;
+        if (fall === undefined) fightEffect.crumple = true;
+      }
+    }, onSwing(heavy) {
       sound.swing(.55);
       if (heavy) combatFeedback('heavy', 'Heavy incoming · Move', meleeStyle('npc', true).windup);
     }, reducedMotion });

@@ -61,17 +61,21 @@ export function poseMelee(actor, effect, now, guardHeading) {
   const smooth = MathUtils.smoothstep;
   if (down) {
     const recover = smooth(elapsed, duration - .67, duration);
-    const fall = smooth(elapsed, .025, .28) * (1 - recover);
-    if (effect.heading !== undefined) {
-      const turn = angleDelta(effect.heading + Math.PI, pedestrian.rotation.y);
-      pedestrian.rotation.y += turn * fall;
+    const fall = smooth(elapsed, .04, .31) * (1 - recover);
+    const heading = effect.fallHeading ?? effect.heading;
+    if (heading !== undefined && !effect.crumple) {
+      pedestrian.rotation.y += angleDelta(heading + Math.PI, pedestrian.rotation.y) * fall;
     }
     pedestrian.rotation.order = 'YXZ';
-    pedestrian.rotation.x = -Math.PI / 2 * fall;
-    const brace = Math.sin(recover * Math.PI);
-    pose.lean(.42 * brace);
-    pose.reach('left', .25, .82, .31, brace);
-    pose.reach('right', -.25, .82, .31, brace);
+    pedestrian.rotation.x = effect.crumple ? 0 : -Math.PI / 2 * fall;
+    const buckle = smooth(elapsed, 0, .095) * (1 - smooth(elapsed, .095, .29));
+    const rise = Math.sin(recover * Math.PI);
+    const brace = Math.max(buckle, rise, effect.crumple ? fall : .44 * fall);
+    pose.brace(.05 * brace, -(effect.crumple ? .49 : .24) * brace, .09 * brace, .19, .17, brace);
+    pose.lean((effect.crumple ? .50 * fall : -.21 * buckle) + .43 * rise);
+    pose.nod(.27 * rise + .20 * fall);
+    pose.reach('left', .31, .84, .21, brace);
+    pose.reach('right', -.19, 1.04 - .29 * rise, .15 + .29 * rise, brace);
     return;
   }
   const angle = (effect.heading ?? pedestrian.rotation.y + Math.PI) - pedestrian.rotation.y;
@@ -86,17 +90,20 @@ export function poseMelee(actor, effect, now, guardHeading) {
     pose.lean(forward * .53 * recoil + .31 * settle);
     pose.bank((lateral * .44 + (broken ? .20 : 0)) * recoil);
     pose.nod(-.26 * recoil + .18 * settle);
-    for (const side of ['left', 'right']) {
-      const sign = side === 'left' ? 1 : -1;
-      pose.reach(side, sign * (broken ? .47 : .39), (broken ? 1.55 : 1.18) - .49 * settle,
-        broken ? .11 : .34, Math.max(recoil, settle * .65));
-    }
+    const left = lateral >= 0;
+    pose.reach(left ? 'left' : 'right', (left ? 1 : -1) * (broken ? .44 : .33),
+      (broken ? 1.48 : 1.31) - .35 * settle, .22, Math.max(recoil, settle * .65));
+    pose.reach(left ? 'right' : 'left', (left ? -1 : 1) * .22,
+      1.12 - .22 * settle, .36 - .14 * recoil, Math.max(recoil, settle * .80));
     return;
   }
   const recoil = smooth(elapsed, 0, .036) * (1 - smooth(elapsed, .085, duration));
+  pose.brace(lateral * .09 * recoil, -.07 * recoil, forward * .09 * recoil,
+    .17 + .045 * recoil, forward * .12, recoil);
   pose.lean(forward * .43 * recoil);
   pose.bank(lateral * .30 * recoil);
   pose.nod(-.15 * recoil);
-  pose.reach('left', .34, 1.17, -.12, .7 * recoil);
-  pose.reach('right', -.34, 1.17, -.12, .7 * recoil);
+  const left = lateral >= 0;
+  pose.reach(left ? 'left' : 'right', (left ? 1 : -1) * .28, 1.20, .07, .8 * recoil);
+  pose.reach(left ? 'right' : 'left', (left ? -1 : 1) * .19, .98, .20, .7 * recoil);
 }

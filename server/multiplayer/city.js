@@ -370,17 +370,22 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     send(player.ws,{t:'position',own:own(player)});
   }
 
-  function copyInput(player,input) {
+  function copyInput(player,input,npcHit) {
     if (!Array.isArray(input) || (input.length!==6 && input.length!==7) || !input.every(Number.isFinite)) return;
     const [seq,throttle,steering,brake,x,z,aim] = input;
     if (!Number.isSafeInteger(seq) || seq<=player.receivedSeq || seq>player.receivedSeq+200) return;
+    const {heading,kind}=npcHit ?? {};
+    // Ambient NPCs exist on the client. A contact can only spend this player's idle foot step.
+    const contact=!player.car && !throttle && !steering && !brake && !x && !z && aim===undefined &&
+      Number.isFinite(heading) && (kind==='quick' || kind==='heavy' || kind==='break')
+      ? {heading:heading%(2*Math.PI),kind} : undefined;
     if (player.inputs.length>=12) return;
     const n = Math.max(1,Math.hypot(x,z));
     const clamp = value => Math.max(-1,Math.min(1,value));
     player.receivedSeq = seq;
     const command=[seq,clamp(throttle),clamp(steering),brake>0?1:0,x/n,z/n];
     if (aim!==undefined) command.push(aim%(2*Math.PI));
-    player.inputs.push(command);
+    player.inputs.push({command,npcHit:contact});
   }
 
   function own(player) {
@@ -411,7 +416,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       return;
     }
     if (player.ws!==ws) return;
-    if (message.t==='input') copyInput(player,message.input);
+    if (message.t==='input') copyInput(player,message.input,message.npcHit);
     else if (message.t==='ping' && Number.isFinite(message.at)) send(ws,{t:'pong',at:message.at});
     else if (message.t==='leave') {
       release(player);
@@ -471,7 +476,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     rebuild();
     traffic.update((x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car),[...players.values()]);
     for (const p of players.values()) {
-      const command=p.inputs.shift();
+      const {command,npcHit}=p.inputs.shift() ?? {};
       if (command) {
         p.seq=command[0];
         p.guardAim=command[6];
@@ -484,11 +489,18 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const input = p.ws ? command : idleInput;
         simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
+        let recoil;
+        if (npcHit && now>=(p.downUntil??0) && now>=(p.npcDamage?.downUntil??0) &&
+            now-(p.npcDamage?.lastHit??-Infinity)>=180) {
+          p.npcDamage ??= {};
+          const down=takeMeleeHit(p.npcDamage,now,npcHit.kind!=='quick',npcHit.kind==='break');
+          recoil={...npcHit,down};
+        }
         const commit=p.heavyCommit ?? p.strike;
         const movesCommitted=commit && now<(commit.heavy ? p.punchAt : commit.at) &&
           (!command || command[0]>commit.after) && canPunch(p,now);
         simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),
-          guardHeading(p,now),movesCommitted ? commit.heading : undefined,commit?.heavy);
+          guardHeading(p,now),movesCommitted ? commit.heading : undefined,commit?.heavy,recoil);
       }
       if (p.police) {
         const wasWarned=p.police.warned;

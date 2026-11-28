@@ -33,7 +33,7 @@ export function makePedestrian(scene, asset, { expressive = false } = {}) {
       active = next;
     }
     if (asset.gait?.[name] && Number.isFinite(speed)) {
-      next.timeScale = THREE.MathUtils.clamp(speed / asset.gait[name], 0.58, 1.7);
+      next.timeScale = (speed < 0 ? -1 : 1) * THREE.MathUtils.clamp(Math.abs(speed) / asset.gait[name], 0.58, 1.7);
     }
     mixer.update(dt);
     face?.posture(pose);
