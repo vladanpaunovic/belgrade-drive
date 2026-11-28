@@ -6,7 +6,7 @@ import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
 import { roadSurface } from './road-surface.js';
-import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
+import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, loggiaBay, streetFront } from './streamed-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
 import { barrierSegments } from './realm-barriers.js';
 import zemunFrontages from './zemun-frontages.json' with {type:'json'};
@@ -251,16 +251,23 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
       const phase = (seed + i*5)%17;
       const layout = facadeLayout(length,profile.family,phase,street,use);
       const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
-      const slabFront = profile.family === 3 && length >= 18;
-      const oldStreet = profile.zemun && profile.family === 1;
-      const eligible = street && !hasRelief && length >= 4.5 && Math.abs(gradeA-gradeB) < .85 &&
+      const slabFront = profile.family === 3 && length >= (profile.estateBlock ? 15 : 18);
+      const oldStreet = profile.zemun && profile.family === 1 || profile.period;
+      const estateFront = slabFront && profile.estateBlock;
+      const eligible = street && (!hasRelief || estateFront) && length >= 4.5 &&
+        Math.abs(gradeA-gradeB) < (estateFront ? 2.6 : .85) &&
         (lowRise || oldStreet || use === 3 || slabFront);
-      const span = slabFront ? 352 : reliefSpan;
+      const span = slabFront ? estateFront ? 84 : 352 : reliefSpan;
+      const direction = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : 2 * Math.sign(dz);
       const reliefKey = eligible &&
-        `${Math.floor((a[0]+b[0])/span)},${Math.floor((a[1]+b[1])/span)},${Number(slabFront)}`;
+        `${Math.floor((a[0]+b[0])/span)},${Math.floor((a[1]+b[1])/span)},${estateFront ? 4+direction : Number(slabFront)}`;
       const decorate = mappedShop || eligible && !reliefCells.has(reliefKey);
       let recess;
-      if (decorate && (oldStreet || profile.zemun && use === 3 || lowRise && phase%3 === 0)) {
+      const loggia = decorate && slabFront ? loggiaBay(layout.bays,phase) : -1;
+      if (loggia >= 0) {
+        // Set one stack back into the shell. The other bays use baked reveals.
+        recess = {left:loggia+.071,right:loggia+.906,low:1,high:profile.levels-.10,depth:.38};
+      } else if (decorate && (profile.zemun && (oldStreet || use === 3) || lowRise && phase%3 === 0)) {
         const bounds = use === 3 ? [17,161,103,215] : [163,221,57,250];
         const bay = use === 3 ? Math.floor(layout.bays/2) : layout.door;
         recess = {left:bay+bounds[0]/256,right:bay+bounds[1]/256,high:1-bounds[2]/256,
@@ -272,7 +279,13 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
       hasRelief = true;
       const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
       const floorHeight = (eaves - (gradeA+gradeB)/2) / profile.levels;
-      if (use === 3 && length >= 6) {
+      if (profile.period) {
+        boxRelief(trim,front,.008,.992,eaves-.28,eaves-.10,0,.28,stoneSill);
+        if (length >= 8 && profile.levels > 1) {
+          const y = (gradeA+gradeB)/2 + floorHeight*.98;
+          boxRelief(trim,front,.008,.992,y-.09,y+.04,0,.15,stoneSill);
+        }
+      } else if (use === 3 && length >= 6) {
         const y = (gradeA+gradeB)/2 + floorHeight*.82;
         if (phase % 3 !== 0) {
           boxRelief(trim,front,.06,.94,y-.13,y+.07,0,.54,canopy);
@@ -292,12 +305,14 @@ export function buildingMeshes(group, {buildings,roadIndex}, height, materials, 
           boxRelief(trim,front,.13,.51,sill,sill+.56,.76,.85,railColor);
         }
       } else if (slabFront) {
-        // Prefab slabs carry either continuous bands or stacks of deep loggias.
+        const midGrade = (gradeA+gradeB)/2;
+        const gradedFront = (u,y,lift) => front(u,y + (gradeB-gradeA)*(u-.5)*(eaves-y)/(eaves-midGrade),lift);
         for (let level=1;level<profile.levels;level++) {
-          const y = (gradeA+gradeB)/2 + floorHeight*(level+.16);
-          boxRelief(trim,front,.045,.955,y-.19,y,0,.47,stoneSill);
-          if (level % 2 === 1 || phase % 3 === 0) for (const offset of [.13,.59]) {
-            boxRelief(trim,front,offset,offset+.23,y-.22,y+.46,.39,.96,concrete);
+          const y = midGrade + floorHeight*(level+.11);
+          if (loggia >= 0) {
+            boxRelief(trim,gradedFront,(loggia+.05)/layout.bays,(loggia+.93)/layout.bays,y-.13,y,-.38,.27,concrete);
+          } else if (phase % 3 === 1) {
+            boxRelief(trim,gradedFront,.028,.972,y-.11,y,0,.18,concrete);
           }
         }
       }

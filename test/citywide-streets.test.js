@@ -5,7 +5,7 @@ import {createCityCollision} from '../server/multiplayer/map.js';
 import {furnitureFootprints} from '../src/street-fixtures.js';
 import {readTile} from '../src/city-tile-data.js';
 import {showNearbyStreetMeshes} from '../src/city-street-mesh.js';
-import {facadeLayout,facadeProfile} from '../src/streamed-facades.js';
+import {facadeLayout,facadeProfile,loggiaBay} from '../src/streamed-facades.js';
 
 test('mapped city stops remain solid as their street meshes leave the viewing range',()=>{
   const map=createCityCollision();
@@ -83,6 +83,33 @@ test('one- and two-bay street façades always select a door bay while shops and 
   assert.equal(facadeLayout(8,1,16,true,3).frontage,1);
   assert.equal(facadeLayout(8,1,16,false,3).frontage,0);
   assert.equal(facadeLayout(2,1,16,false,1).family,7);
+});
+
+test('documented estate footprints and cladding select distinct elevations',()=>{
+  const mapped = (key,x,z)=>{
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    const tile = readTile(raw,key,1536,48);
+    const building = tile.buildings.find(({ring:[a]})=>a[0]===x && a[1]===z);
+    assert.ok(building,`${key} contains the footprint at ${x},${z}`);
+    return building;
+  };
+  const apartment = mapped('2_2',4159.5,3876); // Zidarska 4
+  const profile = (x,z,building=apartment)=>facadeProfile(building,x,z,369,12);
+  assert.equal(profile(4159.5,3876).family,3);
+  assert.equal(profile(4159.5,3876).levels,6);
+  assert.equal(profile(4110,506,mapped('2_0',4110,506)).family,3); // Marijane Gregoran 46
+  assert.equal(profile(2392,2119.5).family,4); // mixed Zvezdara streets
+  assert.equal(profile(4159.5,3876,{...apartment,finish:['#ab7964']}).family,4);
+  assert.equal(profile(4159.5,3876,{...apartment,form:2 | (1 << 3)}).family,4);
+  const tower = mapped('2_1',4009.5,2689); // Vjekoslava Kovača 14
+  assert.equal(facadeProfile(tower,4009.5,2689,475,12).family,4);
+  const cooperative = mapped('0_0',441.5,1187.5);
+  assert.equal(facadeProfile(cooperative,441.5,1187.5,1400,12).family,2);
+  assert.equal(loggiaBay(4,0),2);
+  assert.equal(loggiaBay(4,3),1);
+  assert.equal(loggiaBay(5,10),4);
+  assert.equal(loggiaBay(1,3),-1);
+  assert.equal(loggiaBay(4,2),-1);
 });
 
 test('mapped sidewalks, stone paving and model replacements survive the offline import',()=>{

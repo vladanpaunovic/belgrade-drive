@@ -9,28 +9,68 @@ const cool = ['#e8e7df','#f3f0e6','#e0e3db','#e9e1d7','#eeeae0'].map(hex=>new TH
 const white = new THREE.Color('#ffffff');
 const floorMeters = [3.1,3.35,3.25,3,3,3.35,4,3];
 
-export function facadeProfile({meters,style,form,finish}, x, z, area, seed) {
+// OSM footprint starts for documented frontages along the Kralja Milana approach.
+const periodFrontages = new Set([
+  '441.5,1187.5', // Officers' Cooperative, 1908
+  '463,1271', // Officers' Club, 1895
+  '548,1352.5', // Manjež, nineteenth-century core
+  '484.5,1114.5', // Devanka Palace, 1929
+  '543.5,1255.5', // Vračar Improvement Society, 1902
+  '568.5,1106.5', // Journalists' Association, 1934
+]);
+
+export function facadeProfile({meters,style,form,finish,ring}, x, z, area, seed) {
   const use = form & 7;
+  const roof = (form >> 3) & 7;
   const zemun = x > -4550 && x < -3100 && z > -3800 && z < -2480;
   const westBank = x > -10100 && x < -1600 && z > -2460 && z < 3350;
   const innerCity = x > -1500 && x < 3100 && z > -1050 && z < 3650;
+  // The east-bank bounds cover surveyed estate groups, where repeated apartment
+  // footprints can support the inference even when OSM omits the year and cladding.
+  const konjarnik = x > 3540 && x < 4450 && z > 3510 && z < 4025;
+  const karaburma = x > 3880 && x < 4780 && z > 435 && z < 570;
+  const kovaca = x > 3820 && x < 4120 && z > 2640 && z < 2745 &&
+    use === 2 && meters > 30 && area >= 425 && area <= 500;
+  const period = x > 420 && x < 590 && z > 1060 && z < 1390 && periodFrontages.has([x,z].join(','));
+  const concreteFinish = finish?.[0] === '#b4b1a7';
+  const brickFinish = finish?.[0] === '#ab7964';
+  const estateBlock = (konjarnik || karaburma) && use === 2 && meters >= 12.8 &&
+    area >= 170 && area <= 1450 && ring?.length >= 4 && ring.length <= (konjarnik ? 12 : 18);
+  const slabCladding = !brickFinish && (roof === 0 || roof === 4) &&
+    (estateBlock || westBank && meters >= 13 && (use === 2 || use === 0 && area >= 240) ||
+      concreteFinish && use === 2 && meters >= 12.8);
   let family;
   if (use === 6 || area < 22) family = blank;
   else if (use === 4) family = service;
   else if (use === 5) family = office;
+  else if (period) family = interwar;
+  else if (kovaca) family = infill;
+  else if (slabCladding) family = slabs;
   else if (use === 3) family = meters > 24 ? office : area > 950 ? service : zemun ? oldTown : infill;
   else if (use === 1 || meters < 7.3) family = zemun ? oldTown : houses;
-  else if (westBank && meters >= 13 && (use === 2 || area >= 240)) family = slabs;
   else if (zemun && meters < 17) family = seed % 6 ? oldTown : infill;
-  else if (innerCity && meters < 27) family = style & 1 && seed % 5 < 3 ? infill : interwar;
-  else if (use === 2 || style & 1) family = meters > 23 && seed % 4 < 3 ? slabs : infill;
+  else if (innerCity && meters < 27) family = brickFinish || style & 1 && seed % 5 < 3 ? infill : interwar;
+  else if (use === 2 || style & 1) family = infill;
   else family = meters < 10 ? houses : seed % 3 ? interwar : infill;
 
   const palette = family <= oldTown ? housePalette : [slabs,office,service].includes(family) ? cool : warm;
   const tint = finish?.[0] ? new THREE.Color(finish[0]).lerp(white,.72) : palette[seed % palette.length];
   const levels = family === service || family === blank ? 1 :
     Math.max(1, Math.round((meters - .6) / floorMeters[family]));
-  return {family,tint,levels,zemun};
+  return {family,tint,levels,zemun,period,estateBlock};
+}
+
+export function loggiaBay(bays, phase) {
+  const pattern = phase % 3;
+  if (pattern === 2) return -1;
+  // Match the bay spacing in the shader. Pick a central bay for the modeled reveal.
+  const spacing = 2 + pattern;
+  const middle = Math.floor((bays-1)/2);
+  for (let offset = 0; offset < spacing; offset++) {
+    const bay = (middle + offset) % bays;
+    if ((bay + Math.floor(phase/3)) % spacing === pattern) return bay;
+  }
+  return -1;
 }
 
 export function facadeMaterial(map) {
@@ -62,8 +102,10 @@ export function facadeMaterial(map) {
           step(.55, fract(bay * .317 + phase * .263 + (family < 1.5 ? 0.0 : storey * .381)));
         float row = variant;
         if (family == 3.0 && storey > 0.0) {
-          row = mod(phase, 3.0) < 1.0 ? 6.0 + step(.71, fract(bay*.618)) :
-            step(.43, fract((bay+phase)*.382));
+          float pattern = mod(phase,3.0);
+          bool loggia = pattern < 2.0 && mod(bay + floor(phase/3.0),2.0+pattern) == pattern;
+          row = loggia ? 1.0 + 6.0 * step(.69,fract(storey*.618 + bay*.381 + phase*.217)) :
+            pattern == 1.0 ? 0.0 : 6.0;
         }
         if (storey <= 0.0) {
           bool entrance = frontage > 1.5 && bay == frontage - 2.0;
@@ -79,11 +121,12 @@ export function facadeMaterial(map) {
         vec2 sampleUV = cell + vec2(.00390625,.0078125) + fraction * scale;
         vec3 facadeColor = textureGrad(map,sampleUV,dx*scale,dy*scale).rgb;
         // The final mips mix unrelated buildings. Settle to each family's masonry tone.
-        vec3 distant = family == 5.0 ? vec3(.20,.25,.27) :
+        vec3 distant = family == 5.0 ? vec3(.20,.25,.27) : family == 3.0 ? vec3(.46,.45,.42) :
           family == 4.0 ? vec3(.46,.31,.24) : vec3(.51,.48,.42);
         float minified = smoothstep(.20,.46,max(footprint.x,footprint.y));
         float ground = mix(.66, 1.0, smoothstep(0.0,.14,facadeUV.y));
-        diffuseColor.rgb *= mix(facadeColor,distant,minified) * ground;
+        float patina = family == 3.0 ? .91 + .16 * fract(bay*.618 + storey*.382 + phase*.137) : 1.0;
+        diffuseColor.rgb *= mix(facadeColor * patina,distant,minified) * ground;
         float displayGlass = float(frontage == 1.0 && row == 4.0 && storey == 0.0 &&
           fraction.x > .064 && fraction.x < .942 && fraction.y > .15 && fraction.y < .61);
         #endif

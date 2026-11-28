@@ -1,0 +1,22 @@
+# Concrete housing and period frontages
+
+[Matched captures](scenery-concrete-frontages.webp) show `42317eb`, `8c11cad` and the updated build from left to right. From top to bottom, the rows show the Zidarska junction from around 17.5 seconds in the previous comparison, another point farther along the Rudo approach, Marijane Gregoran, Vjekoslava Kovača, Kralja Milana and Gundulićeva. The junction uses the moving chase camera. The other rows match route distance and heading in production builds at the same daylight setting.
+
+[Unlabelled Konjarnik drive](rudo-ordinary-approach.mp4) covers 200 metres of ordinary streets from Deset avijatičara through Zidarska to Blagajska, using the passenger fixture at 40 km/h. The clip is 18 seconds at 960 × 600.
+
+## Building evidence
+
+- **Konjarnik.** The housing atlas records 1960s IMS, Trudbenik panel and conventional construction. The OSM extract has a group of contiguous six-storey apartment footprints around Zidarska and Blagajska, generally around 250–370 m². For example, Zidarska 4 is way 282117103 and Blagajska 6 is way 282117098. Their mapped floor counts give 18.9 m in the existing tiles. The estate rule combines apartment use, footprint area and complexity, height, roof form and a local boundary. [Do.co.mo.mo. housing atlas](https://www.docomomo-serbia.org/atlas/naselje-konjarnik/) · [Zidarska 4](https://www.openstreetmap.org/way/282117103) · [Blagajska 6](https://www.openstreetmap.org/way/282117098)
+- **Karaburma.** Research documents the 1958–61 housing program and repeated building forms along the streets. The implementation uses a narrow corridor along Marijane Gregoran, where the OSM extract records repeated five-to-eight-storey apartment footprints. The chosen cladding represents the estate at street level. Most individual footprints lack a construction date and finish. [Mecanov’s study](https://www.researchgate.net/publication/309723346_The_influence_of_prefabricated_construction_systems_on_Belgrade%27s_architecture) · [Marijane Gregoran 48](https://www.openstreetmap.org/way/406087325)
+- **Zvezdara.** The six 1953–55 Vjekoslava Kovača towers have slip-formed concrete structure and brick cladding. They use the brick elevation family. Mapped brick and pitched roofs also take precedence over the general estate inference. [Do.co.mo.mo. tower survey](https://www.docomomo-serbia.org/atlas/sest-stambenih-kula-na-zvezdari/)
+- **Kralja Milana and Zemun.** Six documented footprints on the Beograđanka approach use period masonry, including the Officers’ Club, Officers’ Cooperative and Vračar Improvement Society building. Zemun uses the existing surveyed photos on their mapped walls and gains photographic door detail elsewhere. The wall courses and doors in the shared atlas come from the game’s original architectural artwork. [Belgrade heritage inventory](https://beogradskonasledje.rs/skpz-po-opstinama/vracar/) · [Kneza Miloša heritage area](https://beogradskonasledje.rs/wp-content/uploads/2024/05/podrucje-uz-ulicu-kneza-milosa.pdf) · [Old Downtown of Zemun](https://beogradskonasledje.rs/wp-content/uploads/2023/03/staro-jezgro-zemuna.pdf)
+
+The rebaked atlas includes framed concrete bays, ribbon windows, open loggias and brick with contrasting infill. Vertically aligned balcony stacks and individual glazing changes break up consecutive elevations. Selected road-facing stacks use a recessed wall and projecting decks in the existing tile batches. Heights, landmark models, surveyed photograph placement and tile data are inherited from `8c11cad`.
+
+## Validation
+
+The production build and all 109 tests passed. Across 1,539 tiles, p95 geometry stayed at 6,106,428 bytes and p95 triangles fell from 85,926 to 83,760. The shared atlas remains 2048 × 1024 and its compressed file grew by 49,732 bytes. The renderer uses the existing facade and detail batches.
+
+Both paired 445 m desktop replays held 60 FPS in Chrome 158 on Apple M5 Metal at 1440 × 900. The worst frame was 16.8 ms in each run. GPU p95 was 6.6–7.1 ms on `8c11cad` and 7.7–10.1 ms on the updated build. These samples cover one desktop GPU and that route.
+
+Replay both builds with `CITY_ROUTE=rudo GPU_TIMING=1 node scripts/benchmark-courier.mjs` against separate production build URLs. The stills use 210 m on that route, 45 m on `palace` and 399 m on `zemun`. The Karaburma sample uses local endpoints `[3916,467]` and `[4756,523]` at 1,230 m. The Vjekoslava Kovača sample uses `[3686,2548]` and `[4130,2697]` at 200 m.

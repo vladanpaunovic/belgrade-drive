@@ -31,6 +31,12 @@ def architectural_crop(source, box, size):
     crop = source.crop(tuple(round(v * ratio) for v in box)).resize(size, Image.Resampling.LANCZOS)
     return ImageEnhance.Color(crop).enhance(.68)
 
+# Course and jambs stay inside each crop so adjoining bays read as one elevation.
+# Bands, open loggia, ground panel, entry, two shop bays, framed bay and altered loggia.
+SLAB_COURSES = [(427,270,567,337), (54,52,163,111), (83,339,130,426), (131,339,212,426),
+                (1,155,88,220), (90,155,211,220), (83,220,130,274), (54,105,163,164)]
+BRICK_COURSES = [(481,42,588,100), (473,96,639,157), (427,155,492,218), (496,155,574,218)]
+
 
 def draw_facade(family, row):
     random = Random(377 + family*73 + row*317)
@@ -160,11 +166,6 @@ def draw_facade(family, row):
             d.line((0,y,255,y),fill=tone(base,.90))
             for x in range(((y//15)%2)*19,256,38):
                 d.line((x,y-14,x,y),fill=tone(base,.91))
-    elif family == 3:
-        joint(3,17)
-        joint(240,15)
-        rect(235,0,242,255,tone(base,.72))
-        rect(243,0,246,255,light)
     elif family in (1,2):
         joint(13 if family == 1 else 6,9)
         if family == 1:
@@ -215,31 +216,6 @@ def draw_facade(family, row):
     elif row == 3:
         opening(32,64,112,178,shutter=True)
         opening(152,55,223,255,arch=family==1,door=True)
-    elif family == 3:
-        if row in (1,6):
-            rect(9,20,229,224,(82,82,76))
-            rect(23,30,217,215,(125,122,108))
-            opening(32,45,196,183,shutter=row == 1)
-            parapet = (166,157,132) if row == 1 else (177,169,149)
-            rect(9,161,229,219,parapet)
-            for x in range(18,226,18):
-                rect(x,168,x+4,211,tone(parapet,.78))
-            rect(7,157,231,164,tone(parapet,1.19))
-        elif row == 7:
-            rect(28,18,216,235,(148,114,90))
-            opening(61,48,182,152)
-            joint(218,12)
-        else:
-            if row == 0:
-                rect(0,42,255,150,(91,101,102))
-                for x in (4,68,132,196):
-                    rect(x+2,46,x+58,149,(131,149,157))
-                    rect(x+2,112,x+58,149,(108,124,128))
-                    rect(x,42,x+3,150,(224,216,193))
-                rect(0,152,255,198,(171,164,145))
-                joint(199,8)
-            else:
-                opening(34,61,183,163,shutter=True)
     elif family == 2:
         opening(58,47,194,185,shutter=row == 1)
         joint(199,10)
@@ -262,10 +238,9 @@ def draw_facade(family, row):
 
 
 def facade(family, row):
-    image = draw_facade(family,row)
-    # Keep actual storey and bay counts on each wall. Reuse period cornices and window reveals
-    # for old-town and interwar elevations, without wrapping a whole mansion around every house.
-    if family in (1, 2) and row in (0, 1, 2, 6):
+    if family == 3:
+        image = architectural_crop(MODERN, SLAB_COURSES[row], (SIZE,SIZE))
+    elif family in (1, 2) and row in (0, 1, 2, 6):
         if family == 1:
             upper = [(0,19,81,86), (222,225,302,282)]
             lower = [(0,84,81,148), (222,283,302,348)]
@@ -274,9 +249,16 @@ def facade(family, row):
             lower = [(219,145,303,216), (428,147,521,216)]
         source = (lower if row >= 2 else upper)[int(row in (1,6))]
         image = architectural_crop(HERITAGE, source, (SIZE,SIZE))
-    elif family in (0, 1, 2, 4) and row == 4:
-        # The recess, door, sign and steel frame keep the procedural layout.
-        image.paste(architectural_crop(MODERN, (243,165,292,209), (130,87)), (23,112))
+    elif family == 4 and row < len(BRICK_COURSES):
+        image = architectural_crop(MODERN, BRICK_COURSES[row], (SIZE,SIZE))
+    else:
+        image = draw_facade(family,row)
+        if family in (0, 1, 2, 4) and row == 4:
+            # The recess, door, sign and steel frame keep the procedural layout.
+            image.paste(architectural_crop(MODERN, (243,165,292,209), (130,87)), (23,112))
+        elif family == 1 and row in (3,7):
+            source = (587,234,632,291) if row == 3 else (556,227,598,291)
+            image.paste(architectural_crop(HERITAGE, source, (62,196)), (160,55))
     # Repeat the edge pixels into the gutter so sampled mips stay inside the tile.
     inner = image.resize((SIZE-2*PAD,ROW-2*PAD),Image.Resampling.LANCZOS)
     image = Image.new('RGB',(SIZE,ROW))
