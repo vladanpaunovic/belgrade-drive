@@ -1,5 +1,7 @@
 # Curbside parking
 
+On the combined map, refitting the curb bays against the recovered buildings and updated tree crowns produced **796 cars in 266 curbside runs**, bringing the parked fleet to **4,538**. An intersection test using each car's rotated body rectangle found zero overlaps with recovered building ground polygons or the 1.34 m half-width tram beds. A second curb bake produced the same count and positions. The comparisons below describe the first curbside bake.
+
 The centreline parking layer adds **784 cars across 266 runs, 168 OSM ways and 15 streamed tiles**. Total parked cars rise from 3,742 to 4,526. This makes parking visible from the driver's seat on streets such as Ustanička and Evropska. The original four sample corridors still have zero new curbside cars at the sampled positions.
 
 [Paired eye-height views](curb-parking-eyelevel.webp) · [Original corridor controls](curb-parking-controls.webp)

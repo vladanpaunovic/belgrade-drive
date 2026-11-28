@@ -1,5 +1,9 @@
 # Heavy strike follow-up
 
+## Visibility from the player's camera
+
+The normal on-foot camera follows the head and pelvis through a fall and get-up. In matched 1024 × 640 curb replays, the fallen player's head moved from y=627 to y=498. The key legend begins at y=557. Against a wall the corresponding position moved from y=749 to y=498. At 390 × 690 the head moved from y=542 to y=402, above the legend at y=459. The replay used automated inputs. [Silent fall and recovery](knockdown-camera.mp4)
+
 ## Contact-driven knockdowns
 
 [Matched stock follow-camera recording](articulated-knockdown.mp4) · 4.72 s · 1600 × 500 at 25 fps. The left half shows `5b27e8a` and the right half shows the articulated fall. The first pair shows the raised curb. The second shows a glancing hit beside the facade. Both use the same staged NPC and the original game HUD. Chromium supplied normal mouse orbit and keyboard input. Playback is real time. The earlier revision also has a [separate contact recording](contact-knockdown.mp4).

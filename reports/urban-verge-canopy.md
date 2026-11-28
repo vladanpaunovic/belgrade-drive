@@ -1,5 +1,7 @@
 # Measured crowns along streets and estates
 
+The integrated map has 71,437 measured crowns on 699 tiles. The combined bake checks recovered building ground polygons, parking bays and newly mapped tram reservations. A citywide distance check found zero trunks or estimated crowns touching a tram bed.
+
 [Matched production chase views](urban-verge-canopy.webp) compare `859730e` with the verge bake on the same city geometry. The Yugo, daylight, heading and stock chase camera match in each pair. Konjarnik gains visible mature crowns at 60, 230 and 400 m. The Surčin gains are mostly farther up the street. Obrenovac, Mladenovac, the Fenek field and Put za Koloniju woodland look essentially the same.
 
 The Surčin photo shows a much fuller verge facing west. In the 90 m forward sector centred on that photo's bearing, the raster has 248 m² at least 8 m high outside roads and roofs, but no mature centre passes all placement checks. The image labelled Blagajska was taken on Ustanička, beside the Konjarnik estate. Its equivalent sector has 1,216 m² and gains two retained mature crowns. The Obrenovac photo is a paved frontage control with 92 m² and zero retained mature crowns. The street photos are © BrackoNe and borovac, CC BY-SA 4.0. [Surčin, BrackoNe](https://panoramax.osm-hr.org/derivatives/6f/d1/d6/84/0ff7-4880-93d6-cd34d136519b/sd.jpg) · [Ustanička, borovac](https://panoramax.osm-hr.org/derivatives/9d/9f/30/64/5911-45f9-89a6-f8e841dfca59/sd.jpg) · [Obrenovac, BrackoNe](https://panoramax.osm-hr.org/derivatives/48/fd/11/cd/e13f-4ca9-b870-a94644ef41b9/sd.jpg)
