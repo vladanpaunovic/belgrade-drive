@@ -88,4 +88,4 @@ Two muted Chromium replays used the stock camera, the same glancing NPC impact a
 [Matched desktop frames](wall-fight-camera.webp)
 
 
-The follow camera now also looks for a clear side after the on-foot boom has been obstructed for 180 ms. In the recorded approach to the same wall, the arm reached 2 m at the first desktop sample and after 217 ms in the narrow view. The previous fight-only transition took 1.55 s and 1.50 s respectively. None of the 264 desktop or 402 narrow camera samples intersected the wall. The approach, fall and recovery were scripted.
+The follow camera now also looks for a clear side after the on-foot boom has been obstructed for 180 ms. In the recorded approach to the same wall, the arm reached 2 m at the first desktop sample and after 217 ms in the narrow view. The previous fight-only transition took 1.55 s and 1.50 s respectively. None of the 264 desktop or 402 narrow camera samples intersected the wall. The approach, fall and recovery were scripted. [Stock-camera wall approach and fight](wall-approach-combat.mp4)
