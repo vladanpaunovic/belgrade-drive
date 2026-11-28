@@ -1,5 +1,19 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated game, single local preview
+
+The original (`42317eb`) and revised game (`6142b4f`) were built with Vite and served by the same Vite preview process. The original used a temporary asset path on that listener. Chrome 158 on an Apple M5 used fresh contexts with an existing player profile and the same room fixture. Measurements were sequential, with three samples per build and profile. The current game ran first. Transfer counts reflect this server's compression.
+
+| Median | Original | Revised |
+| --- | ---: | ---: |
+| Desktop first controllable frame | 2.802 s | 1.467 s |
+| First controllable frame at 10 Mbit/s, 50 ms latency and 4× CPU throttle | 35.326 s | 10.663 s |
+| Accepted first forward input under throttling | 35.517 s | 10.813 s |
+| Bytes completed by first control under throttling | 36.92 MB | 10.91 MB |
+
+In a separate cold throttled drive, keyboard input moved the car 1,646 m from Tašmajdan toward Đeram. The renderer drew two of the three newly fetched tiles, including 52,856 façade triangles from dense tile `1_1`. The 7,859 measured frame intervals had p99 16.8 ms, maximum 33.4 ms and zero over 50 ms. This was one phone-viewport drive on the Mac GPU. The browser generated the game's keyboard input; the fixture simulated movement against the game's collision geometry.
+
+
 ## Integrated cold entry and driving at `9d4e713`
 
 Five new Chrome profiles reached first control in a median of 1.592 s on the local network. Three profiles at 10 Mbit/s, 50 ms latency and 4× CPU throttling reached control in 13.333 s, with 13.47 MB completed by then. The corresponding original medians were 2.659 s and 37.594 s. The original constrained run completed 39.45 MB before control.
