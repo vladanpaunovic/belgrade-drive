@@ -1,5 +1,6 @@
 import { furnitureFootprints } from '../../src/street-fixtures.js';
 import { barrierFootprints } from '../../src/realm-barriers.js';
+import { parkedColliders } from '../../src/parked-cars.js';
 import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
 import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
@@ -55,6 +56,7 @@ function buildTile(raw, left, top, size, step) {
   for (const ring of barrierFootprints(raw.realm?.barriers ?? [])) {
     furniture.add(polygonCollider(ring,'street'),ring,4);
   }
+  for (const {ring,collider} of parkedColliders(raw.realm?.parking)) furniture.add(collider,ring,4);
   for (const ring of usceSolids(left,top,size)) solids.add(polygonCollider(ring,'street'),ring,4);
   for (const [, , points] of raw.buildings) {
     const ring = decode(points);

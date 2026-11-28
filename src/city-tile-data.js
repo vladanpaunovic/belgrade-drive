@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { polygonCollider, signedDistance } from './world-collision.js';
 import { furnitureFootprints } from './street-fixtures.js';
 import { barrierFootprints } from './realm-barriers.js';
+import { parkedColliders } from './parked-cars.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 
@@ -84,6 +85,9 @@ export function readTile(raw, key, size, step) {
   const tile = readTileGeometry(raw,key,size,step);
   for (const ring of barrierFootprints(tile.realm.barriers ?? [])) {
     tile.buildingIndex.insert(polygonCollider(ring,'street'),ring,4);
+  }
+  for (const {ring,collider} of parkedColliders(tile.realm.parking)) {
+    tile.buildingIndex.insert(collider,ring,4);
   }
   const waterIndex = spatialIndex(96);
   for (const body of tile.water) {

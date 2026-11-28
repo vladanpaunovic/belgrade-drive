@@ -676,7 +676,7 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
   roadMeshes(group, tile, height, materials, core, step);
-  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers);
+  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.realm.parking);
   tileTrees(group, tile, height, materials.tree, core, size);
   addWoodland(group, tile, height, size, materials);
   return group;

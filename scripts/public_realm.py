@@ -9,6 +9,8 @@ from shapely import STRtree, box, get_parts, make_valid, transform, wkb
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
+from parking_detail import fit_parking
+
 
 SURFACES = {
     ('amenity', 'parking'): 0, ('area:highway', 'parking'): 0,
@@ -291,7 +293,9 @@ def add_public_realm(pbf, tiles, playable, xy, size, core, pilot):
                     occupied.append(part)
 
     fit_frontages(homes, residential, roads, widths, occupied, trees, mapped, protected, size, add)
+    parking = fit_parking(tiles, size, protected)
     return {
+        'parking': parking,
         'mappedBarriers': sum(counts['barriers',k] for k in range(3)),
         'mappedSurfaces': sum(counts['surfaces',k] for k in range(5)),
         'inferredFrontages': sum(counts['barriers',k] for k in range(3,6)),
