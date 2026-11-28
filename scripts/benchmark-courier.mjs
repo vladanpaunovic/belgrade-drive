@@ -29,6 +29,10 @@ const districtRoutes = {
   tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
   palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
   rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
+  woodland:{name:'Put za Koloniju woodland',points:[[2338.1,16839.9],[1761.9,17435.4]],
+    streets:['Put za Koloniju'],captureMeters:100},
+  fields:{name:'Fields at Manastir Fenek',points:[[-17675.6,8491.7],[-16845.8,8308.1]],
+    streets:['Manastir Fenek'],captureMeters:310},
 };
 const sample = process.env.SCENERY_SAMPLE;
 assert(!(sample && (process.env.CITY_ROUTE || fullRoute)),'Choose one district, scenery sample or FULL_ROUTE');
@@ -89,7 +93,8 @@ try {
       errors.push(message.text());
     }
   });
-  const epoch = new Date('2026-11-27T21:00:00Z');
+  const daylight = process.env.SCENERY_DAYLIGHT === '1';
+  const epoch = new Date(daylight ? '2026-07-01T10:00:00Z' : '2026-11-27T21:00:00Z');
   await page.addInitScript(time => { Date.now = () => time; }, +epoch);
   await page.addInitScript(() => {
     localStorage.setItem('belgrade-drive.player-profile', JSON.stringify({name:'Replay',character:'miki',carModel:'yugo'}));
@@ -171,7 +176,7 @@ try {
     }
   });
   await page.route('**/api.open-meteo.com/**', route => route.fulfill({json:{current:{
-    time:+epoch/1000, temperature_2m:8, weather_code:65, cloud_cover:100, rain:3,
+    time:+epoch/1000, temperature_2m:8, weather_code:daylight ? 0 : 65, cloud_cover:daylight ? 16 : 100, rain:daylight ? 0 : 3,
     showers:0, snowfall:0, wind_speed_10m:10, wind_direction_10m:130,
   }}}));
   await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*', route => route.fulfill({status:503,body:''}));

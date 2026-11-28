@@ -22,6 +22,7 @@ from navigation_data import extract_navigation
 from street_detail import StreetDetail
 from building_detail import building_form, finish, roof_ground
 from public_realm import add_public_realm
+from city_projection import lonlat, xy
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +41,6 @@ USCE_GROUND = [(-1490,243,-48.35),(-1510,133,-48.64),(-1592,6,-50.0),
                (-1790,70,-49.05),(-1710,0,-47.11),(-1830,145,-47.68)]
 TILE = 1536
 STEP = 48
-LON, LAT, EAST, NORTH = 20.458, 44.8175, 78830, 111130
 WIDTHS = {
     'motorway': 15, 'motorway_link': 6.5, 'trunk': 12, 'trunk_link': 6,
     'primary': 10, 'primary_link': 5.8, 'secondary': 8.6, 'secondary_link': 5.4,
@@ -98,10 +98,6 @@ def street_form(tags, highway):
     return sides[0] | (sides[1] << 2) | (paving << 4) | (verge << 6)
 
 
-def xy(lon, lat):
-    return (lon - LON) * EAST, (LAT - lat) * NORTH
-
-
 def plain(data, file):
     file.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 
@@ -140,7 +136,7 @@ class Elevation:
 
     def sample(self, x, z):
         x, z = np.broadcast_arrays(x, z)
-        lon, lat = LON + x / EAST, LAT - z / NORTH
+        lon, lat = lonlat(x, z)
         result = np.full(x.shape, np.nan)
         # Include the outer half-pixel of each geographic raster.
         for west, north, sx, sy, grid in self.grids:

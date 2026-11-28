@@ -50,6 +50,12 @@ Licence: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM
 The local grid is cropped, smoothed and rebased around Vase Čarapića.
 The citywide tiles use the same elevation datum and cover the N44 E019, N44 E020 and N45 E020 Copernicus GLO-30 tiles.
 
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200: https://doi.org/10.5281/zenodo.7254221
+Source: https://esa-worldcover.org/en/data-access
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+The local tiles crop and resample the Map classes. Ground colours, furrows and individual tree positions are modelled from those classes.
+
 The landmark photo JPEGs are resized and rendered as cropped façade projections:
 - National Museum of Serbia (DSC04612), Simon Legner (simon04), CC BY-SA 4.0.
   https://commons.wikimedia.org/wiki/File:National_Museum_of_Serbia_(DSC04612).jpg

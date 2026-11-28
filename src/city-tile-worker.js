@@ -5,7 +5,7 @@ import { buildCityTile } from './city-tile-mesh.js';
 
 // Material names travel with the geometry. Textures and GPU materials stay on the renderer thread.
 const materials = {};
-for (const name of ['grass','walls','roofs','cityFacade','asphalt','paths','setts','details','water','usceGlass','stopText','treeSide','treeFront']) {
+for (const name of ['grass','fields','walls','roofs','cityFacade','asphalt','paths','setts','details','water','usceGlass','stopText','treeSide','treeFront']) {
   materials[name] = new THREE.MeshBasicMaterial({name});
 }
 materials.tree = [new THREE.PlaneGeometry(1,1).translate(0,.5,0),materials.treeSide,materials.treeFront];

@@ -7,6 +7,7 @@ import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
 import { boxRelief } from './frontages.js';
+import { addCropSurface, groundCover, woodlandTrees } from './land-cover.js';
 
 const { lerp } = THREE.MathUtils;
 const color = hex => new THREE.Color(hex);
@@ -28,9 +29,12 @@ const white = color('#d5d1c1');
 export function cityMaterials(textures, wetness) {
   const material = (map, properties = {}) =>
     new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map, ...properties });
+  const fields = material(textures.grass, { roughness: 1 });
+  fields.onBeforeCompile = addCropSurface;
   return {
     stopText: stopSignMaterial(),
     grass: material(textures.grass, { roughness: 1 }),
+    fields,
     walls: material(textures.stucco, { roughness: 0.94 }),
     roofs: material(textures.tiles, { roughness: 0.92 }),
     cityFacade: facadeMaterial(textures.cityFacade),
@@ -55,9 +59,10 @@ export function cityMaterials(textures, wetness) {
   };
 }
 
-function terrainMesh(group, tile, height, material, core, step, size) {
+function terrainMesh(group, tile, height, materials, core, step, size) {
   const { left, top } = tile;
   const [west, east, north, south] = core;
+  const cover = groundCover(tile, size);
   const axis = (start, cuts) => {
     const grid = Array.from({ length: size / step + 1 }, (_,i) => start + i * step);
     const edges = cuts.filter(edge => edge > start && edge < start + size);
@@ -66,7 +71,7 @@ function terrainMesh(group, tile, height, material, core, step, size) {
   // Stari Grad has its own finer terrain. Cut the streamed surface at its exact perimeter.
   const xs = axis(left,[west,east]);
   const zs = axis(top,[north,south]);
-  const positions = [], uv = [], colors = [], indices = [];
+  const positions = [], uv = [], colors = [], crops = [], indices = [];
   for (const z of zs) {
     for (const x of xs) {
       const y = height(x, z);
@@ -74,8 +79,11 @@ function terrainMesh(group, tile, height, material, core, step, size) {
       uv.push(x / 11, z / 11);
       const inPark = tile.parkIndex.at(x,z).some(rings => signedDistance(x,z,rings[0]) < 0 &&
         rings.slice(1).every(ring => signedDistance(x,z,ring) >= 0));
-      const shade = inPark ? forest : grassColors[Number(tile.buildings.length > 350) + Number(y > 95)];
+      const base = grassColors[Number(tile.buildings.length > 350) + Number(y > 95)];
+      const land = inPark ? undefined : cover?.(x,z,base);
+      const shade = inPark ? forest : land?.shade ?? base;
       colors.push(shade.r, shade.g, shade.b);
+      if (cover) crops.push(land?.crop ?? 0);
     }
   }
   for (let row = 0; row < zs.length-1; row++) {
@@ -89,9 +97,11 @@ function terrainMesh(group, tile, height, material, core, step, size) {
   elevation.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
   elevation.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
   elevation.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const hasCrops = crops.some(value => value > 0);
+  if (hasCrops) elevation.setAttribute('cropCover', new THREE.Float32BufferAttribute(crops, 1));
   elevation.setIndex(indices);
   elevation.computeVertexNormals();
-  const mesh = new THREE.Mesh(elevation, material);
+  const mesh = new THREE.Mesh(elevation, hasCrops ? materials.fields : materials.grass);
   mesh.receiveShadow = true;
   group.add(mesh);
 }
@@ -347,7 +357,7 @@ function roadMeshes(group, tile, height, materials, core, step) {
   details.addTo(group, materials.details);
 }
 
-function tileTrees(group, tile, height, tree, core) {
+function tileTrees(group, tile, height, tree, core, size) {
   const [geometry, side, front] = tree;
   const [west, east, north, south] = core;
   const positions = [...tile.trees];
@@ -378,15 +388,17 @@ function tileTrees(group, tile, height, tree, core) {
     }
   }
   for (const [x,z,shrub] of tile.realm.planting ?? []) positions.push([x,z,shrub ? 2 : 1]);
+  for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
   const filtered = positions.filter(([x,z]) => x < west || x > east || z < north || z > south);
   if (!filtered.length) return;
   const billboards = [new THREE.InstancedMesh(geometry, side, filtered.length),new THREE.InstancedMesh(geometry, front, filtered.length)];
   const matrix = new THREE.Object3D();
   for (const [index,[x,z,yard]] of filtered.entries()) {
     const hash = Math.sin(x * 12.79 + z * 16.3);
-    const scale = lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5);
+    const scale = yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
+      lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5);
     if (yard === 2) matrix.scale.set(2.25 + hash*.34, 1.72 + hash*.28, 1);
-    else matrix.scale.set(scale * .82,scale,scale);
+    else matrix.scale.set(scale * (yard === 3 ? .92 : .82),scale,scale);
     matrix.position.set(x,height(x,z)+(yard === 2 ? -.42 : .04),z);
     for (let i = 0; i < 2; i++) {
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
@@ -400,7 +412,7 @@ function tileTrees(group, tile, height, tree, core) {
 export function buildCityTile(tile, height, materials, core, step, size, hasLandmark) {
   const group = new THREE.Group();
   group.name = `Belgrade tile ${tile.key}`;
-  terrainMesh(group, tile, height, materials.grass, core, step, size);
+  terrainMesh(group, tile, height, materials, core, step, size);
   const water = batch();
   for (const { rings, level } of tile.water) fill(water,rings,level,white);
   water.addTo(group, materials.water);
@@ -408,6 +420,6 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   roadMeshes(group, tile, height, materials, core, step);
   addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step);
   addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers);
-  tileTrees(group, tile, height, materials.tree, core);
+  tileTrees(group, tile, height, materials.tree, core, size);
   return group;
 }
