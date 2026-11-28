@@ -1,5 +1,24 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated city, compared with the original game
+
+The comparison below includes the Zemun frontages, rural woodland and calibrated apartment heights at `3ceb37c`. Both production builds used a cold browser cache, uncompressed local HTTP and the same Chrome 158 and Apple M5 GPU. The constrained startup used 10 Mbit/s, 50 ms latency and 4× CPU throttling. First control requires a rendered frame and working input. A physical phone may have different frame times.
+
+| Measurement | Original `42317eb` | Integrated `3ceb37c` |
+| --- | ---: | ---: |
+| Desktop first control, median of 5 | 2.659 s | 1.514 s |
+| Constrained first control, median of 3 | 37.594 s | 15.371 s |
+| Completed response bodies at constrained first control | 39.45 MB | 16.46 MB |
+| 3 km Dorćol–Zemun passenger drive, frame interval p99, 3 runs | 16.8 ms each | 16.8 ms each |
+| Response bytes during each 3 km drive | 1.14 MB | 0.95 MB |
+| Frames over 50 ms across those drives | 0 | 0 |
+| 258–260 m keyboard drive, frame interval p99, 3 runs | 16.8 ms each | 16.8 ms each |
+| Slowest keyboard-driving frames in each run | 200 / 33 / 183 ms | 167 / 17 / 167 ms |
+| Worker geometry bytes at p95, all 1,539 tiles | 7.70 MB | 6.11 MB |
+| Worker build time at p95 | 26.17 ms | 42.62 ms |
+
+Both newly fetched tile meshes drew in all six 3 km drives. Game callback CPU time at p95 was 12.7, 12.7 and 12.2 ms on the original, and 9.2, 10.9 and 15.2 ms with the richer city. On the updated keyboard drives both long frames occurred two seconds after entry. These tests use a phone viewport on the Mac GPU. The keyboard fixture supplies throttle and steering through the production controls. The passenger fixture uses a fixed route to test previously unseen tiles.
+
 ## Driving immediately after a cold start
 
 Three runs per build kept the same 10 Mbit/s connection, 50 ms latency and 4× CPU limit from navigation through the first 38 seconds of keyboard driving. The earlier driver replay applied the limits after entry. These production builds used the same Chrome 158, M5 GPU and phone-sized viewport. The fixture drove 257–260 m with throttle and steering on Bulevar Nikole Tesle. The updated build includes deferred assets, packed geometry and WorldCover.

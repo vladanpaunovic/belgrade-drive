@@ -16,6 +16,10 @@ The left column in each comparison is a fresh production build of `42317eb`. The
 
 Photographs, sources and licence details are in the [asset credits](../public/data/CREDITS.txt). Road centerlines, terrain elevations, the footprint dataset and collision data were reused.
 
+The ordinary historic streets also reuse window surrounds, sills and cornices from the game's original architectural artwork. The renderer repeats them at the building's modeled floor and bay counts and keeps the design consistent along each elevation. These are period approximations. The separate Zemun photographs depict the actual buildings. [Matched views on Gundulićeva, Karamatina and in Vračar](scenery-period-windows.webp)
+
+At Karamata House and Magistratski trg, a production WebGL replay deliberately held back both local photograph sheets. In both views the common wall atlas drew at 1.6 s. After the requests were released, the photograph for each building drew at 4.7–4.8 s. The renderer recorded actual draws for both stages.
+
 ## Reproduce the views
 
 Use the revision’s [replay harness](../scripts/benchmark-courier.mjs) for both builds. Set `GAME_URL`, `CHROME_PATH`, `CAPTURE_ONLY=1` and `ROUTE_SCREENSHOT`. Positions and targets are local `x,z` in metres.

@@ -57,7 +57,9 @@ export function facadeMaterial(map) {
         vec2 footprint = abs(dx) + abs(dy);
         float bay = floor(facadeUV.x);
         float storey = floor(facadeUV.y);
-        float variant = step(.55, fract(bay * .317 + phase * .263 + (family < 1.5 ? 0.0 : storey * .381)));
+        bool periodWall = family == 1.0 || family == 2.0;
+        float variant = periodWall ? step(.5, fract(phase*.381)) :
+          step(.55, fract(bay * .317 + phase * .263 + (family < 1.5 ? 0.0 : storey * .381)));
         float row = variant;
         if (family == 3.0 && storey > 0.0) {
           row = mod(phase, 3.0) < 1.0 ? 6.0 + step(.71, fract(bay*.618)) :
@@ -66,7 +68,7 @@ export function facadeMaterial(map) {
         if (storey <= 0.0) {
           bool entrance = frontage > 1.5 && bay == frontage - 2.0;
           row = frontage == 1.0 ? 4.0 + step(.74,fract((bay+phase)*.381)) : entrance ? 3.0 : 2.0;
-          if (family < 1.5 && frontage != 1.0) row += variant * 4.0;
+          if ((family < 1.5 || (family == 2.0 && !entrance)) && frontage != 1.0) row += variant * 4.0;
         }
         vec2 cell = vec2(family / 8.0, 1.0 - (row+1.0) / 8.0);
         vec2 fraction = vec2(fract(facadeUV.x), fract(max(0.0,facadeUV.y)));

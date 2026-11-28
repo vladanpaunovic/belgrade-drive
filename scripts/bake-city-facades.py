@@ -6,7 +6,7 @@
 from pathlib import Path
 from random import Random
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 
 SIZE = 256
@@ -14,6 +14,8 @@ PAD = 8
 ROW = 128
 ROOT = Path(__file__).resolve().parents[1]
 PLASTER = ImageOps.autocontrast(Image.open(ROOT/'public/textures/stucco.jpg').convert('L').resize((640,640)))
+HERITAGE = Image.open(ROOT/'public/textures/heritage-facades.webp').convert('RGB')
+MODERN = Image.open(ROOT/'public/textures/modern-facades.webp').convert('RGB')
 # House, historic plaster, interwar, concrete slab, brick infill, office, service, blind wall.
 MATERIALS = [(212,203,184), (217,205,182), (205,204,191), (215,212,198),
              (196,151,128), (119,145,154), (180,177,163), (199,193,178)]
@@ -21,6 +23,13 @@ MATERIALS = [(212,203,184), (217,205,182), (205,204,191), (215,212,198),
 
 def tone(rgb, factor):
     return tuple(max(0,min(255,round(value*factor))) for value in rgb)
+
+
+def architectural_crop(source, box, size):
+    # Coordinates are on a 640-pixel-wide contact sheet. Sample from the original artwork.
+    ratio = source.width / 640
+    crop = source.crop(tuple(round(v * ratio) for v in box)).resize(size, Image.Resampling.LANCZOS)
+    return ImageEnhance.Color(crop).enhance(.68)
 
 
 def draw_facade(family, row):
@@ -254,6 +263,20 @@ def draw_facade(family, row):
 
 def facade(family, row):
     image = draw_facade(family,row)
+    # Keep actual storey and bay counts on each wall. Reuse period cornices and window reveals
+    # for old-town and interwar elevations, without wrapping a whole mansion around every house.
+    if family in (1, 2) and row in (0, 1, 2, 6):
+        if family == 1:
+            upper = [(0,19,81,86), (222,225,302,282)]
+            lower = [(0,84,81,148), (222,283,302,348)]
+        else:
+            upper = [(217,17,304,86), (428,16,522,86)]
+            lower = [(219,145,303,216), (428,147,521,216)]
+        source = (lower if row >= 2 else upper)[int(row in (1,6))]
+        image = architectural_crop(HERITAGE, source, (SIZE,SIZE))
+    elif family in (0, 1, 2, 4) and row == 4:
+        # The recess, door, sign and steel frame keep the procedural layout.
+        image.paste(architectural_crop(MODERN, (243,165,292,209), (130,87)), (23,112))
     # Repeat the edge pixels into the gutter so sampled mips stay inside the tile.
     inner = image.resize((SIZE-2*PAD,ROW-2*PAD),Image.Resampling.LANCZOS)
     image = Image.new('RGB',(SIZE,ROW))
@@ -267,6 +290,6 @@ def facade(family, row):
 SIGN_FONT = ImageFont.load_default(size=22)
 atlas = Image.new('RGB',(SIZE*8,ROW*8))
 for family in range(8):
-    for row in range(8 if family in (0,1,3) else 6):
+    for row in range(8 if family in (0,1,2,3) else 6):
         atlas.paste(facade(family,row),(family*SIZE,row*ROW))
 atlas.save(ROOT/'public/textures/city-facades.webp',quality=91,method=6)
