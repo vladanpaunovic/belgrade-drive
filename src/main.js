@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic } from './actors.js';
 import { loadSourceModels, placeFountain } from './asset-models.js';
+import { bindCameraInput } from './camera-input.js';
 import { createCameraLook } from './camera-look.js';
 import { createCarDriver } from './car-driver.js';
 import { buildCity } from './city.js';
@@ -416,45 +417,25 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const spottedEvents = new Set();
 
   function setSkyTrack(track) {
-    if (track) endCameraDrag();
+    if (track) cameraInput.cancel();
     skyTrack = track;
     ui['flight-look'].setAttribute('aria-pressed', String(Boolean(track)));
     ui['sky-caption'].hidden = !track;
     if (track) ui['sky-caption'].textContent = track.callsign;
   }
 
-  const canvas = renderer.domElement;
-  function endCameraDrag(id = look.pointerId, now = performance.now()) {
-    if (id === undefined || id !== look.pointerId) return;
-    look.endDrag(id, now);
-    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
-  }
+  const cameraInput = bindCameraInput(renderer.domElement, look, {
+    active: () => view.mode < 2 && !worldPaused(),
+    canZoom: () => view.mode < 2 && !skyTrack && !worldPaused(),
+    startOrbit() { if (skyTrack) setSkyTrack(); },
+  });
   function resetCamera(heading) {
-    endCameraDrag();
+    cameraInput.cancel();
     if (skyTrack) setSkyTrack();
     look.face(heading + Math.PI);
     view.yaw = look.yaw;
     view.mode = 0;
   }
-  canvas.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || worldPaused()) return;
-    if (skyTrack) setSkyTrack();
-    if (view.mode >= 2) return;
-    if (look.beginDrag(event.pointerId, event.clientX, event.clientY)) canvas.setPointerCapture(event.pointerId);
-  });
-  canvas.addEventListener('pointermove', event => {
-    if (look.pointerId !== event.pointerId) return;
-    if (worldPaused() || !(event.buttons & 1)) return endCameraDrag(event.pointerId, event.timeStamp);
-    look.moveDrag(event.pointerId, event.clientX, event.clientY);
-  });
-  for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(eventName, event => endCameraDrag(event.pointerId, event.timeStamp));
-  }
-  window.addEventListener('blur', () => endCameraDrag());
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) endCameraDrag();
-  });
-
   function notice(message) {
     ui.notice.textContent = message;
     ui.notice.hidden = false;
@@ -524,7 +505,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function facePlayer(target) {
     const player = state.driving ? car : pedestrian;
     if (skyTrack) setSkyTrack();
-    endCameraDrag();
+    cameraInput.cancel();
     look.face(Math.atan2(player.position.x-target.x,player.position.z-target.z), performance.now() + 2000);
     view.mode = 0;
     view.yaw = look.yaw;
@@ -588,7 +569,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       setSkyTrack(track);
     }
     if (code === 'KeyC') {
-      endCameraDrag();
+      cameraInput.cancel();
       if (skyTrack) setSkyTrack();
       else view.mode = (view.mode + 1) % (state.driving ? 3 : 4);
     }
@@ -769,8 +750,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       camera = chase;
       chase.position.set(follow.x, follow.y + 2.65, follow.z);
       const skyFov = chase.aspect < .8 ? 38 : 29;
-      if (chase.fov !== skyFov) {
+      if (chase.fov !== skyFov || chase.zoom !== 1) {
         chase.fov = skyFov;
+        chase.zoom = 1;
         chase.updateProjectionMatrix();
       }
       camera.lookAt(skyTrack.position);
@@ -793,7 +775,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     camera = view.mode === 2 ? overhead : chase;
     const speed = Math.abs(state.speed);
-    if (state.driving) {
+    if (state.driving && !cameraInput.pinching) {
       const heading = car.rotation.y + Math.PI + state.steer * Math.min(.4, speed * .027);
       look.follow(heading, speed, dt, now);
     }
@@ -809,9 +791,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const sin = Math.sin(view.yaw);
       const cos = Math.cos(view.yaw);
       const pace = state.driving ? clamp(speed / 26, 0, 1) : clamp((footSpeed - 2.4) / 3.2, 0, 1);
-      const fov = damp(chase.fov, view.baseFov + pace * (state.driving ? 8 : 4), 7, dt);
-      if (Math.abs(chase.fov - fov) > .002) {
-        chase.fov = fov;
+      const zoom = damp(chase.zoom, look.zoom, 14, dt);
+      if (chase.fov !== view.baseFov || Math.abs(chase.zoom - zoom) > .0001) {
+        chase.fov = view.baseFov;
+        chase.zoom = zoom;
         chase.updateProjectionMatrix();
       }
       const reach = phoneView ? 2.65 : state.driving ? (wide ? 9.3 : 5.85) + pace * 1.65 : (wide ? 5.15 : 3.9) + pace * .36;
@@ -925,7 +908,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     lastTime = now;
     time += dt;
     const paused = worldPaused();
-    if (paused && look.pointerId !== undefined) endCameraDrag(undefined, now);
+    if (paused && (look.pointerId !== undefined || cameraInput.pinching)) cameraInput.cancel();
     const guard = paused ? undefined : guardHeading(now);
     updateOnlinePlayer(dt, now, paused, guard);
     if (!multiplayer.present) {

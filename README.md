@@ -33,7 +33,8 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - Pedestrians in Stari Grad follow paths around corners and wait at mapped zebra crossings.
 - **Shift** or **Space** to run on foot. On touch screens, the Brake button becomes Run when you get out.
 - **C** cycles between close follow, wide follow and overhead cameras. On foot, it also gives you a close front view of your character. Move to return to the follow camera.
-- Click and drag the scene with a mouse or trackpad, or drag with one finger on a touchscreen, to look around. Pinching on a trackpad uses browser zoom. On foot the view stays where you leave it. While driving, it eases back behind the car once you’re moving and at least 1.3 seconds have passed since release.
+- Swipe with two fingers on a trackpad to look around without clicking. You can also click and drag with a mouse or trackpad, or drag with one finger on a touchscreen. Looking up or down keeps the current field of view. On foot the view stays where you leave it. While driving, it eases back behind the car once you’re moving and 1.3 seconds have passed since the drag ended or the last swipe or momentum event.
+- Pinch over the 3D scene to zoom in or out in either follow camera. Browser zoom shortcuts and pinch zoom over menus and other controls still use browser behavior. The overhead, character and aircraft cameras keep their own framing.
 - Press **V** or use the fullscreen button beside **Phone** to fill the display. Press **V** again or use the browser’s fullscreen exit shortcut to return.
 - **P** or **Phone** opens your handset for the city clock, weather, map and local events. **Escape** or **Put away** closes it.
 - The FM deck sits under the speedometer. Press **M** or turn the left knob for power. Use the right knob, **[** and **]**, or the presets to tune. The deck plays tuning static and then the station’s live stream. For Balkan music, try [S3 88.9](https://www.radios.rs/radio/16/radio-s3) for folk-pop, [Pink 91.3](https://pinkradio.rs/) for domestic hits and narodna, or [Lola 101.4](https://player.radiolola.rs/) for traditional folk. The dial also has [PLAY 92.5](https://www.playradio.rs/frekvencije.php), [Radio S1 94.9](https://www.radios.rs/radio/1/radio-s1), and [Naxi 96.9](https://www.naxi.rs/cesto-postavljana-pitanja). Tap **Cassette** for the bundled offline music. The deck cuts out when you get out and resumes on re-entry if you left it on.
@@ -42,6 +43,8 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - Touch controls appear on touch-first devices
 - Open **City map**, search a street and number (for example, **Kneza Mihaila 48**), select the result, then press **Set route**. Follow the blue line and turn directions as you drive. The route recalculates when you miss a turn. You can also route to a landmark, district, or map pin.
 - Choose a landmark in **City map**, drive nearby and walk to its marked viewpoint. Visits are saved in your browser.
+
+To replay the camera checks, start `npm run dev` and run `node scripts/check-camera-gestures.mjs`. Set `GAME_URL` if Vite is using a different port. Install the Playwright Chromium and WebKit browsers first if needed. The replay uses browser-generated wheel, mouse and Chromium pinch input, and dispatches the WebKit pinch events in-page. Physical trackpad feel needs a hardware check.
 
 Dialogue plays from bundled MP3s. Each character has an original synthetic Serbian voice generated with [OmniVoice](https://github.com/k2-fsa/OmniVoice). Playing the game requires no voice service or API key.
 
