@@ -1,12 +1,11 @@
-import { blockedRecovery, blocksMelee, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, sampleMeleeStrike, slideOnFoot, stepMeleePush, takeMeleeHit } from './melee.js';
+import { blockedRecovery, blocksMelee, heavyStagger, meleeActiveTime, meleeContact, meleeStagger, meleeStyle, punchDuration, pushMelee, sampleMeleeStrike, slideOnFoot, stepMeleePush, takeMeleeHit } from './melee.js';
 import { holdMeleePose, poseMelee } from './melee-poses.js';
 
 export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwing, reducedMotion }) {
   const fights = new Map();
   const playerDamage = {};
-  const style = meleeStyle('npc');
 
-  function hit(actor, now, heading, force, impactAt = now) {
+  function hit(actor, now, heading, force, impactAt = now, heavy = false) {
     let fight = fights.get(actor);
     if (fight && now < (fight.downUntil ?? 0)) return false;
     if (!fight) {
@@ -17,8 +16,8 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
       actor.stand?.();
     }
     const down = takeMeleeHit(fight, impactAt);
-    fight.effect = { kind: down ? 'down' : 'hit', at: now, hitAt: impactAt, heading };
-    if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, fight.effect.kind);
+    fight.effect = { kind: down ? 'down' : 'hit', at: now, hitAt: impactAt, heading, heavy };
+    if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, down ? 'down' : heavy ? 'heavy' : 'hit');
     fight.strike = undefined;
     pushMelee(fight, heading, force, down);
     fight.until = down ? fight.downUntil : impactAt + 5500;
@@ -48,30 +47,37 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
       }
       let speed = 0;
       if (fight.strike) {
-        const { at } = fight.strike;
+        const { at, heavy } = fight.strike;
         const impact = canFight && !playerDown && sampleMeleeStrike(fight.strike, now, point, player.position, blocked, guardHeading);
         if (impact || !canFight || playerDown || now >= at + meleeActiveTime) fight.strike = undefined;
         if (impact) {
           const guarded = blocksMelee(impact.guard, impact.heading);
-          if (guarded) {
+          const stopped = guarded && !heavy;
+          const guardBroken = guarded && heavy;
+          if (stopped) {
             fight.effect.blocked = true;
             fight.nextPunch += blockedRecovery;
           }
-          const knockedDown = !guarded && takeMeleeHit(playerDamage, impact.at);
-          if (!reducedMotion?.matches) holdMeleePose(fight.effect, now, guarded ? 'block' : knockedDown ? 'down' : 'hit');
-          onHit(knockedDown, now, impact.heading, guarded, actor, impact.at);
+          const knockedDown = !stopped && takeMeleeHit(playerDamage, impact.at);
+          if (!reducedMotion?.matches) holdMeleePose(fight.effect, now,
+            stopped ? 'block' : knockedDown ? 'down' : guardBroken ? 'break' : heavy ? 'heavy' : 'hit');
+          onHit(knockedDown, now, impact.heading, stopped, actor, impact.at, meleeStyle('npc', heavy).force, heavy, guardBroken);
         }
       }
       const recovering = now - (fight.effect.hitAt ?? fight.effect.at) < (fight.effect.kind === 'swing'
-        ? punchDuration(style, false, fight.effect.blocked) : meleeStagger + 40);
+        ? punchDuration(meleeStyle('npc', fight.effect.heavy), false, fight.effect.blocked)
+        : (fight.effect.heavy ? heavyStagger : meleeStagger) + 40);
       if (!down && !recovering && canFight && !playerDown && Math.abs(player.position.y - point.y) < 1.25) {
         pedestrian.rotation.y = heading;
         if (gap < 1.44 && now >= fight.nextPunch && meleeContact(point, player.position, heading, blocked)) {
           fight.left = !fight.left;
-          fight.effect = { kind: 'swing', at: now, heading, character: 'npc', left: fight.left };
-          fight.strike = { at: now + style.windup, heading };
+          const heavy = !fight.lastHeavy && blocksMelee(guardHeading, heading);
+          fight.lastHeavy = heavy;
+          const style = meleeStyle('npc', heavy);
+          fight.effect = { kind: 'swing', at: now, heading, character: 'npc', left: fight.left, heavy };
+          fight.strike = { at: now + style.windup, heading, heavy };
           fight.nextPunch = now + punchDuration(style, false) + (fight.left ? 270 : 460);
-          onSwing?.();
+          onSwing?.(heavy);
         } else if (gap > .02 && gap < 9 && dt > 0) {
           const approach = Math.min(2.65 * dt, Math.max(0, gap - 1.28));
           const circle = gap < 1.65 && now < fight.nextPunch ? (fight.left ? .95 : -.95) * dt : 0;

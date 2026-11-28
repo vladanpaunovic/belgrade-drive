@@ -8,7 +8,7 @@ import { createActivities } from '../server/multiplayer/activities.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
 import { courierPickup, usceMeet, checkpointRun } from '../src/shared-places.js';
 import { remarkCooldownMs, remarkRadius } from '../src/player-remarks.js';
-import { blockedRecovery, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
+import { blockedRecovery, heavyPace, heavyStagger, knockdownTime, meleeActiveTime, meleeStyle, punchDuration, punchWindup } from '../src/melee.js';
 
 function simulation(capacity=100,map) {
   let now=1_000_000;
@@ -317,6 +317,86 @@ test('a defender can react after wind-up begins, and the attacker regains guard 
   send(a,{t:'input',input:[2,0,0,0,0,0,Math.PI/2]});
   tick(1);
   assert.equal(guarding(b,a),true);
+});
+
+test('a committed heavy breaks a guard once, ignores claimed bonuses, and locks out repeated attacks', () => {
+  const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+  const { ws:a } = setup('Ana', { character:'student' });
+  const { ws:b } = setup('Bojan');
+  Object.assign(a.player, { x:0, z:0, counterAgainst:b.player.id, counterUntil:Infinity });
+  Object.assign(b.player, { x:1.1, z:0 });
+  const style = meleeStyle('student', true);
+  const strike = (heavy, action) => send(a, { t:'punch', target:b.player.id, heading:Math.PI/2, heavy, action,
+    force:1000, windup:0, counter:true });
+  const tell = strike(true, 1);
+  assert.equal(tell.heavy, true);
+  assert.equal(tell.counter, undefined);
+  assert.equal(tell.target, b.player.id);
+  tick(220);
+  assert.equal(strike(true, 2).t, 'punch-denied');
+  tick(style.windup - 221);
+  assert.equal(impacts(b).length, 0);
+  send(b, { t:'input', input:[1,0,0,0,0,0,-Math.PI/2] });
+  tick(1);
+  const [impact] = impacts(b);
+  assert.equal(impact.guardBroken, true);
+  assert.equal(impact.blocked, undefined);
+  assert.equal(impact.force, style.force);
+  assert.deepEqual(impacts(a), [impact]);
+  assert.equal(b.player.hits, 1);
+  assert.equal(b.player.counterUntil, 0);
+  assert.equal(b.player.staggerUntil - b.player.lastHit, heavyStagger);
+  strike(false, 3);
+  send(a, { t:'input', input:[1,1,0,1,0,1] });
+  tick(220);
+  assert.equal(a.player.heading, Math.PI/2);
+  assert(a.player.speed > 0 && a.player.speed <= heavyPace);
+  assert.equal(a.messages.filter(({ t }) => t === 'punch').length, 1);
+  tick(style.recovery - 220);
+  assert.equal(strike('true', 4).heavy, undefined);
+  assert.equal(a.player.strike.at, a.player.lastActions.get('punch') + meleeStyle('student').windup);
+});
+
+test('a heavy can be interrupted or evaded and punished without a guard counter', () => {
+  for (const evade of [false, true]) {
+    const { setup, send, tick } = simulation(2, meleeTestMap(() => false));
+    const { ws:a } = setup('Ana');
+    const { ws:b } = setup('Bojan', { character:'student' });
+    Object.assign(a.player, { x:0, z:0 });
+    Object.assign(b.player, { x:1.18, z:0 });
+    const { windup, recovery } = meleeStyle('miki', true);
+    const quick = meleeStyle('student').windup;
+    send(a, { t:'punch', target:b.player.id, heading:Math.PI/2, heavy:true, action:1 });
+    if (evade) {
+      tick(windup - 165);
+      for (let seq = 1; seq <= 5; seq++) {
+        send(b, { t:'input', input:[seq,1,0,1,1,0] });
+        tick(33);
+      }
+      assert(b.player.x > 1.4);
+      tick(meleeActiveTime);
+      assert.equal(a.messages.findLast(({ t }) => t === 'miss').action, 1);
+      // Close the gap and punish before the heavy attacker can guard.
+      for (let seq = 6; seq <= 10; seq++) {
+        send(b, { t:'input', input:[seq,-1,0,1,-1,0] });
+        tick(33);
+      }
+      assert(b.player.x < 1.55);
+    } else {
+      tick(windup - quick - 60);
+    }
+    const retaliation = send(b, { t:'punch', target:a.player.id, heading:-Math.PI/2 });
+    assert.equal(retaliation.counter, undefined);
+    send(a, { t:'input', input:[1,0,0,0,0,0,Math.PI/2] });
+    tick(quick);
+    const [punish] = impacts(a);
+    assert.equal(punish.target, a.player.id);
+    assert.equal(punish.blocked, undefined);
+    assert(a.player.punchAt > a.player.lastHit);
+    tick(recovery);
+    assert.equal(a.player.strike, undefined);
+    assert.deepEqual(impacts(b), [punish]);
+  }
 });
 
 test('nearby players see the same police response and can fight again after the warning', () => {

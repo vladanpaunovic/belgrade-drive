@@ -1,5 +1,5 @@
 import { angleDelta, damp, driveVehicle, resetDriving } from './driving.js';
-import { slideOnFoot, stepMeleePush } from './melee.js';
+import { heavyPace, slideOnFoot, stepMeleePush } from './melee.js';
 
 export const motionStep = 1 / 30;
 export const idleInput = [0, 0, 0, 0, 0, 0];
@@ -30,14 +30,14 @@ export function simulateDrive(body, state, command, collide, profile, grade = 0)
   return next;
 }
 
-export function simulateWalk(body, command, collide, stunned = false, guardHeading, strikeHeading) {
+export function simulateWalk(body, command, collide, stunned = false, guardHeading, strikeHeading, heavy) {
   stepMeleePush(body, motionStep, collide);
   if (stunned) {
     body.vx = body.vz = body.speed = 0;
     return;
   }
   const [, , , sprint, dx, dz] = command;
-  const pace = strikeHeading !== undefined ? .95 : guardHeading !== undefined ? 1.45 : sprint ? 5.6 : 2.35;
+  const pace = strikeHeading !== undefined ? (heavy ? heavyPace : .95) : guardHeading !== undefined ? 1.45 : sprint ? 5.6 : 2.35;
   const response = dx || dz ? pace > 3.5 ? 10 : 17 : 23;
   body.vx = damp(body.vx, dx * pace, response, motionStep);
   body.vz = damp(body.vz, dz * pace, response, motionStep);

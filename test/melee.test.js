@@ -55,26 +55,24 @@ test('reduced motion keeps the contact flash and removes moving shards and camer
   assert.equal(flash.scale.x, scale);
 });
 
-test('a delayed snapshot after wind-up replays all six inputs at their original committed pace', () => {
+test('a delayed snapshot replays the original movement across punch, heavy and sprint phases', () => {
   const fresh = () => ({ x: 0, z: 0, vx: 0, vz: 0, heading: 0 });
   const predicted = fresh();
   const rebased = fresh();
-  const uncommitted = fresh();
   const open = () => false;
   const pending = Array.from({ length: 7 }, (_, index) => ({
-    command: [index + 1, 1, 0, 1, 0, 1], windupHeading: Math.PI / 2,
+    command: [index + 1, 1, 0, 1, 0, 1], windupHeading: index < 6 ? Math.PI / 2 : undefined,
+    heavy: index >= 3 && index < 6,
   }));
-  function walk(body, { command, windupHeading }) {
-    simulateWalk(body, command, open, false, command[6], windupHeading);
+  function walk(body, { command, windupHeading, heavy }) {
+    simulateWalk(body, command, open, false, command[6], windupHeading, heavy);
   }
   for (const input of pending.slice(1)) {
     walk(predicted, input);
-    walk(uncommitted, { command: input.command });
   }
   assert.equal(replayPendingInputs(pending, 1, input => walk(rebased, input)).length, 6);
   assert.deepEqual(rebased, predicted);
-  assert.equal(rebased.z.toFixed(2), '0.15');
-  assert.equal(uncommitted.z.toFixed(2), '0.71');
+  assert.equal(rebased.z.toFixed(2), '0.16');
 });
 
 test('an NPC strike survives a 106 ms gap once, and expires across a pause', () => {
@@ -139,4 +137,27 @@ test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () 
   assert.equal(hits[0][3], true);
   update(secondSwing + windup + recovery + 480);
   assert.equal(swings, 2);
+});
+
+test('an NPC answers a held guard with a telegraphed heavy and alternates back to quick punches', () => {
+  const actor = { pedestrian: new Group(), animate() {}, pose: { lean() {}, bank() {}, nod() {}, reach() {} } };
+  const player = new Group();
+  player.position.z = 1.3;
+  const hits = [], swings = [];
+  const fight = createNpcMelee({
+    sidewalk: { walkers: [actor] }, cafes: { patrons: [] }, blocked: () => false, ground: () => 0,
+    onSwing: heavy => swings.push(heavy),
+    onHit: (down, now, heading, blocked, attacker, at, force, heavy, guardBroken) => hits.push({ blocked, heavy, guardBroken, force }),
+  });
+  const update = (now, guard = Math.PI) => fight.update(now, 0, player, true, false, false, guard);
+  fight.hit(actor, 1000, Math.PI, 0);
+  const style = meleeStyle('npc', true);
+  update(1580);
+  assert.deepEqual(swings, [true]);
+  update(1580 + style.windup - 1);
+  assert.equal(hits.length, 0);
+  update(1580 + style.windup);
+  assert.deepEqual(hits.at(-1), { blocked: false, heavy: true, guardBroken: true, force: style.force });
+  update(1580 + style.windup + style.recovery + 270);
+  assert.deepEqual(swings, [true, false]);
 });

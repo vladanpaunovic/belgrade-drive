@@ -37,7 +37,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeHeading, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, terrain, ground, staticCollision, arrive, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -316,11 +316,11 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         const at=performance.now();
         if (attacker) {
           attacker.nextFight={kind:'swing',at,heading:message.heading,left:message.left,
-            character:message.character,counter:message.counter};
-          onPunch(message,at,false,false,attacker.actor.pedestrian.position);
+            character:message.character,counter:message.counter,heavy:message.heavy,action:message.action};
+          onPunch(message,at,message.target===ownId,false,attacker.actor.pedestrian.position);
         } else if (message.attacker===ownId) onPunch(message,at,false,true);
       }
-      else if (message.t==='miss' && online && !loading) onPunch(message,performance.now(),false,true);
+      else if ((message.t==='miss' || message.t==='punch-denied') && online && !loading) onPunch(message,performance.now(),false,true);
       else if (message.t==='impact' && online && !loading) {
         const at=performance.now();
         const target=people.get(message.target);
@@ -329,14 +329,17 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
         const hitLocal=message.target===ownId;
         const landed=message.attacker===ownId;
         const kind=message.blocked?'block':message.down?'down':'hit';
-        if (swing?.kind==='swing') {
+        const accent=message.guardBroken?'break':message.heavy && !message.down?'heavy':kind;
+        if (swing?.kind==='swing' && swing.action===message.action) {
           if (message.blocked) swing.blocked=true;
-          if (hitLocal && !reducedMotion.matches) holdMeleePose(swing,at,kind);
+          if (hitLocal && !reducedMotion.matches) holdMeleePose(swing,at,accent);
         }
         if (target) {
-          const playbackAt=landed ? at : at+nearbyPlaybackDelay;
+          const targetSwing=target.nextFight ?? target.fight;
+          const interruptedHeavy=!message.blocked && targetSwing?.kind==='swing' && targetSwing.heavy;
+          const playbackAt=landed || interruptedHeavy ? at : at+nearbyPlaybackDelay;
           target.nextFight={kind,at:playbackAt,heading:message.heading};
-          if (landed && !reducedMotion.matches) holdMeleePose(target.nextFight,playbackAt,kind);
+          if (landed && !reducedMotion.matches) holdMeleePose(target.nextFight,playbackAt,accent);
         }
         if (hitLocal) {
           if (!message.blocked) {
@@ -503,9 +506,9 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     }
   }
 
-  function simulate({command,windupHeading}) {
+  function simulate({command,windupHeading,heavy}) {
     if (own.role==='driver') return simulateDrive(predicted,driving,command,collides,vehicleSpecs(own.model).drive,own.grade);
-    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6],windupHeading);
+    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,command[6],windupHeading,heavy);
   }
 
   function reconcile(next,hard=false) {
@@ -728,7 +731,8 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
           elapsed-=motionStep;
           const command=[++seq,...readControls()];
           if (!send({t:'input',input:command})) break;
-          const input={command,windupHeading:strikeHeading(now)};
+          const {heading:windupHeading,heavy}=strikeMotion(now) ?? {};
+          const input={command,windupHeading,heavy};
           if (pending.length < 90) pending.push(input);
           previousMotion={...predicted};
           simulate(input);
@@ -787,7 +791,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, sta
     get movingCars() { return movingCars; },
     honk: () => own?.role === 'driver' && send({t:'horn'}),
     seat() { send({t:'seat'}); },
-    punch(target,heading,left,action) { send({t:'punch',target,heading,left,action}); },
+    punch(target,heading,left,action,heavy) { send({t:'punch',target,heading,left,action,heavy:heavy||undefined}); },
     *meleeTargets(now) {
       for (const [id,entity] of people) {
         const { pedestrian }=entity.actor;

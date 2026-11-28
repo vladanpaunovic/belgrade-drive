@@ -5,7 +5,7 @@ import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
-import { blockedRecovery, blocksMelee, counterWindow, meleeActiveTime, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeStrike, takeMeleeHit } from '../../src/melee.js';
+import { blockedRecovery, blocksMelee, counterWindow, heavyStagger, meleeActiveTime, meleeStagger, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeStrike, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
 import { garage, vehicleSpecs } from '../../src/vehicles.js';
@@ -91,23 +91,30 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     if (now<player.guardUntil && now>=(player.punchAt??0) && canPunch(player,now)) return player.guardAim;
   }
 
-  function punch(player, targetId, aim, left, action) {
+  function punch(player, targetId, aim, left, action, heavy) {
     const now=clock();
-    if (!canPunch(player,now) || now<(player.punchAt??0)) return;
-    const style=meleeStyle(player.character);
-    const counter=targetId===player.counterAgainst && now<player.counterUntil;
+    if (!canPunch(player,now) || now<(player.punchAt??0)) {
+      if (heavy) send(player.ws,{t:'punch-denied',action,recovery:Math.max(0,(player.punchAt??0)-now)});
+      return;
+    }
+    const style=meleeStyle(player.character,heavy);
+    const counter=!heavy && targetId===player.counterAgainst && now<player.counterUntil;
     player.counterUntil=0;
     const windup=punchWindup(style,counter);
     const heading=Number.isFinite(aim) ? aim%(2*Math.PI) : player.heading;
     player.punchAt=now+punchDuration(style,counter);
     if (player.seq===player.receivedSeq) player.heading=heading;
-    player.strike={targetId,heading,at:now+windup,counter,after:player.receivedSeq,action};
-    broadcastCombat(player,{t:'punch',attacker:player.id,heading,left:left===true,character:player.character,counter:counter||undefined,action});
+    player.strike={targetId,heading,at:now+windup,counter,after:player.receivedSeq,action,heavy};
+    player.heavyCommit=heavy ? player.strike : undefined;
+    broadcastCombat(player,{t:'punch',attacker:player.id,heading,left:left===true,character:player.character,
+      counter:counter||undefined,action,heavy:heavy||undefined,target:heavy ? targetId : undefined});
   }
 
-  function landPunch(player,target,{at:now,heading,guard},{counter,action}) {
-    const style=meleeStyle(player.character);
-    const blocked=blocksMelee(guard,heading);
+  function landPunch(player,target,{at:now,heading,guard},{counter,action,heavy}) {
+    const style=meleeStyle(player.character,heavy);
+    const guarded=blocksMelee(guard,heading);
+    const blocked=guarded && !heavy;
+    const guardBroken=guarded && heavy;
     const down=!blocked && takeMeleeHit(target,now);
     const force=blocked ? style.force*.24 : punchForce(style,counter);
     const retaliation=player.provokedBy===target.id && now<player.provokedUntil;
@@ -122,7 +129,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     } else {
       target.strike=undefined;
       target.counterUntil=0;
-      target.staggerUntil=now+meleeStagger;
+      target.staggerUntil=now+(heavy ? heavyStagger : meleeStagger);
       target.vx=target.vz=target.speed=0;
     }
     pushMelee(target,heading,force,down);
@@ -133,7 +140,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const sentAt=clock();
     broadcastCombat(player,{t:'impact',attacker:player.id,target:target.id,down,heading,force,action,
       age:Math.max(0,sentAt-now)||undefined,recovery:blocked ? Math.max(0,player.punchAt-sentAt) : undefined,
-      blocked:blocked||undefined,counter:!blocked&&counter||undefined});
+      blocked:blocked||undefined,counter:!blocked&&counter||undefined,heavy:heavy||undefined,guardBroken:guardBroken||undefined});
   }
 
   function rebuild() {
@@ -321,7 +328,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function seat(player,message) {
-    if (clock()<(player.downUntil??0)) return;
+    const now=clock();
+    if (now<(player.downUntil??0) || (player.heavyCommit && now<player.punchAt)) return;
     const current = vehicles.get(player.car);
     if (current) {
       if (Math.abs(current.dynamics.speed)>.75 || Math.hypot(current.dynamics.kickX,current.dynamics.kickZ)>1) {
@@ -347,7 +355,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       const role = message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
       if (car[role]) return fail(player.ws,'That seat is taken.');
       car[role] = player.id;
-      Object.assign(player,{car:car.id,role,vx:0,vz:0,speed:0,kickX:0,kickZ:0,strike:undefined});
+      Object.assign(player,{car:car.id,role,vx:0,vz:0,speed:0,kickX:0,kickZ:0,strike:undefined,heavyCommit:undefined});
     }
     player.inputs.length = 0;
     player.seq = player.receivedSeq;
@@ -413,7 +421,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       else if (message.t==='invite-revoke') revokeInvite(player);
       else if (message.t==='remark') sayRemark(player,message.index);
       else if (message.t==='punch') punch(player,message.target,message.heading,message.left,
-        Number.isSafeInteger(message.action) ? message.action : undefined);
+        Number.isSafeInteger(message.action) ? message.action : undefined,message.heavy===true);
       else activities.handle(player,message);
     }
   }
@@ -434,6 +442,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     stats.disconnects++;
     player.ws=null;
     player.strike=undefined;
+    player.heavyCommit=undefined;
     player.guardUntil=0;
     player.counterUntil=0;
     player.inputs.length=0;
@@ -467,9 +476,11 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const input = p.ws ? command : idleInput;
         simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
       } else if (!p.car) {
-        const strikeHeading=p.strike && now<p.strike.at && (!command || command[0]>p.strike.after) &&
-          canPunch(p,now) ? p.strike.heading : undefined;
-        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),guardHeading(p,now),strikeHeading);
+        const commit=p.heavyCommit ?? p.strike;
+        const movesCommitted=commit && now<(commit.heavy ? p.punchAt : commit.at) &&
+          (!command || command[0]>commit.after) && canPunch(p,now);
+        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),
+          guardHeading(p,now),movesCommitted ? commit.heading : undefined,commit?.heavy);
       }
       if (p.police) {
         const wasWarned=p.police.warned;

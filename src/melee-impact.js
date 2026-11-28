@@ -1,6 +1,6 @@
 import { Color, DynamicDrawUsage, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, OctahedronGeometry } from 'three';
 
-const colors = { hit: '#ffd17a', counter: '#97f8da', block: '#b8e8ff', down: '#ffad92' };
+const colors = { hit: '#ffd17a', counter: '#97f8da', block: '#b8e8ff', down: '#ffad92', heavy: '#ff963c', break: '#f3adff' };
 
 export function createMeleeImpact(scene, reducedMotion) {
   const burst = new Group();
@@ -27,7 +27,7 @@ export function createMeleeImpact(scene, reducedMotion) {
       burst.rotation.y = heading;
       shards.material.color.set(colors[kind]);
       flash.material.color.copy(shards.material.color).lerp(warmWhite, .5);
-      strength = kind === 'block' ? .71 : kind === 'down' ? 1.35 : Math.min(1.25, .55 + force * .15);
+      strength = kind === 'block' ? .71 : kind === 'break' ? 1.55 : kind === 'down' || kind === 'heavy' ? 1.35 : Math.min(1.25, .55 + force * .15);
       local = involved;
       at = now;
     },

@@ -3,6 +3,8 @@ export const meleeActiveTime = 95;
 const maxMeleeSampleGap = 120;
 export const knockdownTime = 1800;
 export const meleeStagger = 220;
+export const heavyStagger = 340;
+export const heavyPace = .60;
 export const counterWindow = 520;
 export const blockedRecovery = 240;
 export const punchWindup = (style, counter) => counter ? Math.round(style.windup * .78) : style.windup;
@@ -21,7 +23,10 @@ const styles = {
   npc: { windup: 460, recovery: 500, force: 2.85, arc: .27, coil: .32, drive: .23 },
 };
 
-export const meleeStyle = character => Object.hasOwn(styles, character) ? styles[character] : styles.miki;
+const heavyStyles = Object.fromEntries(Object.entries(styles).map(([character, { force }]) =>
+  [character, { windup: 640, recovery: 720, force: force * 1.48, arc: .56, coil: .82, drive: .50 }]));
+
+export const meleeStyle = (character, heavy) => (heavy ? heavyStyles : styles)[Object.hasOwn(styles, character) ? character : 'miki'];
 
 export function clearMeleePath(a, b, blocked) {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -59,10 +64,10 @@ const interpolatePoint = (from, to, fraction) => ({
 });
 
 export function sampleMeleeStrike(strike, now, origin, target, blocked, guard, guardUntil = Infinity) {
-  const { at, heading, sample } = strike;
+  const { at, heading, heavy, sample } = strike;
   const end = at + meleeActiveTime;
   const contact = (time, from, to, defense) =>
-    meleeContact(from, to, heading, blocked) && {
+    meleeContact(from, to, heading, blocked, heavy ? 1.4 : meleeRange) && {
       at: time, guard: defense,
       heading: from.x === to.x && from.z === to.z ? heading : Math.atan2(to.x - from.x, to.z - from.z),
     };
