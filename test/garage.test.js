@@ -2,9 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Raycaster, Vector3 } from 'three';
 import { buildClassicCar } from '../src/classic-cars.js';
+import { buildGarageCar } from '../src/garage-car.js';
 import { makeDriveState, motionStep, packDrive, simulateDrive } from '../src/multiplayer-motion.js';
 import { engineBands, engineBandWeights, engineWave } from '../src/vehicle-engine.js';
 import { garage, vehicleSpecs } from '../src/vehicles.js';
+
+test('a guest can render a nearby Yugo while its detailed model is still loading', () => {
+  const entry = buildGarageCar({}, 'yugo');
+  assert.equal(entry.car.userData.vehicle, 'yugo');
+  assert.equal(entry.car.name, vehicleSpecs('yugo').name);
+  entry.setBraking(true);
+  entry.dispose();
+});
 
 function drive(model, speed, throttle, steering) {
   const profile = vehicleSpecs(model).drive;

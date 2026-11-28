@@ -1,4 +1,4 @@
-import { sourcedCar } from './asset-models.js';
+import { sourcedCar, trafficPlaceholder } from './asset-models.js';
 import { buildClassicCar } from './classic-cars.js';
 import { finishVehicle } from './vehicle-wear.js';
 import { vehicleSpecs } from './vehicles.js';
@@ -12,6 +12,9 @@ const finishes = {
 };
 
 export function buildGarageCar(assets, model, color = vehicleSpecs(model).paint, weather = dry) {
+  // A guest can encounter another player's Yugo before its streamed model arrives.
+  // The other garage cars have procedural bodies available during that interval.
+  if (model === 'yugo' && !assets.yugo) return trafficPlaceholder(model, color);
   const entry = assets[model] ? sourcedCar(assets[model], model, color) : buildClassicCar(model, color);
   const disposeFinish = finishVehicle(entry.car, vehicleSpecs(model), { ...finishes[model], texture: assets.carWearTexture }, weather);
   return { ...entry, dispose() {
