@@ -46,6 +46,7 @@ import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
 import { vehicleSpecs } from './vehicles.js';
+import { clearCameraArm, createWalkFraming } from './walk-camera.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
 import { createWorldAudio, prepareWorldAudio } from './world-audio.js';
@@ -423,6 +424,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   }
 
   function landedPunch(position, heading, now, force, { blocked, guardBroken, down, heavy, counter }, ownSwing) {
+    frameOpponent(position, now);
     const kind = blocked ? 'block' : guardBroken ? 'break' : down ? 'down' : heavy ? 'heavy' : counter ? 'counter' : 'hit';
     if (blocked) sound.combatBlock();
     else sound.scuffle(down, .66 + force * .11);
@@ -593,11 +595,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const lowerHud = document.querySelector('.footer');
   const touchHud = document.querySelector('.touch-controls');
   const look = createCameraLook(initialHeading + Math.PI);
+  const walkFraming = createWalkFraming();
   const view = {
     yaw: look.yaw, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
     neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0,
-    wallAngle: 0, wallSide: 0, occludedAt: undefined,
   };
   const state = { driving: false, speed: 0 };
   let footSpeed = 0;
@@ -639,8 +641,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   function resetCamera(heading) {
     opponentPosition = undefined;
-    view.wallAngle = view.wallSide = 0;
-    view.occludedAt = undefined;
+    walkFraming.reset();
     cameraInput.cancel();
     if (skyTrack) setSkyTrack();
     look.face(heading + Math.PI);
@@ -857,7 +858,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
           now - fightEffect.at < punchWindup(meleeStyle(profile.character), fightEffect.targetId !== undefined && fightEffect.counter)) return fightEffect;
     },
     onPunch({t,down,heading,blocked,attacker,counter,action,force,age=0,recovery,heavy,guardBroken}, at, hit, landed, origin) {
-      if ((t === 'punch' && hit) || (t === 'impact' && landed)) frameOpponent(origin, at);
+      if (t === 'punch' && hit) frameOpponent(origin, at);
       const ownSwing = fightEffect?.kind === 'swing' && (action === undefined || fightEffect.action === action);
       const rtt = multiplayer.telemetry.rtt.at(-1) ?? 0;
       if (t === 'punch-denied') {
@@ -1051,18 +1052,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     } else ui.waypoint.hidden = true;
   }
 
-  function clearCameraArm(yaw, lateral, distance) {
-    const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    const dx = sin + cos * lateral, dz = cos - sin * lateral;
-    let clear = 0;
-    while (clear < distance) {
-      const check = Math.min(clear + .32, distance);
-      const x = follow.x + check * dx, z = follow.z + check * dz;
-      if (worldBlocked(x, z, .27) || multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32)) break;
-      clear = check;
-    }
-    return clear;
-  }
+  const cameraBlocked = (x, z) => worldBlocked(x, z, .27) ||
+    multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32);
 
   function updateCamera(player, dt, now) {
     follow.lerp(player.position, 1 - Math.exp(-dt * (state.driving ? 15 : 19)));
@@ -1121,38 +1112,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       view.shoulder = damp(view.shoulder, shoulder, 9, dt);
       // Sweep from the player to the shoulder offset, including the desired endpoint.
       const lateral = view.shoulder / view.distance;
-      let arm = clearCameraArm(view.yaw, lateral, view.distance);
-      const fighting = !state.driving && !phoneView && now < opponentUntil && opponentPosition &&
-        Math.hypot(opponentPosition.x - follow.x, opponentPosition.z - follow.z) < 4.5;
-      const blockedOnFoot = !state.driving && !phoneView && arm < (view.wallSide ? 2.3 : .8);
-      if (blockedOnFoot) view.occludedAt ??= now;
-      else view.occludedAt = undefined;
-      // Establish a usable view at a wall before someone approaches. Brief obstructions
-      // still shorten the ordinary boom without changing the bearing.
-      if ((fighting && arm < 1.35) || (blockedOnFoot && (view.wallSide || now - view.occludedAt >= 180))) {
-        // Look along the facade when it blocks the player's chosen boom. Hold a usable side
-        // throughout the exchange so a few centimetres of recoil cannot flip the shot.
-        if (!view.wallSide || clearCameraArm(view.yaw + view.wallSide, lateral, 2.2) < 1.9) {
-          let best = arm, side = 0;
-          for (const offset of [1.05, -1.05, 1.57, -1.57, 2.09, -2.09]) {
-            const angle = view.yaw + offset;
-            const reach = clearCameraArm(angle, lateral, view.distance);
-            const towardFighter = fighting ? (opponentPosition.x - follow.x) * Math.sin(angle) +
-              (opponentPosition.z - follow.z) * Math.cos(angle) : 0;
-            const score = reach - Math.abs(offset) * .25 - Math.max(0, towardFighter) * .6;
-            if (reach >= 1.9 && score > best) { best = score; side = offset; }
-          }
-          view.wallSide = side;
-        }
-      } else view.wallSide = 0;
-      view.wallAngle = damp(view.wallAngle, view.wallSide, 10, dt);
-      if (Math.abs(view.wallAngle) < .001) view.wallAngle = 0;
-      const angle = view.yaw + view.wallAngle;
-      if (view.wallAngle) arm = clearCameraArm(angle, lateral, view.distance);
+      const inReach = now < opponentUntil && opponentPosition && Math.abs(opponentPosition.y - follow.y) < 1.25 &&
+        Math.hypot(opponentPosition.x - follow.x, opponentPosition.z - follow.z) < (isDown(now) ? 4.5 : 2.75);
+      const framing = !state.driving && !phoneView ? walkFraming.update({
+        origin: follow, yaw: view.yaw, lateral, distance: view.distance, blocked: cameraBlocked,
+        opponent: !reducedMotion.matches && inReach ? opponentPosition : undefined,
+        manual: look.orbiting(now) || cameraInput.pinching, dt,
+      }) : undefined;
+      if (!framing) walkFraming.reset();
+      const angle = view.yaw + (framing?.angle ?? 0);
       const sin = Math.sin(angle), cos = Math.cos(angle);
       const dx = sin + cos * lateral, dz = cos - sin * lateral;
-      view.arm = Math.min(arm, damp(view.arm, arm, 5.5, dt));
-      arm = view.arm;
+      const clear = framing?.arm ?? clearCameraArm(follow, view.yaw, lateral, view.distance, cameraBlocked);
+      const minimum = framing?.protectReach ? 1.55 : 0;
+      const arm = view.arm = Math.min(clear, Math.max(minimum, damp(view.arm, clear, 5.5, dt)));
       const tight = 1 - THREE.MathUtils.smoothstep(arm, .72, state.driving ? 4.0 : 2.45);
       const height = state.driving ? wide ? 4.65 : 2.37 + pace * .42 : wide ? 2.8 : 2.04 + pace * .18;
       view.height = damp(view.height, height, 8, dt);
@@ -1166,12 +1139,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const offset = lateral * arm;
       target.set(follow.x - sin * lookAhead + cos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
         follow.z - cos * lookAhead - sin * offset * .64);
-      if (view.wallAngle) {
-        const blend = Math.min(1, Math.abs(view.wallAngle));
-        const focusX = fighting ? (follow.x + opponentPosition.x) / 2 : follow.x - Math.sin(view.yaw);
-        const focusZ = fighting ? (follow.z + opponentPosition.z) / 2 : follow.z - Math.cos(view.yaw);
-        target.x += (focusX - target.x) * blend;
-        target.z += (focusZ - target.z) * blend;
+      if (framing?.blend || framing?.wallBlend) {
+        const { blend, wallBlend, focusX, focusZ } = framing;
+        const center = Math.max(blend, wallBlend);
+        target.x = THREE.MathUtils.lerp(target.x, follow.x + focusX - Math.sin(view.yaw) * (1 - blend), center);
+        target.z = THREE.MathUtils.lerp(target.z, follow.z + focusZ - Math.cos(view.yaw) * (1 - blend), center);
+        target.y = THREE.MathUtils.lerp(target.y, follow.y + (portrait ? .91 : 1.04), blend);
       }
       const lookDistance = Math.hypot(target.x - x, target.z - z);
       view.neutralPitch = Math.atan2(target.y - chase.position.y, lookDistance);

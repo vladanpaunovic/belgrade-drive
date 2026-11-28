@@ -44,7 +44,7 @@ export function actorPose(pedestrian, face, body, rig) {
   const center = new THREE.Vector3();
   const probe = new THREE.Vector3();
   let shifted = false, tipped = false;
-  const animatedBones = [spine, head, jaw, ...arms.left, ...arms.right, ...legs.left, ...legs.right].filter(Boolean);
+  const animatedBones = [pelvis, spine, head, jaw, ...arms.left, ...arms.right, ...legs.left, ...legs.right].filter(Boolean);
   const rest = new Map(animatedBones.map(joint => [joint, joint.quaternion.clone()]));
   const changed = new Set();
 
@@ -177,6 +177,11 @@ export function actorPose(pedestrian, face, body, rig) {
     bank(radians) {
       axis.set(0, 0, 1).applyQuaternion(pedestrian.quaternion);
       rotateWorld(spine, rotation.setFromAxisAngle(axis, radians));
+    },
+    twist(hips, shoulders) {
+      axis.set(0, 1, 0).applyQuaternion(pedestrian.quaternion);
+      rotateWorld(pelvis, rotation.setFromAxisAngle(axis, hips));
+      rotateWorld(spine, rotation.setFromAxisAngle(axis, shoulders - hips));
     },
     nod(radians) {
       axis.set(1, 0, 0).applyQuaternion(pedestrian.quaternion);

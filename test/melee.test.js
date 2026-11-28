@@ -100,7 +100,7 @@ test('a delayed snapshot replays the original movement across punch, heavy and h
 
 test('an NPC strike survives a 106 ms gap once, and expires across a pause', () => {
   const actor = { pedestrian: new Group(), animate() {}, pose: {
-    lean() {}, bank() {}, nod() {}, reach() {},
+    brace() {}, lean() {}, bank() {}, twist() {}, nod() {}, reach() {},
   } };
   const player = new Group();
   player.position.z = 1.3;
@@ -128,7 +128,7 @@ test('an NPC strike survives a 106 ms gap once, and expires across a pause', () 
 
 test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () => {
   const actor = { pedestrian: new Group(), animate() {}, pose: {
-    lean() {}, bank() {}, nod() {}, reach() {},
+    brace() {}, lean() {}, bank() {}, twist() {}, nod() {}, reach() {},
   } };
   const player = new Group();
   player.position.z = 1.3;
@@ -165,7 +165,7 @@ test('an NPC telegraphs, can be evaded, and leaves an opening when blocked', () 
 test('an evaded NPC backsteps during recovery without entering a wall', () => {
   let pace;
   const actor = { pedestrian: new Group(), animate(_name, _dt, speed) { pace = speed; },
-    pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
+    pose: { brace() {}, lean() {}, bank() {}, twist() {}, nod() {}, reach() {} } };
   const player = new Group();
   player.position.z = 1.3;
   const blocked = (_x, z, radius) => z - radius < -.48;
@@ -190,7 +190,7 @@ test('an evaded NPC backsteps during recovery without entering a wall', () => {
 });
 
 test('an NPC reads a sustained close guard, can break it twice, and checks a late guard with a quick', () => {
-  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
+  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, twist() {}, nod() {}, reach() {} } };
   const player = new Group();
   player.position.z = 1.3;
   const hits = [], swings = [];
@@ -232,7 +232,7 @@ test('two clean heavy contacts knock down an NPC', () => {
 });
 
 function streetFight() {
-  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, nod() {}, reach() {} } };
+  const actor = { pedestrian: new Group(), animate() {}, pose: { brace() {}, lean() {}, bank() {}, twist() {}, nod() {}, reach() {} } };
   const player = new Group();
   player.position.z = 1.05;
   const hits = [];

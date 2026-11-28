@@ -89,3 +89,24 @@ Two muted Chromium replays used the stock camera, the same glancing NPC impact a
 
 
 The follow camera now also looks for a clear side after the on-foot boom has been obstructed for 180 ms. In the recorded approach to the same wall, the arm reached 2 m at the first desktop sample and after 217 ms in the narrow view. The previous fight-only transition took 1.55 s and 1.50 s respectively. None of the 264 desktop or 402 narrow camera samples intersected the wall. The approach, fall and recovery were scripted. [Stock-camera wall approach and fight](wall-approach-combat.mp4)
+
+## Standing exchange readability
+
+In the original street exchange, silent frames show the two upper bodies overlapping from 10.28 to 10.48 s. Around 10.40 s the opponent's extended forearm is largely behind Miki at contact. In the wall clip, the scalp dominates sampled frames from 0.50 to 1.50 s. By 1.75 s the camera has started to move along the wall. [Street exchange](combat-free-flow.mp4) · [Wall clip](wall-approach-combat.mp4)
+
+The follow camera now checks the stock shoulder and both oblique views while a nearby opponent exchanges hits with the player. It estimates silhouette separation from those bearings and keeps a usable side through small movements. An early collision check turns the view before an approach collapses the boom. The camera eases out when the exchange ends. Drag, scroll and pinch take priority over the optional combat framing. Reduced motion keeps the regular bearing with obstacle clearance. Aim and movement use the chosen player bearing throughout.
+
+Quick punches chamber and retract high after a short weight shift. Heavy loads lower and farther back, then drives through the shoulder and front hip. Guard uses staggered feet, two raised hands and a compressed recoil on contact. Ordinary hit recovery gathers the hands back into a standing stance. Simon Unger recommends checking anticipation, contact and reaction silhouettes from the gameplay camera. Unity's Cinemachine deocclusion guidance provides the reference for sampling clear positions and damping the return. [Unger, GDC 2013, Combat Actions and Poses/Silhouettes](https://media.gdcvault.com/gdc2013/slides/824727Unger_Simon_FromStageTo.pdf) · [Unity Cinemachine Deoccluder](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineDeoccluder.html)
+
+### Muted capture phases
+
+Use the existing combat fixture on both revisions with the normal camera. Use `?side=a&fresh=1&npcOnly=1` for open ground, add `&wall=1` for the facade, and wait for `combatQA.ready()`. Record at 1024 × 640 and 390 × 690. Use the same zoom, daylight, and framing input on both revisions, with coarse-pointer controls visible on the portrait pass. [Combat fixture](../scripts/check-heavy-combat.mjs)
+
+| Phase | Reproduction and frame checks |
+| --- | --- |
+| Front-on quick | On a fresh open-ground spawn, call `combatQA.placeNpc(true, 1.16)` once a walker is available. Give no movement or orbit input. Use `combatQA.npcContactAt` to align the incoming tell at contact −150 ms, contact, and contact +145 ms. Compare the opponent's elbow and forearm against Miki's torso and the player's recovery posture. |
+| Guard and heavy | Repeat the front-on setup from a fresh spawn. Hold Guard (K) from about 130 ms before `npcContactAt` until 200 ms after for a blocked quick. For a separate heavy on the same spawn, call `combatQA.placeNpc(false, .94)` on a fresh load and tap Heavy (L). Compare the load around 390 ms after input, contact at 640 ms, and recovery at +145 ms from contact. |
+| Clear flank | On fresh open ground, call `combatQA.placeNpc(true, 1.16)`. Immediately compute the original bearing with `Math.atan2(npc.x - player.x, npc.z - player.z)` using `combatQA.npcPosition()` and `combatQA.state()`, then call `combatQA.moveNpc(1.28, bearing + Math.PI / 2)`. Keep the original aim through the incoming quick. Compare head and shoulder separation, then orbit manually and check that the chosen bearing follows the input. |
+| Wall approach and contact | On `wall=1`, walk forward (W) until `combatQA.state().x <= 172.3`, settle, then back up (S) to `x >= 175.8` without orbiting. Call `combatQA.placeNpc(true)`. Compare the shortest boom before the NPC arrives, the first standing impact and recoil, and a walk back into the open. Play at normal speed to spot a cut or shoulder flip. |
+
+Capture the reduced-motion control using the same front-on fixture with `&reduce=1`. Sample the same event-relative frames. Start each pass with the game audio muted and use `ffmpeg -an` for frame extraction or clip assembly.

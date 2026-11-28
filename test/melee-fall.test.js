@@ -9,6 +9,7 @@ import { makePedestrian } from '../src/actors.js';
 import { poseMelee } from '../src/melee-poses.js';
 import { circleCollider } from '../src/collision-shapes.js';
 import { polygonCollider } from '../src/world-collision.js';
+import { meleeStyle, punchWindup, punchDuration } from '../src/melee.js';
 
 const folder = new URL('../public/models/people/', import.meta.url);
 const assets = readdirSync(folder).filter(file => file.endsWith('.glb.gz'));
@@ -125,5 +126,56 @@ test('shipped player and NPC rigs articulate, plant both soles and clear fall co
         p95PoseMs: +sample[Math.floor(sample.length * .95)].toFixed(3),
       }));
     }
+  });
+});
+
+test('standing melee uses distinct load, extension, brace and recovery on the shipped rigs', async t => {
+  for (const file of assets) await t.test(file, async () => {
+    const actor = await loadRig(file);
+    const { pedestrian } = actor;
+    const character = file.includes('.preview.') ? 'npc' : file.split('.')[0];
+    function sample(effect, time, guard) {
+      actor.animate('idle', 0);
+      poseMelee(actor, effect, time, guard, flat, () => false, { matches: true });
+      const read = name => pedestrian.getObjectByName('Bip01_' + name).getWorldPosition(new Vector3());
+      return {
+        pelvis: read('Pelvis'), head: read('Head'), shoulders: read('L_UpperArm').sub(read('R_UpperArm')),
+        left: read('L_Hand'), right: read('R_Hand'), ankles: read('L_Foot').sub(read('R_Foot')),
+      };
+    }
+    const idle = sample(undefined, 0);
+    const guard = sample(undefined, 0, 0);
+    assert(guard.pelvis.y < idle.pelvis.y - .075);
+    assert(Math.abs(guard.ankles.z - idle.ankles.z) > .17);
+    assert(Math.min(guard.left.y, guard.right.y) > Math.min(idle.left.y, idle.right.y) + .24);
+    const block = sample({ kind: 'block', at: 0 }, 36, 0);
+    assert(block.head.z < guard.head.z - .13, 'Blocked contact should visibly compress and rock the guard');
+    for (const left of [true, false]) {
+      const swing = { kind: 'swing', character, heading: 0, left, at: 0 };
+      const heavy = { ...swing, heavy: true };
+      const quickStyle = meleeStyle(character), heavyStyle = meleeStyle(character, true);
+      const quickAt = punchWindup(quickStyle), heavyAt = punchWindup(heavyStyle);
+      const hand = left ? 'left' : 'right';
+      const quickLoad = sample(swing, quickAt - 90);
+      const heavyLoad = sample(heavy, heavyAt - 150);
+      const quickContact = sample(swing, quickAt);
+      const heavyContact = sample(heavy, heavyAt);
+      assert(heavyLoad.pelvis.y < quickLoad.pelvis.y - .09);
+      assert(heavyLoad.ankles.length() > quickLoad.ankles.length() + .13);
+      assert(Math.abs(heavyLoad.shoulders.z - heavyContact.shoulders.z) > .31);
+      assert(Math.abs(quickLoad.shoulders.z - quickContact.shoulders.z) > .18);
+      assert(quickContact[hand].z > quickLoad[hand].z + .46);
+      assert(heavyContact[hand].z > heavyLoad[hand].z + .55);
+      const retracted = sample(swing, quickAt + 145);
+      assert(retracted[hand].z < quickContact[hand].z - .29);
+      assert(retracted[hand].y > idle[hand].y + .15);
+      const rested = sample(swing, punchDuration(quickStyle));
+      assert(rested[hand].distanceTo(idle[hand]) < 1e-6);
+    }
+    const recoil = sample({ kind: 'hit', at: 0, heading: Math.PI }, 36);
+    const reset = sample({ kind: 'hit', at: 0, heading: Math.PI }, 145);
+    assert(recoil.head.z < idle.head.z - .18);
+    assert(reset.pelvis.y < idle.pelvis.y - .075 && reset.head.z > recoil.head.z + .20);
+    assert.deepEqual(pedestrian.position.toArray(), [0, 0, 0]);
   });
 });

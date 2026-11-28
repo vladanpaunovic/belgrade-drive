@@ -43,6 +43,7 @@ export function createCameraLook(initialYaw) {
     get pitch() { return pitch; },
     get zoom() { return Math.exp(logZoom); },
     get pointerId() { return drag?.id; },
+    orbiting(now) { return Boolean(drag || now < recenterAt); },
     face(heading, holdUntil) {
       cancelSwipe();
       yaw = heading;
