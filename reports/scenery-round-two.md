@@ -4,7 +4,7 @@ The left column in each comparison is a fresh production build of `42317eb`. The
 
 [Zemun streets and plaza](scenery-round-two-zemun.webp) · [Mladenovac and four outer streets](scenery-round-two-districts.webp) · [Novi Beograd and the skyline](scenery-round-two-skyline.webp)
 
-[Four matched drives, 19 seconds](city-driving-comparison.mp4). The original game is on the left and the integrated game at `3ceb37c` is on the right. A passenger fixture and the same lead car travel at 40 km/h on each side. The film shows Gundulićeva, Mladenovac, the wooded road at Put za Koloniju and the Konjarnik approach to Rudo. This build includes the [woodland canopy](woodland-canopy.md) and [calibrated apartment heights](osm-apartment-heights.md). The footage shows streets as they render during travel.
+[Four matched drives, 19 seconds](city-driving-comparison.mp4). The original game is on the left and the integrated scenery at `cd00350` is on the right. A passenger fixture and the same lead car travel at 40 km/h on each side. The film shows Gundulićeva, Mladenovac, the wooded road at Put za Koloniju and the Konjarnik approach to Rudo. This build includes the [woodland canopy](woodland-canopy.md) and [calibrated apartment heights](osm-apartment-heights.md). The footage shows streets as they render during travel.
 
 ## What changed
 
