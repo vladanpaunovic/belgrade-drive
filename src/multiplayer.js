@@ -42,7 +42,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, terrain, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, firstVisit, terrain, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -450,7 +450,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, mel
     loading=true;
     if (!wasJoined) report('Loading your street…');
     try {
-      if (!wasJoined) await arrive(message.own,()=>epoch===attempt);
+      if (!wasJoined) await arrive(message.own,()=>epoch===attempt,message.meeting);
       if (epoch!==attempt) return;
       joined=online=true;
       ownId=message.id;
@@ -469,7 +469,7 @@ export function createMultiplayer({ scene, assets, profile, terrain, ground, mel
       if (meeting) notice(meeting.player
         ? `You’re near ${meeting.name}. Meet on the pavement and take seats in the same parked car.`
         : `You’re at ${meeting.name}’s original meeting point.`);
-      else if (!wasJoined && size===1) notice('Open Together to invite a friend to your location.');
+      else if (!wasJoined && size===1 && !firstVisit) notice('Open Together to invite a friend to your location.');
     } catch {
       if (epoch!==attempt) return;
       sendRaw({t:'leave'});

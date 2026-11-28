@@ -45,6 +45,8 @@ export function createPlayerSetup(assets) {
   const close = document.getElementById('close-player-setup');
   const status = document.getElementById('player-setup-status');
   const canvas = document.getElementById('player-preview');
+  const description = document.getElementById('player-character-description');
+  const previewStatus = document.getElementById('player-preview-status');
   let profile;
   for (const storage of ['localStorage', 'sessionStorage']) {
     try { profile = readPlayerProfile(window[storage]); } catch { /* Try the next storage scope. */ }
@@ -63,28 +65,26 @@ export function createPlayerSetup(assets) {
     radio.type = 'radio';
     radio.name = 'character';
     radio.value = id;
-    const copy = document.createElement('span');
-    const heading = document.createElement('strong');
-    heading.textContent = option.label;
-    const description = document.createElement('span');
-    description.textContent = option.description;
-    copy.append(heading, description);
-    card.append(radio, copy);
+    const label = document.createElement('span');
+    label.textContent = option.label;
+    card.append(radio, label);
     choices.append(card);
   }
 
   async function refreshPreview() {
     const character = form.elements.character.value;
+    const option = playerCharacters[character];
     const request = ++previewRequest;
+    description.textContent = option.description;
     canvas.hidden = true;
-    const previewStatus = document.getElementById('player-preview-status');
     previewStatus.hidden = false;
     previewStatus.textContent = 'Loading character preview…';
     try {
-      await assets.load(playerCharacters[character].asset);
+      await assets.load(option.asset);
       if (!dialog.open || request !== previewRequest) return;
       preview ??= createPreview(canvas, assets);
       preview.render(character);
+      canvas.setAttribute('aria-label', `${option.label} character preview`);
       canvas.hidden = false;
       previewStatus.hidden = true;
     } catch {
@@ -94,14 +94,15 @@ export function createPlayerSetup(assets) {
 
   function show(editing) {
     name.value = profile?.name ?? '';
+    name.setCustomValidity('');
     form.elements.character.value = profile?.character ?? 'miki';
     car.value = profile?.carModel ?? 'yugo';
     carChoice.hidden = car.disabled = editing;
-    title.textContent = editing ? 'Choose your character' : 'Choose your character and car';
+    dialog.toggleAttribute('data-first-visit', !editing);
+    title.textContent = editing ? 'Edit character' : 'Welcome to Belgrade';
     close.hidden = !editing;
     submit.textContent = editing ? 'Save and rejoin' : 'Enter Belgrade';
-    status.textContent = editing ? 'Rejoin the shared city with your updated character.' :
-      'Your name and character are visible to other players.';
+    status.textContent = '';
     dialog.showModal();
     refreshCarPreview();
     void refreshPreview();
@@ -151,6 +152,7 @@ export function createPlayerSetup(assets) {
 
   return {
     get open() { return dialog.open; },
+    get needsProfile() { return !profile; },
     choose() {
       if (profile) return Promise.resolve(profile);
       return new Promise(resolve => {

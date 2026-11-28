@@ -438,6 +438,23 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   white-space: nowrap;
   pointer-events: none;
 }
+.starter-car-marker {
+  z-index: 1;
+  padding: 4px 8px;
+  border-color: var(--gold);
+  border-radius: 4px;
+  background: #1d241f;
+  color: var(--gold);
+  font-size: 12px;
+}
+.starter-car-marker::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: var(--gold);
+}
 
 .loading {
   --loading-inset: clamp(24px, 6vw, 104px);
@@ -986,58 +1003,110 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 #multiplayer header { position: sticky; top: -15px; padding-block: 6px; background: #19221e; z-index: 1; }
 
 .player-setup {
-  width: min(840px, calc(100% - 28px));
-  max-height: calc(100% - 28px);
-  padding: clamp(14px, 3vw, 26px);
-  border: 1px solid #56655a;
+  --setup-inset: clamp(14px, 3vw, 26px);
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  padding: 0;
+  border: 1px solid #556257;
   border-radius: 9px;
   background: #18221e;
   color: var(--text);
+  color-scheme: dark;
+  box-shadow: 0 14px 60px #060a08a8;
 }
-.player-setup::backdrop { background: #0b100ce8; }
-.player-setup header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 14px; }
-.player-setup h2 { margin: 0; font: 800 clamp(35px, 6vw, 58px)/.98 var(--title); }
+.player-setup[data-first-visit] { width: min(790px, calc(100% - 24px)); }
+.player-setup::backdrop { background: #0b100cbf; }
+body:has(.player-setup[data-first-visit][open]) .loading-content { visibility: hidden; }
+.player-setup header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: var(--setup-inset);
+  border-bottom: 1px solid #556257;
+}
+.player-setup[data-first-visit] header {
+  min-height: clamp(110px, 18vh, 172px);
+  align-items: end;
+  background: linear-gradient(90deg, #111713ed, #111713b8 35%, #11171318 80%),
+    url('/textures/loading/stari-grad.webp') center 58% / cover;
+}
+.player-setup-location {
+  display: none;
+  margin: 0 0 6px;
+  color: var(--gold);
+  font: 11px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.player-setup[data-first-visit] .player-setup-location { display: block; }
+.player-setup h2 { margin: 0; font: 800 clamp(35px, 6vw, 56px)/.96 var(--title); }
+.player-setup h2:focus { outline: none; }
 .player-setup button {
-  border: 1px solid #5c695e;
+  border: 1px solid #606f63;
   border-radius: 5px;
   background: #29372e;
   color: var(--text);
   cursor: pointer;
 }
-.player-setup header button { font-size: 22px; min-width: 36px; padding: 3px 8px; }
+.player-setup header button { font-size: 24px; width: 44px; height: 44px; flex: none; }
 .player-setup-body {
   display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
-  grid-template-areas: "portrait identity" "garage footer";
   align-items: start;
-  gap: clamp(12px, 2.5vw, 20px);
+  gap: 16px;
+  padding: var(--setup-inset);
 }
-#player-preview {
-  grid-area: portrait;
-  width: 100%;
-  height: clamp(180px, 39vh, 320px);
-  object-fit: cover;
-  object-position: center 10%;
-  border: 1px solid #596258;
-  border-radius: 6px;
-}
-#player-preview-status { grid-area: portrait; color: var(--secondary); font: 12px var(--mono); }
-.player-setup-controls { grid-area: identity; min-width: 0; }
-.player-setup-footer { grid-area: footer; }
-.player-setup label, .player-setup legend { font: 12px var(--mono); }
+.player-setup [hidden] { display: none; }
+.player-setup-name { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 8px; }
+#player-name-hint { color: var(--secondary); font: 12px/1.3 system-ui, sans-serif; }
+.player-setup label, .player-setup legend { font: 13px/1.25 var(--mono); }
 #player-name, #starter-car {
-  display: block;
   width: 100%;
-  padding: 10px 12px;
-  margin: 5px 0 15px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: 1px solid #67746a;
   border-radius: 5px;
   background: #101814;
   color: var(--text);
-  font: 16px var(--body, sans-serif);
+  font: 16px system-ui, sans-serif;
 }
-#starter-car-choice { grid-area: garage; min-width: 0; }
-#starter-car { margin-bottom: 0; }
+#player-name { grid-column: 1 / -1; }
+#starter-car {
+  height: 44px;
+  margin-top: 5px;
+  padding-right: 32px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 16px center, right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.player-setup :is(button, input, select):focus-visible,
+.player-choice:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#player-character-choice { margin: 0; min-width: 0; padding: 0; border: 0; }
+#player-character-choice legend { margin-bottom: 6px; }
+.player-character-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.player-portrait {
+  display: grid;
+  place-items: center;
+  height: 159px;
+  overflow: hidden;
+  border: 1px solid #596258;
+  border-radius: 6px;
+  background: #111c18;
+}
+#player-preview { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+#player-preview-status { padding: 0 8px; color: var(--secondary); font: 12px/1.3 var(--mono); }
+.player-character-description { margin: 6px 0 0; color: var(--secondary); font: 13px/1.3 system-ui, sans-serif; }
+#starter-car-choice { min-width: 0; }
 .garage-preview {
   margin-top: 8px;
   border: 1px solid #506257;
@@ -1069,41 +1138,74 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 .garage-preview .garage-status { padding: 0 10px 10px; }
 .garage-preview .garage-visual-status { margin: 8px 10px 0; color: var(--secondary); font: 12px var(--mono); }
 .garage-status:empty { display: none; }
-#player-characters { margin: 0; min-width: 0; padding: 0; border: 0; display: grid; gap: 6px; }
-#player-characters legend { margin-bottom: 5px; }
+#player-characters { display: grid; gap: 6px; }
 .player-setup .player-choice {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #4d5b51;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #536257;
   border-radius: 5px;
   background: #222f28;
+  color: var(--text);
+  font: 800 22px/1 var(--title);
   cursor: pointer;
 }
-.player-choice:has(:checked) { border-color: var(--character-accent); background: #2d382e; }
-.player-choice input { margin: 5px 0 0; accent-color: var(--character-accent); }
-.player-choice strong, .player-choice span span { display: block; }
-.player-choice strong { font: 800 23px/1.05 var(--title); color: var(--character-accent); }
-.player-choice span span { margin-top: 3px; font: 13px/1.26 system-ui, sans-serif; color: var(--secondary); }
-#player-setup-status { margin: 8px 0; color: var(--secondary); font: 12px/1.3 var(--mono); }
+.player-choice:has(:checked) { border-color: var(--character-accent); background: #313e33; }
+.player-choice input { margin: 0; accent-color: var(--character-accent); flex: none; }
+.player-choice input:focus-visible { outline: none; }
+.player-setup-footer { display: grid; gap: 8px; }
+#player-setup-status { margin: 0; color: var(--secondary); font: 12px/1.3 var(--mono); }
 #player-setup-status:empty { display: none; }
-#save-player-setup { margin-top: 10px; padding: 10px 14px; border-color: var(--gold); background: var(--gold); color: #262015; font: 700 15px var(--mono); }
+#save-player-setup {
+  min-height: 46px;
+  padding: 8px 16px;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #262015;
+  font: 700 15px var(--mono);
+}
+#save-player-setup:hover { background: #ffe0a9; }
+#starter-car-preview .garage-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(114px, auto);
+  align-items: center;
+}
+#starter-car-preview .garage-visual-status { grid-area: 1 / 1; }
+#starter-car-preview .garage-stage { grid-area: 1 / 1; height: 114px; object-fit: contain; }
+#starter-car-preview .garage-preview-actions { grid-area: 1 / 2; flex-direction: column; padding: 8px; }
+#starter-car-preview .garage-preview-actions button { min-height: 44px; }
+#starter-car-preview :is(.garage-details, .garage-status) { grid-column: 1 / -1; }
+#starter-car-preview .garage-details { border-top: 1px solid #506257; }
+#starter-car-preview .garage-layout { display: none; }
 @media (min-width: 581px) {
-  .player-setup-body:has(#starter-car-choice:not([hidden])) {
-    grid-template-areas: "garage identity" "portrait footer";
+  [data-first-visit] .player-setup-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
   }
-  .player-setup-body:has(#starter-car-choice:not([hidden])) #player-preview {
-    height: clamp(165px, 27vh, 240px);
-  }
+  .player-setup-name, .player-setup-footer { grid-column: 1 / -1; }
+  .player-setup[data-first-visit] #save-player-setup { justify-self: end; min-width: 180px; }
 }
 @media (max-width: 580px) {
-  .player-setup-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "portrait" "identity" "garage" "footer";
+  .player-setup[data-first-visit] header { min-height: 90px; }
+  .player-setup[data-first-visit] h2 { font-size: clamp(30px, 9.3vw, 35px); }
+  .player-setup-body { gap: 8px; }
+  .player-portrait { height: 144px; }
+  #starter-car-preview .garage-preview { grid-template-rows: minmax(100px, auto); }
+  #starter-car-preview .garage-stage { height: 100px; }
+  #starter-car-preview .garage-details { display: none; }
+}
+@media (max-height: 620px) and (max-width: 580px) {
+  .player-setup { scroll-padding-bottom: 68px; }
+  .player-setup-footer {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--setup-inset)) calc(-1 * var(--setup-inset));
+    padding: 8px var(--setup-inset) var(--setup-inset);
+    background: #18221e;
   }
-  #player-preview { height: clamp(110px, 19vh, 156px); object-position: center 4%; }
 }
 
 #game.boiler-active #main-objective { display: none; }

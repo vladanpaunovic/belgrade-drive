@@ -337,7 +337,7 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, firstVisit, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const screenReady = cityRenderer.prepareScreen();
   const wallet = localWallet();
@@ -345,6 +345,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const { pedestrian, animate, pose, face } = makePlayerAvatar(scene, people, profile.character, true);
   pedestrian.name = profile.name;
   let multiplayer;
+  const firstCarMarker = document.getElementById('starter-car-marker');
+  const touch = window.matchMedia('(pointer: coarse)');
+  let firstDrive = firstVisit;
+  let firstDriveUntil, firstMeeting;
   const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
   const meleeBlocked = (x, z, radius) => cityWorld.colliderAt(x, z, radius) || scenery.colliderAt(x, z, radius) ||
     multiplayer?.carColliderAt(x, z, radius);
@@ -818,7 +822,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   const prepareDetail = object => cityRenderer.prepare(object, camera, scene);
   cityWorld.setDetailPreparation(prepareDetail);
-  multiplayer = createMultiplayer({ scene, assets:people, profile, terrain, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
+  multiplayer = createMultiplayer({ scene, assets:people, profile, firstVisit, terrain, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
     prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
@@ -898,11 +902,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         }
       }
     },
-    async arrive(own, stillJoining) {
+    async arrive(own, stillJoining, meeting) {
       const models = [own.garageModel ?? selectedGarageModel(profile)];
       if (own.role !== 'foot') models.push(own.model);
       await Promise.all([cityWorld.prepare(own.x,own.z), ...models.map(model => people.load(model))]);
       if (!stillJoining()) return;
+      firstMeeting = meeting;
       cityWorld.enter(own.x,own.z);
       navigation.clear();
       tripDistance = 0;
@@ -916,14 +921,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   const axis = (positive, negative) => Number(pressed(positive)) - Number(pressed(negative));
 
-  function project(element, x, y, z) {
+  function project(element, x, y, z, inlineInset = 0) {
     projection.set(x, y, z).project(camera);
     if (projection.z < -1 || projection.z > 1 || Math.abs(projection.x) > 0.91 || Math.abs(projection.y) > 0.75) {
       element.hidden = true;
       return;
     }
     element.hidden = false;
-    element.style.left = `${(projection.x + 1) * 50}%`;
+    const left = `${(projection.x + 1) * 50}%`;
+    element.style.left = inlineInset ? `clamp(${inlineInset}px, ${left}, calc(100% - ${inlineInset}px))` : left;
     element.style.top = `${(1 - projection.y) * 50}%`;
   }
 
@@ -946,10 +952,35 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       if (ui['drive-hint'].textContent !== hint) ui['drive-hint'].textContent = hint;
     }
     const activity = multiplayer.activityGuide();
+    if (firstDrive && multiplayer.ready) {
+      firstDriveUntil ??= time + 75;
+      if (role === 'passenger' || Math.abs(state.speed) > 1 || time >= firstDriveUntil) firstDrive = false;
+    }
+    const guide = firstDrive && multiplayer.ready && !activity;
+    const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
+    const owned = multiplayer.own?.owned;
+    const seatHint = touch.matches ? 'Tap Car' : 'Press E';
+    let welcomeTitle, welcomeDetail;
+    if (guide && role === 'driver') {
+      welcomeTitle = 'Take your first drive';
+      welcomeDetail = touch.matches ? 'Hold ↑ to pull away.' : 'Hold W to pull away.';
+    } else if (guide && owned) {
+      welcomeTitle = 'Find your car';
+      const near = starter && Math.hypot(x - starter.x, z - starter.z) < 3.2;
+      welcomeDetail = near ? `${seatHint} to get in.` : `Walk to the marked car. ${seatHint} when close.`;
+    } else if (guide && firstMeeting?.player) {
+      welcomeTitle = 'Meet your friend';
+      welcomeDetail = `Walk to the same parked car. ${seatHint} to take a seat.`;
+    } else if (guide) {
+      welcomeTitle = 'Call your car';
+      welcomeDetail = 'Open Together and choose Call my car.';
+    }
+    if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
+    else firstCarMarker.hidden = true;
     const interaction = state.driving ? 'Exit car' : 'Take a seat';
-    const title = activity?.title ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
+    const title = activity?.title ?? welcomeTitle ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
-    const detail = activity?.detail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
+    const detail = activity?.detail ?? welcomeDetail ?? (state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
     if (!ui.notice.hidden && time - lastNotice > 4.5) ui.notice.hidden = true;
@@ -963,7 +994,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
 
     const point = activity?.point;
     if (time - lastMap >= 0.065) {
-      const target = point && Math.hypot(x - point.x, z - point.z) < 650 ? [point.x, point.z] : undefined;
+      const mapPoint = point ?? starter;
+      const target = mapPoint && Math.hypot(x - mapPoint.x, z - mapPoint.z) < 650 ? [mapPoint.x, mapPoint.z] : undefined;
       if (!flights.draw()) drawMinimap(x, z, player.rotation.y,
         target, transit.markers, events.markers, navigation.minimap, multiplayer.miniPlayers());
       lastMap = time;
@@ -1339,6 +1371,7 @@ async function init() {
     const trackMap = countCompletedLoads(mapFiles.length, fraction => loading.report('map', fraction));
     const sourceModels = createSourceModels();
     const playerSetup = createPlayerSetup(sourceModels);
+    const firstVisit = playerSetup.needsProfile;
     const profileReady = playerSetup.choose();
     const common = ['fountain', 'lamp', 'bench', 'cafe', 'bin', 'planter', 'manhole', 'tree',
       'walker', 'neighbor', 'commuter', 'local', 'rade'];
@@ -1400,7 +1433,7 @@ async function init() {
     const flights = createFlights(scene, elevations.originMeters, ui['flight-mode'], ui['flight-status'], ui.map);
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
-    await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
+    await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup, firstVisit,
       people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl });
     loading.complete();
   } catch (error) {

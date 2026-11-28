@@ -190,6 +190,7 @@
 
       <div id="waypoint" class="waypoint" hidden aria-hidden="true"><span></span><b></b></div>
       <div id="player-pin" class="player-pin" hidden aria-hidden="true"></div>
+      <div id="starter-car-marker" class="landmark starter-car-marker" hidden aria-hidden="true">Your car</div>
 
       <aside id="notice" class="notice" role="status" hidden></aside>
       <output id="combat-result" class="combat-result" role="status" hidden></output>
@@ -319,17 +320,29 @@
     <dialog id="player-setup" class="player-setup" aria-labelledby="player-setup-title">
       <form id="player-setup-form">
         <header>
-          <h2 id="player-setup-title">Choose your character</h2>
+          <div>
+            <p class="player-setup-location">Stari Grad, Serbia</p>
+            <h2 id="player-setup-title" tabindex="-1" autofocus>Welcome to Belgrade</h2>
+          </div>
           <button id="close-player-setup" type="button" aria-label="Close character selection" hidden>×</button>
         </header>
         <div class="player-setup-body">
-          <canvas id="player-preview" width="520" height="560" aria-label="Character preview"></canvas>
-          <p id="player-preview-status" role="status" hidden></p>
-          <div class="player-setup-controls">
+          <div class="player-setup-name">
             <label for="player-name">Your name</label>
-            <input id="player-name" name="player-name" maxlength="22" autocomplete="off" placeholder="Name on the street" required autofocus />
-            <fieldset id="player-characters"><legend>Character</legend></fieldset>
+            <span id="player-name-hint">Visible to other players</span>
+            <input id="player-name" name="player-name" maxlength="22" autocomplete="off" aria-describedby="player-name-hint" required />
           </div>
+          <fieldset id="player-character-choice">
+            <legend>Character</legend>
+            <div class="player-character-options">
+              <div class="player-portrait">
+                <canvas id="player-preview" width="440" height="360" role="img" aria-label="Character preview" hidden></canvas>
+                <p id="player-preview-status" role="status" hidden></p>
+              </div>
+              <div id="player-characters"></div>
+            </div>
+            <p id="player-character-description" class="player-character-description" aria-live="polite"></p>
+          </fieldset>
           <div id="starter-car-choice" hidden>
             <label for="starter-car">Starter car</label>
             <select id="starter-car" name="starter-car"></select>
