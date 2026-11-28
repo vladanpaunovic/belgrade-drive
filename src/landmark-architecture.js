@@ -358,3 +358,134 @@ export function avalaTower(textures) {
   }
   return model.finish();
 }
+
+// Tašmajdan: stepped Gračanica-inspired masses, five drums and banded sandstone.
+export function saintMark(textures) {
+  const model = architecture();
+  const red = masonry(textures,'#aa7865');
+  const pale = masonry(textures,'#d5b495');
+  const plinth = masonry(textures,'#a79985');
+  const roof = surface('#405754',.66,.15);
+  const glass = surface('#423c36');
+  const door = surface('#544031');
+  const metal = surface('#8e805e',.5,.28);
+  function courses(x,z,width,depth,base,top) {
+    model.box(red,[x,(base+top)/2,z],width,top-base,depth,0,3);
+    for (let y=base+1.25;y<top-.3;y+=1.46) {
+      model.box(pale,[x,y,z],width+.045,.16,depth+.045);
+    }
+    model.box(pale,[x,top-.12,z],width+.3,.24,depth+.3);
+  }
+  function cap(x,z,width,depth,y,rise) {
+    const geometry = new THREE.CylinderGeometry(.06,1,rise,4,1,false,Math.PI/4);
+    geometry.scale(width/Math.SQRT2,1,depth/Math.SQRT2);
+    model.add(roof,geometry,[x,y+rise/2,z]);
+  }
+  function arch(x,y,z,rise,radius,yaw=0,material=glass) {
+    model.add(pale,archGeometry(radius+.34,rise,.22),[x,y,z],yaw);
+    model.add(material,archGeometry(radius,rise),[x-.017*Math.sin(yaw),y,z-.017*Math.cos(yaw)],yaw);
+  }
+  function drum(x,z,base,radius,height,capHeight) {
+    model.cylinder(red,[x,base+height/2,z],radius,radius,height,8);
+    for (let y=base+.55;y<base+height;y+=1.45) model.cylinder(pale,[x,y,z],radius+.07,radius+.07,.16,8);
+    for (let i=0;i<8;i++) {
+      const yaw = (i+.5)*tau/8;
+      const r = radius*.927;
+      model.add(glass,archGeometry(radius*.17,height*.52),
+        [x+Math.sin(yaw)*r,base+height*.21,z+Math.cos(yaw)*r],yaw);
+    }
+    model.cylinder(pale,[x,base+height,z],radius*1.06,radius*1.06,.34,8);
+    for (const [low,high,from,to] of [[0,.35,1.06,.92],[.35,.72,.92,.63],[.72,1,.63,.09]]) {
+      model.cylinder(roof,[x,base+height+(low+high)*capHeight/2,z],radius*from,radius*to,(high-low)*capHeight,8);
+    }
+    const y = base+height+capHeight;
+    model.box(metal,[x,y+1,z],.22,2.1,.22);
+    model.box(metal,[x,y+1.32,z],1.25,.22,.22);
+  }
+
+  model.box(plinth,[0,.4,0],32,2.6,59);
+  courses(0,1,29,51,1.25,19);
+  courses(0,-1,43,23,1.25,21.5);
+  cap(0,-1,44,24,21.5,6.8);
+  cap(0,1,30,52,19,7.4);
+  courses(0,-2,23,24,22.2,30.5);
+  cap(0,-2,24,25,30.5,5.5);
+  drum(0,-2,34,7.5,18,6.2);
+  for (const x of [-10.65,10.65]) for (const z of [-14.4,15.5]) {
+    courses(x,z,8,8,23,28.5);
+    drum(x,z,28.5,3.25,8.4,3);
+  }
+  // Recessed three-bay porch on the west approach, with north and south arched windows.
+  courses(0,25.6,30.5,7.6,1.2,14.1);
+  cap(0,25.6,31,8.1,14.1,3.1);
+  for (const x of [-10.5,0,10.5]) arch(x,1.28,29.49,x===0 ? 6 : 4.8,x===0 ? 2.37 : 1.82,0,door);
+  for (const side of [-1,1]) {
+    for (const z of [-8,0,8]) arch(side*21.53,6,z,6.7,1.17,side*Math.PI/2);
+    for (const z of [-20,17]) arch(side*14.55,6.7,z,5.4,1.26,side*Math.PI/2);
+    arch(side*11.53,23.9,-2,3.6,1.45,side*Math.PI/2);
+  }
+  for (let i=0;i<5;i++) model.box(plinth,[0,.03+i*.14,29.4-i*.31],31-i*.3,.14,2.8);
+  return model.finish();
+}
+
+// The retail podium stays on its mapped footprint. The dark tower rises through it.
+export function belgradePalace(textures) {
+  const model = architecture({instanceBoxes:true});
+  const cladding = masonry(textures,'#2d2927',.13);
+  const trim = surface('#373331',.79,.22);
+  const glass = surface('#243238',.39,.32);
+  const dull = surface('#343e42',.46,.24);
+  const width = 25.6, depth = 20.4, base = 15.5, crown = 96.2;
+  model.box(cladding,[0,(base+crown)/2,0],width,crown-base,depth);
+  model.box(trim,[0,95.4,0],width+.85,2.0,depth+.85);
+  model.box(cladding,[0,98.2,0],width-1.5,3.5,depth-1.5);
+  model.beam(trim,[-1,99.5,1],[-1,104.4,1],.14,.065,6);
+  for (const [span,across,yaw,bays] of [[width,depth,0,12],[depth,width,Math.PI/2,9]]) {
+    function at(x,y,z) { return [x*Math.cos(yaw)+z*Math.sin(yaw),y,z*Math.cos(yaw)-x*Math.sin(yaw)]; }
+    for (const side of [-1,1]) {
+      for (let i=0;i<=bays;i++) {
+        const x = (i/bays-.5)*(span-.95);
+        model.box(trim,at(x,(base+crown)/2,side*across/2),.17,crown-base,.25,yaw);
+      }
+      for (let floor=0;floor<23;floor++) {
+        const y = base+1.55+floor*3.42;
+        model.box(floor % 5 === 1 ? dull : glass,at(0,y,side*(across/2+.075)),span-.98,1.69,.13,yaw);
+        model.box(trim,at(0,y-1.17,side*(across/2+.13)),span,.2,.23,yaw);
+      }
+    }
+  }
+  return model.finish();
+}
+
+export function rudo(textures) {
+  const model = architecture({instanceBoxes:true});
+  const concrete = masonry(textures,'#a7a59a',.42);
+  const seam = surface('#aaa79c');
+  const glass = surface('#53636c',.49,.11);
+  const blind = surface('#95958d');
+  const tiers = [[56,12],[49,24],[41,36],[34,48],[27,60],[21,72],[14,84.8]];
+  let bottom = -1.25;
+  for (const [width,top] of tiers) {
+    model.box(concrete,[0,(bottom+top)/2,0],width,top-bottom,18.4);
+    model.box(seam,[0,top-.15,0],width+.22,.3,18.65);
+    for (const side of [-1,1]) {
+      const z = side*9.23;
+      const count = Math.floor(width/3.55);
+      for (let y=bottom+3;y<top-1.1;y+=3) {
+        model.box(seam,[0,y-.89,z],width,.17,.27);
+        for (let i=0;i<count;i++) {
+          const x = (i+.5-count/2)*3.55;
+          if (Math.abs(x)<1.8 && side===1) continue;
+          const tint = (i+Math.round(y)+side)%7 === 1 ? blind : glass;
+          model.box(tint,[x,y,z],2.57,1.25,.15);
+          model.box(seam,[x-.38,y,z+side*.078],.095,1.29,.1);
+        }
+        for (const edge of [-1,1]) model.box(glass,[edge*(width/2+.03),y,side*4.6],.1,1.16,1.95);
+      }
+    }
+    bottom = top;
+  }
+  model.box(concrete,[0,43,9.5],3.25,84,1.12);
+  model.box(blind,[0,84.9,1.4],7.9,1.5,6.4);
+  return model.finish();
+}

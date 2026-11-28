@@ -15,7 +15,11 @@ const screenshot = process.env.ROUTE_SCREENSHOT ?? process.env.PILOT_SCREENSHOT;
 const districtRoutes = {
   vracar:{name:'Slavija to Vračar',points:[[460,1720],[1660,2070]],streets:['Trg Slavija','Makenzijeva']},
   novi:{name:'Novi Beograd blocks',points:[[-3800,400],[-2950,-530]],streets:['Bulevar umetnosti','Trešnjinog cveta']},
+  zemun:{name:'Zemun old town',points:[[-4090,-2650],[-3610,-3500]],streets:['Gundulićeva','Zmaj Jovina']},
   mladenovac:{name:'Mladenovac town centre',points:[[18390,41430],[18950,42500]],streets:['Kralja Petra prvog','Nikole Pašića']},
+  tasmajdan:{name:'Tašmajdan',points:[[766,884],[1022,993]],streets:['Bulevar kralja Aleksandra']},
+  palace:{name:'Beograđanka approach',points:[[583,1274],[420,1110]],streets:['Kralja Milana']},
+  rudo:{name:'Rudo from Konjarnik',points:[[4095,3850],[4500,3800]],streets:['Blagajska']},
 };
 const district = districtRoutes[process.env.CITY_ROUTE];
 if (process.env.CITY_ROUTE) assert(district && !fullRoute,'Choose one district replay or FULL_ROUTE');
@@ -120,7 +124,7 @@ try {
     showers:0, snowfall:0, wind_speed_10m:10, wind_direction_10m:130,
   }}}));
   await page.route('**/api/{transit,flights,city-events,politics,weather-bulletin}*', route => route.fulfill({status:503,body:''}));
-  let leg = 0, started, timer, parkedMeters = 0;
+  let leg = 0, started, timer, parkedMeters = 0, captureTarget;
   const drive = packDrive({...makeDriveState(),speed});
   await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
     let ack = 0;
@@ -130,11 +134,13 @@ try {
       const tick = Math.floor((now - connectedAt) / (motionStep * 1000));
       const meters = started ? (now-started)*speed/1000 : parkedMeters;
       const pos = routes[leg].at(meters);
-      const own = {...pos,car:2,owned:2,role:'passenger',model:'yugo',garageModel:'yugo',ack,speed,vx:0,vz:0,drive};
+      if (captureTarget) pos.h = Math.atan2(captureTarget[0]-pos.x,captureTarget[1]-pos.z);
+      const currentSpeed = started ? speed : 0;
+      const own = {...pos,car:2,owned:2,role:'passenger',model:'yugo',garageModel:'yugo',ack,speed:currentSpeed,vx:0,vz:0,drive};
       const lead = routes[leg].at(meters+32);
       socket.send(JSON.stringify(welcome ? {t:'welcome',id:1,resume:'bench',own,names:[[1,'Replay',0,true,'miki']]} :
-        {t:'state',own,players:[],cars:[[2,pos.x,pos.z,pos.h,speed,'yugo',0,1,1,null],
-          [-2,lead.x,lead.z,lead.h,speed,'golf6',0,0,0,null]],tick}));
+        {t:'state',own,players:[],cars:[[2,pos.x,pos.z,pos.h,currentSpeed,'yugo',0,1,1,null],
+          [-2,lead.x,lead.z,lead.h,currentSpeed,'golf6',0,0,0,null]],tick}));
     }
     socket.onMessage(raw => {
       const msg = JSON.parse(raw);
@@ -263,9 +269,22 @@ try {
     if (screenshot) {
       leg = 0;
       parkedMeters = Number(process.env.CAPTURE_METERS ?? 140);
+      if (process.env.CAPTURE_TARGET) {
+        captureTarget = process.env.CAPTURE_TARGET.split(',').map(Number);
+        assert(captureTarget.length===2 && captureTarget.every(Number.isFinite),'CAPTURE_TARGET is x,z');
+      }
       started = undefined;
       await page.locator('#city-mode').dispatchEvent('click');
       await page.waitForTimeout(2500);
+      if (process.env.CAPTURE_TILT) {
+        const {width,height} = page.viewportSize();
+        const x = width*.43, y = height*.33;
+        await page.mouse.move(x,y);
+        await page.mouse.down();
+        await page.mouse.move(x,y+Number(process.env.CAPTURE_TILT));
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+      }
       await page.screenshot({path:screenshot});
       if (!fullRoute && !district) {
         leg = 1;

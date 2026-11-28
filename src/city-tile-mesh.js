@@ -1,20 +1,24 @@
 import * as THREE from 'three';
 import { drapePolygon } from './terrain-paint.js';
 import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
-import { panelLayer } from './architecture.js';
+import { hippedRoof, panelLayer } from './architecture.js';
 import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
+import { facadeBatch, facadeMaterial, facadeProfile, streetFront } from './streamed-facades.js';
+import { boxRelief } from './frontages.js';
 
 const { lerp } = THREE.MathUtils;
 const color = hex => new THREE.Color(hex);
 const wallColors = ['#ded7c6', '#d2c6b7', '#dfc5af', '#cbd0cd', '#ccc9bb', '#d7bba3', '#e0dbcd'].map(color);
 const roofColors = ['#a16c58', '#a87562', '#8b7165', '#7c776f', '#9a6951'].map(color);
-const grassColors = ['#9aa28b', '#a4a282', '#8b9d83'].map(color);
+const grassColors = ['#a1a990', '#a6ad90', '#94a786'].map(color);
 const forest = color('#849b7c');
 const roadColor = color('#b5b3ad');
 const pathColor = color('#aba696');
 const dirtColor = color('#a99b80');
 const concrete = color('#9a9b95');
+const curb = color('#89857a');
+const canopy = color('#777169');
 const railColor = color('#747e82');
 const white = color('#d5d1c1');
 
@@ -26,8 +30,7 @@ export function cityMaterials(textures, wetness) {
     grass: material(textures.grass, { roughness: 1 }),
     walls: material(textures.stucco, { roughness: 0.94 }),
     roofs: material(textures.tiles, { roughness: 0.92 }),
-    modern: material(textures.modern, { roughness: 0.89 }),
-    heritage: material(textures.heritage, { roughness: 0.94 }),
+    cityFacade: facadeMaterial(textures.cityFacade),
     asphalt: roadSurface(textures, wetness),
     paths: material(textures.paving, { roughness: 0.95 }),
     setts: material(textures.setts, { roughness: 0.96 }),
@@ -99,27 +102,36 @@ function fill(layer, rings, y, shade) {
   }
 }
 
-function buildingMeshes(group, buildings, height, materials) {
+function buildingMeshes(group, {buildings,roadIndex}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
-  const facades = [panelLayer(), panelLayer()];
+  const facades = facadeBatch();
   let usce;
-  for (const { ring, meters, style, finish } of buildings) {
+  for (const building of buildings) {
+    const {ring,meters,style,finish,form,landmark} = building;
+    if (landmark && hasLandmark(landmark)) continue;
     const [x, z] = ring[0];
-    const seed = Math.abs(Math.floor(x * 7.3 + z * 3.9));
+    const seed = ((x*2047) ^ Math.imul(z*2047,1664525)) >>> 0;
     const heights = ring.map(point => height(...point));
     const bottom = Math.min(...heights) - 0.3;
-    const eaves = (Math.max(...heights) + bottom) / 2 + meters;
     const shade = finish?.[0] ? color(finish[0]) : wallColors[seed % wallColors.length];
-    const tiles = finish?.[1] ? color(finish[1]) : roofColors[seed % roofColors.length];
-    const tint = finish?.[0] ? shade.clone().lerp(white,.48) : 1;
-    const appearance = style & 1;
-    const pitch = style < 4 && (style & 2) && ring.length === 4;
-    const apex = pitch ? eaves + Math.min(3.2, meters * 0.45) : eaves;
-    const area = ring.reduce((sum,a,i)=>{
+    const signedArea = ring.reduce((sum,a,i)=>{
       const b = ring[(i+1)%ring.length];
       return sum + a[0]*b[1]-a[1]*b[0];
-    },0);
+    },0)/2;
+    const area = Math.abs(signedArea);
+    const profile = facadeProfile(building,x,z,area,seed);
+    const mappedRoof = (form >> 3) & 7;
+    const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2));
+    const shape = !pitched ? 0 : mappedRoof || (seed % 3 === 0 ? 2 : 1);
+    const simpleRoof = shape && ring.length === 4;
+    const compoundRoof = mappedRoof && shape && !simpleRoof && ring.length <= 10 && area < 220;
+    const roofRise = simpleRoof || compoundRoof ? Math.min(3.8,meters*.42,Math.sqrt(area)*.28) : 0;
+    const eaves = (Math.max(...heights) + bottom) / 2 + meters - (form & 64 ? roofRise : 0);
+    const apex = eaves + roofRise;
+    const tiles = finish?.[1] ? color(finish[1]) : pitched ? roofColors[seed % roofColors.length] : concrete;
+    const normal = signedArea > 0 ? -1 : 1;
+    let hasRelief = false;
 
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], b = ring[(i + 1) % ring.length];
@@ -132,54 +144,71 @@ function buildingMeshes(group, buildings, height, materials) {
         // Two tower elevations and two shopping-centre elevations share one atlas.
         const section = style-4;
         const left = (section+.003)/4, right = (section+.997)/4;
-        usce.add(face,0,1,bottom,eaves,[[left,.003],[right,.003],[right,.997],[left,.997]],area>0);
+        usce.add(face,0,1,bottom,eaves,[[left,.003],[right,.003],[right,.997],[left,.997]],signedArea>0);
         if (style===6 && length>60 && (a[0]+b[0])/2 > -1610) {
-          const offset = (area>0 ? -1 : 1)*.09;
+          const offset = normal*.09;
           const sign = (u,y) => [a[0]+dx*u-dz/length*offset,y,a[1]+dz*u+dx/length*offset];
           usce.add(sign,.5-7/length,.5+7/length,eaves-5,eaves-1.5,
-            [[.751,.004],[.999,.004],[.999,.996],[.751,.996]],area>0);
+            [[.751,.004],[.999,.004],[.999,.996],[.751,.996]],signedArea>0);
         }
         continue;
       }
-      wall.quad(face(0, bottom), face(1, bottom), face(1, eaves), face(0, eaves), shade);
-      if (meters < 4.7 || length < 4.8) continue;
-
-      const tile = (seed + i) % 6;
-      const column = tile % 3 / 3;
-      const v0 = (tile < 3 ? 0.5 : 0) + 0.009;
-      const v1 = (tile < 3 ? 1 : 0.5) - 0.009;
-      const uv = [[column+0.008,v0],[column+0.325,v0],[column+0.325,v1],[column+0.008,v1]];
-      const rows = Math.max(1, Math.round(meters / 12));
-      const bays = Math.max(1, Math.round(length / 17));
-      const outward = (u, y, inset) => [a[0] + dx*u - dz/length*inset, y, a[1] + dz*u + dx/length*inset];
-      const base = Math.max(bottom, Math.min(heights[i], heights[(i+1)%ring.length])) + 0.12;
-      for (let bay = 0; bay < bays; bay++) {
-        for (let row = 0; row < rows; row++) {
-          facades[appearance].add((u,y,lift) => outward(u,y,area <= 0 ? lift : -lift),
-            bay/bays,(bay+1)/bays,lerp(base,eaves,row/rows),lerp(base,eaves,(row+1)/rows),uv,area > 0,0.035,tint);
-        }
+      const street = length >= 3 && profile.family !== 7 &&
+        streetFront(roadIndex,(a[0]+b[0])/2,(a[1]+b[1])/2,-dz/length*normal,dx/length*normal);
+      const use = form & 7;
+      facades.add(a,b,bottom,eaves,heights[i],heights[(i+1)%ring.length],length,profile,(seed + i*5)%17,
+        street ? (use === 3 ? 3 : length < 6 ? 2 : 1) : 0,signedArea>0);
+      if (!street || hasRelief || length < 6 || meters < 5 || seed % 3 === 0) continue;
+      const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
+      if (use === 3) {
+        const y = (heights[i]+heights[(i+1)%ring.length])/2+2.9;
+        boxRelief(wall,front,.09,.91,y-.12,y+.08,0,.64,canopy);
+        hasRelief = true;
+      } else if (profile.family <= 2 && roofRise > 0) {
+        boxRelief(wall,front,.02,.98,eaves-.24,eaves-.06,0,.28,shade);
+        hasRelief = true;
       }
     }
 
-    if (pitch) {
+    if (simpleRoof) {
       const vertices = ring.map(([x,z]) => [x,eaves,z]);
       const edge = (i, j) => Math.hypot(ring[i][0]-ring[j][0], ring[i][1]-ring[j][1]);
       const first = edge(0,1) > edge(1,2) ? 0 : 1;
       const [a,b,c,d] = Array.from({length:4}, (_,i) => vertices[(i+first)%4]);
-      const west = [lerp(a[0],d[0],.5),apex,lerp(a[2],d[2],.5)];
-      const east = [lerp(b[0],c[0],.5),apex,lerp(b[2],c[2],.5)];
-      roof.quad(a,b,east,west,tiles);
-      roof.quad(c,d,west,east,tiles);
-      wall.tri(d,a,west,shade);
-      wall.tri(b,c,east,shade);
+      if (shape === 5) {
+        const highC = [c[0],apex,c[2]], highD = [d[0],apex,d[2]];
+        roof.quad(a,b,highC,highD,tiles);
+        wall.tri(b,c,highC,shade);
+        wall.tri(d,a,highD,shade);
+        wall.quad(c,d,highD,highC,shade);
+      } else {
+        const center = (a,b) => [lerp(a[0],b[0],.5),apex,lerp(a[2],b[2],.5)];
+        const west = center(a,d), east = center(b,c);
+        if (shape === 3) {
+          const peak = center(west,east);
+          for (let i=0;i<4;i++) roof.tri(vertices[i],vertices[(i+1)%4],peak,tiles);
+        } else {
+          const ridge = (from,to) => [lerp(from[0],to[0],.23),apex,lerp(from[2],to[2],.23)];
+          const left = shape === 2 ? ridge(west,east) : west;
+          const right = shape === 2 ? ridge(east,west) : east;
+          roof.quad(a,b,right,left,tiles);
+          roof.quad(c,d,left,right,tiles);
+          const ends = shape === 2 ? roof : wall;
+          const cap = shape === 2 ? tiles : shade;
+          ends.tri(d,a,left,cap);
+          ends.tri(b,c,right,cap);
+        }
+      }
+    } else if (compoundRoof) {
+      const faces = THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]);
+      hippedRoof(roof,ring,faces,eaves,roofRise,tiles);
     } else {
       fill(roof,[ring],eaves,tiles);
     }
   }
   wall.addTo(group, materials.walls, { shadow: true });
   roof.addTo(group, materials.roofs, { shadow: true });
-  facades[0].render(group, materials.heritage);
-  facades[1].render(group, materials.modern);
+  facades.render(group,materials.cityFacade);
   if (usce) usce.render(group, materials.usceGlass);
 }
 
@@ -200,14 +229,38 @@ function outsidePieces(a, b, core) {
   });
 }
 
-function roadMeshes(group, roads, height, materials, core, step) {
+function walkWidth(tile, road, side) {
+  const {a,b,dx,dz,form,width,name} = road;
+  const mapped = (form >> (side < 0 ? 0 : 2)) & 3;
+  if (mapped === 1) return width >= 7 ? 2.15 : 1.5;
+  if (mapped === 2 || form & 64 || !name || width < 5.4) return 0;
+  const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+  const half = width/2;
+  const nx = -dz*side, nz = dx*side;
+  const px = x + nx*(half+4), pz = z + nz*(half+4);
+  const frontage = tile.buildingIndex.at(px,pz).some(building => building.kind !== 'street' && building.distance(px,pz) < 5);
+  if (!frontage) return 0;
+  const separated = tile.roadIndex.at(x,z).some(path => {
+    if (path.mode !== 1 || path.startY !== undefined || Math.abs(dx*path.dx+dz*path.dz) < .81) return false;
+    const t = THREE.MathUtils.clamp((x-path.a[0])*path.dx+(z-path.a[1])*path.dz,0,path.length);
+    const ox = path.a[0]+t*path.dx-x, oz = path.a[1]+t*path.dz-z;
+    const lateral = ox*nx+oz*nz;
+    return lateral > half+.8 && lateral < half+7 && Math.abs(ox*dx+oz*dz)<3;
+  });
+  return separated ? 0 : width >= 7.3 ? 1.75 : 1.25;
+}
+
+function roadMeshes(group, tile, height, materials, core, step) {
   const asphalt = batch(5);
   const paths = batch(3);
+  const setts = batch(2);
   const details = batch();
-  for (const { a, b, width, lanes, along, length, dx, dz, mode, layer, startY, endY } of roads) {
+  for (const road of tile.segments) {
+    const { a, b, width, lanes, along, length, dx, dz, mode, layer, form, startY, endY } = road;
     const over = startY !== undefined;
-    const surface = mode === 0 ? asphalt : paths;
-    const shade = mode === 0 ? roadColor : mode === 1 ? pathColor : dirtColor;
+    const paving = (form >> 4) & 3;
+    const surface = paving === 1 ? setts : mode === 0 && !paving ? asphalt : paths;
+    const shade = surface === asphalt ? roadColor : mode === 2 ? dirtColor : pathColor;
     const half = width / 2;
     const point = (t, side, lift = 0) => {
       const x = lerp(a[0], b[0], t) - dz * side;
@@ -220,14 +273,18 @@ function roadMeshes(group, roads, height, materials, core, step) {
       if (over) mesh.quad(...corners,color);
       else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step);
     };
-    for (const [from,to] of outsidePieces(a,b,core)) {
+    const pieces = outsidePieces(a,b,core);
+    if (!pieces.length) continue;
+    const left = mode === 0 && !over ? walkWidth(tile,road,-1) : 0;
+    const right = mode === 0 && !over ? walkWidth(tile,road,1) : 0;
+    for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
       for (let i = 1; i <= steps; i++) {
         const first = lerp(from,to,(i-1)/steps), last = lerp(from,to,i/steps);
-        if (mode === 0 && width >= 5.4 && !over) {
-          ribbon(paths,first,last,-half-1.15,half+1.15,-.045,pathColor);
-        }
+        if (left || right) ribbon(paths,first,last,-half-left,half+right,-.045,pathColor);
         ribbon(surface,first,last,-half,half,0,shade);
+        if (left) ribbon(details,first,last,-half-.16,-half,-.012,curb);
+        if (right) ribbon(details,first,last,half,half+.16,-.012,curb);
         if (over) {
           for (const side of [-half,half]) {
             details.quad(point(first,side,-0.8),point(last,side,-0.8),point(last,side),point(first,side),concrete);
@@ -248,7 +305,7 @@ function roadMeshes(group, roads, height, materials, core, step) {
         }
         continue;
       }
-      if (mode !== 0 || width < 7.3) continue;
+      if (mode !== 0 || paving || width < 7.3) continue;
       for (let d = from * length + 1; d + 2.8 < to*length; d += 10) {
         const first = d / length, last = (d+2.8) / length;
         ribbon(details,first,last,-.061,.061,.014,white);
@@ -257,6 +314,7 @@ function roadMeshes(group, roads, height, materials, core, step) {
   }
   paths.addTo(group, materials.paths);
   asphalt.addTo(group, materials.asphalt);
+  setts.addTo(group, materials.setts);
   details.addTo(group, materials.details);
 }
 
@@ -264,6 +322,20 @@ function tileTrees(group, tile, height, tree, core) {
   const [geometry, side, front] = tree;
   const [west, east, north, south] = core;
   const positions = [...tile.trees];
+  const used = new Set(tile.trees.map(([x,z])=>`${Math.round(x/3)},${Math.round(z/3)}`));
+  for (const [x,z] of tile.treeRows) {
+    const key = `${Math.round(x/3)},${Math.round(z/3)}`;
+    if (used.has(key) || tile.buildingIndex.at(x,z).some(b=>b.distance(x,z)<.8)) continue;
+    const road = tile.roadIndex.at(x,z).some(s => {
+      if (s.startY !== undefined) return false;
+      const t = THREE.MathUtils.clamp((x-s.a[0])*s.dx+(z-s.a[1])*s.dz,0,s.length);
+      return Math.hypot(x-s.a[0]-s.dx*t,z-s.a[1]-s.dz*t)<s.width/2+.55;
+    });
+    if (!road) {
+      used.add(key);
+      positions.push([x,z]);
+    }
+  }
   for (const [ring] of tile.parks) {
     const xs = ring.map(point => point[0]), zs = ring.map(point => point[1]);
     const minX = Math.max(tile.left, Math.min(...xs)), maxX = Math.max(...xs);
@@ -301,8 +373,8 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   const water = batch();
   for (const { rings, level } of tile.water) fill(water,rings,level,white);
   water.addTo(group, materials.water);
-  buildingMeshes(group, tile.buildings.filter(({landmark}) => !landmark || !hasLandmark(landmark)), height, materials);
-  roadMeshes(group, tile.segments, height, materials, core, step);
+  buildingMeshes(group, tile, height, materials, hasLandmark);
+  roadMeshes(group, tile, height, materials, core, step);
   addStreetMeshes(group,tile.street,height,materials,step);
   tileTrees(group, tile, height, materials.tree, core);
   return group;

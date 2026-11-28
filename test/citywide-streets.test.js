@@ -5,6 +5,7 @@ import {createCityCollision} from '../server/multiplayer/map.js';
 import {furnitureFootprints} from '../src/street-fixtures.js';
 import {readTile} from '../src/city-tile-data.js';
 import {showNearbyStreetMeshes} from '../src/city-street-mesh.js';
+import {facadeProfile} from '../src/streamed-facades.js';
 
 test('mapped city stops remain solid as their street meshes leave the viewing range',()=>{
   const map=createCityCollision();
@@ -59,4 +60,29 @@ test('paint and asphalt conform to the same sloped terrain triangles at grid sea
     area+=Math.abs((b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2]))/2;
   }},corners.map(([x,z])=>[x,height(x,z)+lift,z]),height,lift,0,48);
   assert.ok(Math.abs(area-140)<1e-8);
+});
+
+test('street façades retain building scale and distinguish low-rise districts from apartment blocks',()=>{
+  const house = {meters:6.9,style:2,form:1};
+  const outer = facadeProfile(house,18500,42100,92,17);
+  const zemun = facadeProfile(house,-3800,-3200,92,17);
+  const slab = facadeProfile({meters:33.9,style:1,form:2},-3400,125,920,17);
+  const warehouse = facadeProfile({meters:10,style:1,form:4},-3400,125,920,17);
+  assert.equal(outer.levels,2);
+  assert.equal(zemun.levels,2);
+  assert.equal(slab.levels,11);
+  assert.equal(warehouse.levels,1);
+  assert.equal(new Set([outer.family,zemun.family,slab.family,warehouse.family]).size,4);
+});
+
+test('mapped sidewalks, stone paving and model replacements survive the offline import',()=>{
+  const load = key=>JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+  const zemun = readTile(load('-3_-3'),'-3_-3',1536,48);
+  assert.ok(zemun.roads.some(road=>((road.form >> 4) & 3)===1));
+  const center = readTile(load('0_0'),'0_0',1536,48);
+  assert.ok(center.roads.some(road=>(road.form&15)===5));
+  assert.ok(center.treeRows.length>0);
+  assert.ok(center.buildings.some(building=>building.landmark==='saintMark'));
+  const east = readTile(load('2_2'),'2_2',1536,48);
+  assert.equal(east.buildings.filter(building=>building.landmark==='rudo').length,3);
 });

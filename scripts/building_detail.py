@@ -13,6 +13,25 @@ FINISH = {'concrete':'#b4b1a7','brick':'#ab7964','bricks':'#ab7964','glass':'#a5
           'stone':'#b7af9d','sandstone':'#c8b99b','roof_tiles':'#a26e58','tiles':'#a26e58'}
 COLOUR = {'red':'#ad6051','black':'#414444','blue':'#63839a','green':'#698063','white':'#ebe9e0'}
 
+# Scenery-only building use and roof form, packed into one optional byte.
+USES = {kind:code for code, kinds in enumerate((
+    (), ('house','detached','semidetached_house','terrace','bungalow','farm'),
+    ('apartments','residential','dormitory'),
+    ('retail','commercial','supermarket','hotel'), ('industrial','warehouse','hangar','barn','farm_auxiliary'),
+    ('office',), ('garage','garages','shed','roof','service','kiosk','greenhouse'),
+)) for kind in kinds}
+ROOF_FORMS = {'gabled':1, 'hipped':2, 'half-hipped':2, 'pyramidal':3, 'flat':4, 'shed':5}
+
+
+def building_form(tags, area):
+    use = USES.get(tags.get('building'),0)
+    if tags.get('building:material') == 'glass' and use not in {2,4,6}:
+        use = 5
+    elif use == 1 and area < 24:
+        use = 6
+    shape = ROOF_FORMS.get(tags.get('roof:shape'),0)
+    return use | (shape << 3) | (64 if shape and tags.get('height') else 0)
+
 @lru_cache(maxsize=256)
 def finish(colour, material):
     value = (colour or '').strip().lower().replace('_','')

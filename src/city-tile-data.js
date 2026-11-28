@@ -35,7 +35,7 @@ export function readTileGeometry(raw, key, size, step) {
   const [i,j] = key.split('_').map(Number);
   const left=i*size, top=j*size;
   const height = rasterSample(raw.height,step,size,left,top);
-  const buildings = raw.buildings.map(([meters,style,footprint,landmark,finish])=>({ meters,style,ring:decode(footprint),landmark,finish }));
+  const buildings = raw.buildings.map(([meters,style,footprint,landmark,finish,form = 0])=>({ meters,style,ring:decode(footprint),landmark,finish,form }));
   const street = raw.street ?? [];
   const water = raw.water.map(shape => {
     const rings = shape.map(decode);
@@ -46,24 +46,24 @@ export function readTileGeometry(raw, key, size, step) {
   const parks = raw.parks.map(shape=>shape.map(decode));
   const parkIndex = spatialIndex(140);
   for (const rings of parks) parkIndex.insert(rings,rings[0]);
-  const roads = raw.roads.map(([width,mode,name,layer,coords,heights,lanes]) => ({
-    width,mode,name,layer,points:decode(coords),heights,lanes,
+  const roads = raw.roads.map(([width,mode,name,layer,coords,heights,lanes,form = 0]) => ({
+    width,mode,name,layer,points:decode(coords),heights,lanes,form,
   }));
   const segments = [];
-  for (const {width,mode,name,layer,points,heights,lanes} of roads) {
+  for (const {width,mode,name,layer,points,heights,lanes,form} of roads) {
     let along = 0;
     for (let n=1;n<points.length;n++) {
       const a=points[n-1], b=points[n];
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
       if (!length) continue;
-      const segment = {a,b,width,lanes,along,mode,name,length,layer,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
+      const segment = {a,b,width,lanes,along,mode,name,length,layer,form,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
         startY:heights[n-1],endY:heights[n]};
       segments.push(segment);
       along += length;
     }
   }
   return {left,top,key,inside:raw.inside,street,heightData:raw.height,height,buildings,water,roads,segments,
-    parks, parkIndex, trees:raw.trees};
+    parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? []};
 }
 
 export function readTile(raw, key, size, step) {

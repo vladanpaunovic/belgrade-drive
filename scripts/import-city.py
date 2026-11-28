@@ -20,12 +20,13 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 from navigation_data import extract_navigation
 from street_detail import StreetDetail
-from building_detail import finish, roof_ground
+from building_detail import building_form, finish, roof_ground
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LANDMARKS = {way_id: site['id']
-             for site in json.loads((ROOT/'src/landmark-sites.json').read_text())
+             for catalog in ('landmark-sites.json','skyline-sites.json')
+             for site in json.loads((ROOT/'src'/catalog).read_text())
              for way_id in site['buildingIds']}
 PILOT = json.loads((ROOT/"scripts/usce-survey.json").read_text())
 USCE_BUILDINGS = {27705962: 4, 669787192: 5, 38460862: 6}
@@ -48,6 +49,7 @@ WIDTHS = {
 }
 MAJOR = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
 PATHS = {'pedestrian', 'footway', 'cycleway', 'path', 'steps'}
+STONE_PAVING = {'sett', 'cobblestone', 'unhewn_cobblestone', 'cobblestone:flattened'}
 # Map labels and approximate search points. The game snaps each to a mapped road.
 DESTINATIONS = [
     ('Stari Grad', 44.81691, 20.46009),
@@ -78,6 +80,21 @@ CYRILLIC = dict(zip(
 ))
 CYRILLIC.update({key.lower(): value.lower() for key, value in list(CYRILLIC.items())})
 TRANSLITERATE = str.maketrans(CYRILLIC)
+
+def street_form(tags, highway):
+    """Encode sidewalk sides, paving, and highway verges in the visual road field."""
+    general = tags.get('sidewalk')
+    sides = [1 if general in {'both',side,'yes'} else 2 if general in {'no','none','separate','left','right'} else 0
+             for side in ('left','right')]
+    for i,side in enumerate(('left','right')):
+        value = tags.get(f'sidewalk:{side}') or tags.get('sidewalk:both')
+        sides[i] = {'yes':1,'no':2,'none':2,'separate':2}.get(value,sides[i])
+    if tags.get('oneway') == '-1':
+        sides.reverse()
+    surface = tags.get('surface')
+    paving = 1 if surface in STONE_PAVING else 2 if surface == 'paving_stones' else 0
+    verge = int(highway in {'motorway','trunk','motorway_link','trunk_link'})
+    return sides[0] | (sides[1] << 2) | (paving << 4) | (verge << 6)
 
 
 def xy(lon, lat):
@@ -277,7 +294,8 @@ def import_map(pbf, boundary, terrain, core):
         building = building and building != 'no' and obj.id not in parked_ids and tags.get('location') != 'underground'
         platform = (highway=='platform' or tags.get('public_transport')=='platform' or
                     tags.get('shelter_type')=='public_transport')
-        if not (road or building or platform):
+        tree_row = tags.get('natural') == 'tree_row'
+        if not (road or building or platform or tree_row):
             continue
         nodes = [n.location for n in obj.nodes if n.location.valid()]
         if len(nodes) != len(obj.nodes) or len(nodes) < 2:
@@ -288,6 +306,15 @@ def import_map(pbf, boundary, terrain, core):
 
         if platform:
             detail.platform_way(tags,coords,name)
+
+        if tree_row:
+            row = LineString(coords)
+            count = max(1,round(row.length / 8.5))
+            for index in range(count):
+                point = row.interpolate((index + .5) / count, normalized=True)
+                key = (math.floor(point.x/TILE),math.floor(point.y/TILE))
+                if key in tiles and playable.covers(point):
+                    tiles[key].setdefault('treeRows',[]).append([round(point.x),round(point.y)])
 
         if building and obj.is_closed() and len(coords) > 3:
             shape = LineString(coords)
@@ -306,9 +333,13 @@ def import_map(pbf, boundary, terrain, core):
                             wall = finish(tags.get('building:colour'),tags.get('building:material'))
                             roof = finish(tags.get('roof:colour'),tags.get('roof:material'))
                             if wall or roof:
-                                entry.extend([landmark,[wall,roof]])
                                 if tags.get('building:material')=='glass' and entry[1]<4: entry[1] |= 1
                                 totals['mappedBuildingFinishes'] += 1
+                            form = building_form(tags,area)
+                            if form or wall or roof:
+                                entry.extend([landmark,[wall,roof] if wall or roof else None])
+                                if form:
+                                    entry.append(form)
                             elif landmark:
                                 entry.append(landmark)
                             tiles[owner]['buildings'].append(entry)
@@ -356,6 +387,11 @@ def import_map(pbf, boundary, terrain, core):
                 lanes = number(tags.get('lanes')) or PILOT_LANES.get(obj.id)
                 if mode == 0 and lanes and 1 <= lanes <= 10 and int(lanes) == lanes:
                     road.append(int(lanes))
+                form = street_form(tags, highway)
+                if form:
+                    if len(road) == 6:
+                        road.append(None)
+                    road.append(form)
                 tiles[key]['roads'].append(road)
                 totals['roadMeters'] += round(line.length)
         totals['roads'] += 1

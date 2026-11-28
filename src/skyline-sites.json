@@ -1,0 +1,7 @@
+[
+  {"id":"saintMark","name":"Crkva Svetog Marka","buildingIds":[113034470],"point":[863.5,780.5],"yaw":-0.85},
+  {"id":"belgradePalace","name":"Beograđanka","buildingIds":[],"point":[446,1128],"yaw":0.37},
+  {"id":"rudo","name":"Rudo 1","buildingIds":[263734205],"point":[4330.15,3722.5],"yaw":-1.03},
+  {"id":"rudo","name":"Rudo 2","buildingIds":[263734207],"point":[4325.3,3624.4],"yaw":1.10},
+  {"id":"rudo","name":"Rudo 3","buildingIds":[263734204],"point":[4242.55,3676.8],"yaw":0.023}
+]

@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { loadModel } from './asset-models.js';
-import { avalaTower, genexTower, saintSava } from './landmark-architecture.js';
+import { avalaTower, belgradePalace, genexTower, rudo, saintMark, saintSava } from './landmark-architecture.js';
 import sites from './landmark-sites.json';
+import skyline from './skyline-sites.json';
 
 const registry = {
   sava: saintSava,
   genex: genexTower,
   avala: avalaTower,
+  saintMark,
+  belgradePalace,
+  rudo,
 };
 
 export async function loadGardos() {
@@ -62,11 +66,13 @@ export async function loadGardos() {
 
 export function createCityLandmarks(scene, tileKey, textures, gardos) {
   const byTile = new Map();
-  // Four fixed skyline models. Prepare their geometry and shaders while loading;
-  // their terrain height and visibility still follow the resident map tile.
-  for (const site of sites) {
-    const model = site.id === 'gardos' ? gardos : registry[site.id](textures);
+  const templates = new Map();
+  // Prepare the skyline at startup. Its visibility follows resident map tiles.
+  for (const site of [...sites,...skyline]) {
+    const model = site.id === 'gardos' ? gardos : templates.get(site.id)?.clone() ?? registry[site.id](textures);
     if (!model) continue;
+    if (site.id === 'rudo' && !templates.has(site.id)) templates.set(site.id,model);
+    if (site.yaw !== undefined) model.rotation.y = site.yaw;
     model.name = site.name;
     model.visible = false;
     scene.add(model);

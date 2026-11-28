@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sites from '../src/landmark-sites.json' with {type:'json'};
+import skyline from '../src/skyline-sites.json' with {type:'json'};
 
 // CPU-only audit of the shipped mesh worker. Browser replays measure rendering and frame times.
 const root=new URL('../public/data/',import.meta.url);
@@ -8,7 +9,7 @@ const read=path=>JSON.parse(readFileSync(new URL(path,root)));
 const {tiles,tileSize:size,step}=read('city/manifest.json');
 const core=read('stari-grad.json').bounds, elevations=read('elevation.json');
 const rasters=new Map(tiles.map(key=>[key,read('city/'+key+'.json').height]));
-const hidden=sites.map(site=>site.id);
+const hidden=[...sites,...skyline].map(site=>site.id);
 let result;
 globalThis.self={postMessage:data=>{result=data;}};
 await import('../src/city-tile-worker.js');

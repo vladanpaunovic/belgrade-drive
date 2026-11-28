@@ -93,7 +93,7 @@ async function loadMaterials(renderer, scene, onProgress) {
     paving: 'paving.jpg', pavingNormal: 'paving-normal.jpg',
     setts: 'sett-paving.jpg', settsNormal: 'sett-paving-normal.jpg',
     stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.jpg', grass: 'grass.jpg',
-    heritage: 'heritage-facades.jpg', modern: 'modern-facades.jpg',
+    heritage: 'heritage-facades.jpg', modern: 'modern-facades.jpg', cityFacade: 'city-facades.webp',
     museum: 'landmarks/museum.jpg', theatre: 'landmarks/theatre.jpg', rectorate: 'landmarks/rectorate.jpg',
     museumVasina: 'landmarks/museum-vasina.jpg', mural: 'landmarks/zmaj-jovina-mural.jpg',
     photographed: 'landmarks/stari-grad-frontages.webp',
