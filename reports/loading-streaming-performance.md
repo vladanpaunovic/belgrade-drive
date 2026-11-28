@@ -1,5 +1,46 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Ambient characters, furniture and distant surfaces
+
+At the downtown spawn, first control waits for `loadMaterials`, four spawn tiles, the selected avatar and garage car, and the common models. `dressStreets` uses those models for instanced street furniture and trees. Placement and collision indexes run before the first frame. The sidewalk, café and police code has its actors and rigs available at entry.
+
+| Startup asset group | `40a3aae` | With surface previews |
+| --- | ---: | ---: |
+| Five ambient characters | 2,198,554 B | 1,562,626 B |
+| Seven street props and tree models | 1,859,514 B | 1,176,696 B |
+| Fortress albedo, fortress normal map, linden branches | 981,865 B | 231,158 B |
+| Čukur Fountain | 444,377 B | 444,377 B |
+
+Each GLB retains its original models, skeletons, animations and UVs. The GLB packer keeps cutout maps and the police uniform's source texture at their original size. Full model images are the original embedded WebPs. After the existing facade photos refine, the same worker and 512 KiB texture upload strips fill the fortress, linden and model textures. The game retains the preview and retries once when a detail request fails. The added previews cost 485,900 bytes in a session that completes every refinement.
+
+Three interleaved samples per build used production assets, cold Chrome 158 contexts, the same M5 GPU, and the existing 1440 × 900 startup harness. Both sets verify a visible game draw and a real forward key command. The constrained test used 10 Mbit/s, 50 ms latency and 4× CPU throttling. All runs completed four spawn tiles.
+
+| Metric | `40a3aae` | `9349948` |
+| --- | ---: | ---: |
+| Constrained first control, median | 16.070 s | **13.933 s** |
+| Constrained first control, all samples | 16.070 / 16.137 / 15.751 s | 14.050 / 13.933 / 13.736 s |
+| Bytes completed by first control | 16,530,122 B | **14,461,677 B** |
+| Desktop first control, median | 1.893 s | 1.945 s |
+| Desktop first control, all samples | 1.893 / 1.922 / 1.843 s | 1.955 / 1.811 / 1.945 s |
+
+Earlier `40a3aae` samples on the same machine had medians of 15.435 s constrained and 1.551 s desktop. The table uses the interleaved samples.
+
+WebGL instrumentation in the baseline observed synchronous shader program queries on the first traffic placeholder, fullscreen effects and streamed Ušće meshes. The placeholder now uses simpler temporary materials. The fullscreen programs and Ušće meshes compile asynchronously with their production color targets before drawing. During development, profiling also detected a second upload of the 2304 × 2304 survey atlas at the texture swap. The swap now reuses the storage filled in strips.
+
+The 38-second keyboard replay used the same production controls, route, phone viewport and post-entry throttling on both builds. One instrumented run on a busy host still saw a 211 ms driver query on the initial placeholder draw. The three measured drives below covered 258–260 m and recorded no such frame on the updated build.
+
+| Keyboard replay | `40a3aae` | `9349948` |
+| --- | ---: | ---: |
+| Frame interval p99, three runs | 16.8 / 16.8 / 16.8 ms | 16.8 / 16.8 / 16.8 ms |
+| Longest frame, three runs | 150 / 16.8 / 16.8 ms | 33.4 / 33.4 / 16.8 ms |
+| Frames above 50 ms, three runs | 1 / 0 / 0 | 0 / 0 / 0 |
+
+A separate 3 km passenger smoke test at 50 m/s fetched and drew both new tiles, `-2_-1` and `-2_0`. It transferred 945,468 bytes during the drive.
+
+The headed Chrome check completed first-time Ćaci and Fića setup, switched the preview angle, entered the city and sent input. The selected avatar and car drew, and the original fountain was in the scene before first control. The stored-profile check also drew detailed traffic, a remote player, facade previews and full photos. It recovered from induced failures in the chosen GLB, traffic GLB, facade and lamp texture. The surface check observed the same geometry and texture identities across preview and full draws for an instanced prop and a skinned NPC, with no whole-atlas reupload or WebGL error.
+
+Run `SURFACE_CHECKS=1 ASSET_CHECKS=1 RESET_MODEL=1 RUNS=1 node scripts/benchmark-startup.mjs` for the retry and surface checks. Run `HEADFUL=1 ASSET_CHECKS=1 FIRST_RUN=1 RUNS=1 node scripts/benchmark-startup.mjs` for onboarding in regular Chrome. To reproduce the GLBs, run `python3 scripts/bake-model-surface-previews.py /path/to/40a3aae/public/models` with `cwebp` installed. The tool verifies that all retained model buffer views are byte-identical.
+
 ## Integrated city, compared with the original game
 
 The comparison below includes the Zemun frontages, rural woodland and calibrated apartment heights at `3ceb37c`. Both production builds used a cold browser cache, uncompressed local HTTP and the same Chrome 158 and Apple M5 GPU. The constrained startup used 10 Mbit/s, 50 ms latency and 4× CPU throttling. First control requires a rendered frame and working input. A physical phone may have different frame times.
