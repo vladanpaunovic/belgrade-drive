@@ -1,5 +1,13 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Reflection lighting
+
+The urban reflection map is the largest individual download in the original material set. Averaging each 2 × 2 block in linear radiance reduces the 1,024 × 512 Radiance file from 1,840,705 to 464,082 bytes. It feeds the same Three.js prefilter and lighting setup. The visible sky uses its own image.
+
+Two fixed production chase-camera captures measured 55.7 dB PSNR in daylight on the Rudo approach and 59.6 dB at night in Zemun. The 99th percentile per-channel difference was one 8-bit level in both. A reflective-material comparison including roughness 0.08 polished metal, clear-coated paint and stone measured a mean absolute difference of 0.17 levels on the objects and a 99th percentile of two. These samples do not cover every material and light angle.
+
+With the same game and different reflection files, completed bytes at first control fell from 14,646,838 to 13,270,215. Three interleaved 10 Mbit/s cold-start samples on a shared host had medians of 13.659 s before and 13.771 s after. Those samples establish the byte saving; their timing difference is within the observed variation. To reproduce the file, read the `8162cd1` Radiance original with OpenCV `IMREAD_UNCHANGED`, resize to 512 × 256 with `INTER_AREA` and write Radiance HDR.
+
 ## Integrated game at `8162cd1`
 
 The same production startup harness on the Apple M5 and Chrome 158 measured five cold desktop starts and three at 10 Mbit/s, 50 ms latency and 4× CPU throttling. The first control check requires a visible frame, the saved avatar and vehicle, four spawn tiles and a working movement command.
