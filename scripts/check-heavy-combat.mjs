@@ -174,8 +174,8 @@ const server = await createServer({
       }
       if (!id.endsWith('/src/main.js')) return;
       const marker = 'await cityRenderer.prepare(scene, camera);';
-      const render = 'cityRenderer.render(scene, camera);\n    requestAnimationFrame(loop);';
-      assert(source.includes(marker) && source.includes(render));
+      const schedule = '\n    requestAnimationFrame(loop);\n  }';
+      assert(source.includes(marker) && source.includes(schedule));
       return source
         .replace("window.matchMedia('(prefers-reduced-motion: reduce)');",
           "location.search.includes('reduce=1') ? { matches: true } : window.matchMedia('(prefers-reduced-motion: reduce)');")
@@ -218,9 +218,10 @@ const server = await createServer({
           if (fightEffect && now < fightEffect.at + 200 && fightEffect.kind !== 'swing' && !combatResult.hidden) {
             combatQA.impact = { pitch: impactPitch, hold: Boolean(fightEffect.hold) };
           }`)
-        .replace(render, `cityRenderer.render(scene, camera);
+        .replace(schedule, `
           if (hitch) setTimeout(() => loop(now + 106), Math.max(0, now + 106 - performance.now()));
-          else requestAnimationFrame(loop);`);
+          else requestAnimationFrame(loop);
+        }`);
     },
   }],
 });
