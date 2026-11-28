@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { polygonCollider, signedDistance } from './world-collision.js';
 import { furnitureFootprints } from './street-fixtures.js';
+import { barrierFootprints } from './realm-barriers.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 
@@ -37,6 +38,7 @@ export function readTileGeometry(raw, key, size, step) {
   const height = rasterSample(raw.height,step,size,left,top);
   const buildings = raw.buildings.map(([meters,style,footprint,landmark,finish,form = 0])=>({ meters,style,ring:decode(footprint),landmark,finish,form }));
   const street = raw.street ?? [];
+  const realm = raw.realm ?? {};
   const water = raw.water.map(shape => {
     const rings = shape.map(decode);
     const samples = rings[0].map(point=>height(...point)).sort((a,b)=>a-b);
@@ -73,12 +75,15 @@ export function readTileGeometry(raw, key, size, step) {
   for (const segment of segments) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
-  return {left,top,key,inside:raw.inside,street,heightData:raw.height,height,buildings,buildingIndex,roadIndex,water,roads,segments,
+  return {left,top,key,inside:raw.inside,street,realm,heightData:raw.height,height,buildings,buildingIndex,roadIndex,water,roads,segments,
     parks, parkIndex, trees:raw.trees, treeRows:raw.treeRows ?? []};
 }
 
 export function readTile(raw, key, size, step) {
   const tile = readTileGeometry(raw,key,size,step);
+  for (const ring of barrierFootprints(tile.realm.barriers ?? [])) {
+    tile.buildingIndex.insert(polygonCollider(ring,'street'),ring,4);
+  }
   const waterIndex = spatialIndex(96);
   for (const body of tile.water) {
     const {rings} = body;

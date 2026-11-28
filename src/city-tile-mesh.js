@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drapePolygon } from './terrain-paint.js';
 import { addStreetMeshes, stopSignMaterial } from './city-street-mesh.js';
+import { addRealmSurfaces } from './public-realm-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
 import { batch, signedDistance } from './city.js';
 import { roadSurface } from './road-surface.js';
@@ -376,15 +377,17 @@ function tileTrees(group, tile, height, tree, core) {
       }
     }
   }
+  for (const [x,z,shrub] of tile.realm.planting ?? []) positions.push([x,z,shrub ? 2 : 1]);
   const filtered = positions.filter(([x,z]) => x < west || x > east || z < north || z > south);
   if (!filtered.length) return;
   const billboards = [new THREE.InstancedMesh(geometry, side, filtered.length),new THREE.InstancedMesh(geometry, front, filtered.length)];
   const matrix = new THREE.Object3D();
-  for (const [index,[x,z]] of filtered.entries()) {
+  for (const [index,[x,z,yard]] of filtered.entries()) {
     const hash = Math.sin(x * 12.79 + z * 16.3);
-    const scale = lerp(4.6,10.5,hash * .5 + .5);
-    matrix.scale.set(scale * .82,scale,scale);
-    matrix.position.set(x,height(x,z)+.04,z);
+    const scale = lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5);
+    if (yard === 2) matrix.scale.set(2.25 + hash*.34, 1.72 + hash*.28, 1);
+    else matrix.scale.set(scale * .82,scale,scale);
+    matrix.position.set(x,height(x,z)+(yard === 2 ? -.42 : .04),z);
     for (let i = 0; i < 2; i++) {
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
       matrix.updateMatrix();
@@ -403,7 +406,8 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
   roadMeshes(group, tile, height, materials, core, step);
-  addStreetMeshes(group,tile.street,height,materials,step);
+  addRealmSurfaces(group,tile.realm.surfaces ?? [],height,materials,step);
+  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers);
   tileTrees(group, tile, height, materials.tree, core);
   return group;
 }

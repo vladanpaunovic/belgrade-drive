@@ -21,6 +21,7 @@ from shapely.ops import polygonize, unary_union
 from navigation_data import extract_navigation
 from street_detail import StreetDetail
 from building_detail import building_form, finish, roof_ground
+from public_realm import add_public_realm
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -433,13 +434,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--navigation-only',action='store_true',help='Refresh address search and driving routes without rebuilding the scenery.')
     mode.add_argument('--scenery-only',action='store_true',help='Rebuild the scenery while retaining the routing and address indexes.')
+    mode.add_argument('--public-realm-only',action='store_true',help='Refresh ground-level details in existing tiles.')
     args = parser.parse_args()
     directory = ROOT/'public/data/city'
     directory.mkdir(exist_ok=True)
-    if not args.navigation_only and not args.dem:
-        parser.error('provide the GLO-30 tiles or use --navigation-only')
+    if not (args.navigation_only or args.public_realm_only) and not args.dem:
+        parser.error('provide the GLO-30 tiles or use --navigation-only or --public-realm-only')
     boundary = load_boundary(args.boundary)
-    if not args.scenery_only:
+    if not (args.scenery_only or args.public_realm_only):
         roads, search = extract_navigation(args.pbf,boundary,xy,name,lambda value: value.translate(TRANSLITERATE))
         for kind, data in [('roads', roads), ('search', search)]:
             output = directory/f'navigation-{kind}.json.gz'
@@ -449,9 +451,22 @@ def main():
     if args.navigation_only:
         return
     core = json.loads((ROOT/'public/data/stari-grad.json').read_text())
+    if args.public_realm_only:
+        path = directory/'manifest.json'
+        manifest = json.loads(path.read_text())
+        tiles = {tuple(map(int,key.split('_'))): json.loads((directory/f'{key}.json').read_text())
+                 for key in manifest['tiles']}
+        totals = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
+        for (i,j),tile in tiles.items():
+            plain(tile,directory/f'{i}_{j}.json')
+        manifest['publicRealm'] = totals
+        plain(manifest,path)
+        print(totals,flush=True)
+        return
     origin = json.loads((ROOT/'public/data/elevation.json').read_text())['originMeters']
     terrain = Elevation(args.dem,origin)
     tiles, overview, totals, grades = import_map(args.pbf,boundary,terrain,core)
+    totals['publicRealm'] = add_public_realm(args.pbf,tiles,boundary.buffer(125),xy,TILE,core['bounds'],USCE_ROOFS)
     west,north,east,south = boundary.bounds
     bounds = [math.floor(west),math.ceil(east),math.floor(north),math.ceil(south)]
     map_scale = draw_overview(directory/'overview.webp',boundary,bounds,overview)

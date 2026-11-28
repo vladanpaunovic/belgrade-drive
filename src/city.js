@@ -16,11 +16,16 @@ const roofColors = ['#b18171', '#b58776', '#928782', '#b29685', '#aa776c', '#a49
 const windowColors = ['#37444a', '#485559', '#3e4c55', '#534942', '#66655a'];
 export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function batch(tile = 0, elevation, horizontalTexture = false) {
+export function batch(tile = 0, elevation, horizontalTexture = false, indexedQuads = false) {
   const positions = [];
   const colors = [];
   const uv = [];
+  const indices = indexedQuads ? [] : null;
   function emit(a, b, c, color) {
+    if (indices) {
+      const first = positions.length/3;
+      indices.push(first,first+1,first+2);
+    }
     if (elevation) {
       for (const [x, y, z] of [a, b, c]) positions.push(x, y + elevation(x, z), z);
     } else positions.push(...a, ...b, ...c);
@@ -55,6 +60,13 @@ export function batch(tile = 0, elevation, horizontalTexture = false) {
   return {
     tri,
     quad(a, b, c, d, color) {
+      if (indices && !elevation && !tile) {
+        const first = positions.length/3;
+        indices.push(first,first+1,first+2,first,first+2,first+3);
+        positions.push(...a,...b,...c,...d);
+        for (let i=0;i<4;i++) colors.push(color.r,color.g,color.b);
+        return;
+      }
       tri(a, b, c, color);
       tri(a, c, d, color);
     },
@@ -64,6 +76,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false) {
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       if (tile) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (indices) geometry.setIndex(indices);
       geometry.computeVertexNormals();
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = shadow;

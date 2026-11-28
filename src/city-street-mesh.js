@@ -3,6 +3,7 @@ import {drapePolygon} from './terrain-paint.js';
 import {batch} from './city.js';
 import {panelLayer} from './architecture.js';
 import {streetFrame,stopAmenities} from './street-fixtures.js';
+import {addRealmBarriers} from './public-realm-mesh.js';
 
 const palette = Object.fromEntries(Object.entries({
   paint:'#e5dfc9',metal:'#646e70',roof:'#454f52',red:'#b53732',blue:'#245881',
@@ -133,14 +134,16 @@ function addFeature(cell, feature, height, step) {
 }
 
 const cellSize = 192;
-export function addStreetMeshes(group,features,height,materials,step) {
+export function addStreetMeshes(group,features,height,materials,step,barriers = []) {
   const cells = new Map();
-  for (const feature of features) {
-    const i=Math.floor(feature[1]/cellSize), j=Math.floor(feature[2]/cellSize);
+  function cellAt(x,z) {
+    const i=Math.floor(x/cellSize), j=Math.floor(z/cellSize);
     const key=i+','+j;
-    if (!cells.has(key)) cells.set(key,{body:batch(),signs:panelLayer(),center:[(i+.5)*cellSize,(j+.5)*cellSize]});
-    addFeature(cells.get(key),feature,height,step);
+    if (!cells.has(key)) cells.set(key,{body:batch(0,undefined,false,barriers.length>0),signs:panelLayer(),center:[(i+.5)*cellSize,(j+.5)*cellSize]});
+    return cells.get(key);
   }
+  for (const feature of features) addFeature(cellAt(feature[1],feature[2]),feature,height,step);
+  addRealmBarriers(cellAt,barriers,height);
   for (const cell of cells.values()) {
     const start=group.children.length;
     cell.body.addTo(group,materials.details);
