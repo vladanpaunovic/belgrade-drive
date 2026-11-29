@@ -2,7 +2,7 @@ export function spatialIndex(size) {
   const columns = new Map();
   const empty = [];
   return {
-    insert(item, points, margin = 0) {
+    insert(item, points, margin = 0, keepBounds = false) {
       let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
       for (const [x,z] of points) {
         left = Math.min(left,x);
@@ -24,6 +24,7 @@ export function spatialIndex(size) {
           else column.set(j,[item]);
         }
       }
+      if (keepBounds) return [left,right,top,bottom];
     },
     at(x,z) {
       return columns.get(Math.floor(x/size))?.get(Math.floor(z/size)) ?? empty;

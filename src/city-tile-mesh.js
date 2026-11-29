@@ -8,7 +8,8 @@ import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
 import { roadSurface } from './road-surface.js';
-import { facadeBatch, facadeLayout, facadeMaterial, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
+import { facadeBatch, facadeLayout, facadeMaterial, facadeNeighbor, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
+import { residentialWallFinish, residentialWallLayout } from './residential-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
 import { barrierSegments } from './realm-barriers.js';
 import zemunFrontages from './zemun-frontages.json' with {type:'json'};
@@ -26,6 +27,7 @@ const { lerp } = THREE.MathUtils;
 const stockCrownWidths = [226,322];
 const color = hex => new THREE.Color(hex);
 const wallColors = ['#ded7c6', '#d2c6b7', '#dfc5af', '#cbd0cd', '#ccc9bb', '#d7bba3', '#e0dbcd'].map(color);
+const clayTints = ['#fff4e3','#f3d9c3','#e5d4ca'].map(color);
 const roofColors = ['#c47d5b', '#bc785d', '#a27a64', '#827873', '#ac684b'].map(color);
 const grassColors = ['#9aa783', '#a0ab86', '#8fa77e'].map(color);
 const forest = color('#849b7c');
@@ -242,6 +244,15 @@ function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, build
   }
 }
 
+function wallFacesNeighbor(buildings,a,b,normal,gap) {
+  const dx = b[0]-a[0], dz = b[1]-a[1];
+  const length = Math.hypot(dx,dz);
+  if (length < .25) return true;
+  const x = (a[0]+b[0])/2 - dz/length*normal*gap;
+  const z = (a[1]+b[1])/2 + dx/length*normal*gap;
+  return facadeNeighbor(buildings,x,z,true);
+}
+
 export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,storefronts,massing = []}, height, materials, hasLandmark) {
   const wall = batch(5.5);
   const roof = batch(3, undefined, true);
@@ -314,7 +325,8 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
     if (survey?.levels && (!survey.panorama || observedHeight !== undefined)) profile.levels = survey.levels;
     else if (houseFloors) profile.levels = houseFloors;
     else if (cottage || (lowRise && unmeasured && seed % 4 === 0)) profile.levels = cottage ? 1 : 2;
-    const eaves = (Math.max(...heights) + bottom) / 2 + wallHeight - (form & 64 ? roofRise : 0);
+    const elevationHeight = wallHeight - (form & 64 ? roofRise : 0);
+    const eaves = (Math.max(...heights) + bottom) / 2 + elevationHeight;
     const apex = eaves + roofRise;
     const tiles = survey?.roofColor && (!survey.panorama || !finish?.[1]) ? color(survey.roofColor) :
       finish?.[1] ? color(finish[1]) : pitched ? townStreet && lowRise ? color(townTiles[townStreet][seed%4]) :
@@ -323,8 +335,27 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
     const localShop = (a,b)=>profile.zemun && zemunShopEdges(a,b);
     const commercial = use === 3 || profile.zemun && ring.some((a,i)=>localShop(a,ring[(i+1)%ring.length]));
     const fitted = commercial && shops && ring.some((a,i)=>shops(a,ring[(i+1)%ring.length]));
-    const primary = pannonian || commercial && !fitted && !survey ?
-      primaryStreetWall(ring,normal,roadIndex,buildingIndex,pannonian ? 25 : 13,commercial ? localShop : undefined) : -1;
+    const traditional = profile.zemun || pannonian || townStreet === 'obrenovac';
+    const residential = !survey && !commercial && !landmark &&
+      residentialWallFinish(profile,use,area,elevationHeight,style,finish?.[0],traditional,seed);
+    if (residential) {
+      profile.levels = Math.min(profile.levels,Math.floor(elevationHeight/2.55));
+      if (residential === 9 && !finish?.[0]) profile.tint = clayTints[(seed >>> 20)%clayTints.length];
+    }
+    const primary = residential || pannonian || commercial && !fitted && !survey ?
+      primaryStreetWall(ring,normal,roadIndex,buildingIndex,residential || pannonian ? 25 : 13,
+        commercial ? localShop : undefined,Boolean(residential)) : -1;
+    const span = i => {
+      const a = ring[i], b = ring[(i+1)%ring.length];
+      return Math.hypot(b[0]-a[0],b[1]-a[1]);
+    };
+    const shortEnd = i => simpleRoof && span(i) < .72 * span((i+1)%4);
+    let residentialEntry = primary;
+    if (residential && primary >= 0 && profile.levels <= 2 && use !== 2 && shortEnd(primary) &&
+        (seed >>> 9) % 4 < (traditional ? 3 : 1)) {
+      const adjacent = (primary + ((seed >>> 15) % 2 ? 1 : 3)) % 4;
+      if (!wallFacesNeighbor(buildingIndex,ring[adjacent],ring[(adjacent+1)%4],normal,1.45)) residentialEntry = adjacent;
+    }
     let hasRelief = false;
 
     for (let i = 0; i < ring.length; i++) {
@@ -413,9 +444,10 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
       const phase = (seed + i*5)%17;
       // Narrow gables often address the street with windows and open from the yard.
       const yardEntry = pannonian && narrow && length === Math.min(...sides) && (seed>>>9)%3 !== 0;
-      const layout = facadeLayout(length,profile.family,phase,street && !yardEntry,commercial ? 3 : use);
       const gradeA = heights[i], gradeB = heights[(i+1)%ring.length];
       const shop = shops?.(a,b);
+      const layout = (!residential || shop) &&
+        facadeLayout(length,profile.family,phase,street && !yardEntry,commercial ? 3 : use);
       if (shop && layout.family < 7 && layout.bays < 32 && eaves - Math.max(gradeA,gradeB) >= 2.4) {
         const [fraction,kind] = shop;
         const bay = Math.min(layout.bays-1,Math.floor(fraction*layout.bays));
@@ -436,14 +468,38 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
       const slabFront = profile.family === 3 && length >= (profile.estateBlock ? 15 : 18);
       const oldStreet = profile.zemun && profile.family === 1 || profile.period || townStreet === 'obrenovac' && lowRise;
       const estateFront = slabFront && profile.estateBlock;
+      const houseEntry = residential && i === residentialEntry;
       const eligible = street && (!hasRelief || estateFront) && length >= 4.5 &&
         Math.abs(gradeA-gradeB) < (estateFront ? 2.6 : .85) &&
-        (lowRise || oldStreet || commercial || slabFront);
+        (residential ? houseEntry : lowRise || oldStreet || commercial || slabFront);
       const span = slabFront ? estateFront ? 84 : 352 : reliefSpan;
       const direction = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : 2 * Math.sign(dz);
       const reliefKey = eligible &&
         `${Math.floor((a[0]+b[0])/span)},${Math.floor((a[1]+b[1])/span)},${estateFront ? 4+direction : Number(slabFront)}`;
       const decorate = mappedShop || eligible && !reliefCells.has(reliefKey);
+      if (residential) {
+        const house = residentialWallLayout(length,{
+          primary:houseEntry,street,gable:shortEnd(i),blocked:!houseEntry && length >= 2.7 &&
+            wallFacesNeighbor(buildingIndex,a,b,normal,1),
+          traditional,levels:profile.levels,use,seed,edge:i,finish:residential,
+        });
+        const recessed = decorate && house.porch && {...house.porch,depth:.34};
+        facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,house,house.phase,signedArea>0,recessed);
+        if (decorate) {
+          reliefCells.add(reliefKey);
+          hasRelief = true;
+          const {balcony} = house;
+          if (balcony) {
+            const floorY = u => lerp(lerp(gradeA,gradeB,u),eaves,balcony.low/profile.levels);
+            const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,
+              floorY(u)+y,a[1]+dz*u+dx/length*lift*normal];
+            if (Math.min(floorY(balcony.left),floorY(balcony.right)) - Math.max(gradeA,gradeB) > 2.7) {
+              boxRelief(trim,front,balcony.left,balcony.right,-.13,0,0,.58,stoneSill);
+            }
+          }
+        }
+        continue;
+      }
       let recess;
       const loggia = decorate && slabFront ? loggiaBay(layout.bays,phase) : -1;
       const entrance = commercial && i === primary && layout.bays <= 32 && eaves - Math.max(gradeA,gradeB) >= 2.4 ?
@@ -508,15 +564,22 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
 
     if (simpleRoof) {
       const vertices = ring.map(([x,z]) => [x,eaves,z]);
-      const edge = (i, j) => Math.hypot(ring[i][0]-ring[j][0], ring[i][1]-ring[j][1]);
-      const first = edge(0,1) > edge(1,2) ? 0 : 1;
+      const first = span(0) > span(1) ? 0 : 1;
       const [a,b,c,d] = Array.from({length:4}, (_,i) => vertices[(i+first)%4]);
+      const gable = (...points) => {
+        if (residential) {
+          const [a,b] = points;
+          facades.cap(points,profile,Math.hypot(b[0]-a[0],b[2]-a[2]),elevationHeight/profile.levels,
+            residential,signedArea>0);
+        } else if (points.length === 3) wall.tri(...points,shade);
+        else wall.quad(...points,shade);
+      };
       if (shape === 5) {
         const highC = [c[0],apex,c[2]], highD = [d[0],apex,d[2]];
         roof.quad(a,b,highC,highD,tiles);
-        wall.tri(b,c,highC,shade);
-        wall.tri(d,a,highD,shade);
-        wall.quad(c,d,highD,highC,shade);
+        gable(b,c,highC);
+        gable(d,a,highD);
+        gable(c,d,highD,highC);
       } else {
         const center = (a,b) => [lerp(a[0],b[0],.5),apex,lerp(a[2],b[2],.5)];
         const west = center(a,d), east = center(b,c);
@@ -529,10 +592,13 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
           const right = shape === 2 ? ridge(east,west) : east;
           roof.quad(a,b,right,left,tiles);
           roof.quad(c,d,left,right,tiles);
-          const ends = shape === 2 ? roof : wall;
-          const cap = shape === 2 ? tiles : shade;
-          ends.tri(d,a,left,cap);
-          ends.tri(b,c,right,cap);
+          if (shape === 2) {
+            roof.tri(d,a,left,tiles);
+            roof.tri(b,c,right,tiles);
+          } else {
+            gable(d,a,left);
+            gable(b,c,right);
+          }
         }
       }
     } else if (compoundRoof) {

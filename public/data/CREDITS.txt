@@ -88,6 +88,12 @@ CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
 Additional facade textures are generated for the game.
+Ordinary residential elevations use modeled window groupings, entrances, plaster,
+brick, porches and balconies. Design references include BrackoNe's credited
+Panoramax street photographs of Borča, Surčin and Grocka (CC BY-SA 4.0) and
+the Pećinci municipal inventory of the Ogar farmhouse. The modeled elevations
+use original artwork and depict plausible types. Individual openings and
+unmapped finishes are inferred. See reports/residential-facades.md for sources.
 Loading screen artwork was generated for Belgrade Drive.
 The Dorćol family photograph in A Photo for Žika is a fictional image generated for Belgrade Drive.
 Paving, roof and vegetation materials and the HDRI and sky are from Poly Haven (CC0).

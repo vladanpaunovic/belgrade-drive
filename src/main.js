@@ -160,7 +160,7 @@ function loadMaterials(renderer, scene, onProgress) {
     setts: 'sett-paving.jpg', settsNormal: 'sett-paving-normal.jpg',
     stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.webp', grass: 'grass.jpg',
     gravel: 'roadside-gravel.webp',
-    heritage: 'heritage-facades.webp', modern: 'modern-facades.webp', cityFacade: 'city-facades.webp',
+    heritage: 'heritage-facades.webp', modern: 'modern-facades.webp', cityFacade: 'city-facades.webp?v=2',
     museum: 'landmarks/museum.webp', theatre: 'landmarks/theatre.webp', rectorate: 'landmarks/rectorate.webp',
     museumVasina: 'landmarks/museum-vasina.jpg', mural: 'landmarks/zmaj-jovina-mural.jpg',
     photographed: 'landmarks/stari-grad-frontages.webp',

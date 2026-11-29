@@ -3,6 +3,7 @@
 # dependencies = ["pillow==13.0.0"]
 # ///
 """Bake original window, entrance and cladding patterns for the streamed city."""
+from math import cos, sin, tau
 from pathlib import Path
 from random import Random
 
@@ -243,14 +244,109 @@ def facade(family, row):
         if family == 1 and row in (3,7):
             source = (587,234,632,291) if row == 3 else (556,227,598,291)
             image.paste(architectural_crop(HERITAGE, source, (62,196)), (160,55))
+    return padded(image, SIZE, ROW)
+
+
+def padded(image, width, height):
     # Repeat the edge pixels into the gutter so sampled mips stay inside the tile.
-    inner = image.resize((SIZE-2*PAD,ROW-2*PAD),Image.Resampling.LANCZOS)
-    image = Image.new('RGB',(SIZE,ROW))
-    for y in range(ROW):
+    inner = image.resize((width-2*PAD,height-2*PAD),Image.Resampling.LANCZOS)
+    image = Image.new('RGB',(width,height))
+    for y in range(height):
         source = min(inner.height-1,max(0,y-PAD))
-        for x in range(SIZE):
+        for x in range(width):
             image.putpixel((x,y),inner.getpixel((min(inner.width-1,max(0,x-PAD)),source)))
     return image
+
+
+def house_swatch(art):
+    """Original artwork based on the plaster, brick and openings in the credited surveys."""
+    rng = Random(985 + art)
+    if art < 2:
+        image = Image.new('RGB', (SIZE,SIZE))
+        if art == 0:
+            grain = PLASTER.crop((16,28,144,156))
+            tile = Image.new('L', (SIZE,SIZE))
+            for x, y, flip_x, flip_y in [(0,0,False,False),(128,0,True,False),
+                                          (0,128,False,True),(128,128,True,True)]:
+                keep = ImageOps.mirror(grain) if flip_x else grain
+                tile.paste(ImageOps.flip(keep) if flip_y else keep,(x,y))
+            image.putdata([tone((229,226,216),.94 + .10*g/255 +
+                .027*sin(tau*(i%SIZE)/SIZE)*cos(tau*(i//SIZE)/SIZE))
+                for i,g in enumerate(tile.get_flattened_data())])
+        else:
+            d = ImageDraw.Draw(image)
+            for row in range(16):
+                y = row*16
+                for col in range(12):
+                    x = col*SIZE//12 + (row%2)*10
+                    next_x = (col+1)*SIZE//12 + (row%2)*10
+                    clay = tone((183,120,86),rng.uniform(.87,1.16))
+                    for shift in (0,-SIZE):
+                        d.rectangle((x+shift,y,next_x-1+shift,y+15), fill=(153,125,104))
+                        d.rectangle((x+1+shift,y+1,next_x-2+shift,y+13),fill=clay)
+                        d.line((x+2+shift,y+2,next_x-2+shift,y+2),fill=tone(clay,1.13))
+            image.putdata([tone(rgb,rng.uniform(.96,1.04)) for rgb in image.get_flattened_data()])
+        return padded(image,128,128)
+
+    surrounds = {
+        2:(172,158,137), 3:(199,195,183), 4:(163,158,143),
+        5:(145,125,102), 6:(108,98,84), 7:(143,132,116),
+    }
+    image = Image.new('RGB',(SIZE,SIZE),surrounds[art])
+    d = ImageDraw.Draw(image)
+
+    def rect(l,t,r,b,color):
+        d.rectangle((l,t,r,b),fill=color)
+
+    def glazing(l,t,r,b,panes,frame,blind=0):
+        rect(l-5,t-6,r+5,b+5,(58,55,47))
+        rect(l,t,r,b,frame)
+        for i in range(panes):
+            x = l + round(i*(r-l)/panes)+7
+            end = l + round((i+1)*(r-l)/panes)-7
+            glass = rng.choice([(58,72,75),(66,76,80),(86,94,91),(73,85,91)])
+            rect(x,t+9,end,b-7,glass)
+            d.polygon([(x,t+9),(end,t+9),(end,t+18),(x,t+(b-t)//2)],fill=tone(glass,1.35))
+            if blind and i != panes-1:
+                rect(x,t+9,end,t+blind,(178,175,161))
+                for y in range(t+15,t+blind,8):
+                    rect(x,y,end,y+1,(151,150,140))
+
+    if art <= 4:
+        frame = (220,219,202) if art == 3 else (168,150,118) if art == 2 else (212,206,186)
+        rect(0,0,255,13,tone(surrounds[art],.78))
+        glazing(16,18,239,228,3 if art == 3 else 2 if art == 2 else 1,frame,88 if art == 3 else 0)
+        if art == 2:
+            rect(21,85,234,89,frame)
+        rect(4,233,251,248,(204,196,176))
+        rect(4,249,251,255,(114,108,96))
+    elif art == 5:
+        rect(16,9,239,249,(86,72,58))
+        rect(32,18,223,249,(120,85,64))
+        glazing(55,35,201,105,1,(159,133,106))
+        for y in (124,183):
+            rect(57,y,198,y+48,(92,64,49))
+            rect(63,y+5,192,y+43,(126,92,68))
+        rect(183,151,210,155,(191,175,145))
+        rect(7,246,247,255,(159,152,133))
+    else:
+        rect(9,10,246,247,(60,54,48))
+        rect(26,29,231,242,(95,83,69))
+        d.polygon([(9,10),(247,10),(221,38),(32,51)],fill=(43,41,37))
+        if art == 6:
+            glazing(107,39,216,246,1,(179,166,145),102)
+            rect(115,159,207,247,(128,114,97))
+            rect(120,167,136,171,(193,181,152))
+            rect(30,84,77,157,(73,70,61))
+            rect(7,244,246,255,(145,137,117))
+        else:
+            glazing(32,37,218,235,2,(189,181,160))
+            for x in range(19,242,21):
+                rect(x,157,x+4,244,(164,164,151))
+            rect(12,153,243,161,(186,183,171))
+            rect(9,240,246,255,(181,174,157))
+    image.putdata([tone(rgb,rng.uniform(.965,1.035)) for rgb in image.get_flattened_data()])
+    return padded(image,128,128)
 
 
 def mapped_shop(kind):
@@ -304,4 +400,7 @@ atlas = Image.new('RGB',(SIZE*8,ROW*8))
 for family in range(8):
     for row in range(8 if family in (0,1,2,3,4,7) else 6):
         atlas.paste(facade(family,row),(family*SIZE,row*ROW))
+# The bottom two rows of the office and service columns were unused by the renderer.
+for art in range(8):
+    atlas.paste(house_swatch(art),(SIZE*5+art%4*128,ROW*6+art//4*128))
 atlas.save(ROOT/'public/textures/city-facades.webp',quality=91,method=6)

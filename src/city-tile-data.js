@@ -95,7 +95,11 @@ export function readTileGeometry(raw, key, size, step) {
     }
   }
   const buildingIndex = spatialIndex(48);
-  for (const {ring} of buildings) buildingIndex.insert(polygonCollider(ring),ring,5);
+  for (const {ring} of buildings) {
+    const collider = polygonCollider(ring);
+    const bounds = buildingIndex.insert(collider,ring,5,true);
+    collider.bounds = bounds;
+  }
   for (const {shape,outer,collider} of massingGround(raw)) {
     buildingIndex.insert(collider,outer,5);
     massingFootprints.push(shape);

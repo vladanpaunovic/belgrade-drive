@@ -14,6 +14,7 @@ import corridorStreets from '../src/corridor-streets.json' with {type:'json'};
 import storefronts from '../src/mapped-storefronts.json' with {type:'json'};
 import crossSections from '../src/street-cross-sections.json' with {type:'json'};
 import { facadeBatch } from '../src/streamed-facades.js';
+import { residentialWallFinish, residentialWallLayout } from '../src/residential-facades.js';
 import {createCityCollision} from '../server/multiplayer/map.js';
 import {streamedBuildings} from '../src/building-massing.js';
 
@@ -272,5 +273,54 @@ test('streamed openings use the wall UVs and extend inward on either winding', (
       assert.ok(Math.abs(position.getX(i)/5-uv.getX(i))<.00001);
       assert.ok(Math.abs(position.getY(i)/3-uv.getY(i))<.00001);
     }
+  }
+});
+
+test('ordinary elevations fit openings to the full wall and preserve designated material paths', () => {
+  const profile = {levels:2,family:0};
+  const brick = residentialWallFinish(profile,1,105,6,2,'#ab7964',false,0);
+  assert.equal(brick,9);
+  for (const mapped of ['#a5bfca','#b7af9d','#a78768']) {
+    assert.equal(residentialWallFinish(profile,1,105,6,2,mapped,false,0),undefined);
+  }
+  const options = {primary:true,street:true,gable:false,blocked:false,traditional:false,
+    levels:2,use:1,seed:2 << 18,edge:0,finish:brick};
+  const left = residentialWallLayout(11,options);
+  const right = residentialWallLayout(11,{...options,edge:1});
+  assert.equal(left.bays,1);
+  assert.equal(left.frontage,44);
+  assert.equal(right.phase-left.phase,32);
+  assert.ok(Math.abs((left.porch.right-left.porch.left)*11-2.32)<1e-8);
+  assert.ok(Math.abs(right.porch.left+left.porch.right-1)<1e-8);
+  assert.ok(left.balcony.low > 1 && left.balcony.high < 2);
+  assert.equal(residentialWallLayout(11,{...options,levels:1}).balcony,undefined);
+  assert.equal(residentialWallLayout(11,{...options,primary:false,street:false,blocked:true}).phase,0);
+  assert.notEqual(residentialWallLayout(5,options).phase,left.phase);
+});
+
+test('modeled residential compositions reach the comparison roads and independent suburbs', () => {
+  const materials = Object.fromEntries(['walls','roofs','details','cityFacade','borcaPanorama'].map(name=>
+    [name,new THREE.MeshBasicMaterial()]));
+  const sites = [
+    ['-1_-4',-386.99,-5739.64], ['-1_-5',-231.166956,-6936.092541],
+    ['-13_-3',-19701.493687,-3964.199295], ['5_4',8261.480441,6610.989256],
+  ];
+  for (const [key,x,z] of sites) {
+    const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
+    const tile = readTile(raw,key,1536,48);
+    tile.buildings = tile.buildings.filter(({ring:[a]})=>Math.hypot(a[0]-x,a[1]-z)<130);
+    const group = new THREE.Group();
+    buildingMeshes(group,tile,tile.height,materials,()=>false);
+    const {position,facadeStyle} = group.children.find(mesh=>mesh.material===materials.cityFacade).geometry.attributes;
+    const finishes = new Set(), layouts = new Set();
+    for (let i=0;i<facadeStyle.count;i++) {
+      if (Math.hypot(position.getX(i)-x,position.getZ(i)-z)>85 || facadeStyle.getX(i)<8) continue;
+      const layout = facadeStyle.getY(i)%32;
+      if (!layout) continue;
+      finishes.add(facadeStyle.getX(i));
+      layouts.add(layout);
+    }
+    assert.ok(finishes.size>=2,key);
+    assert.ok(layouts.size>=8,key);
   }
 });

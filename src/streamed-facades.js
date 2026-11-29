@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { residentialShader } from './residential-facades.js';
 
 const houses = 0, oldTown = 1, interwar = 2, slabs = 3, infill = 4, office = 5, service = 6, blank = 7;
 const baysInMeters = [3.9, 5.2, 3.8, 4.2, 4.2, 5.6, 6.5, 5.5];
@@ -84,19 +85,24 @@ export function facadeMaterial(map) {
         vFacadeStyle = facadeStyle;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vFacadeStyle;`)
+        varying vec3 vFacadeStyle;
+        ${residentialShader}`)
       .replace('#include <map_fragment>', `
         #ifdef USE_MAP
         float family = floor(vFacadeStyle.x + .5);
         float style = floor(vFacadeStyle.y + .5);
-        float phase = mod(style,32.0);
         float frontage = floor(vFacadeStyle.z + .5);
+        float displayGlass = 0.0;
+        vec2 facadeUV = vMapUv;
+        // Evaluate gradients before selecting a layout or wrapping an atlas cell.
+        vec2 dx = dFdx(facadeUV), dy = dFdy(facadeUV);
+        if (family >= 8.0) {
+          diffuseColor.rgb = houseColor(map,facadeUV,dx,dy,family,style,frontage,diffuseColor.rgb);
+        } else {
+        float phase = mod(style,32.0);
         float shop = floor(frontage / 32.0);
         bool commercial = frontage == 1.0 || shop == 7.0 || (style >= 32.0 && shop > 0.0);
-        vec2 facadeUV = vMapUv;
         vec2 scale = vec2(240.0,112.0) / vec2(2048.0,1024.0);
-        // Evaluate gradients before wrapping and fade before a mip can span atlas cells.
-        vec2 dx = dFdx(facadeUV), dy = dFdy(facadeUV);
         vec2 footprint = abs(dx) + abs(dy);
         float bay = floor(facadeUV.x);
         float storey = floor(facadeUV.y);
@@ -135,8 +141,9 @@ export function facadeMaterial(map) {
         if (mappedDisplay) diffuseColor.rgb = mix(diffuseColor.rgb,vec3(1.),.45);
         diffuseColor.rgb *= mix(facadeColor * patina,distant,minified) * ground;
         bool plainDisplay = commercial && row == 4.0 && storey == 0.0;
-        float displayGlass = float((fittedBay || plainDisplay) &&
+        displayGlass = float((fittedBay || plainDisplay) &&
           fraction.x > .064 && fraction.x < .942 && fraction.y > .15 && fraction.y < .61);
+        }
         #endif
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -160,8 +167,18 @@ export function streetFront(roads, x, z, nx, nz, setback = 13) {
   });
 }
 
+export function facadeNeighbor(buildings,x,z,footprintsOnly = false) {
+  return buildings.at(x,z).some(shape => {
+    // Parking and street fixtures exist in the collision view and must not change a house plan.
+    if (footprintsOnly && shape.kind !== 'building') return false;
+    const bounds = shape.bounds;
+    if (bounds && (x < bounds[0]-.25 || x > bounds[1]+.25 || z < bounds[2]-.25 || z > bounds[3]+.25)) return false;
+    return shape.distance(x,z)<.25;
+  });
+}
+
 // Choose one accessible elevation. Side walls and walls facing a neighbor stay unsigned.
-export function primaryStreetWall(ring, normal, roads, buildings, setback, authored) {
+export function primaryStreetWall(ring, normal, roads, buildings, setback, authored, footprintsOnly) {
   let selected = -1, best = -Infinity;
   for (let i=0;i<ring.length;i++) {
     const a = ring[i], b = ring[(i+1)%ring.length];
@@ -169,23 +186,25 @@ export function primaryStreetWall(ring, normal, roads, buildings, setback, autho
     if (length < 3.8) continue;
     const nx = -dz/length*normal, nz = dx/length*normal;
     const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
-    const probeX = x+nx*1.25, probeZ = z+nz*1.25;
-    if (buildings.at(probeX,probeZ).some(other=>other.distance(probeX,probeZ)<.25)) continue;
-    if (authored?.(a,b)) return i;
-    for (const road of roads.at(x,z)) {
+    const fitted = authored?.(a,b);
+    let score = best;
+    if (!fitted) for (const road of roads.at(x,z)) {
       if (road.mode === 2 || road.startY != null || road.layer) continue;
+      const alignment = Math.abs(road.dx*dx+road.dz*dz)/length;
+      if (alignment < .67) continue;
       const t = THREE.MathUtils.clamp((x-road.a[0])*road.dx+(z-road.a[1])*road.dz,0,road.length);
       const ox = road.a[0]+road.dx*t-x, oz = road.a[1]+road.dz*t-z;
-      const gap = Math.hypot(ox,oz);
-      const facing = (ox*nx+oz*nz)/gap;
-      const alignment = Math.abs(road.dx*dx+road.dz*dz)/length;
-      if (gap < .25 || facing < .65 || alignment < .67 || gap > road.width/2+setback) continue;
-      const score = Math.min(length,18)*.38 - gap + alignment*3 + (road.mode === 0 ? 9 : 0);
-      if (score > best) {
-        selected = i;
-        best = score;
-      }
+      const gap = ox*ox+oz*oz;
+      const facing = ox*nx+oz*nz;
+      if (gap < .0625 || gap > (road.width/2+setback)**2 || facing < 0 || facing*facing < gap*.4225) continue;
+      score = Math.max(score,Math.min(length,18)*.38 - Math.sqrt(gap) + alignment*3 + (road.mode === 0 ? 9 : 0));
     }
+    if (!fitted && score <= best) continue;
+    const probeX = x+nx*1.25, probeZ = z+nz*1.25;
+    if (facadeNeighbor(buildings,probeX,probeZ,footprintsOnly)) continue;
+    if (fitted) return i;
+    selected = i;
+    best = score;
   }
   return selected;
 }
@@ -198,10 +217,30 @@ export function facadeLayout(length, family, phase, street, use) {
   return {bays,door,frontage,family:plain ? blank : family};
 }
 
-// The atlas supplies the full floor grid. A storefront packs its atlas row and bay into one byte.
+// Families 0–7 use the atlas floor grid and pack storefront row and bay into one byte.
+// Residential families pack a whole-wall plan, mirror flag and width into the same attribute.
 export function facadeBatch() {
   const positions = [], colors = [], uv = [], styles = [], indices = [];
   return {
+    cap(points, profile, length, floorHeight, family, reverse) {
+      const start = positions.length/3;
+      const {levels,tint} = profile;
+      const u = points.map(([x,,z]) =>
+        ((x-points[0][0])*(points[1][0]-points[0][0]) +
+         (z-points[0][2])*(points[1][2]-points[0][2])) / (length*length));
+      for (const [i,point] of points.entries()) {
+        positions.push(...point);
+        uv.push(u[i],levels + (point[1]-points[0][1])/floorHeight);
+        colors.push(tint.r,tint.g,tint.b);
+        styles.push(family,0,Math.min(255,Math.round(length*4)));
+      }
+      if (reverse) indices.push(start,start+2,start+1);
+      else indices.push(start,start+1,start+2);
+      if (points.length === 4) {
+        if (reverse) indices.push(start,start+3,start+2);
+        else indices.push(start,start+2,start+3);
+      }
+    },
     add(a,b,bottom,top,gradeA,gradeB,profile,layout,phase,reverse,recess) {
       const {tint,levels} = profile;
       const {family,bays,frontage} = layout;
