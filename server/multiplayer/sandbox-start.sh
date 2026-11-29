@@ -1,6 +1,5 @@
 # Invoked inside the VM with a process-wide flock, including during startup.
 set -eu
-cd /vercel/sandbox
 if [ ! -f city/revision ] || [ "$(cat city/revision)" != "$CITY_REVISION" ]; then
   mkdir -p stage
   rm -rf stage/city

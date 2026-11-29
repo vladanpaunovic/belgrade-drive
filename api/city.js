@@ -28,7 +28,7 @@ async function wake() {
     const script = await readFile(new URL('../server/multiplayer/sandbox-start.sh',import.meta.url),'utf8');
     // Competing cold starts all target this VM. Only the lock holder boots and runs the city.
     await session.runCommand({cmd:'flock',args:['-n','/tmp/belgrade-city.lock','bash','-o','pipefail','-c',script],
-      detached:true,env:{
+      cwd:session.cwd,detached:true,env:{
         HOST:'0.0.0.0', PORT:String(port), CITY_REVISION:revision,
         CITY_BUNDLE:origin + '/city-server-' + revision + '.tgz',
         CITY_ORIGINS:[origin,process.env.CITY_ORIGINS,...[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL]
