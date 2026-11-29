@@ -1,12 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "VITE_CITY_WS_URL=${VITE_CITY_WS_URL:-/api/ws} npm run build",
+  "buildCommand": "VITE_SLEEPING_CITY=$VERCEL_ENV npm run build && sh scripts/package-city.sh",
   "outputDirectory": "dist",
   "functions": {
     "api/ws.js": {
       "includeFiles": "public/data/{stari-grad.json,elevation.json,transit.json,transit-fleet.json.gz,city/**}",
       "maxDuration": 300
+    },
+    "api/city.js": {
+      "maxDuration": 150,
+      "includeFiles": "server/multiplayer/sandbox-start.sh"
     }
   },
   "regions": [

@@ -13,6 +13,7 @@
     "load:city": "node scripts/soak-city.mjs"
   },
   "dependencies": {
+    "@vercel/sandbox": "5.0.0",
     "gtfs-realtime-bindings": "^3.0.0",
     "parse5": "^8.1.1",
     "three": "^0.187.0",

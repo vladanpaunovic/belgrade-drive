@@ -99,7 +99,7 @@ The instrument panel changes with the car. The Fića has the oval 120 km/h clust
 
 ### Public deployment
 
-- Vercel runs the game and the experimental shared city at `/api/ws` in Frankfurt. A connection can last up to five minutes. A reconnect can land on a new instance, where players may need to rejoin and create new invitations. The 100-player test covers the standalone server. [Vercel WebSocket limits](https://vercel.com/docs/functions/websockets#handle-disconnections-and-reconnects)
+- Production asks `POST /api/city` to wake one named Frankfurt Vercel Sandbox (1 vCPU, 2 GB). All public joins, invites and reconnects use its WebSocket. The city renews a three-minute lease while occupied. When empty, the VM stops, retaining its installed game files. The next visit starts a fresh city. Vercel previews and local development use their own city. [Sandbox session limits](https://vercel.com/docs/sandbox/pricing#runtime-limits)
 - Nearby players appear on the street and as purple dots on the minimap. Press **G** to look at a nearby player.
 - [Render blueprint](deploy/render.yaml) defines one persistent Node web service in Frankfurt. The Starter instance is paid. Obtain approval before applying it. Use `deploy/render.yaml` as the Blueprint path. Set `CITY_ORIGINS` to the comma-separated public frontend origins. The server listens on Render’s `PORT` and exposes `/health`. Keep one instance for the single in-memory city.
 - To use a separate city host, set `VITE_CITY_WS_URL` to its WebSocket URL and `CITY_FEED_ORIGIN` to its HTTPS origin in the Vercel project. Transit credentials belong on the city server.

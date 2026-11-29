@@ -54,7 +54,21 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     }
     wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
   });
+  let renewing = false, lastRenewal = -Infinity;
+  async function keepAwake() {
+    if (!env.CITY_LEASE_URL || !wss.clients.size || renewing || clock()-lastRenewal<45_000) return;
+    renewing = true;
+    try {
+      const result = await fetch(env.CITY_LEASE_URL,{ method:'POST', signal:AbortSignal.timeout(10_000),
+        headers:{ 'X-City-Session':env.CITY_SESSION, Authorization:'Bearer '+env.CITY_LEASE_KEY } });
+      if (!result.ok) throw new Error('HTTP '+result.status);
+      lastRenewal = clock();
+    } catch (error) {
+      console.warn('City lease renewal failed',error.message);
+    } finally { renewing = false; }
+  }
   wss.on('connection',ws=>{
+    void keepAwake();
     if(trafficEnabled!==false && wss.clients.size===1) void refreshRoadworks();
     let windowStart=Date.now();
     let messages=0;
@@ -75,6 +89,7 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     ws.on('close',()=>{clearTimeout(hello);city.close(ws);});
   });
   const heartbeat=setInterval(()=>{
+    void keepAwake();
     if(trafficEnabled!==false && wss.clients.size) void refreshRoadworks();
     for (const ws of wss.clients) {
       if (!ws.alive) ws.terminate();

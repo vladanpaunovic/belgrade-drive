@@ -32,7 +32,12 @@ export function selectedGarageModel(profile) {
   return garage.includes(preferred) ? preferred : profile.carModel;
 }
 
-function endpoint() {
+async function endpoint() {
+  if (import.meta.env.VITE_SLEEPING_CITY === 'production') {
+    const res = await fetch('/api/city',{method:'POST',signal:AbortSignal.timeout(110_000)});
+    if (!res.ok) throw new Error('City unavailable');
+    return (await res.json()).url;
+  }
   const configured = import.meta.env.VITE_CITY_WS_URL;
   if (configured) return configured;
   const path = import.meta.env.DEV ? '/city-ws' : '/api/ws';
@@ -325,7 +330,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     inviteOffline=false;
   }
 
-  function connect(hello) {
+  async function connect(hello) {
     clearTimeout(retry);
     lastHello=hello;
     connecting=true;
@@ -339,8 +344,11 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     socket?.close();
     let ws;
     try {
-      ws=new WebSocket(endpoint());
+      const url=await endpoint();
+      if (epoch!==attempt) return;
+      ws=new WebSocket(url);
     } catch {
+      if (epoch!==attempt) return;
       disconnected();
       return;
     }
@@ -450,7 +458,12 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
           notice(message.message);
           return;
         }
-        // A reconnect can hit another instance while the original room still has the seat.
+        if (message.code==='session' && hello.resume && import.meta.env.VITE_SLEEPING_CITY === 'production') {
+          resetSession();
+          void connect(joinHello());
+          return;
+        }
+        // A preview reconnect can hit another instance while the original room still has the seat.
         if (message.code==='session' && hello.resume && retries<4) {
           disconnected();
           ws.close();
@@ -489,14 +502,14 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     clearRemoteHorns();
     connecting=loading=online=false;
     retryable=true;
-    report(joined ? 'Connection lost. Reconnecting automatically…' : 'Could not reach Belgrade. Try again to enter the city.');
+    report(joined ? 'Connection lost. Reconnecting automatically…' : (import.meta.env.VITE_SLEEPING_CITY === 'production' ? 'Waiting for the shared city. Retrying automatically…' : 'Could not reach Belgrade. Try again to enter the city.'));
     renderStatus();
     showDialog();
     retryButton.focus();
     const resume=session || lastHello?.resume;
-    if (resume) {
+    if (resume || import.meta.env.VITE_SLEEPING_CITY === 'production') {
       const wait=Math.min(6000,400*2**retries++);
-      retry=setTimeout(()=>connect(resumeHello(resume)),wait);
+      retry=setTimeout(()=>connect(resume ? resumeHello(resume) : lastHello),wait);
     }
   }
 
