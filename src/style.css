@@ -200,7 +200,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   font: bold 13px var(--mono);
   pointer-events: none;
 }
-.combat-result[hidden], .combat-result:not([hidden]) + #main-objective { display: none; }
+.combat-result[hidden], .combat-result:not([hidden]) + #main-objective, .in-combat #main-objective { display: none; }
 .combat-result[data-kind="block"] { color: #acf0e3; }
 .combat-result[data-kind="miss"] { color: #e1e6ec; }
 .combat-result[data-kind="hurt"] { color: #ffb5a7; }
@@ -661,6 +661,7 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 
 /* Keep the middle of the chase view clear of the map and dashboard. */
 @media (pointer: coarse) and (max-width: 540px) and (orientation: portrait) {
+  .in-combat .minimap > :is(.city-services, #map) { display: none; }
   .lower-hud .minimap {
     position: fixed;
     top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--phone-launch-height) + 6px);

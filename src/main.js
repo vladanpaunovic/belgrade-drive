@@ -844,7 +844,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (skyTrack) setSkyTrack();
   }, worldPaused, cancelHorn);
   const toggleFullscreen = setupFullscreen({
-    game: document.getElementById('game'), button: ui.fullscreen, label: ui['fullscreen-label'],
+    game: ui.game, button: ui.fullscreen, label: ui['fullscreen-label'],
     feedback: ui['fullscreen-feedback'], openTab: ui['fullscreen-tab'],
     onChange() {
       clear();
@@ -1006,8 +1006,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       firstDrive = false;
       playerSetup.setFirstRide(undefined);
     }
-    const guide = firstDrive && multiplayer.ready && !activity;
-    const simpleControls = guide && role === 'foot' && touch.matches && performance.now() >= opponentUntil;
+    const fighting = role === 'foot' && performance.now() < opponentUntil;
+    ui.game.classList.toggle('in-combat', fighting);
+    const guide = firstDrive && multiplayer.ready && !activity && !fighting;
+    const simpleControls = guide && role === 'foot' && touch.matches;
     if (arrivalActions.hidden === simpleControls) {
       arrivalActions.hidden = !simpleControls;
       otherTouchActions.hidden = simpleControls && arrivalActions.ariaExpanded === 'false';
@@ -1042,7 +1044,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
-    const holdNotice = idleNotice && performance.now() < opponentUntil;
+    const holdNotice = idleNotice && fighting;
     if (holdNotice) lastNotice = time;
     const noticeExpired = time - lastNotice > 4.5;
     const hideNotice = holdNotice || noticeExpired;

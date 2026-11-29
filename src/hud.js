@@ -1,7 +1,7 @@
 import { routeColor } from './navigation.js';
 
 export const ui = Object.fromEntries([
-  'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
+  'game', 'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
   'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'drive-gear', 'drive-hint', 'yugo-warnings',
   'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'flight-mode', 'flight-status', 'flight-look',
   'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup', 'orbit-sensitivity',
