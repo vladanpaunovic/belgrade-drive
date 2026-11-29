@@ -12,7 +12,7 @@ export function holdMeleePose(effect, now, kind) {
   effect.hold = { until: now + duration, at: effect.at + contact };
 }
 
-export function poseMelee(actor, effect, now, guardHeading, ground, blocked, reducedMotion) {
+export function poseMelee(actor, effect, now, guardHeading, ground, blocked, reducedMotion, speed = 0) {
   if (!effect && guardHeading === undefined) return;
   const poseTime = now < effect?.hold?.until ? effect.hold.at : now;
   const elapsed = effect ? (poseTime - effect.at) / 1000 : Infinity;
@@ -37,25 +37,29 @@ export function poseMelee(actor, effect, now, guardHeading, ground, blocked, red
   if (!effect || effect.kind === 'block') return;
   if (elapsed < 0) return;
   if (style) {
-    if (!swinging) return;
     const contact = punchWindup(style, effect.counter) / 1000;
+    // On recovery the empty hands settle at chest height before the actor relaxes.
+    const ready = smooth(elapsed, contact + .14, end) * (1 - smooth(elapsed, end + .48, end + 1.1));
+    if (!swinging && !ready) return;
+    const planted = ready * (1 - smooth(Math.abs(speed), .12, .85));
     const release = smooth(elapsed, contact - (effect.heavy ? .13 : .065), contact);
     const coil = .78 * smooth(elapsed, 0, effect.heavy ? .23 : .095) + .22 * smooth(elapsed, 0, contact);
     const load = coil * (1 - release);
     const extend = release * (1 - smooth(elapsed, contact + .025, contact + .135));
     const recovery = release * (1 - smooth(elapsed, contact + .075, end));
     const side = effect.left ? 1 : -1;
-    const weight = load + recovery;
+    const weight = Math.max(load + recovery, ready);
     const heavy = effect.heavy;
-    pedestrian.rotation.y = effect.heading;
-    pose.twist(side * (style.coil * .37 * load - .14 * extend), side * (style.coil * load - .38 * extend));
-    pose.brace(side * ((heavy ? .14 : .07) * load - .045 * extend),
-      -(heavy ? .20 : .08) * load - (heavy ? .11 : .055) * recovery,
+    if (swinging) pedestrian.rotation.y = effect.heading;
+    pose.twist(side * (style.coil * .37 * load - .14 * extend + .08 * ready),
+      side * (style.coil * load - .38 * extend + .13 * ready));
+    pose.brace(side * ((heavy ? .14 : .07) * load - .045 * extend + .025 * planted),
+      -(heavy ? .20 : .08) * load - (heavy ? .11 : .055) * recovery - .065 * planted,
       -(heavy ? .15 : .06) * load + (heavy ? .25 : .13) * extend,
-      heavy ? .24 : .17, -side * (heavy ? .25 : .16), weight);
+      heavy ? .24 : .17, -side * (heavy ? .25 : .16), Math.max(load + recovery, planted));
     pose.lean((effect.blocked ? -.23 : style.drive) * extend + .09 * (recovery - extend) - (heavy ? .32 : .12) * load);
     pose.bank(side * (style.coil * .46 * load - .14 * extend));
-    pose.nod(.15 * load + .13 * recovery);
+    pose.nod(.15 * load + .13 * recovery + .07 * ready);
     pose.reach(effect.left ? 'left' : 'right', side * (.22 + style.arc * .48 * load - .15 * extend),
       1.22 + (heavy ? .26 : .06) * load + (heavy ? .17 : .19) * extend,
       .24 - (heavy ? .50 : .21) * load + (effect.blocked ? .31 : .56) * extend, weight);

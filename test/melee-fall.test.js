@@ -169,7 +169,10 @@ test('standing melee uses distinct load, extension, brace and recovery on the sh
       const retracted = sample(swing, quickAt + 145);
       assert(retracted[hand].z < quickContact[hand].z - .29);
       assert(retracted[hand].y > idle[hand].y + .15);
-      const rested = sample(swing, punchDuration(quickStyle));
+      const ready = sample(swing, punchDuration(quickStyle));
+      assert(ready[hand].y > idle[hand].y + .15);
+      assert(ready.pelvis.y < idle.pelvis.y - .04);
+      const rested = sample(swing, punchDuration(quickStyle) + 1200);
       assert(rested[hand].distanceTo(idle[hand]) < 1e-6);
     }
     const recoil = sample({ kind: 'hit', at: 0, heading: Math.PI }, 36);

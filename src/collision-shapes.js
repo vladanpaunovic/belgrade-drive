@@ -16,6 +16,16 @@ export function segmentCollider(kind, { a, dx, dz, length }, radius = 0) {
   };
 }
 
+// World height of the car's roof plane at a point in its footprint (YXZ rotation).
+export function carRoofAt(body, height, x, z) {
+  const {position, rotation} = body;
+  const dx = x - position.x, dz = z - position.z;
+  const sin = Math.sin(rotation.y), cos = Math.cos(rotation.y);
+  const side = dx * cos - dz * sin, forward = dx * sin + dz * cos;
+  return position.y + (height / Math.cos(rotation.z) + side * Math.tan(rotation.z)) / Math.cos(rotation.x)
+    - forward * Math.tan(rotation.x);
+}
+
 export function vehicleCollider(kind, body, width, length) {
   return {
     kind,

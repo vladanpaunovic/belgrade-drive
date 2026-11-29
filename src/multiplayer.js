@@ -7,7 +7,7 @@ import { makePlayerAvatar } from './player-avatars.js';
 import { makePoliceOfficer, posePolice } from './police-officer.js';
 import { playerCharacters, validCharacter } from './player-identity.js';
 import { fleetVariants } from './traffic-routes.js';
-import { vehicleCollider } from './collision-shapes.js';
+import { carRoofAt, vehicleCollider } from './collision-shapes.js';
 import { angleDelta } from './driving.js';
 import { holdMeleePose, poseMelee } from './melee-poses.js';
 import { knockdownTime, pushMelee } from './melee.js';
@@ -742,7 +742,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
           entity.fight=entity.nextFight;
           entity.nextFight=undefined;
         }
-        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined,ground,meleeBlocked,reducedMotion);
+        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined,ground,meleeBlocked,reducedMotion,speed);
       }
       const name=names.get(pid)??'Player';
       if (label.textContent!==name) label.textContent=name;
@@ -815,9 +815,10 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     }
   }
 
-  function carColliderAt(x,z,radius,excludeSeated=false) {
-    for (const [carId,{ collider }] of cars) {
-      if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius) return collider;
+  function carColliderAt(x,z,radius,excludeSeated=false,minY=-Infinity) {
+    for (const [carId,{ collider, visual, spec }] of cars) {
+      if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius &&
+          (minY === -Infinity || carRoofAt(visual.car, spec.height, x, z) >= minY)) return collider;
     }
   }
 

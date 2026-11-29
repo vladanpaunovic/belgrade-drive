@@ -89,12 +89,13 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   }
   const cityEdge = { kind: 'street', distance: (x,z) => driveableArea(x,z) ? 2 : -.04 };
 
-  function colliderAt(x,z,radius) {
+  function colliderAt(x,z,radius,minY = -Infinity) {
     const centerHit = centerColliderAt(x,z,radius);
     if (centerHit) return centerHit;
     if (!driveableArea(x,z)) return cityEdge;
     for (const tile of tiles.values()) {
-      const hit = tile.buildingIndex.at(x,z).find(collider=>collider.distance(x,z)<radius);
+      const hit = tile.buildingIndex.at(x,z).find(collider => collider.distance(x,z)<radius &&
+        (minY === -Infinity || collider.roofHeight === undefined || height(x,z,tile) + collider.roofHeight >= minY));
       if (hit) return hit;
     }
     if (inCore(x,z)) return;
@@ -105,7 +106,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       if (hit) return hit.collider;
     }
   }
-  const blocked = (x,z,radius) => Boolean(colliderAt(x,z,radius));
+  const blocked = (x,z,radius,minY) => Boolean(colliderAt(x,z,radius,minY));
 
   function nearby(x,z,reach=870) {
     const result = new Set();

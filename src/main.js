@@ -1,4 +1,4 @@
-import { sweepCameraArm } from './camera-arm.js';
+import { cameraRayFloor, sweepCameraArm } from './camera-arm.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic } from './actors.js';
@@ -600,7 +600,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const walkFraming = createWalkFraming();
   const drivingCameraArm = createDrivingCameraArm(cameraBlocked);
   const view = {
-    yaw: look.yaw, mode: 0,
+    yaw: look.yaw, walkYawOffset: 0, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
     neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0,
   };
@@ -644,6 +644,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   function resetCamera(heading) {
     drivingCameraArm.reset();
+    view.walkYawOffset = 0;
     opponentPosition = undefined;
     walkFraming.reset();
     cameraInput.cancel();
@@ -1071,11 +1072,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     } else ui.waypoint.hidden = true;
   }
 
-  function cameraBlocked(x, z) {
-    return worldBlocked(x, z, .27) || multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32);
+  function cameraBlocked(x, z, station) {
+    const floor = follow.y + cameraRayFloor(station, view.distance, view.gaze, view.focusHeight, view.height);
+    return worldBlocked(x, z, .27, floor) || multiplayer.collidesWithCar(x, z, .24, true, floor) || transit.blocked(x, z, .32);
   }
 
   function updateCamera(player, dt, now) {
+    view.walkYawOffset = 0;
     follow.lerp(player.position, 1 - Math.exp(-dt * (state.driving ? 15 : 19)));
     if (skyTrack && !flights.includes(skyTrack)) setSkyTrack();
     if (skyTrack) {
@@ -1132,6 +1135,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       view.distance = damp(view.distance, distance, 10, dt);
       const shoulder = phoneView ? -.56 : state.driving ? (wide || portrait ? 0 : .43) : wide ? .3 : portrait ? .4 : .72;
       view.shoulder = damp(view.shoulder, shoulder, 9, dt);
+      const height = state.driving ? wide ? 4.65 : 2.37 + pace * .42 : wide ? 2.8 : 2.04 + pace * .18;
+      view.height = damp(view.height, height, 8, dt);
+      view.gaze = damp(view.gaze, phoneView ? .9 : state.driving ? 5.8 + pace * 3.7 : 1.95 + pace * .65, 8, dt);
+      view.focusHeight = damp(view.focusHeight, state.driving ? portrait ? .98 : 1.18 : 1.28, 8, dt);
       // Sweep from the player to the shoulder offset, including the desired endpoint.
       const lateral = view.shoulder / view.distance;
       const inReach = now < opponentUntil && opponentPosition && Math.abs(opponentPosition.y - follow.y) < 1.25 &&
@@ -1150,14 +1157,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const minimum = framing?.protectReach ? 1.55 : 0;
       const arm = view.arm = Math.min(clear, Math.max(minimum, damp(view.arm, clear, 5.5, dt)));
       const tight = 1 - THREE.MathUtils.smoothstep(arm, .72, state.driving ? 4.0 : 2.45);
-      const height = state.driving ? wide ? 4.65 : 2.37 + pace * .42 : wide ? 2.8 : 2.04 + pace * .18;
-      view.height = damp(view.height, height, 8, dt);
       const lift = tight * (state.driving ? .9 : .27);
       const x = follow.x + dx * arm;
       const z = follow.z + dz * arm;
       chase.position.set(x, Math.max(follow.y + view.height, terrain.height(x, z) + view.height - .22) + lift, z);
-      view.gaze = damp(view.gaze, phoneView ? .9 : state.driving ? 5.8 + pace * 3.7 : 1.95 + pace * .65, 8, dt);
-      view.focusHeight = damp(view.focusHeight, state.driving ? portrait ? .98 : 1.18 : 1.28, 8, dt);
       const lookAhead = THREE.MathUtils.lerp(view.gaze, .22, tight);
       const offset = lateral * arm;
       const aimSin = drivingBoom ? Math.sin(view.yaw) : sin;
@@ -1170,6 +1173,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         target.x = THREE.MathUtils.lerp(target.x, follow.x + focusX - Math.sin(view.yaw) * (1 - blend), center);
         target.z = THREE.MathUtils.lerp(target.z, follow.z + focusZ - Math.cos(view.yaw) * (1 - blend), center);
         target.y = THREE.MathUtils.lerp(target.y, follow.y + (portrait ? .91 : 1.04), blend);
+      }
+      if (framing?.wallBlend) {
+        // In a corner W still points into the screen, even when the boom swings around the player.
+        const screenYaw = Math.atan2(x - target.x, z - target.z);
+        view.walkYawOffset = angleDelta(screenYaw, view.yaw) * framing.wallBlend;
       }
       const lookDistance = Math.hypot(target.x - x, target.z - z);
       view.neutralPitch = Math.atan2(target.y - chase.position.y, lookDistance);
@@ -1231,7 +1239,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       }
       const speed=Math.max(1,Math.hypot(throttle,steering));
       const right=-steering;
-      const yaw=view.yaw;
+      const yaw=view.yaw + view.walkYawOffset;
       const controls = [
         throttle,steering,Number(pressed('Space') || pressed('ShiftLeft') || pressed('ShiftRight')),
         (right*Math.cos(yaw)-throttle*Math.sin(yaw))/speed,
@@ -1333,7 +1341,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (queuedPunch >= now && now >= nextPunch) handleAction('KeyJ');
     npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now), policeStoppedFight, guard);
     const currentGuard = paused ? undefined : guardHeading(now);
-    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard, walkGround, meleeBlocked, reducedMotion);
+    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard, walkGround, meleeBlocked, reducedMotion, footSpeed);
     if (guarding !== (currentGuard !== undefined)) {
       guarding = currentGuard !== undefined;
       for (const button of guardButtons) button.setAttribute('aria-pressed', String(guarding));

@@ -9,9 +9,8 @@ const plate = new Color('#deded7'), stripe = new Color('#365489');
 const contact = new Color('#444441'), marking = new Color('#b5b0a0');
 export function addParkingMeshes(cellAt, rows, height, step) {
   for (const row of rows) {
-    const {x,z,point,profile} = parkingFrame(row);
+    const {x,z,point,profile,parkingSurface} = parkingFrame(row);
     const [,,,variant,paint] = row;
-    const parkingSurface = row[5] === 2 ? .168 : .045;
     const mesh = cellAt(x,z).body;
     const flat = (corners,color,lift) => drapePolygon(mesh,corners.map(([u,v])=>{
       const [px,pz] = point(u,v);

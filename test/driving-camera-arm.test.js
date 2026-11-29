@@ -1,9 +1,9 @@
-import { sweepCameraArm } from '../src/camera-arm.js';
+import { cameraRayFloor, sweepCameraArm } from '../src/camera-arm.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { readTile } from '../src/city-tile-data.js';
-import { vehicleCollider } from '../src/collision-shapes.js';
+import { carRoofAt, vehicleCollider } from '../src/collision-shapes.js';
 import { createDrivingCameraArm } from '../src/driving-camera-arm.js';
 import { vehicleSpecs } from '../src/vehicles.js';
 import { polygonCollider } from '../src/world-collision.js';
@@ -58,7 +58,7 @@ test('no driving bearing recovers through an enclosing wall', () => {
   }
 });
 
-test('Ustavska 124 stock boom is clear on the actual tile but retracts behind the prior run’s Yugo', () => {
+test('Ustavska 124 keeps the chase view above the queued Yugo and respects elevated obstacles', () => {
   const data = new URL('../public/data/city/', import.meta.url);
   const read = file => JSON.parse(readFileSync(new URL(file, data)));
   const { tileSize, step } = read('manifest.json');
@@ -69,24 +69,24 @@ test('Ustavska 124 stock boom is clear on the actual tile but retracts behind th
     tile.buildingIndex.at(x, z).some(collider => collider.distance(x, z) < radius);
   const origin = { x: -129.027, z: -5870.844 };
   for (const point of [nominal, { x: -129.016, z: -5871.077 }, origin]) {
-    assert.equal(sweepCameraArm(point, yaw, lateral, distance, worldBlocked), distance);
+    assert.equal(sweepCameraArm(point, yaw, lateral, distance, (x,z) => worldBlocked(x,z)), distance);
   }
 
   // A fixed snapshot of the previous survey driver coasting into this fixture after disconnect.
-  const { width, length } = vehicleSpecs('yugo');
-  const trailing = vehicleCollider('vehicle', {
-    position: { x: -129, z: -5875.1 }, rotation: { y: -.05 },
-  }, width, length);
-  const blocked = (x, z) => worldBlocked(x, z) || trailing.distance(x, z) < .24;
-  assert.ok(sweepCameraArm(origin, yaw, lateral, distance, blocked) < 2.25);
+  const { width, length, height } = vehicleSpecs('yugo');
+  const body = { position: { x: -129, z: -5875.1, y: .075 }, rotation: { x: 0, y: -.05, z: 0 } };
+  const trailing = vehicleCollider('vehicle', body, width, length);
+  const footprint = (x, z) => trailing.distance(x, z) < .24;
+  const blocked = (x, z, station) => worldBlocked(x, z) || (footprint(x, z) &&
+    carRoofAt(body, height, x, z) >= cameraRayFloor(station, distance, 5.8, 1.18, 2.37));
+  assert.ok(sweepCameraArm(origin, yaw, lateral, distance, footprint) < 2.25);
   const boom = createDrivingCameraArm(blocked);
-  let pose;
   for (let i = 0; i < 60; i++) {
-    pose = boom.update(origin, yaw, lateral, distance, dt);
-    assertClearRay(origin, pose, (x, z) => worldBlocked(x, z, 0) || trailing.distance(x, z) < 0);
+    assert.deepEqual(boom.update(origin, yaw, lateral, distance, dt), { yaw, arm: distance });
   }
-  assert.ok(Math.abs(pose.yaw - yaw) < .43);
-  assert.equal(pose.arm, distance);
+  body.position.y += 1;
+  body.rotation.x = .12;
+  assert.ok(boom.update(origin, yaw, lateral, distance, dt).arm < 2.25);
 });
 
 test('an enclosed corner selects a partial side view and returns once the back clears', () => {

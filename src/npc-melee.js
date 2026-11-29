@@ -133,7 +133,7 @@ export function createNpcMelee({ sidewalk, cafes, blocked, ground, onHit, onSwin
         }
       }
       animate(speed ? 'walk' : 'idle', dt, retreating ? -speed : speed);
-      poseMelee(actor, fight.effect, now, guard(actor, now)?.heading, ground, blocked, reducedMotion);
+      poseMelee(actor, fight.effect, now, guard(actor, now)?.heading, ground, blocked, reducedMotion, speed);
     }
   }
 
