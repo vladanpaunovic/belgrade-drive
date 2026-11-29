@@ -171,7 +171,8 @@ function loadMaterials(renderer, scene, onProgress) {
     fortressStone: 'fortress-stone.jpg', fortressStoneNormal: 'fortress-stone-normal.jpg',
   };
   // Keep the closest landmark photos at full detail. The previews use the original UV layout.
-  const progressive = ['heritage', 'modern', 'rectorate', 'museumVasina', 'mural', 'photographed',
+  const progressive = ['heritage', 'modern', 'asphaltNormal', 'pavingNormal', 'settsNormal', 'stuccoNormal',
+    'rectorate', 'museumVasina', 'mural', 'photographed',
     ...photoSheets.map(sheet => sheet.key), 'fortressStone', 'fortressStoneNormal', 'linden'];
   const track = countCompletedLoads(Object.keys(names).length + 2, onProgress);
   const texturePath = `${import.meta.env.BASE_URL}textures/`;
@@ -353,6 +354,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let firstDrive = firstVisit;
   const arrivalActions = document.getElementById('arrival-actions');
   const otherTouchActions = document.getElementById('other-touch-actions');
+  const moreKeys = document.getElementById('more-keys');
+  moreKeys.addEventListener('click', () => {
+    const expanded = moreKeys.ariaExpanded !== 'true';
+    moreKeys.ariaExpanded = String(expanded);
+    moreKeys.textContent = expanded ? 'Fewer keys' : 'More keys';
+  });
   arrivalActions.addEventListener('click', () => {
     arrivalActions.ariaExpanded = String(arrivalActions.ariaExpanded !== 'true');
     otherTouchActions.hidden = arrivalActions.ariaExpanded === 'false';

@@ -48,7 +48,19 @@ async function checkSeat(guide, touch) {
     await page.waitForFunction(() => document.getElementById('loading').hidden && !document.querySelector('.city-pending'));
     if (guide) await page.waitForFunction(() => document.getElementById('instruction').textContent.includes('to get in.'));
     if (touch) await page.locator('.touch-actions [data-key="KeyE"]').tap();
-    else await page.keyboard.press('e');
+    else {
+      const toggle = page.locator('#more-keys');
+      const punch = page.locator('.controls [data-key="KeyJ"]');
+      assert(await punch.isVisible() && await toggle.isHidden());
+      await page.setViewportSize({ width: 640, height: 690 });
+      assert(await toggle.isVisible() && await punch.isHidden());
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      assert(await punch.isVisible());
+      await page.keyboard.press('Enter');
+      assert(await punch.isHidden());
+      await page.keyboard.press('e');
+    }
     await page.waitForFunction(() => ['Take your first drive', 'Driver', 'Passenger'].includes(
       document.getElementById('destination').textContent));
     assert.ok(marked && nearest && marked !== nearest);

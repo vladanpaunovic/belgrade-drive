@@ -73,6 +73,8 @@ try {
                   }
                   const match = atlas.exec(material.map?.name);
                   if (match) draws[match[1] + (match[2] ?? '')] ??= performance.now();
+                  const normal = /\/paving-normal(\.preview)?\.(?:webp|jpg)$/.exec(material.normalMap?.name);
+                  if (normal) draws['paving-normal' + (normal[1] ?? '')] ??= performance.now();
                   if (child.name.includes('Fića') && !child.children[0].isMesh) draws.selectedCar ??= performance.now();
                   if (child.name === 'Opel Astra J GTC') {
                     draws[child.children[0].isMesh ? 'trafficPlaceholder' : 'trafficFull'] ??= performance.now();
@@ -276,7 +278,7 @@ try {
         await page.waitForFunction(() => {
           const d = window.assetDraws;
           return d.trafficFull && d.remoteStudent && d.selectedCar && d.selectedCharacter &&
-            d['heritage-facades'] && d['stari-grad-frontages'];
+            d['heritage-facades'] && d['stari-grad-frontages'] && d['paving-normal'];
         }, null, {timeout:60_000}).catch(async error => {
           const draws = await page.evaluate(() => window.assetDraws);
           throw new Error(JSON.stringify({ draws, diagnostics }), { cause:error });
@@ -288,6 +290,8 @@ try {
         }));
         assert(draws.fountainPlaced <= first, 'The original fountain was placed before control');
         assert(draws['heritage-facades.preview'] <= first, 'First controllable frame used a textured facade preview');
+        assert(draws['paving-normal.preview'] <= first && draws['paving-normal'] > first,
+          'The first frame used the reduced paving normal, then the original drew after control');
         assert(draws.trafficPlaceholder < draws.trafficFull, 'Traffic was visible before its original model arrived');
         assert(draws['stari-grad-frontages.preview'] < draws['stari-grad-frontages'], 'Survey facades switched to full detail');
         assert.equal(trafficRequests, 2, 'Both cars shared one model request and its single retry');

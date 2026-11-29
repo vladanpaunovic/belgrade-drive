@@ -384,6 +384,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   color: var(--text);
 }
 .controls [hidden] { display: none; }
+#more-keys { display: none; }
+#extra-key-actions { display: contents; }
 .controls button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 .controls button:hover:not(:disabled) { color: var(--gold); }
 [data-camera-zoom]:disabled, [data-key="KeyJ"]:disabled, [data-key="KeyK"]:disabled, [data-key="KeyL"]:disabled { opacity: .5; cursor: default; }
@@ -566,6 +568,8 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 
 @media (max-width: 820px) {
   .footer { flex-wrap: wrap; gap: 6px; }
+  #more-keys { display: inline-flex; color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+  #more-keys[aria-expanded="false"] + #extra-key-actions { display: none; }
 }
 
 @media (max-width: 540px) {

@@ -60,6 +60,8 @@ async function check(engine) {
         }
         `).replace(render, `${render}
         window.cameraFrame = { yaw: look.yaw, pitch: look.pitch, fov: camera.fov, lensZoom: camera.zoom,
+          forward: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]),
+          walkYawOffset: view.walkYawOffset,
           zoom: look.zoom, arm: view.arm, distance: view.distance, pinching: cameraInput.pinching,
           horizontalDistance: Math.hypot(camera.position.x - follow.x, camera.position.z - follow.z),
           wallNear: window.cameraWallNear, wallClearance: window.cameraWall?.distance(camera.position.x, camera.position.z),
@@ -81,6 +83,7 @@ async function check(engine) {
     const drive = packDrive({ ...makeDriveState(), speed: 12 });
     let steeringCommands = 0;
     let lastFootInput;
+    let lastWalkDirection;
     await page.routeWebSocket(/\/(?:city-ws|api\/ws)$/, socket => {
       const body = { x, z, h: initialHeading, car: 0, owned: 2, role: 'foot', model: 'yugo', garageModel: 'yugo',
         ack: 0, speed: 0, vx: 0, vz: 0 };
@@ -96,6 +99,7 @@ async function check(engine) {
           body.ack = message.input[0];
           if (body.role !== 'driver') {
             lastFootInput = message.input.slice(1, 4);
+            if (message.input[1] === 1) lastWalkDirection = Math.atan2(message.input[4], message.input[5]);
             return;
           }
           const steer = message.input[2];
@@ -152,11 +156,23 @@ async function check(engine) {
       }
       const blocked = await obstruct(.78);
       const closest = await obstruct(.55);
+      let forwardError;
+      if (!open.driving) {
+        await wait(() => Math.abs(window.cameraFrame.walkYawOffset) > .9);
+        await page.waitForTimeout(350);
+        lastWalkDirection = undefined;
+        await page.keyboard.down('KeyW');
+        try {
+          await wait(() => window.cameraFrame.footSpeed > .25);
+          forwardError = Math.abs(angleDelta((await frame()).forward, lastWalkDirection));
+          assert(forwardError < .15, `Wall view and walking direction differ by ${forwardError} rad`);
+        } finally { await page.keyboard.up('KeyW'); }
+      }
       await page.evaluate(() => { delete window.cameraWallNear; });
       await wait(() => window.cameraFrame.wallNear === undefined);
       await settled();
       sameLens(await frame(), open);
-      return { arm: blocked.arm, clearance: blocked.wallClearance, closestClearance: closest.wallClearance };
+      return { arm: blocked.arm, clearance: blocked.wallClearance, closestClearance: closest.wallClearance, forwardError };
     };
 
     const enterGame = async () => {
