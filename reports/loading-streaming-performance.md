@@ -1,5 +1,11 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Road and pavement detail at first control
+
+Four surface normal maps now start with a quarter-width copy. Each preview averages a 4 × 4 block of the source, normalizes its direction and stores the result as lossless WebP. The existing streaming loader restores the original normal maps after control. Colors and base geometry are present throughout. In a muted Chrome replay the reduced paving normal rendered at 1.55 s, the player had control at 1.64 s, and the original normal rendered at 3.50 s.
+
+Three consecutive cold starts on each build used the same production server, M5, Chrome 158, 10 Mbit/s connection, 50 ms latency and 4× CPU throttle. The median time to control fell from 10.627 s to 10.333 s. Completed transfer fell from 10.917 MB to 10.458 MB. A session that receives every refinement downloads about 142 KB more in total. These comparisons isolate the texture change on the integrated street-garden build.
+
 ## Integrated street survey and camera build
 
 On game revision `c9450c4`, three cold runs per profile on the same shared production server reached first control in **1.497 s** locally and **10.699 s** under 4× CPU throttling and a 10 Mbit/s connection. The corresponding original medians were 2.802 and 35.326 s. The constrained median downloaded 10.92 MB before control. The 1,646 m keyboard drive from Tašmajdan to Đeram drew both the facade and street geometry of dense tile `1_1`. Two of three new tiles reached the renderer. One constrained run at 1440 × 900 averaged 60 FPS with a 16.8 ms p99, a 33.4 ms maximum and zero frames over 50 ms. Chrome ran on an Apple M5. Physical phone performance remains unmeasured.

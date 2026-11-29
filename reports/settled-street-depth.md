@@ -22,6 +22,10 @@ World positions are metres east and south. Use the existing capture fixture with
 
 In a 55 m radius around the Borča probe the collector rows go from 5 to 8 edges, 2 to 5 entrance aprons and 11 to 12 plants, including eight explicitly sized crowns. At the holdout they go from 9 to 10 edges, 5 to 6 aprons and 7 to 10 plants, including five sized crowns. The nearby bridge approach in the existing Grocka survey and both agricultural probes have zero collector records in their 55 m windows before and after. The holdout was evaluated against the map and the emitted scene data.
 
+## From the driver's seat
+
+The same four camera positions were captured in muted production Chromium before and after integration. On Fricka Loha the low foliage fills the gap above the wall. On Borčanskih žrtava the clearest differences are the tree line and the narrower gable on the right. Valjevskog odreda gains trees in the middle distance, but the overall rhythm of the houses is still similar. The agricultural control reads as open fields in both captures. [Matched chase views](settled-street-views.webp)
+
 ## Offline checks
 
 The bake emits 6,982 edges, 2,475 aprons and 7,446 plants, including 4,337 explicitly sized trees, across 346 of 1,539 tiles and 419 distinct named street labels. The 340 changed city tiles differ only in `realm.collectorFrontages`. Roads, building footprint data, terrain, other realm fields and parking match the base. The survey sidecar gains only the Fricka Loha understory rows. Source confidence and coverage vary by street.
@@ -36,4 +40,4 @@ node scripts/benchmark-city-tiles.mjs -1_-4 -1_-5 0_-4 3_8 13_10 12_13 -3_-15
 node --input-type=module -e 'import { build } from "vite"; await build({ build: { outDir: "/tmp/belgrade-settled-scenery-build", emptyOutDir: true, copyPublicDir: false } });'
 ```
 
-Both repeat bakes reproduce the tile files, inventory and survey sidecar byte for byte. The 178 sequential Node tests pass, including client and room clearance for new Borča barriers, fitted Fricka Loha worker instances and an explicit flat-roof control. Vite compiles the production client and workers with public asset copying disabled for this check. No new chase captures were run for this pass.
+Both repeat bakes reproduce the tile files, inventory and survey sidecar byte for byte. The implementation's 178 sequential Node tests pass, including client and room clearance for new Borča barriers, fitted Fricka Loha worker instances and an explicit flat-roof control. The integrated captures above used a production build with the public assets included.
