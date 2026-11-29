@@ -8,6 +8,7 @@ import { circleCollider } from '../../src/collision-shapes.js';
 import { cityHeight, cityRaster, elevationGrid, vehicleBridge } from '../../src/elevation.js';
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
 import { massingGround, streamedBuildings } from '../../src/building-massing.js';
+import { brankoDeckEdge, brankoDeckState, brankoRaised, brankoRoadHeights, brankoRoadType, brankoSurface, bridgeAt, bridgeDistance, nearBranko } from '../../src/branko-bridge.js';
 
 const root = new URL('../../public/data/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
@@ -32,21 +33,21 @@ function index(size) {
   };
 }
 
-function addRoads(roads, bridges, points, width, name, heights, foot, layer, lanes, curbLanes, id) {
+function addRoads(roads, bridges, points, width, name, heights, foot, layer, lanes, curbLanes, id, branko) {
   for (let i = 1; i < points.length; i++) {
     const [x,z] = points[i-1], [bX,bZ] = points[i];
     const length = Math.hypot(bX-x,bZ-z);
     if (length < .2) continue;
     const dx = (bX-x)/length, dz = (bZ-z)/length;
     const ends = [points[i-1],points[i]];
-    const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,lanes,a:ends[0],b:ends[1] };
+    const road = { x,z,dx,dz,length,width,name,bridge:heights.length > 0,foot,layer,lanes,branko,
+      a:ends[0],b:ends[1],startY:heights[i-1],endY:heights[i] };
     const section = curbLanes?.get(id+':'+(i-1));
     if (section) road.curbLanes = section;
     roads.add(road,ends,130);
-    if (road.bridge && !foot) {
-      [road.startY, road.endY] = [heights[i - 1], heights[i]];
+    if (road.bridge && (!foot || branko)) {
       road.grade = (heights[i] - heights[i - 1]) / length;
-      bridges.add(road,ends,width/2+1);
+      bridges.add(road,ends,width/2+(branko ? 5 : 1));
     }
   }
 }
@@ -75,8 +76,10 @@ function buildTile(raw, key, left, top, size, step) {
   }
   const curbLanes = readCurbLanes(key);
   for (const [id,[width,mode,name,layer,points,heights,lanes]] of raw.roads.entries()) {
-    if (mode === 0 || mode === 1) addRoads(roads, bridges, decode(points), width, name, heights, mode !== 0, layer, lanes,
-      curbLanes,id);
+    if (mode !== 0 && mode !== 1) continue;
+    const coords = decode(points);
+    const branko = brankoRoadType(key,width,mode,name,layer,coords);
+    addRoads(roads,bridges,coords,width,name,brankoRoadHeights(branko,coords,heights),mode !== 0,layer,lanes,curbLanes,id,branko);
   }
   return { furniture, solids, roads, bridges, water, height, inside:raw.inside };
 }
@@ -110,22 +113,76 @@ export function createCityCollision() {
   const roadsAt = (x,z) => tile(x,z)?.roads.at(x,z) ?? [];
   const heightAt = (x,z) => cityHeight(centerHeight,tile(x,z)?.height,center.bounds,x,z);
 
-  function vehicleHeight(x,z,heading,priorY) {
+  function vehicleHeight(x,z,heading,priorY,deck,onFoot = false) {
     const groundY = heightAt(x,z);
-    return vehicleBridge(tile(x,z)?.bridges.at(x,z) ?? [],x,z,heading,priorY,groundY)?.y ?? groundY;
+    const bridges = tile(x,z)?.bridges.at(x,z) ?? [];
+    if (onFoot && nearBranko(x,z)) {
+      const hit = bridgeAt(bridges,x,z,true);
+      if (brankoDeckState(hit,groundY,heading,deck)) return hit.y;
+    }
+    return vehicleBridge(bridges,x,z,heading,priorY,groundY,deck)?.y ?? groundY;
   }
 
-  function gradeAt(x,z,heading,priorY) {
+  function bridgeLevel(x,z,heading,deck,onFoot = false) {
+    if (!nearBranko(x,z)) return;
+    const hit = bridgeAt(tile(x,z)?.bridges.at(x,z) ?? [],x,z,onFoot);
+    return hit?.road.branko ? brankoDeckState(hit,heightAt(x,z),heading,deck) : undefined;
+  }
+
+  function transitSurface({x,z,heading,y,deck},project = false) {
+    if (x < -1190 || x > -523 || Math.abs(z-(235-x*.07))>=36) {
+      return { deck:undefined,y:vehicleHeight(x,z,heading,y) };
+    }
+    const dx=sin(heading), dz=cos(heading);
+    const alignment = road => dx*road.dx+dz*road.dz;
+    const roads=roadsAt(x,z);
+    const river=x>-1010 && x<-570 && (tile(x,z)?.water.at(x,z).some(shape=>shape.distance(x,z)<-.05) ?? false);
+    if (deck !== true && (!river && roads.some(road=>!road.foot && !road.bridge &&
+        Math.abs(alignment(road))>.85 && roadDistance(road,x,z)<road.width/2+.5))) {
+      return { deck:false,y:heightAt(x,z) };
+    }
+    let road, nearest=Infinity, t;
+    // Route shapes occasionally run off the bridge over the river, even for scheduled trips.
+    for (const candidate of roads) {
+      if (!candidate.branko || candidate.foot || !candidate.bridge || alignment(candidate)<.9) continue;
+      const [gap,along]=bridgeDistance(candidate,x,z);
+      if (gap>=nearest || (gap>candidate.width/2+6 && deck!==true && !river)) continue;
+      nearest=gap;
+      road=candidate;
+      t=along;
+    }
+    if (!road) return { deck:false,y:vehicleHeight(x,z,heading,y,false) };
+    if (!project) return { deck:true,y:brankoSurface(road,x,z,t) };
+    const tolerance=road.width/2-1.55;
+    const centerZ=road.z+(x-road.x)*road.dz/road.dx;
+    const offset=z-centerZ;
+    const correction=clamp(offset,-tolerance,tolerance)-offset;
+    // Join the raw route at street level on both banks.
+    const blend=clamp(Math.min((x+1190)/55,(-523-x)/45),0,1);
+    return { z:z+correction*blend,deck:true,y:brankoSurface(road,x,z,t) };
+  }
+
+  const carDeckEdge = brankoDeckEdge(roadsAt,false);
+  const walkDeckEdge = brankoDeckEdge(roadsAt,true);
+  function gradeAt(x,z,heading,deck,priorY) {
     const dx = sin(heading), dz = cos(heading);
-    const bridge = vehicleBridge(tile(x,z)?.bridges.at(x,z) ?? [],x,z,heading,priorY,heightAt(x,z))?.road;
-    if (bridge) return bridge.grade * (bridge.dx * dx + bridge.dz * dz);
     const span = 2.5;
+    const bridge = vehicleBridge(tile(x,z)?.bridges.at(x,z) ?? [],x,z,heading,priorY,heightAt(x,z),deck)?.road;
+    if (bridge?.branko) {
+      return (vehicleHeight(x+dx*span,z+dz*span,heading,priorY,true)-
+        vehicleHeight(x-dx*span,z-dz*span,heading,priorY,true))/(2*span);
+    }
+    if (bridge) return bridge.grade * (bridge.dx * dx + bridge.dz * dz);
     return (heightAt(x+dx*span,z+dz*span) - heightAt(x-dx*span,z-dz*span)) / (2*span);
   }
 
-  function collide(x,z,radius) {
+  function collide(x,z,radius,deck,onFoot = false) {
     const current = tile(x,z);
     if (!current) return boundaryCollider;
+    if (deck && brankoRaised(x,z,heightAt(x,z))) {
+      const edge = onFoot ? walkDeckEdge : carDeckEdge;
+      return edge.distance(x,z) < radius ? edge : undefined;
+    }
     const found = central(x,z,radius) ?? trees.at(x,z).find(collider=>collider.overlaps(x,z,radius));
     if (found) return found;
     // A shelter can straddle a tile boundary. Its source record lives in the tile of its centre.
@@ -141,13 +198,13 @@ export function createCityCollision() {
     if (inCenter(x,z)) return;
     if (!current.inside && !boundary.some(([outer,...holes]) => signedDistance(x,z,outer) <= 0 &&
       holes.every(ring=>signedDistance(x,z,ring) >= 0))) return boundaryCollider;
-    if (current.water.at(x,z).length && roadsAt(x,z).some(road=>road.bridge &&
+    if (current.water.at(x,z).length && roadsAt(x,z).some(road=>road.bridge && (!road.branko || deck) &&
       roadDistance(road,x,z) + radius <= road.width/2 + .15)) return;
     const solid = current.solids.at(x,z).find(shape=>shape.distance(x,z)<radius);
     return solid ?? current.water.at(x,z).find(shape=>shape.distance(x,z)<-.05);
   }
 
-  function spawnNear(x,z,onFoot,occupied,maxGap = 75) {
+  function spawnNear(x,z,onFoot,occupied,maxGap = 75,deck = false) {
     const options = [];
     const roads = new Set(roadsAt(x,z));
     if (maxGap>80) {
@@ -157,18 +214,22 @@ export function createCityCollision() {
     }
     const offsets=[0,1.5,-1.5,3,-3,5,-5,7,-7,10,-10,13,-13,20,-20,28,-28,37,-37,49,-49,63,-63,78,-78];
     for (const road of roads) {
-      if (road.bridge || (!onFoot && (road.foot || road.width < 4.6 || road.width > 14))) continue;
+      if ((deck ? !road.branko || !road.bridge : road.bridge) ||
+          (!onFoot && (road.foot || road.width < 4.6 || road.width > 14))) continue;
       const margin = onFoot ? 1 : 1.9;
       if (road.length < margin*2) continue;
       const base = clamp((x-road.x)*road.dx+(z-road.z)*road.dz,margin,road.length-margin);
       for (const ahead of offsets) {
         const t = clamp(base+ahead,margin,road.length-margin);
-        for (const side of [-1,1]) {
+        for (const side of deck && !onFoot ? [-1] : [-1,1]) {
           const edges = road.curbLanes && !onFoot ? travelEdges(road,t) : [-road.width/2,road.width/2];
           const edge = side > 0 ? -edges[0] : -edges[1];
           const offset = road.foot ? 0 : edge+side*(onFoot ? .85 : -.98);
-          const point = { x:road.x+road.dx*t+road.dz*offset, z:road.z+road.dz*t-road.dx*offset,
-            heading:Math.atan2(road.dx*side,road.dz*side) };
+          const px=road.x+road.dx*t+road.dz*offset, pz=road.z+road.dz*t-road.dx*offset;
+          const direction=deck && !onFoot ? 1 : side;
+          const heading=Math.atan2(road.dx*direction,road.dz*direction);
+          const point = {x:px,z:pz,heading,deck:bridgeLevel(px,pz,heading,deck,onFoot)};
+          if (deck && !point.deck) continue;
           const distance = Math.hypot(x-point.x,z-point.z);
           if (distance <= maxGap) options.push({ point, distance:distance + (onFoot && road.foot ? -4 : 0) });
         }
@@ -183,10 +244,10 @@ export function createCityCollision() {
     const probes = onFoot ? [0] : [-1.15,0,1.15];
     return probes.every(offset=>{
       const x=point.x+sin(point.heading)*offset, z=point.z+cos(point.heading)*offset;
-      return !collide(x,z,radius) && !occupied(x,z,radius);
+      return !collide(x,z,radius,point.deck,onFoot) && !occupied(x,z,radius,point);
     });
   }
-  return { collide, spawnNear, canPlace, roadsAt, gradeAt, vehicleHeight, manifest, center,
+  return { collide, spawnNear, canPlace, roadsAt, gradeAt, vehicleHeight, bridgeLevel, transitSurface, manifest, center,
     inhabited(x,z) {
       const buildings=new Set();
       // A few actual nearby buildings are required even on a named through road.

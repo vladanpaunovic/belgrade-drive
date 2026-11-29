@@ -370,9 +370,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   dashboardToggle.addEventListener('click', () => {
     dashboardToggle.setAttribute('aria-expanded', String(dashboardToggle.getAttribute('aria-expanded') !== 'true'));
   });
-  const walkGround = (x, z) => terrain.height(x, z) + groundLevel(x, z);
-  const meleeBlocked = (x, z, radius) => cityWorld.colliderAt(x, z, radius) || scenery.colliderAt(x, z, radius) ||
-    multiplayer?.carColliderAt(x, z, radius);
+  const walkGround = (x,z,heading,deck) => terrain.walkDeckHeight(x,z,heading,deck) ?? (terrain.height(x,z) + groundLevel(x,z));
+  const meleeBlocked = (x,z,radius,deck) => cityWorld.colliderAt(x,z,radius,-Infinity,deck,true) ||
+    (deck !== true && scenery.colliderAt(x,z,radius)) || multiplayer?.carColliderAt(x,z,radius,false,-Infinity,deck);
+  let playerDeck;
+  const playerMeleeBlocked = (x,z,radius) => meleeBlocked(x,z,radius,playerDeck);
   const playerPosition = () => (state.driving ? car : pedestrian).position;
   function crossingHasTraffic(crossing) {
     return multiplayer?.movingCars.some(({ car, speed, spec }) => crossingThreat(crossing,
@@ -495,7 +497,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const { heading, counter, at, heavy, roomPending } = localStrike;
     const origin = pedestrian.position;
     if (localStrike.contact === undefined) {
-      const contact = sampleMeleeTargets(localStrike, now, origin, localDefenders(now), meleeBlocked);
+      const contact = sampleMeleeTargets(localStrike, now, origin, localDefenders(now), playerMeleeBlocked);
       if (contact || now >= at + meleeActiveTime) {
         localStrike.contact = contact ?? null;
         localStrike.tracks = undefined;
@@ -777,8 +779,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const origin = pedestrian.position;
       const targets = [...multiplayer.meleeTargets(now), ...npcMelee.targets(now)];
       const counterTarget = !heavy && now < counterUntil ? targets.find(({id,actor}) => (id ?? actor) === counterAgainst) : undefined;
-      const target = (counterTarget && meleeTarget(origin, heading, [counterTarget], meleeBlocked)) ??
-        meleeTarget(origin, heading, targets, meleeBlocked);
+      const target = (counterTarget && meleeTarget(origin, heading, [counterTarget], playerMeleeBlocked)) ??
+        meleeTarget(origin, heading, targets, playerMeleeBlocked);
       frameOpponent(target?.position, now);
       const dx = (target?.position.x ?? origin.x) - origin.x;
       const dz = (target?.position.z ?? origin.z) - origin.z;
@@ -953,10 +955,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       tripDistance = 0;
       lastMap = lastStreet = -1;
       setMode(own.role !== 'foot');
-      pedestrian.position.set(own.x, walkGround(own.x, own.z), own.z);
+      playerDeck = own.deck;
+      pedestrian.position.set(own.x,walkGround(own.x,own.z,own.h,own.deck),own.z);
       pedestrian.rotation.y = own.h;
+      if (state.driving) {
+        const axle = vehicleSpecs(own.model).wheelbase / 2;
+        terrain.place(car,own.x,own.z,own.h,axle,0,0,0,own.y,own.deck);
+      }
       resetCamera(own.h);
-      follow.copy(pedestrian.position);
+      follow.copy(playerPosition());
     },
   });
   const axis = (positive, negative) => Number(pressed(positive)) - Number(pressed(negative));
@@ -1086,7 +1093,14 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
 
   function cameraBlocked(x, z, station) {
     const floor = follow.y + cameraRayFloor(station, view.distance, view.gaze, view.focusHeight, view.height);
-    return worldBlocked(x, z, .27, floor) || multiplayer.collidesWithCar(x, z, .24, true, floor) || transit.blocked(x, z, .32, floor);
+    if (worldBlocked(x,z,.27,floor,playerDeck,!state.driving) ||
+        multiplayer.collidesWithCar(x,z,.24,true,floor,playerDeck)) return true;
+    if (playerDeck !== false) return transit.blocked(x,z,.32,floor);
+    for (const collider of transit.colliders()) {
+      const {y,height} = collider.body;
+      if (y <= floor + .3 && y + height >= floor && collider.distance(x,z) < .32) return true;
+    }
+    return false;
   }
 
   function updateCamera(player, dt, now) {
@@ -1109,9 +1123,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (view.mode === 3 && !phone.open) {
       camera = portraitCamera;
       const heading = pedestrian.rotation.y;
+      const floor = playerDeck === undefined ? undefined : follow.y + 1.5;
       const clearAngle = [-.28, .32, -.68, .72, 0].find(offset => [.56, 1.14].every(distance =>
         !worldBlocked(follow.x + Math.sin(heading + offset) * distance,
-          follow.z + Math.cos(heading + offset) * distance, .16)));
+          follow.z + Math.cos(heading + offset) * distance, .16, floor, playerDeck, true)));
       view.yaw = heading + (clearAngle ?? 0);
       const reach = clearAngle === undefined ? .63 : 1.14;
       camera.position.set(follow.x + Math.sin(view.yaw) * reach, follow.y + 1.65, follow.z + Math.cos(view.yaw) * reach);
@@ -1172,7 +1187,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const lift = tight * (state.driving ? .9 : .27);
       const x = follow.x + dx * arm;
       const z = follow.z + dz * arm;
-      chase.position.set(x, Math.max(follow.y + view.height, terrain.height(x, z) + view.height - .22) + lift, z);
+      const floor = terrain.height(x,z,playerDeck === true ? true : undefined);
+      chase.position.set(x, Math.max(follow.y + view.height, floor + view.height - .22) + lift, z);
       const lookAhead = THREE.MathUtils.lerp(view.gaze, .22, tight);
       const offset = lateral * arm;
       const aimSin = drivingBoom ? Math.sin(view.yaw) : sin;
@@ -1265,6 +1281,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     multiplayer.update(dt,now,readControls,guard);
     const net=multiplayer.view();
     if (!net) return;
+    playerDeck = net.deck;
     const inside=net.role!=='foot';
     pedestrian.visible = !inside || Boolean(net.vehicle);
     for (const control of hornControls) {
@@ -1288,14 +1305,14 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       Object.assign(state,net.drive);
       if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
       const axle=vehicleSpecs(net.model).wheelbase/2;
-      terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll,0,net.y);
+      terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll,0,net.y,net.deck);
       selectDriverCar(net.vehicle);
       if (wasDriving && !paused) tripDistance += Math.abs(state.speed) * dt;
       handbrake = net.role === 'driver' && pressed('Space');
       driver?.update(dt,state,net.role==='passenger');
     } else {
       const distance=Math.hypot(net.x-pedestrian.position.x,net.z-pedestrian.position.z);
-      pedestrian.position.set(net.x,walkGround(net.x,net.z),net.z);
+      pedestrian.position.set(net.x,walkGround(net.x,net.z,net.heading,net.deck),net.z);
       pedestrian.rotation.y=net.heading;
       footSpeed=net.speed;
       animate(footSpeed>.18?footSpeed>3.5?'run':'walk':'idle',dt,footSpeed);
@@ -1355,7 +1372,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (queuedPunch >= now && now >= nextPunch) handleAction('KeyJ');
     npcMelee.update(now, dt, pedestrian, !state.driving && !paused, isDown(now), policeStoppedFight, guard);
     const currentGuard = paused ? undefined : guardHeading(now);
-    if (!state.driving) poseMelee(avatar, fightEffect, now, currentGuard, walkGround, meleeBlocked, reducedMotion, footSpeed);
+    if (!state.driving) {
+      const playerGround = (x,z) => walkGround(x,z,pedestrian.rotation.y,playerDeck);
+      poseMelee(avatar, fightEffect, now, currentGuard, playerGround, playerMeleeBlocked, reducedMotion, footSpeed);
+    }
     if (guarding !== (currentGuard !== undefined)) {
       guarding = currentGuard !== undefined;
       for (const button of guardButtons) button.setAttribute('aria-pressed', String(guarding));

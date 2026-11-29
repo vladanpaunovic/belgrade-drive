@@ -11,6 +11,7 @@ import { buildingMeshes, cityMaterials } from './city-tile-mesh.js';
 import { findDispatchRoute } from './dispatch-route.js';
 import { vehiclePlacement } from './terrain.js';
 import { vehicleBridge } from './elevation.js';
+import { brankoDeckEdge, brankoDeckState, brankoHeight, brankoRaised, brankoSurface, bridgeAt, nearBranko } from './branko-bridge.js';
 import { addZemunFortress, zemunFortressPoint, zemunWallFootprints } from './zemun-fortress.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -73,21 +74,40 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
     return best;
   }
 
-  function bridgeAt(x,z) {
-    return roadAt(x,z,s=>s.startY !== undefined,13)?.road;
+  function* roadsAt(x,z) {
+    for (const tile of tiles.values()) yield* tile.roadIndex.at(x,z);
   }
 
-  function surface(x,z,bridge = bridgeAt(x,z)) {
+  function bridgeLevel(x,z,heading,deck,onFoot = false) {
+    if (!nearBranko(x,z)) return;
+    const hit = bridgeAt(roadsAt(x,z),x,z,onFoot);
+    return hit?.road.branko ? brankoDeckState(hit,height(x,z),heading,deck) : undefined;
+  }
+
+  function drivingDeck(x,z,heading,priorY,deck) {
+    const roadIndex = tiles.get(keyAt(x,z))?.roadIndex;
+    return vehicleBridge(roadIndex?.at(x,z) ?? [],x,z,heading,priorY,height(x,z),deck);
+  }
+
+  function surface(x,z,bridge) {
+    if (bridge === undefined || bridge === true) {
+      const hit = bridgeAt(roadsAt(x,z),x,z,bridge === undefined);
+      return hit && (!hit.road.branko || bridge) ? hit.y : height(x,z);
+    }
     if (!bridge) return height(x,z);
     const [,t] = segmentGap(bridge,x,z);
-    return lerp(bridge.startY,bridge.endY,t);
+    return bridge.branko ? brankoSurface(bridge,x,z,t) : lerp(bridge.startY,bridge.endY,t);
   }
 
-  function drivingDeck(x,z,heading,priorY) {
-    const roadIndex = tiles.get(keyAt(x,z))?.roadIndex;
-    return vehicleBridge(roadIndex?.at(x,z) ?? [],x,z,heading,priorY,height(x,z));
+  function walkDeckHeight(x,z,heading,deck) {
+    if (!nearBranko(x,z)) return;
+    const hit = bridgeAt(roadsAt(x,z),x,z,true);
+    if (!hit?.road.branko) return;
+    if (brankoDeckState(hit,height(x,z),heading,deck)) return hit.y;
   }
 
+  const carDeckEdge = brankoDeckEdge(roadsAt,false);
+  const walkDeckEdge = brankoDeckEdge(roadsAt,true);
   function driveableArea(x,z) {
     if (inCore(x,z)) return true;
     const home = tiles.get(keyAt(x,z));
@@ -95,7 +115,13 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   }
   const cityEdge = { kind: 'street', distance: (x,z) => driveableArea(x,z) ? 2 : -.04 };
 
-  function colliderAt(x,z,radius,minY = -Infinity) {
+  function colliderAt(x,z,radius,minY = -Infinity,deck,onFoot = false) {
+    if (deck && brankoRaised(x,z,height(x,z))) {
+      // The movement boundary ends at the parapet. A camera ray can pass above it.
+      if (minY > brankoHeight(x,'westbound') + 1.12) return;
+      const edge = onFoot ? walkDeckEdge : carDeckEdge;
+      return edge.distance(x,z) < radius ? edge : undefined;
+    }
     const centerHit = centerColliderAt(x,z,radius);
     if (centerHit) return centerHit;
     if (!driveableArea(x,z)) return cityEdge;
@@ -104,15 +130,15 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
         (minY === -Infinity || collider.roofHeight === undefined || height(x,z,tile) + collider.roofHeight >= minY));
       if (hit) return hit;
     }
-    if (inCore(x,z)) return;
-    const bridge = roadAt(x,z,s=>s.startY !== undefined,12);
+    if (inCore(x,z) || (deck && Number.isFinite(minY) && minY > height(x,z) + 1.12)) return;
+    const bridge = roadAt(x,z,s=>s.startY !== undefined && (!s.branko || deck),12);
     if (bridge && bridge.gap + radius <= bridge.road.width/2+0.14) return;
     for (const tile of tiles.values()) {
       const hit = tile.waterIndex.at(x,z).find(({rings})=>ringContains(rings,x,z));
       if (hit) return hit.collider;
     }
   }
-  const blocked = (x,z,radius,minY) => Boolean(colliderAt(x,z,radius,minY));
+  const blocked = (x,z,radius,minY,deck,onFoot) => Boolean(colliderAt(x,z,radius,minY,deck,onFoot));
 
   function nearby(x,z,reach=870) {
     const result = new Set();
@@ -281,10 +307,9 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       return result && result.gap <= result.road.width/2 ? .168 : 0;
     },
     terrain: {
-      height:surface,
-      vehicleHeight:(x,z,heading,priorY) => drivingDeck(x,z,heading,priorY)?.y ?? height(x,z),
-      place:vehiclePlacement(surface,(x,z,heading,y) =>
-        (y === undefined ? bridgeAt(x,z) : drivingDeck(x,z,heading,y)?.road) ?? null),
+      height:surface, walkDeckHeight, bridgeLevel,
+      vehicleHeight:(x,z,heading,priorY,deck)=>drivingDeck(x,z,heading,priorY,deck)?.y ?? height(x,z),
+      place:vehiclePlacement(surface,(x,z,heading,y,deck)=>drivingDeck(x,z,heading,y,deck)?.road ?? null),
     },
     drawMini(ctx) {
       for (const tile of tiles.values()) {

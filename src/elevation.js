@@ -1,3 +1,5 @@
+import { brankoDeckState, brankoSurface } from './branko-bridge.js';
+
 const clamp = (value, max) => Math.max(0, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -39,7 +41,7 @@ export function cityHeight(center, tile, [west, east, north, south], x, z) {
 }
 
 // Heading and the previously occupied deck disambiguate crossings with stacked roads.
-export function vehicleBridge(roads, x, z, heading, priorY, groundY) {
+export function vehicleBridge(roads, x, z, heading, priorY, groundY, deck) {
   const dx = Math.sin(heading), dz = Math.cos(heading);
   let match, best = Infinity;
   for (const road of roads) {
@@ -48,6 +50,16 @@ export function vehicleBridge(roads, x, z, heading, priorY, groundY) {
     const along = Math.max(0, Math.min(road.length, offsetX * road.dx + offsetZ * road.dz));
     const gap = Math.hypot(offsetX - along * road.dx, offsetZ - along * road.dz);
     if (gap > road.width / 2 + .22 || gap >= best) continue;
+    if (road.branko) {
+      if (road.branko === 'walk' || road.branko === 'stairs') continue;
+      const y = brankoSurface(road, x, z, along / road.length);
+      // A room snapshot's height also identifies the layer for transit and older car poses.
+      const priorLayer = deck ?? (Number.isFinite(priorY) ? Math.abs(priorY - y) <= Math.abs(priorY - groundY) : undefined);
+      if (!brankoDeckState({road, y}, groundY, heading, priorLayer)) continue;
+      best = gap;
+      match = {road, y};
+      continue;
+    }
     const y = road.startY + (road.endY - road.startY) * along / road.length;
     const onDeck = Number.isFinite(priorY) && Math.abs(y - priorY) <= 1.2 && Math.abs(y - groundY) > 1.2;
     if (!onDeck && (Math.abs(dx * road.dx + dz * road.dz) < .78 ||

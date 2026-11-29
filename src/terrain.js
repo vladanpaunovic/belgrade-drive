@@ -35,8 +35,8 @@ export function createTerrain(data) {
 }
 
 export function vehiclePlacement(height, surfaceAt = height) {
-  return (object, x, z, heading, halfAxle, pitch = 0, roll = 0, lift = 0, surfaceY) => {
-    const surface = surfaceAt(x, z, heading, surfaceY);
+  return (object, x, z, heading, halfAxle, pitch = 0, roll = 0, lift = 0, surfaceY, deck) => {
+    const surface = surfaceAt(x, z, heading, surfaceY, deck);
     const dx = Math.sin(heading);
     const dz = Math.cos(heading);
     const front = height(x + dx * halfAxle, z + dz * halfAxle, surface);

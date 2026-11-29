@@ -23,6 +23,7 @@ import { addWoodland, woodlandMaterial } from './woodland.js';
 import { massingPoint } from './building-massing.js';
 import { inferredSidewalks, mappedSidewalk } from './road-sidewalks.js';
 import { spatialIndex } from './spatial-index.js';
+import { addBrankoDeck } from './branko-bridge-mesh.js';
 
 const { lerp } = THREE.MathUtils;
 const stockCrownWidths = [226,322];
@@ -737,6 +738,10 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   const {corners,junctions} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
     isAsphalt,atBoundary);
   for (const road of tile.segments) {
+    if (road.branko && road.branko !== 'approach') {
+      if (road.branko !== 'walk') addBrankoDeck(road,asphalt,paths,details,roadColor,pathColor,height);
+      continue;
+    }
     const { a, b, width, lanes, along, length, dx, dz, mode, layer, name, form, startY, endY } = road;
     const over = startY !== undefined;
     const paving = (form >> 4) & 3;
@@ -758,7 +763,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       if (over) mesh.quad(...corners,color,surfaceUV);
       else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step,surfaceUV);
     };
-    const pieces = outsidePieces(a,b,core);
+    const pieces = road.branko === 'approach' ? [[0,1]] : outsidePieces(a,b,core);
     if (!pieces.length) continue;
     const walks = sidewalks.get(road);
     const town = nearbyTown(a[0],a[1]);

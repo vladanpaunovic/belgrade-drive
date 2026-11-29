@@ -94,6 +94,7 @@ export function createCityTransit(feed, schedule = publishedSchedule) {
   return {
     bodies,
     update(now, observers, place, overlaps, move, add) {
+      const projected = (pose, body) => ({...pose,...place({...pose,deck:body?.deck,y:body?.y},true)});
       if (now >= nextSelection) {
         const anchors = new Map();
         for (const body of observers) {
@@ -112,9 +113,8 @@ export function createCityTransit(feed, schedule = publishedSchedule) {
           if (!pose) continue;
           if (body?.type !== target.type) {
             if (body) { body.active = false; bodies.delete(id); }
-            body = { ...pose, ...transitDimensions(target.type), id, type: target.type, line: target.line, destination: target.destination,
+            body = { ...projected(pose), ...transitDimensions(target.type), id, type: target.type, line: target.line, destination: target.destination,
               elapsed: target.elapsed, speed: 0, active: true, epoch: ++epoch, target };
-            body.y = place(body);
             if (overlaps(body, body)) continue;
             body.collider = vehicleBodyCollider('transit', body);
             body.collider.velocity = () => [body.vx ?? 0, body.vz ?? 0];
@@ -143,20 +143,22 @@ export function createCityTransit(feed, schedule = publishedSchedule) {
           }
         } else if (body.teleport) {
           body.vx = body.vz = body.speed = 0;
-          const pose = { ...target, y: place(target) };
+          const pose = projected(target);
           if (!overlaps({ ...body, ...pose }, body)) {
-            Object.assign(body, { x: pose.x, z: pose.z, heading: pose.heading, y: pose.y,
+            Object.assign(body, { x: pose.x, z: pose.z, heading: pose.heading, y: pose.y, deck: pose.deck,
               teleport: false, contact: undefined, epoch: ++epoch, vx: 0, vz: 0, speed: 0 });
             add(body);
           }
           continue;
         } else {
-          const gap = distance(body, target);
+          const destination = projected(target, body);
+          const gap = distance(body, destination);
           const fraction = gap ? Math.min(1, target.travelRate * motionStep / gap) : 1;
           const turn = angleDelta(target.heading, body.heading);
-          to = { x: body.x + (target.x - body.x) * fraction, z: body.z + (target.z - body.z) * fraction,
+          to = { x: body.x + (destination.x - body.x) * fraction, z: body.z + (destination.z - body.z) * fraction,
             heading: body.heading + Math.max(-.07, Math.min(.07, turn * fraction)) };
         }
+        if (target.shape) to = projected(to, body);
         body.vx = (to.x - body.x) / motionStep;
         body.vz = (to.z - body.z) / motionStep;
         const { contact, fraction } = move(body, to);

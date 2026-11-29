@@ -52,6 +52,9 @@ export function sampleMovement(entity, targetTick, dt) {
   while (samples.length > 2 && samples[1].tick <= tick) samples.shift();
   const [before, after = before] = samples;
   const fraction = after === before ? 0 : clamp((tick - before.tick) / (after.tick - before.tick), 0, 1);
+  if (entity.deckField !== undefined) {
+    entity.renderDeck = (fraction < .5 ? before : after).row[entity.deckField] ?? undefined;
+  }
   const drive = before.row[10] ?? after.row[10];
   if (drive) {
     const nextDrive = after.row[10] ?? drive;
@@ -75,6 +78,7 @@ export function samplePredictedMotion(previous, current, elapsed, bias) {
     x: mix(previous.x, current.x, fraction) + bias.x,
     z: mix(previous.z, current.z, fraction) + bias.z,
     heading: previous.heading + angleDelta(current.heading, previous.heading) * fraction + bias.heading,
+    deck: fraction < .5 ? previous.deck : current.deck,
     ...(current.y === undefined ? {} : { y: mix(previous.y ?? current.y, current.y, fraction) }),
   };
 }

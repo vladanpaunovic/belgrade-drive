@@ -7,6 +7,7 @@ import { readCurbLanes, tileParking } from './curb-lanes.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 import { massingGround, streamedBuildings } from './building-massing.js';
+import { brankoRoadHeights, brankoRoadType } from './branko-bridge.js';
 import crossSections from './street-cross-sections.json' with {type:'json'};
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -68,9 +69,11 @@ export function readTileGeometry(raw, key, size, step) {
   const parks = raw.parks.map(shape=>shape.map(decode));
   const parkIndex = spatialIndex(140);
   for (const rings of parks) parkIndex.insert(rings,rings[0]);
-  const roads = raw.roads.map(([width,mode,name,layer,coords,heights,lanes,form = 0]) => ({
-    width,mode,name,layer,points:decode(coords),heights,lanes,form,
-  }));
+  const roads = raw.roads.map(([width,mode,name,layer,coords,heights,lanes,form = 0]) => {
+    const points = decode(coords);
+    const branko = brankoRoadType(key,width,mode,name,layer,points);
+    return {width,mode,name,layer,points,heights:brankoRoadHeights(branko,points,heights),lanes,form,branko};
+  });
   const segments = [];
   const curbLanes = readCurbLanes(key);
   const curbBySegment = new Map();
@@ -79,13 +82,13 @@ export function readTileGeometry(raw, key, size, step) {
     if (!curbBySegment.has(key)) curbBySegment.set(key,[]);
     curbBySegment.get(key).push({side,from:start/4,to:end/4,width:depth/20,bay});
   }
-  for (const [road,{width,mode,name,layer,points,heights,lanes,form}] of roads.entries()) {
+  for (const [road,{width,mode,name,layer,points,heights,lanes,form,branko}] of roads.entries()) {
     let along = 0;
     for (let n=1;n<points.length;n++) {
       const a=points[n-1], b=points[n];
       const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
       if (!length) continue;
-      const segment = {a,b,width,lanes,along,mode,name,length,layer,form,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
+      const segment = {a,b,width,lanes,along,mode,name,length,layer,form,branko,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length,
         startY:heights[n-1],endY:heights[n]};
       if (curbBySegment.size) segment.curbParking = curbBySegment.get(road+':'+(n-1));
       const section = curbLanes?.get(road+':'+(n-1));

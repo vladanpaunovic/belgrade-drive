@@ -66,8 +66,14 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function point(player) { return vehicles.get(player.car) ?? player; }
-  const vehicleY = (pose, priorY = pose.y) => map.vehicleHeight?.(pose.x,pose.z,pose.heading,priorY) ?? 0;
-  const gradeAtCar = car => q(map.gradeAt?.(car.x,car.z,car.heading,car.y) ?? 0,1000);
+  const vehicleY = ({x,z,heading,y,deck},onFoot = false) => map.vehicleHeight?.(x,z,heading,y,deck,onFoot) ?? 0;
+  const gradeAtCar = car => q(map.gradeAt?.(car.x,car.z,car.heading,car.deck,car.y) ?? 0,1000);
+
+  function placement(body,onFoot = false) {
+    const {x,z,heading,y} = body;
+    const deck = map.bridgeLevel?.(x,z,heading,body.deck,onFoot);
+    return { deck, y:vehicleY({x,z,heading,y,deck},onFoot) };
+  }
 
   const streetBlocked = (x,z,r) => map.collide(x,z,r) || carCollision(x,z,r);
 
@@ -177,72 +183,74 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
   }
 
-  function carCollision(x,z,radius,except) {
+  function carCollision(x,z,radius,except,pose = except,onFoot = false) {
     let y;
     for (const collider of nearbyBodies(x,z,except)) {
       if (collider.distance(x,z)>=radius) continue;
-      if (!except) return collider;
-      y ??= vehicleY({x,z,heading:except.heading},except.y);
+      if (!pose) return collider;
+      y ??= vehicleY({...pose,x,z},onFoot);
       const other=collider.body;
-      if (y<other.y+other.height && other.y<y+except.height) return collider;
+      if (y<other.y+other.height && other.y<y+(pose.height ?? (onFoot ? 1.8 : 1.5))) return collider;
     }
   }
 
   function bodyContact(car, pose) {
-    return vehicleContact({ ...car, ...pose }, nearbyBodies(pose.x,pose.z,car), candidate => vehicleY(candidate));
+    return vehicleContact({ ...car, ...pose }, nearbyBodies(pose.x,pose.z,car), vehicleY);
   }
 
   function drive(car,input) {
-    simulateDrive(car,car.dynamics,input,map.collide,vehicleSpecs(car.model).drive,car.grade,
+    simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r,car.deck),vehicleSpecs(car.model).drive,car.grade,
       (x,z,heading)=>bodyContact(car,{x,z,heading}));
-    car.y=vehicleY(car);
+    Object.assign(car,placement(car));
+    car.grade=gradeAtCar(car);
   }
 
   function moveTraffic(car, to, teleport) {
-    if (teleport ? bodyContact(car, { ...to, y: vehicleY(to) }) :
+    const destination=teleport ? {...to,...placement(to)} : to;
+    if (teleport ? bodyContact(car,destination) :
         sweepVehicle(car,to,pose=>bodyContact(car,pose)).contact) return false;
-    Object.assign(car,to);
-    car.y=vehicleY(car,teleport ? vehicleY(to) : car.y);
+    Object.assign(car,destination);
     if (teleport) {
       car.epoch=(car.epoch ?? 0)+1;
       addBody(car);
-    }
+    } else Object.assign(car,placement(car));
     return true;
   }
 
   function updateTransit(now, walkers) {
+    const place=map.transitSurface ?? (pose=>placement(pose));
     const observers = walkers.filter(player=>player.ws).map(point);
     const feet = walkers.filter(player=>!player.car && player.ws).map(player=>({
-      x:player.x,z:player.z,heading:player.heading,y:vehicleY(player),width:.62,length:.62,height:1.8,
+      x:player.x,z:player.z,heading:player.heading,y:player.y,width:.62,length:.62,height:1.8,
     }));
-    const overlaps = (pose,body) => {
-      const candidate = { ...pose, y: pose.y ?? vehicleY(pose,body.y) };
-      return vehicleContact(candidate,nearbyBodies(pose.x,pose.z,body),()=>candidate.y) ||
-        feet.find(foot=>Math.hypot(foot.x-pose.x,foot.z-pose.z)<pose.length/2+1 &&
-          vehicleSeparation(candidate,foot).gap<0);
-    };
-    transit.update(now,observers,vehicleY,overlaps,(body,to)=>{
-      const result=sweepVehicle(body,to,pose=>overlaps({...body,...pose,y:vehicleY(pose,body.y)},body));
+    const overlaps = (pose,body) => vehicleContact(pose,nearbyBodies(pose.x,pose.z,body),()=>pose.y) ||
+      feet.find(foot=>Math.hypot(foot.x-pose.x,foot.z-pose.z)<pose.length/2+1 && vehicleSeparation(pose,foot).gap<0);
+    transit.update(now,observers,place,overlaps,(body,to)=>{
+      const result=sweepVehicle(body,to,pose=>{
+        const candidate={...body,...pose};
+        return overlaps(Object.assign(candidate,place(candidate)),body);
+      });
       const collider=result.contact?.collider;
       const car=collider?.body;
+      Object.assign(body,result.pose);
+      Object.assign(body,place(body));
       if (car && body.contact!==collider) {
         if (car.owner) {
           // Query from the car's side to put torque on the face the bus actually touched.
-          const contact=vehicleSeparation(car,{...body,...result.pose});
-          impactFromTransit(car,body.collider,contact);
+          const contact=vehicleSeparation(car,body);
+          if (Number.isFinite(contact.gap)) impactFromTransit(car,body.collider,contact);
         } else collider.push?.();
       }
       body.contact=collider;
-      Object.assign(body,result.pose);
-      body.y=vehicleY(body);
       return result;
     },addBody);
   }
 
-  function occupied(x,z,radius,except) {
-    if (carCollision(x,z,radius,except)) return true;
+  function occupied(x,z,radius,pose,except,onFoot = false) {
+    if (carCollision(x,z,radius,except,pose,onFoot)) return true;
     for (const player of players.values()) {
-      if (player !== except && !player.car && Math.hypot(player.x-x,player.z-z)<radius+.42) return true;
+      if (player !== except && !player.car && (player.deck===true)===(pose?.deck===true) &&
+          Math.hypot(player.x-x,player.z-z)<radius+.42) return true;
     }
     return false;
   }
@@ -251,7 +259,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const model = player.model;
     const spec = vehicleSpecs(model);
     const car = { ...location, width:spec.width,length:spec.length,height:spec.height,id:id++, owner:player.id, model, driver:0, passenger:0, dynamics:makeDriveState() };
-    car.y=vehicleY(car);
+    Object.assign(car,placement(car));
     car.grade = gradeAtCar(car);
     car.collider = vehicleBodyCollider('vehicle',car);
     car.collider.velocity = () => {
@@ -274,8 +282,10 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const car = vehicles.get(player.ownedCar);
     if (car?.driver || car?.passenger) return fail(player.ws,'Someone is using your car.');
     const model=garage.includes(requestedModel)?requestedModel:player.model;
-    if (car && car.model===model && meters(car,player)<9) return fail(player.ws,'Your car is already nearby.');
-    const location = map.spawnNear(player.x,player.z,false,(x,z,r)=>occupied(x,z,r,car),45);
+    if (car && car.model===model && (car.deck===true)===(player.deck===true) && meters(car,player)<9) {
+      return fail(player.ws,'Your car is already nearby.');
+    }
+    const location = map.spawnNear(player.x,player.z,false,(x,z,r,pose)=>occupied(x,z,r,pose,car),45,player.deck);
     if (!location) return fail(player.ws,'Walk closer to a clear curb.');
     if (car) vehicles.delete(car.id);
     player.model=model;
@@ -343,7 +353,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const key=token();
     const body=point(player);
     const expires=clock()+inviteTime;
-    invites.set(key,{ sender:player.id,name:player.name, point:{x:body.x,z:body.z},expires });
+    invites.set(key,{ sender:player.id,name:player.name, point:{x:body.x,z:body.z,deck:body.deck},expires });
     player.invite=key;
     send(player.ws,{t:'invite-created',key,expires});
   }
@@ -355,18 +365,18 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function footPlace(anchor,nearSender) {
-    const reserved=(...args)=>occupied(...args);
+    const reserved=(x,z,r,pose)=>occupied(x,z,r,pose,undefined,true);
     if (nearSender) {
       for (const radius of [1.7,2.5,3.3,4.8]) {
         for (let angle=0;angle<Math.PI*2;angle+=Math.PI/4) {
           const x=anchor.x+Math.sin(angle)*radius,z=anchor.z+Math.cos(angle)*radius;
           const activeLane=map.roadsAt(x,z).some(road=>!road.foot&&roadDistance(road,x,z)<road.width/2+.45);
-          const foot={x,z,heading:Math.atan2(anchor.x-x,anchor.z-z)};
+          const foot={x,z,heading:Math.atan2(anchor.x-x,anchor.z-z),deck:anchor.deck};
           if (!activeLane && map.canPlace(foot,true,reserved)) return foot;
         }
       }
     }
-    return map.spawnNear(anchor.x,anchor.z,true,reserved,80);
+    return map.spawnNear(anchor.x,anchor.z,true,reserved,80,anchor.deck);
   }
 
   function join(ws,message) {
@@ -399,7 +409,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       meeting={ name:sender?.name??invitation.name, player:host?sender.id:null };
     } else {
       const anchor=districts.get(message.district)??start;
-      foot=footPlace(anchor,false)??map.spawnNear(anchor.x,anchor.z,true,(...args)=>occupied(...args),210);
+      foot=footPlace(anchor,false)??map.spawnNear(anchor.x,anchor.z,true,(x,z,r,pose)=>occupied(x,z,r,pose,undefined,true),210);
       if (!foot && anchor===start) {
         for (const other of districts.values()) {
           foot=footPlace(other,false);
@@ -411,10 +421,11 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const character = validCharacter(message.character) ? message.character : undefined;
     const player = { ...foot,id:id++,name,character,model,ownedCar:0,car:0,role:'foot',vx:0,vz:0,speed:0,
       inputs:[],seq:0,receivedSeq:0,until:Infinity,secret:token() };
+    Object.assign(player,placement(player,true));
     players.set(player.id,player);
     sessions.set(player.secret,player);
     if (!invited) {
-      const parking = map.spawnNear(foot.x,foot.z,false,(...args)=>occupied(...args),45);
+      const parking = map.spawnNear(foot.x,foot.z,false,occupied,45);
       if (parking) createCar(player,parking);
     }
     stats.joins++;
@@ -435,18 +446,18 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       for (const [lateral,along] of [[side*1.43,0],[-side*1.43,0],[side*1.9,0],[-side*1.9,0],[0,-2.28],[0,2.28]]) {
         const { x,z,heading } = current;
         const point = {x:x+Math.cos(heading)*lateral+Math.sin(heading)*along,
-          z:z-Math.sin(heading)*lateral+Math.cos(heading)*along,heading};
-        if (map.canPlace(point,true,(a,b,r)=>occupied(a,b,r,player))) { stop=point; break; }
+          z:z-Math.sin(heading)*lateral+Math.cos(heading)*along,heading,deck:current.deck};
+        if (map.canPlace(point,true,(a,b,r,pose)=>occupied(a,b,r,pose,player,true))) { stop=point; break; }
       }
       if (!stop) return fail(player.ws,'Leave more room beside the car.');
       stopHorn(player);
       current[player.role] = 0;
-      Object.assign(player,stop,{car:0,role:'foot',vx:0,vz:0,speed:0});
+      Object.assign(player,stop,placement(stop,true),{car:0,role:'foot',vx:0,vz:0,speed:0});
     } else {
       const car = message.car ? vehicles.get(message.car) : [...vehicles.values()]
-        .filter(car=>car.owner && meters(car,player)<=boardingDistance)
+        .filter(car=>car.owner && (car.deck===true)===(player.deck===true) && meters(car,player)<=boardingDistance)
         .sort((a,b)=>meters(a,player)-meters(b,player))[0];
-      if (!car?.owner || meters(car,player)>boardingDistance) return fail(player.ws,'Move closer to a car.');
+      if (!car?.owner || (car.deck===true)!==(player.deck===true) || meters(car,player)>boardingDistance) return fail(player.ws,'Move closer to a car.');
       if (Math.abs(car.dynamics.speed)>.75) return fail(player.ws,'Wait for the car to stop.');
       const role = message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
       if (car[role]) return fail(player.ws,'That seat is taken.');
@@ -483,7 +494,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const now=clock();
     return { x:q(body.x,1000),z:q(body.z,1000),h:q(body.heading,10000),car:player.car,owned:player.ownedCar,
       role:player.role,model:car?.model??player.model,garageModel:player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
-      drive: car ? packDrive(car.dynamics) : null,y:car ? q(car.y,1000) : undefined,grade: car?.grade || undefined,...activities.extras(player),
+      drive: car ? packDrive(car.dynamics) : null,y:q(body.y,1000),grade: car?.grade || undefined,deck: body.deck,...activities.extras(player),
       down:downRemaining(player,now),stagger:player.staggerUntil>now || undefined,
       kick:player.kickX || player.kickZ ? [q(player.kickX,1000),q(player.kickZ,1000)] : undefined,
       police:player.police && (player.police.warned ? 'warning' : 'responding') };
@@ -569,14 +580,14 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       }
     }
     rebuild();
-    const cityBlocked=(x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car);
+    const cityBlocked=(x,z,r,car)=>map.collide(x,z,r,car?.deck)??carCollision(x,z,r,car);
     const walkers=[...players.values()];
     if (transit && (walkers.length || transit.bodies.size)) updateTransit(now,walkers);
     traffic.update(cityBlocked,walkers,moveTraffic);
     if (traffic.outer) {
       const feet=walkers.filter(p=>!p.car);
       const outerBlocked=(x,z,r,car)=>cityBlocked(x,z,r,car) ||
-        feet.some(p=>(p.x-x)**2+(p.z-z)**2<(r+.42)**2);
+        feet.some(p=>(p.deck===true)===(car?.deck===true) && (p.x-x)**2+(p.z-z)**2<(r+.42)**2);
       if (step%6===0) {
         const anchors=walkers.filter(p=>p.ws).map(p=>{
           const body=point(p);
@@ -596,7 +607,6 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       }
       if (p.role==='driver') {
         const car=vehicles.get(p.car);
-        car.grade = gradeAtCar(car);
         // An empty queue while connected does not mean the driver released the brake.
         const input = p.ws ? command : idleInput;
         drive(car,input);
@@ -611,8 +621,10 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const commit=p.heavyCommit ?? p.strike;
         const movesCommitted=commit && now<(commit.heavy ? p.punchAt : commit.at) &&
           (!command || command[0]>commit.after) && canPunch(p,now);
-        simulateWalk(p,command??idleInput,streetBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),
+        const walkBlocked=(x,z,r)=>map.collide(x,z,r,p.deck,true)??carCollision(x,z,r,undefined,p,true);
+        simulateWalk(p,command??idleInput,walkBlocked,now<(p.downUntil??0) || now<(p.staggerUntil??0),
           guardHeading(p,now),movesCommitted ? commit.heading : undefined,commit?.heavy,recoil);
+        Object.assign(p,placement(p,true));
       }
       if (p.police) {
         const wasWarned=p.police.warned;
@@ -692,6 +704,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const guarding=guardHeading(p,now)!==undefined;
         if (down || guarding) row.push(down);
         if (guarding) row.push(true);
+        if (body.deck !== undefined) row[9]=body.deck;
         return row;
       };
       const encodeCar=( [, car])=>{
@@ -699,6 +712,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const row = [car.id,q(car.x,10),q(car.z,10),q(car.heading),q(car.dynamics.speed,10),car.model,
           car.driver,car.passenger,car.owner,players.get(car.owner)?.paint?meetPaint:null];
         row.push(car.owner ? [q(steer,1000),brakeLights,q(pitch,1000),q(roll,1000)] : null,q(car.y,1000),car.epoch);
+        if (car.deck !== undefined) row[13]=car.deck;
         return row;
       };
       nearPolice.sort(([a,first],[b,second])=>(a===p.id?-1:meters(anchor,first))-(b===p.id?-1:meters(anchor,second)));

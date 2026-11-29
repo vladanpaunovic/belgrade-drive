@@ -40,7 +40,7 @@ function endpoint() {
 }
 
 const fromOwn = own => ({ x:own.x, z:own.z, y:own.y, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
-  kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
+  kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0,deck:own.deck });
 
 export function createMultiplayer({ scene, assets, profile, firstVisit, terrain, transit, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, cancelHorn, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
@@ -522,7 +522,15 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   }
 
   function collides(x,z,radius) {
-    return staticCollision(x,z,radius) || carColliderAt(x,z,radius,true) || transit.colliderAt(x,z,radius);
+    const wall = staticCollision(x,z,radius,-Infinity,predicted.deck,true);
+    if (wall) return wall;
+    let y;
+    for (const collider of driveColliders()) {
+      if (collider.distance(x,z) >= radius) continue;
+      y ??= ground(x,z,predicted.heading,predicted.deck);
+      const body = collider.body;
+      if (y < body.y + body.height && body.y < y + 1.8) return collider;
+    }
   }
 
   function* driveColliders() {
@@ -531,16 +539,18 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   }
 
   function simulate({command,windupHeading,heavy,guard,npcHit}) {
+    const onFoot = own.role==='foot';
     if (own.role==='driver') {
       const { width,length,height,drive } = vehicleSpecs(own.model);
-      const place = ({x,z,heading}) => terrain.vehicleHeight(x,z,heading,predicted.y);
+      const place = ({x,z,heading}) => terrain.vehicleHeight(x,z,heading,predicted.y,predicted.deck);
       Object.assign(predicted,{width,length,height});
-      const next=simulateDrive(predicted,driving,command,staticCollision,drive,own.grade,
+      simulateDrive(predicted,driving,command,(x,z,r)=>staticCollision(x,z,r,-Infinity,predicted.deck),drive,own.grade,
         (x,z,heading)=>vehicleContact({x,z,heading,width,length,height},driveColliders(),place));
       predicted.y=place(predicted);
-      return next;
+    } else if (onFoot) {
+      simulateWalk(predicted,command,collides,own.down || own.stagger,guard,windupHeading,heavy,npcHit);
     }
-    if (own.role==='foot') simulateWalk(predicted,command,collides,own.down || own.stagger,guard,windupHeading,heavy,npcHit);
+    predicted.deck = terrain.bridgeLevel(predicted.x,predicted.z,predicted.heading,predicted.deck,onFoot);
   }
 
   function reconcile(next,hard=false) {
@@ -573,7 +583,8 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       const heading=angleDelta(previous.heading,predicted.heading);
       const correction=Math.hypot(dx,dz);
       if (correction > .025) collect(telemetry.corrections,correction);
-      if (correction < 5 && !(correction > .06 && (roomJolt > .02 || driving?.cameraJolt > .02))) {
+      const sameLevel = (previous.deck===true)===(predicted.deck===true);
+      if (sameLevel && correction < 5 && !(correction > .06 && (roomJolt > .02 || driving?.cameraJolt > .02))) {
         // Rebase both ends of the visual step so a correction cannot interrupt it.
         previousMotion.x-=dx;
         previousMotion.z-=dz;
@@ -606,7 +617,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     const body = { width:spec.width,length:spec.length,height:spec.height };
     const driveCollider = vehicleBodyCollider('vehicle',body);
     driveCollider.velocity = () => [Math.sin(body.heading)*body.speed,Math.cos(body.heading)*body.speed];
-    return { model, source, color: row[9], visual, collider, driveCollider, spec, heightField:11, epochField:12,
+    return { model, source, color: row[9], visual, collider, driveCollider, spec, heightField:11, epochField:12, deckField:13,
       discard() {
         visual.car.removeFromParent();
         discardPlates();
@@ -629,7 +640,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     label.className = 'mp-nameplate';
     label.hidden = true;
     labels.append(label);
-    return { ...playerVisual(pid, character), label, character };
+    return { ...playerVisual(pid, character), label, character, deckField:9 };
   }
 
   function mergeRows(current,distant,rows,lowRate,tick,initialize) {
@@ -730,6 +741,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       const [x,z,h,speed,y]=isDriver
         ? [visualPose.x,visualPose.z,visualPose.heading,driving?.speed??0,visualPose.y]
         : sampleMovement(entity,isRide?passengerTick:entity.distant?distantTick:nearbyTick,dt);
+      if (isDriver) entity.renderDeck = visualPose.deck;
       if (entity.model !== 'florida' && !entity.source && nearby(x,z)) {
         if (!assets[entity.model]) assets.requestDetail(entity.model, prepareDetail);
         else if (!upgraded) {
@@ -743,7 +755,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       entity.renderY=y;
       const localDrive=isDriver ? driving : null;
       const [steer,brakes,pitch,roll]=entity.renderDrive ?? [0,0,0,0];
-      terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,localDrive?.pitch??pitch,localDrive?.roll??roll,0,y);
+      terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,localDrive?.pitch??pitch,localDrive?.roll??roll,0,y,entity.renderDeck);
       entity.visual.car.visible=true;
       entity.visual.setBraking(Boolean(localDrive?.brakeLights??brakes));
       if (Math.abs(speed)>.1) movingCars.push({id:carId,car:entity.visual.car,speed:Math.abs(speed),spec:entity.spec});
@@ -784,14 +796,16 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
         pose.reach('right',-.18,driver?.96:.72,driver?.56:.33,1);
       } else if (pedestrian.visible) {
         pedestrian.scale.setScalar(1);
-        pedestrian.position.set(x,ground(x,z),z);
+        const walkingSurface = (px,pz)=>ground(px,pz,h,entity.renderDeck);
+        pedestrian.position.set(x,walkingSurface(x,z),z);
         pedestrian.rotation.y=h;
         animate(speed>.18?speed>3.5?'run':'walk':'idle',dt,speed);
         if (entity.nextFight && now>=entity.nextFight.at) {
           entity.fight=entity.nextFight;
           entity.nextFight=undefined;
         }
-        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined,ground,meleeBlocked,reducedMotion,speed);
+        const walkingBlocked = (px,pz,r)=>meleeBlocked(px,pz,r,entity.renderDeck);
+        poseMelee(actor,entity.fight,now,entity.next[8] ? h : undefined,walkingSurface,walkingBlocked,reducedMotion,speed);
       }
       const name=names.get(pid)??'Player';
       if (label.textContent!==name) label.textContent=name;
@@ -846,7 +860,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     if (own.role==='passenger') {
       return {...predicted,x:vehicle?.position.x??predicted.x,z:vehicle?.position.z??predicted.z,
         heading:vehicle?.rotation.y??predicted.heading,y:car?.renderY??predicted.y,speed:car?.speed??driving?.speed,
-        drive:driving,role:own.role,model:own.model,vehicle};
+        deck:vehicle ? car.renderDeck : own.deck,drive:driving,role:own.role,model:own.model,vehicle};
     }
     return {...predicted,...visualPose,drive:driving,role:own.role,model:own.model,vehicle};
   }
@@ -864,8 +878,9 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     }
   }
 
-  function carColliderAt(x,z,radius,excludeSeated=false,minY=-Infinity) {
-    for (const [carId,{ collider, visual, spec }] of cars) {
+  function carColliderAt(x,z,radius,excludeSeated=false,minY=-Infinity,deck) {
+    for (const [carId,{ collider, visual, spec, renderDeck }] of cars) {
+      if (deck !== undefined && (renderDeck===true)!==deck) continue;
       if ((!excludeSeated || carId!==own?.car) && collider.distance(x,z)<radius &&
           (minY === -Infinity || carRoofAt(visual.car, spec.height, x, z) >= minY)) return collider;
     }
