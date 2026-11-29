@@ -80,8 +80,9 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
 
   function bridgeLevel(x,z,heading,deck,onFoot = false) {
     if (!nearBranko(x,z)) return;
-    const hit = bridgeAt(roadsAt(x,z),x,z,onFoot);
-    return hit?.road.branko ? brankoDeckState(hit,height(x,z),heading,deck) : undefined;
+    const ground = height(x,z);
+    const hit = bridgeAt(roadsAt(x,z),x,z,onFoot,ground);
+    return hit?.road.branko ? brankoDeckState(hit,ground,heading,deck) : undefined;
   }
 
   function drivingDeck(x,z,heading,priorY,deck) {
@@ -91,19 +92,21 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
 
   function surface(x,z,bridge) {
     if (bridge === undefined || bridge === true) {
-      const hit = bridgeAt(roadsAt(x,z),x,z,bridge === undefined);
-      return hit && (!hit.road.branko || bridge) ? hit.y : height(x,z);
+      const ground = height(x,z);
+      const hit = bridgeAt(roadsAt(x,z),x,z,bridge === undefined,ground);
+      return hit && (!hit.road.branko || bridge) ? hit.y : ground;
     }
     if (!bridge) return height(x,z);
     const [,t] = segmentGap(bridge,x,z);
-    return bridge.branko ? brankoSurface(bridge,x,z,t) : lerp(bridge.startY,bridge.endY,t);
+    return bridge.branko ? brankoSurface(bridge,x,z,t,height(x,z)) : lerp(bridge.startY,bridge.endY,t);
   }
 
   function walkDeckHeight(x,z,heading,deck) {
     if (!nearBranko(x,z)) return;
-    const hit = bridgeAt(roadsAt(x,z),x,z,true);
+    const ground = height(x,z);
+    const hit = bridgeAt(roadsAt(x,z),x,z,true,ground);
     if (!hit?.road.branko) return;
-    if (brankoDeckState(hit,height(x,z),heading,deck)) return hit.y;
+    if (brankoDeckState(hit,ground,heading,deck)) return hit.y;
   }
 
   const carDeckEdge = brankoDeckEdge(roadsAt,false);
@@ -118,7 +121,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
   function colliderAt(x,z,radius,minY = -Infinity,deck,onFoot = false) {
     if (deck && brankoRaised(x,z,height(x,z))) {
       // The movement boundary ends at the parapet. A camera ray can pass above it.
-      if (minY > brankoHeight(x,'westbound') + 1.12) return;
+      if (minY > brankoHeight(x,'westbound',height(x,z)) + 1.12) return;
       const edge = onFoot ? walkDeckEdge : carDeckEdge;
       return edge.distance(x,z) < radius ? edge : undefined;
     }

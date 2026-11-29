@@ -54,7 +54,7 @@ export function vehicleBridge(roads, x, z, heading, priorY, groundY, deck) {
     if (gap > road.width / 2 + .22 || gap >= best) continue;
     if (road.branko) {
       if (road.branko === 'walk' || road.branko === 'stairs') continue;
-      const y = brankoSurface(road, x, z, along / road.length);
+      const y = brankoSurface(road, x, z, along / road.length, groundY);
       // A room snapshot's height also identifies the layer for transit and older car poses.
       const priorLayer = deck ?? (Number.isFinite(priorY) ? Math.abs(priorY - y) <= Math.abs(priorY - groundY) : undefined);
       if (!brankoDeckState({road, y}, groundY, heading, priorLayer)) continue;

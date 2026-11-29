@@ -119,7 +119,7 @@ export function createCityCollision() {
     const groundY = heightAt(x,z);
     const bridges = tile(x,z)?.bridges.at(x,z) ?? [];
     if (onFoot && nearBranko(x,z)) {
-      const hit = bridgeAt(bridges,x,z,true);
+      const hit = bridgeAt(bridges,x,z,true,groundY);
       if (brankoDeckState(hit,groundY,heading,deck)) return hit.y;
     }
     return vehicleBridge(bridges,x,z,heading,priorY,groundY,deck)?.y ?? groundY;
@@ -127,8 +127,9 @@ export function createCityCollision() {
 
   function bridgeLevel(x,z,heading,deck,onFoot = false) {
     if (!nearBranko(x,z)) return;
-    const hit = bridgeAt(tile(x,z)?.bridges.at(x,z) ?? [],x,z,onFoot);
-    return hit?.road.branko ? brankoDeckState(hit,heightAt(x,z),heading,deck) : undefined;
+    const ground = heightAt(x,z);
+    const hit = bridgeAt(tile(x,z)?.bridges.at(x,z) ?? [],x,z,onFoot,ground);
+    return hit?.road.branko ? brankoDeckState(hit,ground,heading,deck) : undefined;
   }
 
   function transitSurface({x,z,heading,y,deck},project = false) {
@@ -154,14 +155,15 @@ export function createCityCollision() {
       t=along;
     }
     if (!road) return { deck:false,y:vehicleHeight(x,z,heading,y,false) };
-    if (!project) return { deck:true,y:brankoSurface(road,x,z,t) };
+    if (!project) return { deck:true,y:brankoSurface(road,x,z,t,heightAt(x,z)) };
     const tolerance=road.width/2-1.55;
     const centerZ=road.z+(x-road.x)*road.dz/road.dx;
     const offset=z-centerZ;
     const correction=clamp(offset,-tolerance,tolerance)-offset;
     // Join the raw route at street level on both banks.
     const blend=clamp(Math.min((x+1190)/55,(-523-x)/45),0,1);
-    return { z:z+correction*blend,deck:true,y:brankoSurface(road,x,z,t) };
+    const projectedZ = z+correction*blend;
+    return { z:projectedZ,deck:true,y:brankoSurface(road,x,projectedZ,t,heightAt(x,projectedZ)) };
   }
 
   const carDeckEdge = brankoDeckEdge(roadsAt,false);

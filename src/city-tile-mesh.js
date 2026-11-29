@@ -741,7 +741,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     isAsphalt,atBoundary);
   for (const road of tile.segments) {
     if (road.branko && road.branko !== 'approach') {
-      if (road.branko !== 'walk') addBrankoDeck(road,asphalt,paths,details,roadColor,pathColor,height);
+      if (road.branko !== 'walk') addBrankoDeck(road,asphalt,paths,details,roadColor,pathColor,height,tile.water);
       continue;
     }
     const { a, b, width, lanes, along, length, dx, dz, mode, layer, name, form, startY, endY } = road;

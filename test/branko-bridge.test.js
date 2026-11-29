@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { Ray, Vector3 } from 'three';
 import { createSharedCity } from '../server/multiplayer/city.js';
 import { createCityCollision } from '../server/multiplayer/map.js';
 import { angleDelta } from '../src/driving.js';
-import { bridgeAt } from '../src/branko-bridge.js';
+import { approachPavingLift, brankoPiers, bridgeAt } from '../src/branko-bridge.js';
+import { addBrankoDeck } from '../src/branko-bridge-mesh.js';
 import { readTile } from '../src/city-tile-data.js';
+import { cityHeight, elevationGrid, vehicleBridge } from '../src/elevation.js';
 import { makeDriveState, simulateDrive, simulateWalk } from '../src/multiplayer-motion.js';
 import { createRouteFinder } from '../src/navigation-route.js';
 import { vehicleSpecs } from '../src/vehicles.js';
@@ -15,6 +18,8 @@ const read = file => readFileSync(new URL('../public/data/'+file,import.meta.url
 const key = '-1_0';
 const tile = readTile(JSON.parse(read('city/'+key+'.json')),key,1536,48);
 const map = createCityCollision();
+const centerHeight = elevationGrid(JSON.parse(read('elevation.json')));
+const ground = (x,z)=>cityHeight(centerHeight,tile.height,map.center.bounds,x,z);
 
 test('the navigation graph drives over both Branko carriageways and connects to both banks', () => {
   const route = createRouteFinder(JSON.parse(gunzipSync(read('city/navigation-roads.json.gz'))));
@@ -32,6 +37,15 @@ test('the navigation graph drives over both Branko carriageways and connects to 
       const heading = Math.atan2(px-body.x,pz-body.z);
       const steering = Math.max(-1,Math.min(1,2*angleDelta(heading,body.heading)));
       body.deck = map.bridgeLevel(body.x,body.z,body.heading,body.deck);
+      const groundY = ground(body.x,body.z);
+      const y = map.vehicleHeight(body.x,body.z,body.heading,undefined,body.deck);
+      const predicted = vehicleBridge(tile.roadIndex.at(body.x,body.z),body.x,body.z,body.heading,undefined,groundY,body.deck);
+      assert(Math.abs((predicted?.y ?? groundY)-y)<1e-6);
+      if (body.previous) {
+        const [x,z,height] = body.previous;
+        assert(Math.abs(y-height) < .13*Math.hypot(body.x-x,body.z-z)+1e-5);
+      }
+      body.previous = [body.x,body.z,y];
       const grade = map.gradeAt(body.x,body.z,body.heading,body.deck);
       if (body.deck) {
         deckSteps++;
@@ -45,6 +59,50 @@ test('the navigation graph drives over both Branko carriageways and connects to 
     assert(deckSteps>1000);
     assert.equal(body.deck,undefined);
   }
+});
+
+test('the shipped bridge mesh meets the paving at both banks and its girders bear on the shore piers', () => {
+  const collect = () => ({faces:[],quad(...args) { this.faces.push(args.slice(0,4)); }});
+  const tiedEnds = [], supported = [];
+  const river = tile.water.find(body=>body.collider.distance(-793,291)<0);
+  assert(river);
+  for (const road of tile.segments.filter(r=>r.branko?.endsWith('bound'))) {
+    const asphalt = collect(), paths = collect(), details = collect();
+    addBrankoDeck(road,asphalt,paths,details,null,null,ground,tile.water);
+    for (const [x] of [road.a,road.b]) {
+      if (x > -1183 && x < -531) continue;
+      const edge = asphalt.faces.flat().filter(p=>Math.abs(p[0]-x)<.35);
+      assert(edge.length>=2);
+      for (const [px,y,pz] of edge) assert(Math.abs(y-ground(px,pz)-approachPavingLift)<1e-6);
+      tiedEnds.push(x);
+    }
+    for (const x of brankoPiers) {
+      if ((x-road.a[0])*(x-road.b[0])>=0) continue;
+      const z = road.a[1]+(x-road.a[0])*road.dz/road.dx;
+      const faces = paths.faces.filter(face=>face.every(([px,,pz])=>Math.abs(px-x)<4 && Math.abs(pz-z)<3));
+      assert.equal(faces.length,4);
+      for (const face of faces) for (const [px,y,pz] of face.slice(0,2)) {
+        assert(y < Math.min(ground(px,pz),river.level));
+      }
+      const cap = details.faces.find(face=>face[0].every((v,i)=>v===faces[0][3][i]) && face[2][1]>face[0][1]);
+      assert(cap);
+      const ray = new Ray(new Vector3(x,0,z),new Vector3(0,-1,0));
+      const hit = new Vector3();
+      assert(details.faces.some(face=>[[0,1,2],[0,2,3]].some(indices=>{
+        const tri = indices.map(i=>new Vector3(...face[i]));
+        return ray.intersectTriangle(...tri,false,hit) && hit.y<=cap[2][1] && hit.y>cap[2][1]-.3;
+      })));
+      supported.push(x);
+    }
+  }
+  assert.deepEqual(tiedEnds.sort((a,b)=>a-b),[-1184.5,-1183.5,-530.5,-530]);
+  assert.deepEqual(supported.sort((a,b)=>a-b),[brankoPiers[0],brankoPiers[0],brankoPiers[1],brankoPiers[1]]);
+  const lift = tile.segments.find(r=>r.branko==='stairs');
+  const landing = collect();
+  addBrankoDeck(lift,collect(),landing,collect(),null,null,ground,tile.water);
+  const [a,b,,d] = landing.faces[0];
+  assert(Math.abs(Math.hypot(d[0]-a[0],d[2]-a[2])-lift.width)<1e-6);
+  assert(Math.abs((d[0]-a[0])*(b[0]-a[0])+(d[2]-a[2])*(b[2]-a[2]))<1e-6);
 });
 
 test('the bridge walkways and lower quay keep their surfaces through walking and vehicle placement', () => {
