@@ -202,11 +202,33 @@ def fit_section(site, path, width, tiles, sources, output, assets, key_at, size,
     if wall := site.get('wall'):
         first,last = [path.project(Point(end)) for end in wall['ends']]
         edge = substring(path,first,last).offset_curve(wall['side']*(half+wall['setback']),join_style='round')
+        bank_edges = []
         for key,line in pieces(edge.difference(blocked.buffer(.57)),'LineString','length',2.4):
             points = stamp(line.simplify(.12).coords)
-            if blocked.intersects(LineString(decode(points)).buffer(.31)):
+            fitted = LineString(decode(points))
+            if blocked.intersects(fitted.buffer(.31)):
                 continue
             append(output,key,'barriers',[9,points,wall['height']])
+            bank_edges.append(fitted)
+
+        if bank := wall.get('understory'):
+            for row, setback in enumerate(bank['setback']):
+                meters = first+bank['spacing']*(.4+row*.5)
+                while meters < last:
+                    sway = math.sin(meters*1.87)
+                    x,z = (round(v*2)/2 for v in frame(meters,wall['side'],setback+sway*.48))
+                    center = Point(x,z)
+                    width = math.floor(10*min(bank['width']*(1+sway*.12),
+                                              2*(blocked.distance(center)-1.35),
+                                              2*(edge.distance(center)-.48)))/10
+                    low,high = bank['height']
+                    height = round(low+(high-low)*(.5+.5*math.cos(meters*2.13)),1)
+                    # Allow crowns to meet behind the wall while leaving its breaks and paths open.
+                    if width >= 2.65 and any(
+                        line.distance(center) <= setback-wall['setback']+.75 for line in bank_edges
+                    ):
+                        append(output,key_at(x,z),'understory',[x,z,height,width])
+                    meters += bank['spacing']
 
     for band in site.get('bands',[]):
         inside,outside = [(half+d)*band['side'] for d in band['offsets']]

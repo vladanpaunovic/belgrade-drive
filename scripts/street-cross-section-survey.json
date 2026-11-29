@@ -116,6 +116,12 @@
         "side": -1,
         "setback": 1.2,
         "height": 1.15,
+        "understory": {
+          "setback": [4.65, 6.7],
+          "spacing": 3.85,
+          "height": [4.4, 6.1],
+          "width": 4.7
+        },
         "ends": [
           [
             4963,

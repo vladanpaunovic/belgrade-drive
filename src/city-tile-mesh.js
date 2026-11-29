@@ -290,16 +290,20 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
     const mappedRoof = survey?.panorama ? importedRoof || survey.roof : survey?.roof ?? importedRoof;
     // 5.6 and 8.6 are the importer's area-derived fallback heights.
     const unmeasured = (meters === 5.6 || meters === 8.6) && !(form & 64);
-    const sides = pannonian && ring.length === 4 ? [0,1].map(i=>Math.hypot(ring[i+1][0]-ring[i][0],ring[i+1][1]-ring[i][1])) : [];
-    const narrow = sides.length && Math.min(...sides) < Math.max(...sides)*.72;
+    const sides = ring.length === 4 && (pannonian || use === 1 && !mappedRoof && !survey) ?
+      [0,1].map(i=>Math.hypot(ring[i+1][0]-ring[i][0],ring[i+1][1]-ring[i][1])) : [];
+    const shortSpan = Math.min(...sides);
+    const narrow = pannonian && shortSpan < Math.max(...sides)*.72;
+    const longHouse = !pannonian && shortSpan >= 4 && shortSpan < Math.max(...sides)*.67;
     const inferredRoof = lowRise && ring.length <= 9 && area >= 36 && area < 235 && seed % 7 !== 0;
     const pitched = style < 4 && (mappedRoof > 0 ? mappedRoof !== 4 : Boolean(style & 2) || inferredRoof);
-    const shape = !pitched ? 0 : mappedRoof || (narrow || seed % 5 > 2 ? 1 : seed % 5 === 2 ? 3 : 2);
+    const shape = !pitched ? 0 : mappedRoof || (narrow || longHouse || seed % 5 > 2 ? 1 : seed % 5 === 2 ? 3 : 2);
     const simpleRoof = shape && ring.length === 4;
     const compoundRoof = (mappedRoof || inferredRoof) && shape && !simpleRoof && ring.length <= 12 &&
       (area < 370 || survey?.rise);
     const observedRise = survey?.panorama && importedRoof ? undefined : survey?.rise;
-    const roofRise = observedRise ?? (simpleRoof || compoundRoof ? pannonian && !mappedRoof ?
+    const roofRise = observedRise ?? (simpleRoof && longHouse ? Math.min(3.65,meters*.66,shortSpan*.46) :
+      simpleRoof || compoundRoof ? pannonian && !mappedRoof ?
       Math.min(3.65,Math.sqrt(area)*((narrow ? .24 : .16) + (seed>>>4)%4*.037)) :
       Math.min(4.2,meters*.66,Math.sqrt(area)*(.25+seed%4*.047)) : 0);
     const cottage = lowRise && unmeasured && meters === 5.6 && (profile.zemun || townStreet || seed % 5 < 3);
@@ -793,6 +797,8 @@ function tileTrees(group, tile, height, tree, core, size) {
   const positions = tile.trees.filter(([x,z])=>!measuredStems.has(`${x},${z}`));
   for (const [x,z,height,width] of surveyedTrees) positions.push([x,z,1,height,width]);
   for (const [x,z,height,width] of tile.crossSectionTrees ?? []) positions.push([x,z,1,height,width]);
+  // Sink the trunk of the existing broadleaf card to bring foliage down to the bank.
+  for (const [x,z,height,width] of tile.understory ?? []) positions.push([x,z,1,height,width,height*.43]);
   if (tile.key === '-9_1' && !positions.some(([x,z])=>Math.hypot(x-poplar[0],z-poplar[1]) < 4)) {
     positions.push([...poplar,4]);
   }
@@ -836,11 +842,11 @@ function tileTrees(group, tile, height, tree, core, size) {
     if (canopyHeight >= matureCanopyHeight) measured.insert(tree,[tree],width/2+1);
   }
   const shrubs = [];
-  for (const [x,z,shrub] of tile.realm.planting ?? []) {
+  for (const [x,z,shrub,height,width] of tile.realm.planting ?? []) {
     // Let a measured crown take precedence over the inferred garden plant.
-    if (measured.at(x,z).some(([px,pz,,,width])=>Math.hypot(px-x,pz-z) < (shrub ? 1.25 : width/2+1))) continue;
+    if (measured.at(x,z).some(([px,pz,,,measuredWidth])=>Math.hypot(px-x,pz-z) < (shrub ? 1.25 : measuredWidth/2+1))) continue;
     if (shrub) shrubs.push([x,z,1]);
-    else positions.push([x,z,1]);
+    else positions.push([x,z,1,height,width]);
   }
   for (const row of tile.realm.barriers ?? []) if (row[0] === 2 || row[0] === 5) {
     for (const {length,point} of barrierSegments(row)) {
@@ -867,32 +873,34 @@ function tileTrees(group, tile, height, tree, core, size) {
   for (const [x,z] of woodlandTrees(tile,size)) positions.push([x,z,3]);
   const filtered = positions.filter(outsideCore);
   if (!filtered.length) return;
-  const matureCount = filtered.filter(tree => tree[3] >= matureCanopyHeight).length;
+  const mature = ([,,,height,,sink]) => height >= matureCanopyHeight || sink > 0;
+  const matureCount = filtered.filter(mature).length;
   const looseCount = filtered.length-matureCount;
   const billboards = looseCount ? [side,front].map(material=>new THREE.InstancedMesh(geometry,material,looseCount)) : [];
   const crowns = matureCount ? new THREE.InstancedMesh(geometry,crownMaterial,matureCount*2) : null;
   let matureIndex = 0, looseIndex = 0;
-  for (const [x,z,yard,canopyHeight,canopyWidth] of filtered) {
+  for (const row of filtered) {
+    const [x,z,yard,canopyHeight,canopyWidth,sink=0] = row;
     const hash = Math.sin(x * 12.79 + z * 16.3);
-    const mature = canopyHeight >= matureCanopyHeight;
+    const usesCrown = mature(row);
     const scale = canopyHeight ?? (yard === 4 ? 15.2 : yard === 3 ? lerp(6.8,13.2,hash * .5 + .5) :
       lerp(yard ? 3.25 : 4.6, yard ? 6.2 : 10.5,hash * .5 + .5));
     const width = scale * (yard === 4 ? .27 : yard === 3 ? .92 : .82);
-    // Short measured trees use the stock silhouette with its clear margins measured out.
-    const shortMeasured = canopyHeight && !mature;
-    const cardHeight = shortMeasured ? scale*384/356 : scale;
-    matrix.position.set(x,height(x,z)+.04-(shortMeasured ? cardHeight*14/384 : 0),z);
+    // Remove the stock silhouette's clear margins from explicitly sized short trees.
+    const shortSized = canopyHeight && !usesCrown;
+    const cardHeight = shortSized ? scale*384/356 : scale;
+    matrix.position.set(x,height(x,z)+.04-sink-(shortSized ? cardHeight*14/384 : 0),z);
     for (let i = 0; i < 2; i++) {
       const cardWidth = treeCardSpans[i][1];
-      const placedWidth = mature ? canopyWidth : shortMeasured ?
+      const placedWidth = usesCrown ? canopyWidth : shortSized ?
         canopyWidth*cardWidth/stockCrownWidths[i] : width*cardWidth/384;
       matrix.scale.set(placedWidth,cardHeight,scale);
       matrix.rotation.y = hash * 4.4 + i * Math.PI / 2;
       matrix.updateMatrix();
-      if (mature) crowns.setMatrixAt(matureIndex++,matrix.matrix);
+      if (usesCrown) crowns.setMatrixAt(matureIndex++,matrix.matrix);
       else billboards[i].setMatrixAt(looseIndex,matrix.matrix);
     }
-    if (!mature) looseIndex++;
+    if (!usesCrown) looseIndex++;
   }
   group.add(...billboards);
   if (crowns) group.add(crowns);

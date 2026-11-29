@@ -135,7 +135,7 @@ test('Surčin walls and gates leave clearance to the mapped road and footways', 
 test('inferred collector gardens share barriers with multiplayer and leave roads and paths clear', () => {
   const map = createCityCollision();
   const {tileSize,step} = map.manifest;
-  for (const key of ['-2_5','0_-5','2_5','13_10','12_27']) {
+  for (const key of ['-2_5','-1_-4','0_-5','2_5','13_10','12_27']) {
     const raw = JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
     const added = raw.realm.collectorFrontages;
     assert.ok(added.barriers.length>10,key);

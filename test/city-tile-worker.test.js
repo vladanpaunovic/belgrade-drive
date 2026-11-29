@@ -12,6 +12,7 @@ import corridors from '../src/corridor-frontages.json' with {type:'json'};
 import corridorBarriers from '../src/corridor-barriers.json' with {type:'json'};
 import corridorStreets from '../src/corridor-streets.json' with {type:'json'};
 import storefronts from '../src/mapped-storefronts.json' with {type:'json'};
+import crossSections from '../src/street-cross-sections.json' with {type:'json'};
 import { facadeBatch } from '../src/streamed-facades.js';
 import {createCityCollision} from '../server/multiplayer/map.js';
 import {streamedBuildings} from '../src/building-massing.js';
@@ -38,6 +39,23 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
       assert.ifError(response.error);
       assert(response.meshes.some(mesh=>mesh.material===atlas && mesh.attributes.some(attr=>attr.name==='uv')));
       assert(response.meshes.every(mesh=>mesh.material),key);
+    }
+    const bankTile = '3_8';
+    const bank = read(`city/${bankTile}.json`);
+    self.onmessage({data:{key:bankTile,raw:bank,neighbours:[],hidden:[]}});
+    assert.ifError(response.error);
+    const bankCards = response.meshes.find(mesh=>mesh.material==='matureTree').instances;
+    const bankHeight = rasterSample(bank.height,step,size,3*size,8*size);
+    assert(crossSections[bankTile].understory.length >= 10);
+    for (const [x,z,height,width] of crossSections[bankTile].understory) {
+      let matches = 0;
+      for (let at=0; at<bankCards.length; at+=16) {
+        if (bankCards[at+12]!==x || bankCards[at+14]!==z || Math.abs(bankCards[at+5]-height)>1e-5) continue;
+        assert.ok(Math.abs(bankCards[at+13]-(bankHeight(x,z)+.04-height*.43)) < 1e-4);
+        assert.ok(Math.abs(Math.hypot(bankCards[at],bankCards[at+2])-width) < 1e-5);
+        matches++;
+      }
+      assert.equal(matches,2);
     }
     self.onmessage({data:{key,raw,neighbours:[['-1_0',neighbour.height]],hidden:[]}});
     assert(!response.meshes.some(mesh=>mesh.material.endsWith('Panorama')));
@@ -101,18 +119,19 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
   }
   assert(restored.children.some(mesh => mesh.material.name === 'woodland'));
   const crowns = restored.children.find(mesh => mesh.material === materials.matureTree);
-  assert.equal(crowns.count,2);
+  let measuredCards = 0;
   for (let i=0; i<crowns.count; i++) {
     const treeTransform = new THREE.Matrix4();
     crowns.getMatrixAt(i,treeTransform);
     const position = new THREE.Vector3(), scale = new THREE.Vector3();
     treeTransform.decompose(position,new THREE.Quaternion(),scale);
-    assert.equal(position.x,-2*size+200);
-    assert.equal(position.z,425);
+    if (position.x!==-2*size+200 || position.z!==425) continue;
+    measuredCards++;
     assert.ok(Math.abs(position.y-height(position.x,position.z)-.04)<1e-5);
     assert.equal(scale.y,13);
     assert.ok(Math.abs(scale.x-8.5)<1e-5);
   }
+  assert.equal(measuredCards,2);
   assert.deepEqual(packedTypes,new Set(['color','normal']));
 });
 
@@ -218,6 +237,24 @@ test('a corner retail footprint uses one entrance and keeps the side elevation u
     assert.deepEqual(new Set(frontage.slice(0,-12)),new Set([mapped ? 65 : 225]));
     assert.deepEqual(frontage.slice(-12),[1,1,1,1,0,0,0,0,0,0,0,0]);
   }
+});
+
+test('long house roofs use their short span and preserve a mapped flat roof', () => {
+  const ring = [[0,0],[21,0],[21,5],[0,5]];
+  const materials = Object.fromEntries(['walls','roofs','details','cityFacade'].map(name=>
+    [name,new THREE.MeshBasicMaterial()]));
+  const levels = form => {
+    const group = new THREE.Group();
+    buildingMeshes(group,{
+      buildings:[{ring,meters:5.6,style:2,form}],
+      roadIndex:{at:()=>[]},buildingIndex:{at:()=>[]},
+    },()=>0,materials,()=>false);
+    const roof = group.children.find(mesh=>mesh.material===materials.roofs).geometry.attributes.position;
+    const y = Array.from({length:roof.count},(_,i)=>roof.getY(i));
+    return Math.max(...y)-Math.min(...y);
+  };
+  assert.ok(Math.abs(levels(1)-2.3)<1e-5);
+  assert.equal(levels(1 | 4 << 3),0);
 });
 
 test('streamed openings use the wall UVs and extend inward on either winding', () => {

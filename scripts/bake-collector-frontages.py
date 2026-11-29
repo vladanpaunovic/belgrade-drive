@@ -314,7 +314,7 @@ def fit_tile(key, size, step, raw, navigation, protected, surveyed, shops, autho
     inset = box(left+3,top+3,left+size-3,top+size-3)
     height = terrain(raw,left,top,size,step)
     cover = land_class(raw,left,top,size)
-    accepted = []
+    accepted, planting_sites = [], []
     result, counts = defaultdict(list), defaultdict(Counter)
 
     def free(shape, gap, road_gap, neighbor_gap=1.35):
@@ -338,7 +338,7 @@ def fit_tile(key, size, step, raw, navigation, protected, surveyed, shops, autho
         if hits(solids,approach,.05) or hits(protected,approach,0):
             # Explicit parallel footways are in the road index. Other occupied frontage takes precedence.
             continue
-        offset = half+min(5.6,max(3.65,depth*.31))
+        offset = half+min(7.4,max(3.65,depth*.40))
         entry_edge = half+3
         for k in nearby(roads,Point(yard.x,yard.z),yard.edge+1):
             path = lanes[k]
@@ -387,8 +387,8 @@ def fit_tile(key, size, step, raw, navigation, protected, surveyed, shops, autho
         if wall:
             hand = wall
             # The apron starts beyond the outer footway edge and leaves the gap passable.
-            start = max(entry_edge,offset-2)
-            end = min(yard.edge-.85,offset+5)
+            start = max(entry_edge,offset-3.2)
+            end = min(yard.edge-.85,offset+7)
             apron = stamp([yard.point(hand*u,v) for u,v in
                            ((span-2.65,start),(span-.3,start),(span-.3,end),(span-2.65,end))])
             pad = polygon([apron])
@@ -398,19 +398,32 @@ def fit_tile(key, size, step, raw, navigation, protected, surveyed, shops, autho
                 counts[street]['aprons'] += 1
                 accepted.append(pad)
 
-        # Trees fill deeper empty yards; a low shrub fits where the road or foliage is close.
-        u = -(wall or (1 if seed&1 else -1))*span*.45
-        for shrub, radius in ((False,2.5),(True,1.05)):
-            tree_offset = offset + (2.65 if not shrub else 1.45)
-            if tree_offset + radius > yard.edge or (not shrub and seed%3 == 0):
-                continue
-            p = tuple(map(round,yard.point(u,tree_offset)))
+        hand = -(wall or (1 if seed&1 else -1))
+        planting_sites.append((yard,street,offset,span,hand,seed))
+
+    # Plant after fitting access and boundaries so a speculative crown cannot erase either.
+    for yard,street,offset,span,hand,seed in planting_sites:
+        depth = yard.edge-yard.road.half
+        radius = min(3.3,max(2.1,depth*.22))
+        planted = False
+        if depth >= 8 and seed%3:
+            for u in (hand*span*.48, -hand*span*.52):
+                p = tuple(map(round,yard.point(u,offset+2.8)))
+                point = Point(*p)
+                if free(point,radius,.8*radius) and not hits(crowns,point,radius+.45) and cover(*p) not in (1,3):
+                    crown_height = round(6.7+min(1.8,depth*.08)+(seed>>4)%5*.33,1)
+                    result['planting'].append([*p,0,crown_height,round(radius*2,1)])
+                    counts[street]['canopy trees'] += 1
+                    accepted.append(point.buffer(radius))
+                    planted = True
+                    break
+        if not planted and offset+2.5 <= yard.edge:
+            p = tuple(map(round,yard.point(hand*span*.45,offset+1.45)))
             point = Point(*p)
-            if free(point,radius,.8*radius) and not hits(crowns,point,radius+.45) and cover(*p) not in (1,3):
-                result['planting'].append([*p,1] if shrub else list(p))
-                counts[street]['shrubs' if shrub else 'trees'] += 1
-                accepted.append(point.buffer(radius))
-                break
+            if free(point,1.05,.84) and not hits(crowns,point,1.5) and cover(*p) not in (1,3):
+                result['planting'].append([*p,1])
+                counts[street]['shrubs'] += 1
+                accepted.append(point.buffer(1.05))
 
     return dict(result), {street:dict(count) for street,count in sorted(counts.items())}
 

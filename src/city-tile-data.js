@@ -111,7 +111,7 @@ export function readTileGeometry(raw, key, size, step) {
   }
   return {left,top,key,inside:raw.inside,street,realm,wires:crossSection?.wires ? [...(wires ?? []),...crossSection.wires] : wires,
     tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments, parking:tileParking(raw,key),
-    parks, parkIndex, trees:raw.trees, surveyedTrees, crossSectionTrees:crossSection?.trees,
+    parks, parkIndex, trees:raw.trees, surveyedTrees, crossSectionTrees:crossSection?.trees, understory:crossSection?.understory,
     treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
