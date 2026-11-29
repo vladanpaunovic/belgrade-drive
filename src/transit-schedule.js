@@ -31,10 +31,10 @@ function firstAfter(values, time, value = x => x) {
 const arrival = call => typeof call === 'number' ? call : call[0];
 const pathDistance = point => point[2];
 
-export function scheduledPose({ shape, stops, calls }, time) {
+export function scheduledDistance({ stops, calls }, time) {
   if (time < 0) return;
   const nextIndex = firstAfter(calls, time, arrival);
-  if (nextIndex === calls.length) return;
+  if (nextIndex === 0 || nextIndex === calls.length) return;
   const call = calls[nextIndex - 1];
   const arrive = arrival(call);
   const nextArrival = arrival(calls[nextIndex]);
@@ -44,7 +44,14 @@ export function scheduledPose({ shape, stops, calls }, time) {
   const leaves = typeof call !== 'number' ? call[1] :
     nextIndex === 1 ? arrive : arrive + Math.min(8, (nextArrival - arrive) / 3);
   const speed = time >= leaves && nextArrival > leaves ? (to - from) / (nextArrival - leaves) : 0;
-  const distance = from + speed * Math.max(0, time - leaves);
+  return { distance: from + speed * Math.max(0, time - leaves), speed };
+}
+
+export function scheduledPose(fix, time) {
+  const motion = scheduledDistance(fix, time);
+  if (!motion) return;
+  const { distance, speed } = motion;
+  const { shape } = fix;
   const segment = Math.min(shape.length - 1, firstAfter(shape, distance, pathDistance));
   const [x, z, start] = shape[segment - 1];
   const [endX, endZ, end] = shape[segment];

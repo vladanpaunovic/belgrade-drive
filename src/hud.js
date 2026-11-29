@@ -3,7 +3,7 @@ import { routeColor } from './navigation.js';
 export const ui = Object.fromEntries([
   'world', 'map', 'street', 'waypoint', 'player-pin', 'city-sound',
   'destination', 'instruction', 'travel-mode', 'dashboard', 'instrument-cluster', 'speed', 'drive-gear', 'drive-hint', 'yugo-warnings',
-  'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'flight-mode', 'flight-status', 'flight-look',
+  'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'rail-status', 'flight-mode', 'flight-status', 'flight-look',
   'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup',
   'fullscreen', 'fullscreen-label', 'fullscreen-feedback', 'fullscreen-tab',
   'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch', 'reverse-touch',
@@ -68,7 +68,7 @@ export function buildMinimap(map, drawCity) {
   const ctx = ui.map.getContext('2d');
   const width = ui.map.width;
   const height = ui.map.height;
-  return (x, z, heading, target, transit, events = [], gps, friends = []) => {
+  return (x, z, heading, target, transit, events = [], gps, friends = [], roadworks = []) => {
     const focus = gps ? undefined : target;
     const anchor = focus ? [(focus[0] - x) * 0.19, (focus[1] - z) * 0.19] : [0, 0];
     const zoom = focus ? Math.min(
@@ -119,6 +119,17 @@ export function buildMinimap(map, drawCity) {
       ctx.fillStyle = routeColor;
       ctx.fill();
     }
+    for (const { path } of roadworks) {
+      trace(ctx, path);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#2e1816';
+      ctx.stroke();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#ff936b';
+      ctx.setLineDash([7, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     for (const { kind, point } of events) {
       if (Math.hypot(x - point[0], z - point[1]) > 320) continue;
       ctx.beginPath();
@@ -136,9 +147,10 @@ export function buildMinimap(map, drawCity) {
     for (const vehicle of transit) {
       const labelWidth = Math.max(21, ctx.measureText(vehicle.line).width + 7);
       const tram = vehicle.type === 0;
-      ctx.fillStyle = tram ? '#523768' : '#174c5e';
+      const train = vehicle.type === 2;
+      ctx.fillStyle = train ? '#3c542d' : tram ? '#523768' : '#174c5e';
       ctx.fillRect(vehicle.x - labelWidth / 2, vehicle.z - 8, labelWidth, 16);
-      ctx.fillStyle = tram ? '#f6dcff' : '#cef2ff';
+      ctx.fillStyle = train ? '#e8f8ca' : tram ? '#f6dcff' : '#cef2ff';
       ctx.fillText(vehicle.line, vehicle.x, vehicle.z + 0.5);
     }
     ctx.restore();

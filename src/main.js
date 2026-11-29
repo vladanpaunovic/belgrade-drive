@@ -39,6 +39,7 @@ import { spawn, initialHeading } from './route.js';
 import { dressStreets } from './street-dressing.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
+import { createRail } from './rail.js';
 import { vehicleSpecs } from './vehicles.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
@@ -195,7 +196,7 @@ function setupInput(onAction, onMovement, paused) {
   return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, scene, renderer, weather, transit, rail, flights, radio, wetness, vehicleWeather, car }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const wallet = localWallet();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -478,12 +479,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (driving) warningLights.reset();
   }
 
+  const destinationMap = { ...manifest, locations: [...manifest.locations, ...rail.places] };
   const navigation = createNavigation(ui, () => {
     const origin = state.driving ? car : pedestrian;
     return { x: origin.position.x, z: origin.position.z, heading: origin.rotation.y };
-  }, manifest.locations);
-  const cityMap = setupCityMap(manifest, playerPosition, visits.visited, navigation, () => multiplayer.density);
-  const events = setupCityEvents(place => navigation.start(place));
+  }, destinationMap.locations);
+  const events = setupCityEvents(navigation);
+  const cityMap = setupCityMap(destinationMap, playerPosition, visits.visited, navigation, () => multiplayer.density, () => events.roadworks);
 
   function facePlayer(target) {
     const player = state.driving ? car : pedestrian;
@@ -690,7 +692,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (time - lastMap >= 0.065) {
       const target = point && Math.hypot(x - point.x, z - point.z) < 650 ? [point.x, point.z] : undefined;
       if (!flights.draw()) drawMinimap(x, z, player.rotation.y,
-        target, transit.markers, events.markers, navigation.minimap, multiplayer.miniPlayers());
+        target, [...transit.markers, ...rail.markers], events.markers, navigation.minimap, multiplayer.miniPlayers(), events.roadworks);
       lastMap = time;
     }
     if (time - lastStreet >= 0.35) {
@@ -909,6 +911,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
     transit.update(player.position);
+    rail.update(player.position);
     flights.update();
     updateCamera(player, dt);
     scenery.updateTrees(camera.position, time, weather.acoustics.windX, weather.acoustics.windZ);
@@ -994,9 +997,11 @@ async function init() {
       [textures.treeSide, textures.treeFront], textures.linden, [textures.parkShrub, textures.parkBloom]);
     placeFountain(scene, sourceModels.fountain, centerTerrain, map.fountain);
     const transit = createTransit(scene, terrain, ui['transit-status']);
+    const rail = createRail(scene, ui['rail-status'], loadData);
     loading.report('city');
     const playerSetup = createPlayerSetup(sourceModels);
     const profile = await playerSetup.choose();
+    await rail.ready;
     const car = new THREE.Group();
     car.visible = false;
     scene.add(car);
@@ -1008,7 +1013,7 @@ async function init() {
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
     await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car });
+      people: sourceModels, scene, renderer, weather, transit, rail, flights, radio, wetness, vehicleWeather, car });
     loading.complete();
   } catch (error) {
     console.error(error);

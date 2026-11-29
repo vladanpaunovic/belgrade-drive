@@ -2,13 +2,14 @@ import { belgradeTime } from './city-time.js';
 import { eventPlaces } from './event-places.js';
 import { eventEnded } from './event-window.js';
 import { ui } from './hud.js';
+import { activeRoadworks } from './roadworks.js';
 
 const refreshMs = 5 * 60_000;
 const sourceNames = { traffic: 'Belgrade Public Transport Secretariat', culture: 'Cultural Centre of Belgrade' };
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const prettyDate = key => dateLabel.format(new Date(Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8))));
 
-export function setupCityEvents(routeTo) {
+export function setupCityEvents(navigation) {
   const dialog = ui['city-events'];
   const list = ui['event-list'];
   const status = ui['event-feed-status'];
@@ -24,13 +25,19 @@ export function setupCityEvents(routeTo) {
   let pending = false;
   let busy = false;
   let active = [];
+  let roadworks = [];
 
   function updateMarkers() {
-    const clock = belgradeTime(Date.now());
+    const now = Date.now();
+    const clock = belgradeTime(now);
+    roadworks = activeRoadworks(events, now);
+    navigation.setRoadworks(roadworks);
     const placed = new Map();
     for (const event of events) {
       if (event.start > clock.date || eventEnded(event, clock)) continue;
-      const { point, name } = eventPlaces[event.place];
+      const { name } = eventPlaces[event.place];
+      const path = roadworks.includes(event.roadwork) ? event.roadwork.path : undefined;
+      const point = path?.[Math.floor((path.length - 1) / 2)] ?? eventPlaces[event.place].point;
       const key = point.join(',');
       if (!placed.has(key)) placed.set(key, { id: event.id, kind: event.kind, point, name });
     }
@@ -77,7 +84,8 @@ export function setupCityEvents(routeTo) {
     const range = selected.start === selected.end
       ? prettyDate(selected.start)
       : `${prettyDate(selected.start)}–${prettyDate(selected.end)}`;
-    const details = [range, selected.time, selected.lines?.length ? `Lines ${selected.lines.slice(0, 8).join(', ')}` : ''].filter(Boolean);
+    const details = [roadworks.includes(selected.roadwork) ? 'Road closed · GPS avoids mapped sections' : '',
+      range, selected.time, selected.lines?.length ? `Lines ${selected.lines.slice(0, 8).join(', ')}` : ''].filter(Boolean);
     ui['event-dates'].textContent = details.join(' · ');
     ui['event-source'].href = selected.url;
     ui['event-source'].textContent = kind === 'traffic' ? 'Official notice' : 'Official programme';
@@ -122,13 +130,14 @@ export function setupCityEvents(routeTo) {
   }
   route.addEventListener('click', async () => {
     if (!selected || busy) return;
-    const { name, point: [x, z] } = eventPlaces[selected.place];
+    const { name, point } = eventPlaces[selected.place];
+    const [x, z] = roadworks.includes(selected.roadwork) ? selected.roadwork.path[0] : point;
     busy = true;
     const buttons = [close, ...Object.values(tabs), route, ...list.children];
     buttons.forEach(button => { button.disabled = true; });
     ui['event-error'].textContent = `Heading to ${name}…`;
     try {
-      await routeTo({ name, x, z });
+      await navigation.start({ name, x, z });
       dialog.close();
       ui.world.focus({ preventScroll: true });
     } catch (error) {
@@ -152,5 +161,6 @@ export function setupCityEvents(routeTo) {
   return {
     get open() { return dialog.open; },
     get markers() { return active; },
+    get roadworks() { return roadworks; },
   };
 }
