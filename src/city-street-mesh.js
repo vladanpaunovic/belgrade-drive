@@ -162,6 +162,7 @@ export function addStreetMeshes(group,features,height,materials,step,barriers = 
   for (const cell of cells.values()) {
     const start=group.children.length;
     cell.body.addTo(group,materials.details);
+    cell.stone?.addTo(group,materials.fortressStone);
     cell.signs.render(group,materials.stopText);
     for (const mesh of group.children.slice(start)) mesh.userData.streetCenter=cell.center;
   }

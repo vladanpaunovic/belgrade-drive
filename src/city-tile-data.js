@@ -7,6 +7,7 @@ import { readCurbLanes, tileParking } from './curb-lanes.js';
 import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 import { massingGround, streamedBuildings } from './building-massing.js';
+import crossSections from './street-cross-sections.json' with {type:'json'};
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const decode = points => points.map(([x,z]) => [x/2,z/2]);
@@ -40,17 +41,22 @@ export function readTileGeometry(raw, key, size, step) {
   const [i,j] = key.split('_').map(Number);
   const left=i*size, top=j*size;
   const height = rasterSample(raw.height,step,size,left,top);
-  const buildings = streamedBuildings(raw).map(([meters,style,footprint,landmark,finish,form = 0])=>
-    ({meters,style,ring:decode(footprint),landmark,finish,form}));
+  const crossSection = crossSections[key];
+  const heights = crossSection?.heights;
+  const buildings = streamedBuildings(raw).map(([meters,style,footprint,landmark,finish,form = 0])=>{
+    const fit = heights?.[footprint.slice(0,2).join(',')];
+    return {meters:fit?.[0] === meters ? fit[1] : meters,style,ring:decode(footprint),landmark,finish,form};
+  });
   const massing = raw.buildingMassing?.shells ?? [];
   const massingFootprints = [];
   const street = realmStreet(raw.street,key);
   const {surfaces,wires,trees:surveyedTrees} = realmStreetScenery(key) ?? {};
   const inferred = raw.realm?.collectorFrontages;
   const barriers = realmBarriers(raw.realm,key);
-  const realm = inferred || surfaces || barriers !== raw.realm?.barriers ? {...raw.realm,barriers} : raw.realm ?? {};
-  if (surfaces || inferred?.surfaces) {
-    realm.surfaces = [...(realm.surfaces ?? []),...(surfaces ?? []),...(inferred?.surfaces ?? [])];
+  const realm = inferred || surfaces || crossSection?.surfaces || barriers !== raw.realm?.barriers ?
+    {...raw.realm,barriers} : raw.realm ?? {};
+  if (surfaces || inferred?.surfaces || crossSection?.surfaces) {
+    realm.surfaces = [...(realm.surfaces ?? []),...(surfaces ?? []),...(inferred?.surfaces ?? []),...(crossSection?.surfaces ?? [])];
   }
   if (inferred?.planting) realm.planting = [...(realm.planting ?? []),...inferred.planting];
   const water = raw.water.map(shape => {
@@ -103,8 +109,10 @@ export function readTileGeometry(raw, key, size, step) {
   for (const segment of segments) {
     roadIndex.insert(segment,[segment.a,segment.b],Math.max(40,segment.width/2+2));
   }
-  return {left,top,key,inside:raw.inside,street,realm,wires,tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments, parking:tileParking(raw,key),
-    parks, parkIndex, trees:raw.trees, surveyedTrees, treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
+  return {left,top,key,inside:raw.inside,street,realm,wires:crossSection?.wires ? [...(wires ?? []),...crossSection.wires] : wires,
+    tramTracks:raw.tramTracks ?? [],heightData:raw.height,height,buildings,massing,massingFootprints,buildingIndex,roadIndex,water,roads,segments, parking:tileParking(raw,key),
+    parks, parkIndex, trees:raw.trees, surveyedTrees, crossSectionTrees:crossSection?.trees,
+    treeRows:raw.treeRows ?? [], cover:raw.cover, urbanCanopy:raw.urbanCanopy};
 }
 
 export function readTile(raw, key, size, step) {

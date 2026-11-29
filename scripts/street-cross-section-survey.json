@@ -1,0 +1,383 @@
+{
+  "author": "BrackoNe",
+  "license": "CC-BY-SA-4.0",
+  "publisher": "Panoramax OSM-HR",
+  "corridors": [
+    {
+      "area": "Zemun",
+      "street": "Dubrovačka",
+      "heading": 233.1,
+      "reference": "f6ef943d-ee7f-4c38-bbf5-b23b2813da84",
+      "collection": "f3d95fb2-8519-40ee-9c0f-bc19db639480",
+      "ends": [
+        [
+          -3787.5,
+          -2874
+        ],
+        [
+          -3875.5,
+          -2807.5
+        ]
+      ],
+      "observed": "Close street wall: one to two storeys on the left and two to three on the right. Tree pits flank both paths. A nearly continuous parallel row sits against the right-hand curb looking southwest.",
+      "heightCaps": [
+        5.85,
+        9.9
+      ],
+      "parking": {
+        "way": 24779416,
+        "side": "right",
+        "ends": [
+          [
+            -3795.5,
+            -2867.5
+          ],
+          [
+            -3870,
+            -2811.5
+          ]
+        ]
+      },
+      "trees": [
+        {
+          "side": -1,
+          "setback": [
+            0.62,
+            0.78
+          ],
+          "spacing": 7.6,
+          "height": [
+            9,
+            11
+          ],
+          "width": 4.5,
+          "pit": true
+        },
+        {
+          "side": 1,
+          "setback": [
+            0.62,
+            0.78
+          ],
+          "spacing": 9.4,
+          "height": [
+            8,
+            10
+          ],
+          "width": 4.1,
+          "pit": true
+        }
+      ],
+      "photos": [
+        {
+          "id": "77b686ac-8257-4ce4-b639-010b6b6c9d7f",
+          "lonlat": [
+            20.40968795,
+            44.843257113
+          ],
+          "timestamp": "2023-12-29T09:34:30.958000+00:00"
+        },
+        {
+          "id": "f6ef943d-ee7f-4c38-bbf5-b23b2813da84",
+          "lonlat": [
+            20.4096273,
+            44.8432199
+          ],
+          "timestamp": "2023-12-29T09:34:32+00:00"
+        },
+        {
+          "id": "543514a4-2dbd-43fd-8bb5-7de6de853a4a",
+          "lonlat": [
+            20.409565029,
+            44.843183733
+          ],
+          "timestamp": "2023-12-29T09:34:33.125000+00:00"
+        }
+      ]
+    },
+    {
+      "area": "Avala",
+      "street": "Fricka Loha",
+      "heading": 305.5,
+      "reference": "7ed69fa9-b1c8-4920-b103-15ccdc691d12",
+      "collection": "460d4e1c-8ec3-498a-bad7-a57822a5dc4c",
+      "ends": [
+        [
+          4986,
+          12756.5
+        ],
+        [
+          4887,
+          12662
+        ]
+      ],
+      "observed": "Rough stone toe at the uphill edge, trees and undergrowth immediately above it, and two parallel utility lines over the ditch on the opposite side.",
+      "wall": {
+        "side": -1,
+        "setback": 1.2,
+        "height": 1.15,
+        "ends": [
+          [
+            4963,
+            12766
+          ],
+          [
+            4917,
+            12697
+          ]
+        ]
+      },
+      "trees": [
+        {
+          "side": -1,
+          "setback": [
+            2.3,
+            4,
+            5.5
+          ],
+          "spacing": 5.7,
+          "height": [
+            9,
+            13
+          ],
+          "width": 7
+        },
+        {
+          "side": -1,
+          "setback": [
+            6,
+            8.5,
+            11
+          ],
+          "spacing": 9.3,
+          "height": [
+            9,
+            13
+          ],
+          "width": 8
+        },
+        {
+          "side": 1,
+          "setback": [
+            2.6,
+            3.4,
+            4.4
+          ],
+          "spacing": 12.8,
+          "height": [
+            3,
+            6
+          ],
+          "width": 4
+        }
+      ],
+      "utility": {
+        "side": 1,
+        "setback": [
+          0.85,
+          1.4,
+          2.1,
+          3
+        ],
+        "spacing": 27,
+        "lines": 2
+      },
+      "photos": [
+        {
+          "id": "e9116d53-a22c-458c-b104-8c58dd51ec4b",
+          "lonlat": [
+            20.520928191,
+            44.7026501
+          ],
+          "timestamp": "2024-09-17T12:19:59.788000+00:00"
+        },
+        {
+          "id": "7ed69fa9-b1c8-4920-b103-15ccdc691d12",
+          "lonlat": [
+            20.520778301,
+            44.702695046
+          ],
+          "timestamp": "2024-09-17T12:20:01.790000+00:00"
+        },
+        {
+          "id": "6c3e5d90-8548-4222-bdcc-dab677bddc5a",
+          "lonlat": [
+            20.520659996,
+            44.702803405
+          ],
+          "timestamp": "2024-09-17T12:20:03.758000+00:00"
+        }
+      ]
+    },
+    {
+      "area": "Borča",
+      "street": "Ivana Milutinovića",
+      "heading": 200.6,
+      "reference": "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+      "collection": "bdeb58b6-1324-42a6-8702-b7444288ad22",
+      "ends": [
+        [
+          -76,
+          -6063
+        ],
+        [
+          -122.5,
+          -5974
+        ]
+      ],
+      "observed": "Open green plots and driveway cuts on the left, paved entrances close to the street on the right. Concrete poles carry a bundle along the built side.",
+      "trees": [
+        {
+          "side": -1,
+          "setback": [
+            3.8,
+            5.8,
+            7.6
+          ],
+          "spacing": 9,
+          "height": [
+            6,
+            10
+          ],
+          "width": 5.5
+        }
+      ],
+      "bands": [
+        {
+          "side": 1,
+          "offsets": [
+            1.15,
+            3.25
+          ],
+          "surface": 1
+        },
+        {
+          "side": -1,
+          "offsets": [
+            0.48,
+            4.5
+          ],
+          "surface": 2
+        }
+      ],
+      "utility": {
+        "side": 1,
+        "setback": [
+          1.2,
+          2.3,
+          3.2,
+          4.2,
+          5.2
+        ],
+        "spacing": 26,
+        "lines": 3
+      },
+      "photos": [
+        {
+          "id": "b4ef91e6-130c-4689-bef8-bf40a6091ba3",
+          "lonlat": [
+            20.456618348,
+            44.871784949
+          ],
+          "timestamp": "2024-10-07T10:53:13.646000+00:00"
+        },
+        {
+          "id": "8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6",
+          "lonlat": [
+            20.456506666,
+            44.871621632
+          ],
+          "timestamp": "2024-10-07T10:53:15.648000+00:00"
+        },
+        {
+          "id": "9db2c648-4f6c-42b7-bcf4-73964272f6b2",
+          "lonlat": [
+            20.456406676,
+            44.871378226
+          ],
+          "timestamp": "2024-10-07T10:53:18.651000+00:00"
+        }
+      ]
+    },
+    {
+      "area": "Grocka",
+      "street": "Bulevar revolucije",
+      "heading": 119.2,
+      "reference": "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+      "collection": "82417154-fbef-4ad5-b44a-9f78f586818a",
+      "ends": [
+        [
+          20347,
+          15982
+        ],
+        [
+          20487.5,
+          16060.5
+        ]
+      ],
+      "observed": "A hard-packed forecourt and access openings on the left. Across the road, mature garden trees shade the narrow footway and utility cables follow the fence line.",
+      "trees": [
+        {
+          "side": 1,
+          "setback": [
+            3.3,
+            4.5,
+            5.8
+          ],
+          "spacing": 9.6,
+          "height": [
+            8,
+            13
+          ],
+          "width": 6
+        }
+      ],
+      "bands": [
+        {
+          "side": -1,
+          "offsets": [
+            1.1,
+            3.2
+          ],
+          "surface": 4
+        }
+      ],
+      "utility": {
+        "side": 1,
+        "setback": [
+          1.7,
+          2.6,
+          3.45
+        ],
+        "spacing": 29,
+        "lines": 3
+      },
+      "photos": [
+        {
+          "id": "5bacd4c2-edb7-4dd9-b7dd-8e58f532cb84",
+          "lonlat": [
+            20.716432988,
+            44.67357385
+          ],
+          "timestamp": "2025-03-20T08:17:46.333000+00:00"
+        },
+        {
+          "id": "eb20e7bd-481d-4020-80fa-9391a4f1a1b0",
+          "lonlat": [
+            20.716704904,
+            44.673461012
+          ],
+          "timestamp": "2025-03-20T08:17:48.333000+00:00"
+        },
+        {
+          "id": "831cb18b-68ae-4cbf-9834-6f4e57dccb6e",
+          "lonlat": [
+            20.716846233,
+            44.673406529
+          ],
+          "timestamp": "2025-03-20T08:17:49.333000+00:00"
+        }
+      ]
+    }
+  ]
+}

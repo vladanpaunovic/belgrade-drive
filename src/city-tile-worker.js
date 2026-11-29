@@ -6,7 +6,7 @@ import storefronts from './mapped-storefronts.json' with {type:'json'};
 
 // Material names travel with the geometry. Textures and GPU materials stay on the renderer thread.
 const materials = {};
-for (const name of ['grass','fields','woodland','walls','roofs','cityFacade','asphalt','paths','setts','verges','details','water',
+for (const name of ['grass','fields','woodland','walls','roofs','cityFacade','asphalt','paths','setts','verges','details','fortressStone','water',
   'usceGlass','zemun3','zemun4','townFrontage','surcinPanorama','obrenovacPanorama','borcaPanorama','grockaPanorama',
   'stopText','treeSide','treeFront','shrub','matureTree']) {
   materials[name] = new THREE.MeshBasicMaterial({name});

@@ -1,9 +1,11 @@
 import curbTiles from './curb-lanes.json' with {type:'json'};
+import crossSections from './street-cross-sections.json' with {type:'json'};
 
 const transition = 8;
 
 export function readCurbLanes(tile) {
-  const runs = curbTiles[tile]?.runs;
+  const mapped = curbTiles[tile]?.runs, fitted = crossSections[tile]?.runs;
+  const runs = fitted ? [...(mapped ?? []),...fitted] : mapped;
   if (!runs) return;
   const bySegment = new Map();
   for (const [road,vertex,side,first,last,depth] of runs) {
@@ -25,7 +27,8 @@ export function readCurbLanes(tile) {
 export function tileParking(raw,tile) {
   const parked = raw.realm?.parking;
   const curb = curbTiles[tile]?.parking;
-  return curb ? [...parked ?? [], ...curb] : parked;
+  const fitted = crossSections[tile]?.parking;
+  return curb || fitted ? [...(parked ?? []),...(curb ?? []),...(fitted ?? [])] : parked;
 }
 
 export function travelEdges(road,meter) {

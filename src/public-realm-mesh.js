@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { batch } from './city.js';
-import { barrierSegments, barrierWidths } from './realm-barriers.js';
+import { barrierSegments, barrierWidths, retainingStone } from './realm-barriers.js';
 import { drapePolygon } from './terrain-paint.js';
 
 const colors = hexes => hexes.map(hex=>new THREE.Color(hex));
@@ -9,8 +9,10 @@ const gatePaint = colors(['#6d5e4e','#5e6f64','#64514b','#6a6d64']);
 const coping = colors(['#aa6f56','#8b5e4e']);
 const metal = new THREE.Color('#4c5351');
 const [parking,paving,grass,garden,gravel,apron] = colors(['#797a74','#bbb4a8','#8d9c76','#87936c','#9f9482','#ada498']);
-const surfaces = [parking,paving,grass,garden,gravel,apron,new THREE.Color('#83b659')];
-const lifts = [.045,.073,-.015,-.007,.031,.058,.006];
+const treeSoil = new THREE.Color('#605643');
+const stone = new THREE.Color('#a49c8b');
+const surfaces = [parking,paving,grass,garden,gravel,apron,new THREE.Color('#83b659'),treeSoil];
+const lifts = [.045,.073,-.015,-.007,.031,.058,.006,.143];
 
 export function addRealmSurfaces(group,rows,height,materials,step,{paths,setts,verges},zemun) {
   const planted = batch(11,undefined,true);
@@ -19,7 +21,7 @@ export function addRealmSurfaces(group,rows,height,materials,step,{paths,setts,v
     const loops = rings.map(ring=>ring.map(([x,z])=>new THREE.Vector2(x/2,z/2)));
     const triangles = THREE.ShapeUtils.triangulateShape(loops[0],loops.slice(1));
     const vertices = loops.flat().map(({x,y:z})=>[x,height(x,z)+lift,z]);
-    const surface = kind===2 || kind===3 || kind===6 ? planted : kind===4 ? verges :
+    const surface = kind===2 || kind===3 || kind===6 ? planted : kind===4 || kind===7 ? verges :
       kind===1 && zemun ? setts : paths;
     for (const [a,b,c] of triangles) drapePolygon(surface,[vertices[a],vertices[c],vertices[b]],height,lift,surfaces[kind],step);
   }
@@ -36,14 +38,15 @@ export function addRealmBarriers(cellAt,rows,height) {
       const solid = kind===1 || kind===6;
       const observedColor = surveyColor && new THREE.Color(surveyColor);
       const plaster = observedColor && kind !== 7 ? observedColor : walls[seed%walls.length];
-      const pieces = Math.ceil(length/(kind===3 ? 4.5 : 9));
+      const pieces = Math.ceil(length/(kind===3 || kind===retainingStone ? 4.5 : 9));
       const y = (u,v,dy) => {
         const [px,pz] = point(u,v);
         return [px,height(px,pz)+dy,pz];
       };
       for (let i=0;i<pieces;i++) {
         const start = i*length/pieces, end = (i+1)*length/pieces;
-        const body = cellAt(...point((start+end)/2,0)).body;
+        const cell = cellAt(...point((start+end)/2,0));
+        const body = kind===retainingStone ? (cell.stone ??= batch(2.2)) : cell.body;
         const strip = (left,right,width,topA,topB,bottom,shade,taper=1,topShade=shade,caps=false) => {
           const a=y(left,-width*taper,topA), b=y(right,-width*taper,topB);
           const c=y(right,width*taper,topB), d=y(left,width*taper,topA);
@@ -54,7 +57,10 @@ export function addRealmBarriers(cellAt,rows,height) {
           if (caps || left===0) body.quad(a,e,h,d,shade);
           if (caps || right===length) body.quad(f,b,c,g,shade);
         };
-        if (solid) {
+        if (kind===retainingStone) {
+          const topAt = u=>surveyHeight + .08*Math.sin((x/2+u)*.58) + .055*Math.cos(z/2+u*.91);
+          strip(start,end,half,topAt(start),topAt(end),-.14,stone,.92);
+        } else if (solid) {
           const top = surveyHeight ?? (kind===6 ? .65 : .8)+(seed%5)*.11;
           strip(start,end,half*.79,top,top,-.1,plaster);
           strip(start,end,half*.94,top+.055,top+.055,top-.025,

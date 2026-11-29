@@ -792,6 +792,7 @@ function tileTrees(group, tile, height, tree, core, size) {
   const measuredStems = new Set(estimates.map(([x,z])=>`${x},${z}`));
   const positions = tile.trees.filter(([x,z])=>!measuredStems.has(`${x},${z}`));
   for (const [x,z,height,width] of surveyedTrees) positions.push([x,z,1,height,width]);
+  for (const [x,z,height,width] of tile.crossSectionTrees ?? []) positions.push([x,z,1,height,width]);
   if (tile.key === '-9_1' && !positions.some(([x,z])=>Math.hypot(x-poplar[0],z-poplar[1]) < 4)) {
     positions.push([...poplar,4]);
   }

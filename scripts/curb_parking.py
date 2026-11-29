@@ -270,7 +270,7 @@ def parked_footprint(qx,qz,bearing):
                     for u,v in ((-.91,-2.29),(.91,-2.29),(.91,2.29),(-.91,2.29))])
 
 
-def fit_curbs(tiles, size, step, protected, playable, sources, access, *, lane_tiles=None):
+def fit_curbs(tiles, size, step, protected, playable, sources, access, *, lane_tiles=None, lane_fill=.46):
     in_lane = lane_tiles is not None
     counts = Counter()
     ways = set()
@@ -412,7 +412,7 @@ def fit_curbs(tiles, size, step, protected, playable, sources, access, *, lane_t
                         rect = Polygon([point(u,v*side) for u,v in (
                             (first+taper,inner),(last-taper,inner),(last-taper,inner+depth),(first+taper,inner+depth))])
                         usable = rect.buffer(-(.08 if in_lane else .14))
-                        for slot in picks[:max(1,round(slots*.46))]:
+                        for slot in picks[:max(1,round(slots*(lane_fill if in_lane else .46)))]:
                             at = (first+last)/2 + (slot-(slots-1)/2)*stall
                             angle = math.degrees(math.atan2(dx,dz))
                             angle += 0 if orientation == 'parallel' else -90*side if orientation == 'perpendicular' else -45*side

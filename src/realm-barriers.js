@@ -1,17 +1,22 @@
 import surveyed from './corridor-barriers.json' with {type:'json'};
 import streets from './corridor-streets.json' with {type:'json'};
+import crossSections from './street-cross-sections.json' with {type:'json'};
 
 // Tile rows store a type and a half-metre polyline. Both simulations use the rendered width.
-export const barrierWidths = [.2,.36,.86,.36,.36,.86,.38,.36,.38];
+export const retainingStone = 9;
+export const barrierWidths = [.2,.36,.86,.36,.36,.86,.38,.36,.38,.58];
 
 export function realmBarriers(realm, key) {
   const inferred = realm?.collectorFrontages?.barriers;
   const authored = surveyed[key];
-  return inferred || authored ? [...(realm?.barriers ?? []), ...(inferred ?? []), ...(authored ?? [])] : realm?.barriers;
+  const fitted = crossSections[key]?.barriers;
+  return inferred || authored || fitted ?
+    [...(realm?.barriers ?? []), ...(inferred ?? []), ...(authored ?? []), ...(fitted ?? [])] : realm?.barriers;
 }
 
 export function realmStreet(rows = [], key) {
-  return streets[key]?.poles ? [...rows,...streets[key].poles] : rows;
+  const authored = streets[key]?.poles, fitted = crossSections[key]?.poles;
+  return authored || fitted ? [...rows,...(authored ?? []),...(fitted ?? [])] : rows;
 }
 
 export function realmStreetScenery(key) {
