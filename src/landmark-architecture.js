@@ -15,7 +15,7 @@ function surface(color, roughness = 0.82, metalness = 0) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-function architecture({instanceBoxes = false} = {}) {
+export function architecture({instanceBoxes = false} = {}) {
   const batches = new Map();
   const boxes = new Map();
   const transform = new THREE.Object3D();

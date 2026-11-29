@@ -1,4 +1,5 @@
 import { brankoDeckState, brankoSurface } from './branko-bridge.js';
+import { fitPalaceGrade } from './palace-serbia-site.js';
 
 const clamp = (value, max) => Math.max(0, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -20,6 +21,7 @@ export function cityRaster(data, step, size, left, top) {
   const heights = new DataView(bytes.buffer);
   const max = size / step;
   const stride = max + 1;
+  fitPalaceGrade(heights,left,top,step,stride);
   return (x, z) => {
     const u = clamp((x - left) / step, max), v = clamp((z - top) / step, max);
     const i = Math.min(Math.floor(u), max - 1), j = Math.min(Math.floor(v), max - 1);

@@ -8,9 +8,11 @@ import { usceSolids } from './usce-blocks.js';
 import { spatialIndex } from './spatial-index.js';
 import { massingGround, streamedBuildings } from './building-massing.js';
 import { brankoRoadHeights, brankoRoadType } from './branko-bridge.js';
+import { cityRaster as rasterSample } from './elevation.js';
+import { palaceGround } from './palace-serbia-site.js';
 import crossSections from './street-cross-sections.json' with {type:'json'};
 
-const { clamp, lerp, smoothstep } = MathUtils;
+const { lerp, smoothstep } = MathUtils;
 const decode = points => points.map(([x,z]) => [x/2,z/2]);
 export const elevationBlendWidth = 165;
 
@@ -22,21 +24,7 @@ export function blendElevation(x,z,core,centerHeight,tileHeight) {
   return lerp(centerHeight(x,z),tileHeight(x,z),smoothstep(distance,0,elevationBlendWidth));
 }
 
-export function rasterSample(data, step, size, left, top) {
-  const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
-  const heights = new Int16Array(bytes.buffer);
-  const max = size / step;
-  const stride = max + 1;
-  return (x,z) => {
-    const u = clamp((x-left)/step, 0, max), v=clamp((z-top)/step,0,max);
-    const i = Math.min(Math.floor(u),max-1), j = Math.min(Math.floor(v),max-1);
-    const start = i + j * stride;
-    const s = u-i, t = v-j;
-    const a = heights[start], b = heights[start+1], c = heights[start+stride], d = heights[start+stride+1];
-    // Use the terrain mesh's diagonal so roads and wheels follow its triangles.
-    return .1 * (s+t <= 1 ? a+(b-a)*s+(c-a)*t : d+(c-d)*(1-s)+(b-d)*(1-t));
-  };
-}
+export { rasterSample };
 
 export function readTileGeometry(raw, key, size, step) {
   const [i,j] = key.split('_').map(Number);
@@ -106,6 +94,10 @@ export function readTileGeometry(raw, key, size, step) {
   for (const {shape,outer,collider} of massingGround(raw)) {
     buildingIndex.insert(collider,outer,5);
     massingFootprints.push(shape);
+  }
+  for (const {ring,roofHeight} of palaceGround(left,top,size)) {
+    buildingIndex.insert({...polygonCollider(ring),roofHeight},ring,5);
+    massingFootprints.push([ring]);
   }
   for (const ring of usceSolids(left,top,size)) buildingIndex.insert(polygonCollider(ring,'street'),ring,3);
   for (const feature of street) for (const ring of furnitureFootprints(feature)) {

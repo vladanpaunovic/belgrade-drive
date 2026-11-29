@@ -9,6 +9,7 @@ import { cityHeight, cityRaster, elevationGrid, vehicleBridge } from '../../src/
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
 import { massingGround, streamedBuildings } from '../../src/building-massing.js';
 import { brankoDeckEdge, brankoDeckState, brankoRaised, brankoRoadHeights, brankoRoadType, brankoSurface, bridgeAt, bridgeDistance, nearBranko } from '../../src/branko-bridge.js';
+import { palaceGround } from '../../src/palace-serbia-site.js';
 
 const root = new URL('../../public/data/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
@@ -69,6 +70,7 @@ function buildTile(raw, key, left, top, size, step) {
     solids.add(polygonCollider(ring), ring, 4);
   }
   for (const {outer,collider} of massingGround(raw)) solids.add(collider,outer,4);
+  for (const {ring} of palaceGround(left,top,size)) solids.add(polygonCollider(ring),ring,4);
   for (const shape of raw.water) {
     const rings = shape.map(decode);
     water.add({ kind:'street', distance:(x,z)=>rings.reduce((gap,ring,i) =>

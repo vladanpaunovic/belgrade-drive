@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadModel } from './asset-models.js';
 import { avalaTower, belgradePalace, genexTower, rudo, saintMark, saintSava } from './landmark-architecture.js';
+import { palaceSerbia } from './palace-serbia.js';
 import sites from './landmark-sites.json';
 import skyline from './skyline-sites.json';
 
@@ -10,6 +11,7 @@ const registry = {
   avala: avalaTower,
   saintMark,
   belgradePalace,
+  palaceSerbia,
   rudo,
 };
 
