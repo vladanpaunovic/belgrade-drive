@@ -469,7 +469,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       if (meeting) notice(meeting.player
         ? `You’re near ${meeting.name}. Meet on the pavement and take seats in the same parked car.`
         : `You’re at ${meeting.name}’s original meeting point.`);
-      else if (!wasJoined && size===1 && !firstVisit) notice('Open Together to invite a friend to your location.');
+      else if (!wasJoined && size===1 && !firstVisit) notice('Open Together to invite a friend to your location.', { whenIdle:true });
     } catch {
       if (epoch!==attempt) return;
       sendRaw({t:'leave'});
@@ -826,7 +826,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     collidesWithCar: (...args) => Boolean(carColliderAt(...args)),
     get movingCars() { return movingCars; },
     honk: () => own?.role === 'driver' && send({t:'horn'}),
-    seat() { send({t:'seat'}); },
+    seat(car) { send({t:'seat',car}); },
     punch(target,heading,left,action,heavy,npcOnly) {
       send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});
     },

@@ -1,5 +1,7 @@
 import { driveProfile } from './driving.js';
 
+export const boardingDistance = 3.4;
+
 const models = {
   yugo: { name: 'Zastava Yugo Koral 55', width: 1.54, length: 3.49, height: 1.40, wheelbase: 2.15, paint: '#8c483d',
     layout: '1.1 L · Front-wheel drive · 4-speed',

@@ -88,3 +88,24 @@ test('Ustavska 124 stock boom is clear on the actual tile but retracts behind th
   assert.ok(Math.abs(pose.yaw - yaw) < .43);
   assert.equal(pose.arm, distance);
 });
+
+test('an enclosed corner selects a partial side view and returns once the back clears', () => {
+  const origin = { x: 0, z: 0 };
+  let wall = true;
+  const blocked = (x, z) => wall && (Math.hypot(x, z) > 2.7 || (z > .9 && Math.abs(x) < .85));
+  const boom = createDrivingCameraArm(blocked);
+  const update = () => boom.update(origin, 0, lateral, distance, dt);
+  const initial = update();
+  assert(initial.arm < 1);
+  let pose;
+  for (let i = 0; i < 120; i++) {
+    pose = update();
+    assertClearRay(origin, pose, (x, z) => Math.hypot(x, z) > 2.97 || (z > 1.17 && Math.abs(x) < .58));
+  }
+  assert(pose.arm > 2.3 && pose.arm < 2.7);
+  const chosen = pose.yaw;
+  for (let i = 0; i < 60; i++) assert(Math.abs(update().yaw - chosen) < .001);
+  wall = false;
+  for (let i = 0; i < 120; i++) pose = update();
+  assert.deepEqual(pose, { yaw: 0, arm: distance });
+});

@@ -190,11 +190,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   .mission::before { inset-inline: -22px -17px; }
 }
 .combat-result {
-  position: absolute;
-  z-index: 2;
-  top: 58%;
-  left: 50%;
-  translate: -50% 0;
+  display: block;
+  width: fit-content;
+  margin: 0 0 4px;
   padding: 5px 10px;
   border-radius: 4px;
   background: #101719e8;
@@ -202,6 +200,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   font: bold 13px var(--mono);
   pointer-events: none;
 }
+.combat-result[hidden], .combat-result:not([hidden]) + #main-objective { display: none; }
 .combat-result[data-kind="block"] { color: #acf0e3; }
 .combat-result[data-kind="miss"] { color: #e1e6ec; }
 .combat-result[data-kind="hurt"] { color: #ffb5a7; }

@@ -47,7 +47,7 @@ import { dressStreets } from './street-dressing.js';
 import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
-import { vehicleSpecs } from './vehicles.js';
+import { boardingDistance, vehicleSpecs } from './vehicles.js';
 import { createWalkFraming } from './walk-camera.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
@@ -452,8 +452,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       queuedPunch = 0;
       counterUntil = 0;
       sound.scuffle(down, .66 + force * .11);
-      combatFeedback('hurt', guardBroken ? 'Your guard broke' : down ? 'Knocked down' : heavy ? 'Heavy hit taken' : 'Hit taken');
-      if (down) notice('Knocked down. Getting back up…', true);
+      combatFeedback('hurt', down ? 'Knocked down' : guardBroken ? 'Your guard broke' : heavy ? 'Heavy hit taken' : 'Hit taken',
+        down ? Math.max(0, hitAt + knockdownTime - now) : 720);
     }
     fightEffect = { kind, at: now, hitAt, heading, force, heavy, guardBroken };
     if (!reducedMotion.matches) holdMeleePose(fightEffect, now, accent);
@@ -620,8 +620,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let lastStreet = -1;
   let time = 0;
   let lastTime;
-  let lastNotice = -1;
-  let knockdownNotice = false;
+  let lastNotice = -Infinity;
+  let idleNotice = false;
   let skyTrack;
   const spottedEvents = new Set();
 
@@ -659,11 +659,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
   });
 
-  function notice(message, whileDown = false) {
+  function notice(message, { whenIdle = false } = {}) {
     ui.notice.textContent = message;
-    ui.notice.hidden = false;
+    ui.notice.hidden = whenIdle && performance.now() < opponentUntil;
     lastNotice = time;
-    knockdownNotice = whileDown;
+    idleNotice = whenIdle;
   }
   let renderWidth, renderHeight;
   function resize() {
@@ -738,10 +738,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     view.yaw = look.yaw;
   }
 
+  function guidedStarter(guide = firstDrive && multiplayer.ready && !multiplayer.activityGuide()) {
+    if (guide && multiplayer.role === 'foot') return multiplayer.engineCar?.position;
+  }
+  function withinBoardingReach(player, starter) {
+    return starter && Math.hypot(player.x - starter.x, player.z - starter.z) <= boardingDistance;
+  }
+
   function handleAction(code) {
     if (worldPaused()) return;
     const now = performance.now();
-    if (code === 'KeyE' && !isDown(now) && !isStaggered(now) && !(heavyCommit && now < nextPunch)) multiplayer.seat();
+    if (code === 'KeyE' && !isDown(now) && !isStaggered(now) && !(heavyCommit && now < nextPunch)) {
+      const starter = guidedStarter();
+      multiplayer.seat(withinBoardingReach(pedestrian.position, starter) ? multiplayer.own.owned : undefined);
+    }
     if (code === 'KeyJ' || code === 'KeyL') {
       const heavy = code === 'KeyL';
       if (state.driving || isDown(now) || isStaggered(now) || pressed('KeyK')) return;
@@ -979,7 +989,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       arrivalActions.hidden = !simpleControls;
       otherTouchActions.hidden = simpleControls && arrivalActions.ariaExpanded === 'false';
     }
-    const starter = guide && role === 'foot' ? multiplayer.engineCar?.position : undefined;
+    const starter = guidedStarter(guide);
     const owned = multiplayer.own?.owned;
     if (starter) project(firstCarMarker, starter.x, starter.y + 1.8, starter.z, 46);
     else firstCarMarker.hidden = true;
@@ -991,7 +1001,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     } else if (guide && owned) {
       welcomeTitle = 'Find your car';
       if (!starter) welcomeDetail = 'Open Together to call your car to the curb.';
-      else if (Math.hypot(x - starter.x, z - starter.z) < 3.2) welcomeDetail = `${seatHint} to get in.`;
+      else if (withinBoardingReach(player.position, starter)) welcomeDetail = `${seatHint} to get in.`;
       else if (firstCarMarker.hidden) welcomeDetail = `Follow the gold marker on the map. ${seatHint} when close.`;
       else welcomeDetail = `Walk to the marked car. ${seatHint} when close.`;
     } else if (guide && profile.firstRide === 'meet') {
@@ -1009,7 +1019,12 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
-    if (!ui.notice.hidden && (knockdownNotice ? !isDown(performance.now()) : time - lastNotice > 4.5)) ui.notice.hidden = true;
+    const holdNotice = idleNotice && performance.now() < opponentUntil;
+    if (holdNotice) lastNotice = time;
+    const noticeExpired = time - lastNotice > 4.5;
+    const hideNotice = holdNotice || noticeExpired;
+    if (ui.notice.hidden !== hideNotice) ui.notice.hidden = hideNotice;
+    if (noticeExpired) idleNotice = false;
     if (!state.driving) {
       const site = sites.find(site => !visits.visited.has(site.id) && Math.hypot(x - site.visit[0], z - site.visit[1]) < 6);
       if (site) {

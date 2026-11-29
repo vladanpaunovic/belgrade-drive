@@ -8,7 +8,7 @@ import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/playe
 import { blockedRecovery, blocksMelee, counterWindow, guardBreakRecovery, hitStagger, meleeActiveTime, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeTargets, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
-import { garage, vehicleSpecs } from '../../src/vehicles.js';
+import { boardingDistance, garage, vehicleSpecs } from '../../src/vehicles.js';
 import { idleInput, makeDriveState, motionStep, packDrive, simulateDrive, simulateWalk } from '../../src/multiplayer-motion.js';
 import { advancePolice, dispatchPolice, policeWarning } from '../../src/police-response.js';
 
@@ -355,10 +355,10 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       current[player.role] = 0;
       Object.assign(player,stop,{car:0,role:'foot',vx:0,vz:0,speed:0});
     } else {
-      const nearest = [...vehicles.values()].filter(car=>car.owner&&meters(car,player)<3.4)
+      const car = message.car ? vehicles.get(message.car) : [...vehicles.values()]
+        .filter(car=>car.owner && meters(car,player)<=boardingDistance)
         .sort((a,b)=>meters(a,player)-meters(b,player))[0];
-      const car = message.car ? vehicles.get(message.car) : nearest;
-      if (!car?.owner || meters(car,player)>3.4) return fail(player.ws,'Move closer to a car.');
+      if (!car?.owner || meters(car,player)>boardingDistance) return fail(player.ws,'Move closer to a car.');
       if (Math.abs(car.dynamics.speed)>.75) return fail(player.ws,'Wait for the car to stop.');
       const role = message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
       if (car[role]) return fail(player.ws,'That seat is taken.');

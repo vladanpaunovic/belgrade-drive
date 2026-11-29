@@ -15,7 +15,8 @@ export function createDrivingCameraArm(blocked) {
       const sweep = angle => sweepCameraArm(origin, yaw + angle, lateral, distance, blocked, .16);
       const straight = sweep(0);
       const usable = Math.min(distance, 3.8);
-      const sideWorks = goal !== 0 && sweep(goal) >= usable - .35;
+      const currentReach = goal ? sweep(goal) : straight;
+      const sideWorks = goal !== 0 && currentReach >= usable - .35;
       const straightWorks = straight >= (sideWorks ? usable : Math.min(distance, 3.15));
       clearFor = straightWorks ? clearFor + dt : 0;
       if (clearFor >= .22) goal = 0;
@@ -28,7 +29,15 @@ export function createDrivingCameraArm(blocked) {
           const options = side
             ? [...sideAngles.map(angle => angle * side), ...sideAngles.map(angle => -angle * side)]
             : sideAngles.flatMap(angle => [angle, -angle]);
-          goal = options.find(angle => sweep(angle) >= usable) ?? goal;
+          let best = goal;
+          let reach = currentReach;
+          for (const angle of options) {
+            const clearance = sweep(angle);
+            if (clearance >= usable) { best = angle; reach = clearance; break; }
+            if (clearance > reach + .32) { best = angle; reach = clearance; }
+          }
+          // Even in an enclosed corner, a partial side view can show the whole car.
+          goal = reach >= straight + .64 ? best : 0;
         }
       } else blockedFor = 0;
 
