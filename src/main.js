@@ -41,7 +41,7 @@ import { advancePolice, dispatchPolice, policeWarning } from './police-response.
 import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
-import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker } from './player-remarks.js';
+import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker, walkerCrossingAhead } from './player-remarks.js';
 import { playerCharacters } from './player-identity.js';
 import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
@@ -565,6 +565,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let lastHurt = -Infinity;
   let lastHitWasHeavy = false;
   let lastCrash = -Infinity, lastClosePass = -Infinity, lastCarFault = -Infinity;
+  let anotherFault = false, lastForwardAt = -Infinity, passengerMovedAt = -Infinity;
+  let travelRole, travelCar, travelModel;
   let remarkUntil = 0;
   let localTopic;
   const remarks = playerRemarks[profile.character];
@@ -600,7 +602,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         const moods = {
           miki: loyal ? 'amused' : cordial ? 'softened' : ['hurt', 'heavy-hit', 'students', 'crash', 'close-pass', 'car-fault'].includes(topic) ? 'annoyed' : 'skeptical',
           caci: loyal ? 'amused' : cordial ? 'softened' : 'annoyed',
-          student: loyal ? 'skeptical' : topic === 'hurt' ? 'worried' : 'softened',
+          student: loyal ? 'skeptical' : ['hurt', 'close-pass', 'another-fault'].includes(topic) ? 'worried' : 'softened',
         };
         pose.emote?.(moods[profile.character], seconds);
         multiplayer.sayRemark(index);
@@ -750,7 +752,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function setMode(driving, useDoor = false) {
     if (skyTrack) setSkyTrack();
     state.driving = driving;
-    lastCrash = lastClosePass = lastCarFault = -Infinity;
+    lastClosePass = -Infinity;
     for (const button of fightButtons) button.disabled = driving;
     if (driving) {
       pedestrian.rotation.x = 0;
@@ -1354,6 +1356,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     playerDeck = net.deck;
     const inside=net.role!=='foot';
     const controlsTitle = ui['controls-title'];
+    if (net.role !== travelRole || multiplayer.own.car !== travelCar || net.model !== travelModel) {
+      travelRole = net.role;
+      travelCar = multiplayer.own.car;
+      travelModel = net.model;
+      lastForwardAt = lastCrash = lastCarFault = passengerMovedAt = -Infinity;
+      anotherFault = false;
+    }
     if (controlsTitle.dataset.role !== net.role) {
       controlsTitle.dataset.role = net.role;
       controlsTitle.textContent = {foot:'On-foot controls',driver:'Driving controls',passenger:'Passenger controls'}[net.role];
@@ -1384,6 +1393,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       Object.assign(state,net.drive);
       if (!paused && net.role === 'driver' && state.cameraJolt > .065) lastCrash = now;
       if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
+      if (!paused && net.role === 'driver' && state.speed > 2) lastForwardAt = now;
+      if (!paused && net.role === 'passenger' && passengerMovedAt === -Infinity && Math.abs(state.speed) > 1.8) passengerMovedAt = now;
       const axle=vehicleSpecs(net.model).wheelbase/2;
       terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll,0,net.y,net.deck);
       selectDriverCar(net.vehicle);
@@ -1404,14 +1415,19 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const topics = [];
     if (!state.driving && (localPolice?.warned || multiplayer.own.police === 'warning')) topics.push('police');
     if (!state.driving && now - lastHurt < 4000) topics.push(profile.character === 'miki' && lastHitWasHeavy ? 'heavy-hit' : 'hurt');
-    if (profile.character === 'miki') {
-      if (multiplayer.role === 'driver') {
-        if (now - lastCrash < 5500) topics.push('crash');
-        if (multiplayer.own.model === 'yugo' && now - lastCarFault < 5000) topics.push('car-fault');
-      } else if (!state.driving) {
-        if (multiplayer.movingCars.some(vehicle => trafficThreatensWalker(position, vehicle))) lastClosePass = now;
-        if (now - lastClosePass < 5000) topics.push('close-pass');
+    if (multiplayer.role === 'driver') {
+      if (now - lastCrash < 5500) topics.push('crash');
+      if (multiplayer.own.model === 'yugo' && now - lastCarFault < 5000) {
+        if (anotherFault) topics.push('another-fault');
+        topics.push('car-fault');
       }
+      if (profile.character !== 'miki' && now - lastForwardAt < 6000 && Math.abs(state.speed) < .6 &&
+          walkerCrossingAhead(car, vehicleSpecs(multiplayer.own.model), sidewalk.walkers)) topics.push('crossing-wait');
+    } else if (multiplayer.role === 'passenger') {
+      if (profile.character === 'student' && now - passengerMovedAt < 5000) topics.push('seat');
+    } else if (!state.driving) {
+      if (multiplayer.movingCars.some(vehicle => trafficThreatensWalker(position, vehicle))) lastClosePass = now;
+      if (now - lastClosePass < 5000) topics.push('close-pass');
     }
     if (addressed && now >= addressed.at) {
       const { actor, route, topic, at } = addressed;
@@ -1492,7 +1508,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     phone.update(dt, state.driving);
     const warning = warningLights.update(dt, { driving: state.driving && multiplayer.own?.model === 'yugo', paused, revs: state.revs, handbrake,
-      serviced: wallet.owns('service') }, () => { lastCarFault = now; });
+      serviced: wallet.owns('service') }, () => {
+        anotherFault = Number.isFinite(lastCarFault);
+        lastCarFault = now;
+      });
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
     rail.update(player.position);

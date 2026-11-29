@@ -50,6 +50,7 @@ test('a pedestrian speaks about a wait only after waiting at the kerb, and a nea
   assert.equal(hear(12), undefined);
   const waiting = hear(13);
   assert.equal(waiting.line.text, 'Ima vremena.');
+  assert.equal(waiting.addressed, undefined);
   waiting.onStart(14, 1);
   assert.equal(hear(240), undefined);
   actor.reaction = { kind: 'traffic' };
@@ -57,6 +58,16 @@ test('a pedestrian speaks about a wait only after waiting at the kerb, and a nea
   assert.equal(traffic.line.text, 'O čemu se radi?');
   traffic.onStart(241, 1);
   assert.equal(hear(480), undefined);
+});
+
+test('a walker complaining about the wait invites a player reply at the crossing', () => {
+  const pick = createStreetVoices(() => .5);
+  const actor = person('Komšija');
+  actor.route = {}; actor.walk = { phase: 'at-kerb' };
+  for (const t of [0, 1, 2]) assert.equal(pick(t, listener, [actor], []), undefined);
+  const line = pick(3, listener, [actor], []);
+  assert.equal(line.line.text, 'Sve nešto čekamo, do kada, ne znam.');
+  assert.equal(line.addressed, 'crossing-wait');
 });
 
 test('a passerby greets someone facing them on foot only once on that route', () => {

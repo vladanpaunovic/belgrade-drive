@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker } from '../src/player-remarks.js';
+import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker, walkerCrossingAhead } from '../src/player-remarks.js';
 import { nearRoadwork } from '../src/roadworks.js';
 
 test('every playable line has a stable network ID, a recording and a credited source', () => {
@@ -77,6 +77,20 @@ test('a close pass requires a moving bumper to approach the walker at street lev
   assert.equal(threatened(4, 0, .8), false);
   vehicle.speed = 2;
   assert.equal(threatened(-4, 0, .8), false);
+});
+
+test('yielding requires a visible walker crossing in the lane ahead on the same level', () => {
+  const car = { position: { x: 0, y: 0, z: 0 }, rotation: { y: Math.PI / 2 } };
+  const spec = { width: 2, length: 4 };
+  const crossing = (x, y, z, phase = 'crossing', visible = true) => walkerCrossingAhead(car, spec, [{
+    route: {}, walk: { phase }, pedestrian: { position: { x, y, z }, visible },
+  }]);
+  assert.ok(crossing(5, 0, 1));
+  assert.equal(crossing(-5, 0, 0), false);
+  assert.equal(crossing(5, 4, 0), false);
+  assert.equal(crossing(5, 0, 5), false);
+  assert.equal(crossing(5, 0, 1, 'at-kerb'), false);
+  assert.equal(crossing(5, 0, 1, 'crossing', false), false);
 });
 
 test('road closure speech works along a closed section and misses adjacent streets', () => {

@@ -16,6 +16,10 @@ export const playerRemarks = {
     { id: 11, topic: 'hurt', clip: 'parliament/miki-fight-sramota', seconds: 1.45, text: 'To je sramota.' },
   ],
   caci: [
+    { id: 10, topic: 'close-pass', clip: 'parliament/caci-fight-sram', seconds: 1.62, text: 'Sram te bilo!' },
+    { id: 11, topic: 'car-fault', clip: 'parliament/caci-transit', seconds: 1.39, text: 'To košta.' },
+    { id: 19, topic: 'crossing-wait', clip: 'parliament/caci-brze', seconds: 1.94, text: 'Pa prosto, brže ne može.' },
+    { id: 20, topic: 'crash', clip: 'parliament/caci-bruka', seconds: 1.94, text: 'Bruka i sramota.' },
     { id: 18, topic: 'greeting', clip: 'parliament/caci-pozdrav', seconds: 1.85, text: 'Kao što vidite, prilično sam smiren.' },
     { id: 13, topic: 'ana', clip: 'parliament/caci-vlada', seconds: 2.03, text: 'Mi smo prijatelji ovoj Vladi.' },
     { id: 14, topic: 'vucic', clip: 'parliament/caci-pohvala', seconds: 3.1, text: 'Aleksandar Vučić je uradio mnogo toga dobrog.' },
@@ -26,6 +30,9 @@ export const playerRemarks = {
     { id: 7, topic: 'police', clip: 'parliament/caci-police', seconds: 5.11, text: 'Imamo mnogo veći stepen bezbednosti za naše građane.' },
   ],
   student: [
+    { id: 9, topic: 'crossing-wait', clip: 'parliament/student-cafe-razumevanje', seconds: 1.85, text: 'Imam ja razumevanja.' },
+    { id: 11, topic: 'close-pass', clip: 'parliament/student-fight-reakcija', seconds: 1.87, text: 'Nije lepo to raditi.' },
+    { id: 19, topic: 'another-fault', clip: 'parliament/student-opet', seconds: .99, text: 'Evo, opet.' },
     { id: 18, topic: 'seat', clip: 'parliament/student-cafe', seconds: 1.34, text: 'Hvala vam.' },
     { id: 13, topic: 'vucic', clip: 'parliament/student-obecanja', seconds: 5.4, text: 'Obećanja Aleksandra Vučića nemaju baš neku veliku snagu, jer su se pokazala kakva su.' },
     { id: 14, topic: 'students', clip: 'parliament/student-obaveza', seconds: 2.67, text: 'To je naša obaveza od koje nećemo odustati.' },
@@ -39,7 +46,19 @@ export const playerRemarks = {
 
 export const remarkRadius = 18;
 export const remarkCooldownMs = 3600;
-const eventTopics = new Set(['hurt', 'heavy-hit', 'police', 'greeting', 'seat', 'crash', 'close-pass', 'car-fault']);
+const eventTopics = new Set(['hurt', 'heavy-hit', 'police', 'greeting', 'seat', 'crash', 'close-pass', 'car-fault', 'another-fault', 'crossing-wait']);
+
+export function walkerCrossingAhead(car, spec, walkers) {
+  const sin = Math.sin(car.rotation.y), cos = Math.cos(car.rotation.y);
+  return walkers.some(({ route, walk, pedestrian, fighting }) => {
+    if (!route || !pedestrian.visible || fighting || walk.phase !== 'crossing') return false;
+    const point = pedestrian.position;
+    if (Math.abs(point.y - car.position.y) > 2) return false;
+    const dx = point.x - car.position.x, dz = point.z - car.position.z;
+    const gap = dx * sin + dz * cos - spec.length / 2;
+    return gap > 0 && gap < 8 && Math.abs(dx * cos - dz * sin) < spec.width / 2 + 1;
+  });
+}
 
 export function trafficThreatensWalker(position, { car, speed, reversing, spec }) {
   if (speed < 4 || Math.abs(position.y - car.position.y) > 2) return false;

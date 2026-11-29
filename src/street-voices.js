@@ -5,6 +5,7 @@ function line(recording, text) {
 const greeting = line('fsi-kako-ste', 'Kako ste?');
 const timeToSpare = line('comic-vremena', 'Ima vremena.');
 const noRush = line('cabraja-zurim', 'Ja nikud ne žurim.');
+const waitingComplaint = line('mikovic-cekamo', 'Sve nešto čekamo, do kada, ne znam.');
 const coffee = line('bozovic-kafa', 'Sa sto dinara ne možete da kupite kafu u Srbiji.');
 const offerSeat = line('comic-sesti', 'Možete sesti.');
 
@@ -17,7 +18,7 @@ const walkersByVoice = {
   ],
   Komšija: [
     { traffic: line('djelic-saobracaj', 'Šta je sa saobraćajem?') },
-    { waiting: line('mikovic-cekamo', 'Sve nešto čekamo, do kada, ne znam.') },
+    { waiting: waitingComplaint },
     { traffic: line('zivkovic-desava', 'Šta se dešava?') },
   ],
 };
@@ -87,8 +88,9 @@ export function createStreetVoices(random = Math.random) {
         if ((position.x - point.x) * Math.sin(heading) + (position.z - point.z) * Math.cos(heading) > .5) cue = 'greeting';
       }
       if (available(state.voice[cue]) && !state[cue]) {
+        const addressed = cue === 'greeting' ? 'greeting' : state.voice[cue] === waitingComplaint ? 'crossing-wait' : undefined;
         return startConversation(actor, state.voice[cue], () => { state[cue] = true; },
-          cue === 'greeting' ? 'greeting' : undefined, (listener, inCar) => {
+          addressed, (listener, inCar) => {
             if (cue === 'traffic') return actor.reaction?.kind === 'traffic';
             if (inCar) return false;
             return cue === 'waiting' ? actor.walk.phase === 'at-kerb' : actor.pedestrian.position.distanceTo(listener) < 3.5;

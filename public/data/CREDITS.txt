@@ -743,3 +743,8 @@ parliament/miki-dalje | Marko Atlagić | ParlaMint-RS_2021-07-28-0.u8669_12464-1
 parliament/miki-kvar | Marko Atlagić | ParlaMint-RS_2019-12-02-0.u65314_3824-3842 | https://www.youtube.com/watch?v=AAGBNag42vo&t=5044s
 parliament/miki-sudar | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395, first sentence of the quotation | https://www.youtube.com/watch?v=mYozSDOXkog&t=6737s
 parliament/miki-budaletino | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395, second sentence of the quotation | https://www.youtube.com/watch?v=mYozSDOXkog&t=6740s
+
+Everyday crossings and car trouble — ParlaSpeech-RS 1.0 (CC BY 4.0). Complete utterances from the linked parliamentary sittings, trimmed and level-matched for the fictional characters. The previously credited caci-transit, caci-fight-sram, student-cafe-razumevanje and student-fight-reakcija excerpts were also re-cut from their original recordings.
+parliament/caci-brze | Aleksandar Martinović | ParlaMint-RS_2014-05-10-0.u821_12017-12037 | https://www.youtube.com/watch?v=bIqwMaD_erE&t=7864s
+parliament/caci-bruka | Aleksandar Martinović | ParlaMint-RS_2018-11-05-0.u48587_4928-4943 | https://www.youtube.com/watch?v=VLU0sHd1LiU&t=5422s
+parliament/student-opet | Aleksandra Jerkov | ParlaMint-RS_2015-12-24-0.u45542_34-43 | https://www.youtube.com/watch?v=VfECpw24hM4&t=12002s
