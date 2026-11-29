@@ -1,4 +1,5 @@
 import { createVehicleEngine } from './vehicle-engine.js';
+import { clearSight } from './sightline.js';
 import { createStreetVoices } from './street-voices.js';
 import { startCarHorn } from './car-horns.js';
 
@@ -44,6 +45,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   let exteriorGain;
   let engine;
   let nextMix = 0;
+  let listener, listenerDriving;
   let footTravel = 0;
   let footIndex = 0;
   let doorSequence = 0;
@@ -169,18 +171,18 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     }
   }
 
-  function speak(clip, channel, mouth, origin, onStart) {
+  function speak(clip, channel, mouth, origin, onStart, canStart) {
     if (muted || document.hidden || !unlock()) return;
-    if (channel !== 'street-voice') stopSpeech('street-voice');
     const slot = channel === 'impact' ? 'impact' : 'dialogue';
     const current = speech.get(slot);
+    if (current && (channel === 'player-remark' || channel === 'street-voice')) return;
     if (current) stopSpeech(current.channel);
     const name = `voices/${clip}`;
     const request = { channel, mouth, origin };
     speech.set(slot, request);
     function start(buffer) {
       if (speech.get(slot) !== request) return;
-      if (!buffer) {
+      if (!buffer || (canStart && !canStart())) {
         speech.delete(slot);
         return;
       }
@@ -315,7 +317,13 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     });
   }
 
+  function clearStreetPath(a, b) {
+    return clearSight({ x: a.x, y: a.y + 1.35, z: a.z }, { x: b.x, y: b.y + 1.35, z: b.z }, cityWorld.blocked);
+  }
+
   function update({ position, yaw, driving, speed, engineLoad = 0, revs, shift = 0, slip, weather, paused, quiet, engineModel = 'yugo', engineOrigin = car.position }) {
+    listener = position;
+    listenerDriving = driving;
     if (!context || context.state !== 'running' || document.hidden) return;
     const now = context.currentTime;
     for (const request of speech.values()) updateSpeechPose(request, now);
@@ -323,21 +331,25 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     nextMix = now + .05;
     const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
     const panFrom = (dx, dz, distance) => clamp((dx * rightX + dz * rightZ) / Math.max(3, distance), -.9, .9);
-    const street = speech.get('dialogue')?.street;
-    if (street && (paused || street.actor.fighting || !street.actor.pedestrian.visible ||
-        street.actor.route !== street.route || street.actor.pedestrian.position.distanceTo(position) >= 13 ||
-        (!street.route && !cafePatrons.patrons.includes(street.actor)))) stopSpeech('street-voice');
     if (!paused && !muted && !speech.size) {
-      const next = pickStreetVoice(now, position, sidewalk.walkers, cafePatrons.patrons);
+      const next = pickStreetVoice(now, position, sidewalk.walkers, cafePatrons.patrons, driving, clearStreetPath);
       if (next) {
         const { actor, line } = next;
-        const request = speak(line.clip, 'street-voice', actor.pose.mouth, actor.pedestrian.position,
-          () => onStreetLine?.(line));
-        if (request) request.street = { actor, route: actor.route };
+        const route = actor.route;
+        const present = () => actor.pedestrian.visible && !actor.fighting &&
+          (route ? actor.route === route : cafePatrons.patrons.includes(actor));
+        // A recycled walker must never carry an old line across the map mid-sentence.
+        const origin = actor.pedestrian.position.clone();
+        const request = speak(line.clip, 'street-voice', weight => { if (present()) actor.pose.mouth(weight); }, origin,
+          seconds => { onStreetLine?.(line, actor, next.addressed, seconds); next.onStart?.(context.currentTime, seconds); },
+          () => present() && (next.stillRelevant ? next.stillRelevant(listener, listenerDriving) : !listenerDriving) &&
+            actor.pedestrian.position.distanceTo(listener) < 10 && clearStreetPath(listener, actor.pedestrian.position));
+        if (request) request.street = { actor, present };
       }
     }
     const dialogue = speech.get('dialogue');
     if (dialogue?.level) {
+      if (dialogue.street?.present()) dialogue.origin.copy(dialogue.street.actor.pedestrian.position);
       let volume = speech.get('impact')?.source ? .38 : 1;
       if (dialogue.origin) {
         const dx = dialogue.origin.x - position.x;
@@ -420,6 +432,8 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
 
   return {
     unlock, door, footstep, update, speak, stopSpeech,
+    get muted() { return muted; },
+    get dialogueBusy() { return speech.has('dialogue'); },
     get speechReady() { return muted || context?.state === 'running'; },
     startHorn,
     storyFoley(kind) {

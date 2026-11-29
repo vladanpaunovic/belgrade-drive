@@ -1,94 +1,63 @@
-export const remarkSpeakers = {
-  miki: 'Marko Atlagić',
-  caci: 'Aleksandar Martinović',
-  student: 'Aleksandra Jerkov',
-};
-
+// IDs travel over multiplayer. Keep a recording’s ID stable when editing the selection.
 export const playerRemarks = {
   miki: [
-    { topic: 'street', seconds: 4.72, text: 'Dovoljno je da čujete na ulici, a ne samo da govore narodni poslanici.' },
-    { topic: 'ana', seconds: 6.86, text: 'I Vlada Ane Brnabić, kao Vlada kontinuiteta, posvetila je tom resursu energetike veliku pažnju.' },
-    { topic: 'vucic', seconds: 5.08, text: 'Tako to radi predsednik Vlade Republike Srbije, gospodin Vučić.' },
-    { topic: 'students', seconds: 3.08, text: 'Zloupotrebljeni su studenti, naša deca.' },
-    { topic: 'works', seconds: 1.24, text: 'E, to je problem.' },
-    { topic: 'cafe', seconds: 4.92, text: 'To i vi priznate u razgovoru sa mnom u četiri oka, ili na kafi kad se nađemo.' },
-    { topic: 'fight', seconds: 1.96, text: 'Bog neka mu je na pomoći.' },
-    { topic: 'transit', seconds: 7.26, text: 'Saobraćaj nije samo osnovni činilac razvoja naše zemlje nego je integrativni činilac društva u celini.' },
-    { topic: 'hurt', seconds: 1.56, text: 'Znate šta je govnar?' },
-    { topic: 'cafe', recording: 'cafe-kafa', seconds: 1.34, text: 'Idemo na kafu gde god hoćete.' },
-    { topic: 'works', recording: 'works-rad', seconds: 1.18, text: 'Nema tu rada.' },
-    { topic: 'fight', recording: 'fight-sramota', seconds: 1.14, text: 'To je sramota.' },
-    { topic: 'transit', recording: 'transit-strpljenje', seconds: 0.92, text: 'Imam strpljenja.' },
+    { id: 17, topic: 'seat', clip: 'parliament/miki-hvala', seconds: 1.35, text: 'Hvala vam lijepo.' },
+    { id: 13, topic: 'ana', clip: 'parliament/miki-vlada', seconds: 2.81, text: 'Zato je Vlada na dobrom putu.' },
+    { id: 2, topic: 'vucic', clip: 'parliament/miki-vucic', seconds: 5.24, text: 'Tako to radi predsednik Vlade Republike Srbije, gospodin Vučić.' },
+    { id: 3, topic: 'students', clip: 'parliament/miki-students', seconds: 3.59, text: 'Zloupotrebljeni su studenti, naša deca.' },
+    { id: 14, topic: 'campus', clip: 'parliament/miki-obrazovanje', seconds: 2.5, text: 'Nama će obrazovanje biti na prvom mjestu.' },
+    { id: 15, topic: 'museum', clip: 'parliament/miki-muzej', seconds: 4.69, text: 'Sanirali smo, adaptirali i rekonstruisali Narodni muzej Srbije.' },
+    { id: 4, topic: 'works', clip: 'parliament/miki-works', seconds: 1.55, text: 'E, to je problem.' },
+    { id: 11, topic: 'hurt', clip: 'parliament/miki-fight-sramota', seconds: 1.45, text: 'To je sramota.' },
   ],
   caci: [
-    { topic: 'street', seconds: 5.06, text: 'Dakle, imate samo taj jedan mali uslov, da nas pobedite na izborima.' },
-    { topic: 'ana', seconds: 2.2, text: 'Hvala što podržavate tu politiku.' },
-    { topic: 'vucic', seconds: 6.92, text: 'To je jedan model uspešne spoljne i bezbednosne politike koju je promovisao Aleksandar Vučić.' },
-    { topic: 'students', seconds: 2.24, text: 'Što tada niste blokirali Skupštinu Srbije?' },
-    { topic: 'works', seconds: 3.4, text: 'Jel se to zove ispunjavanje predizbornih obećanja.' },
-    { topic: 'cafe', seconds: 1.47, text: 'Cigarete, kafa, benzin.' },
-    { topic: 'fight', seconds: 2.7, text: 'Kako te nije sramota čoveče, bre?' },
-    { topic: 'police', seconds: 4.68, text: 'Imamo mnogo veći stepen bezbednosti za naše građane.' },
-    { topic: 'cafe', recording: 'cafe-dinar', seconds: 1.08, text: 'Sve u dinar.' },
-    { topic: 'works', recording: 'works-pare', seconds: 1.16, text: 'Od čijih para?' },
-    { topic: 'fight', recording: 'fight-sram', seconds: 1.28, text: 'Sram te bilo.' },
-    { topic: 'transit', seconds: 0.94, text: 'To košta.' },
-    { topic: 'transit', recording: 'transit-novac', seconds: 1.22, text: 'Gde je taj novac?' },
+    { id: 18, topic: 'greeting', clip: 'parliament/caci-pozdrav', seconds: 1.85, text: 'Kao što vidite, prilično sam smiren.' },
+    { id: 13, topic: 'ana', clip: 'parliament/caci-vlada', seconds: 2.03, text: 'Mi smo prijatelji ovoj Vladi.' },
+    { id: 14, topic: 'vucic', clip: 'parliament/caci-pohvala', seconds: 3.1, text: 'Aleksandar Vučić je uradio mnogo toga dobrog.' },
+    { id: 15, topic: 'students', clip: 'parliament/caci-izbori', seconds: 2.28, text: 'Vi da pobedite Aleksandra Vučića?' },
+    { id: 16, topic: 'campus', clip: 'parliament/caci-skolarine', seconds: 3.49, text: 'Ko je nametnuo studentima velike školarine?' },
+    { id: 17, topic: 'works', clip: 'parliament/caci-obilazak', seconds: 1.91, text: 'To nema nikakvog smisla.' },
+    { id: 6, topic: 'hurt', clip: 'parliament/caci-fight', seconds: 2.99, text: 'Kako te nije sramota čoveče, bre?' },
+    { id: 7, topic: 'police', clip: 'parliament/caci-police', seconds: 5.11, text: 'Imamo mnogo veći stepen bezbednosti za naše građane.' },
   ],
   student: [
-    { topic: 'street', seconds: 5.68, text: 'Ne mogu jedna pravila da važe za nas, a sva druga pravila za vas.' },
-    { topic: 'ana', seconds: 1.2, text: 'Prvo, gde to piše?' },
-    { topic: 'vucic', seconds: 2.46, text: 'Na osnovu kojih kriterijuma će odlučivati?' },
-    { topic: 'students', seconds: 5.4, text: 'To nema veze sa vama, ima veze sa tim da ćemo mi školovati ljude koji neće imati gde da rade.' },
-    { topic: 'works', seconds: 2.44, text: 'Kakvi su uslovi u kojima oni rade?' },
-    { topic: 'cafe', seconds: 0.9, text: 'Hvala vam.' },
-    { topic: 'fight', seconds: 2.74, text: 'To nemate pravo da radite, što sada radite.' },
-    { topic: 'police', seconds: 6.2, text: 'Molim vas da reagujete i da izreknete kaznu koja je za tako nešto i predviđena.' },
-    { topic: 'transit', seconds: 2.08, text: 'Kako će to da funkcioniše?' },
-    { topic: 'cafe', recording: 'cafe-razumevanje', seconds: 1.48, text: 'Imam ja razumevanja.' },
-    { topic: 'works', recording: 'works-pitanja', seconds: 1.56, text: 'Imam dva pitanja.' },
-    { topic: 'fight', recording: 'fight-reakcija', seconds: 1.68, text: 'Nije lepo to raditi.' },
-    { topic: 'transit', recording: 'transit-cene', seconds: 1.98, text: 'Kako će se određivati cene?' },
+    { id: 18, topic: 'seat', clip: 'parliament/student-cafe', seconds: 1.34, text: 'Hvala vam.' },
+    { id: 13, topic: 'vucic', clip: 'parliament/student-obecanja', seconds: 5.4, text: 'Obećanja Aleksandra Vučića nemaju baš neku veliku snagu, jer su se pokazala kakva su.' },
+    { id: 14, topic: 'students', clip: 'parliament/student-obaveza', seconds: 2.67, text: 'To je naša obaveza od koje nećemo odustati.' },
+    { id: 15, topic: 'ana-razumem', clip: 'parliament/student-razumem', seconds: 3.04, text: 'Prosto morate malo objasniti na šta se odnosi.' },
+    { id: 16, topic: 'campus', clip: 'parliament/student-fakultet', seconds: 9.89, text: 'Muči ih to što izlaze sa fakulteta da ne znaju ništa o onome za šta su se školovali.' },
+    { id: 17, topic: 'works', clip: 'parliament/student-obilazak', seconds: 2.49, text: 'Kako će to da funkcioniše?' },
+    { id: 6, topic: 'hurt', clip: 'parliament/student-fight', seconds: 2.99, text: 'To nemate pravo da radite, što sada radite.' },
+    { id: 0, topic: 'police', clip: 'parliament/student-street', seconds: 5.8, text: 'Ne mogu jedna pravila da važe za nas, a sva druga pravila za vas.' },
   ],
 };
-
-export function getPlayerRemark(character, index) {
-  if (!Object.hasOwn(playerRemarks, character) || !Number.isInteger(index)) return;
-  const line = playerRemarks[character][index];
-  if (line) return { ...line, clip: `parliament/${character}-${line.recording ?? line.topic}` };
-}
 
 export const remarkRadius = 18;
 export const remarkCooldownMs = 3600;
 
-// Speak once per encounter. Staying at a café or stopping at a traffic light
-// shouldn't restart the same line when its timer runs out.
-export function createRemarkReactions(lines, random = Math.random) {
-  const variants = new Map();
-  for (const [index, line] of lines.entries()) {
-    if (!variants.has(line.topic)) variants.set(line.topic, []);
-    variants.get(line.topic).push(index);
-  }
-  const nextVariant = new Map();
-  const spoken = new Set();
-  const repeatAfter = new Map();
-  let next = 0;
-  return {
-    update(topics, now, say) {
-      for (const topic of spoken) if (!topics.includes(topic)) spoken.delete(topic);
-      if (now < next) return;
-      for (const topic of topics) {
-        if (spoken.has(topic) || now < (repeatAfter.get(topic) ?? 0)) continue;
-        const choices = variants.get(topic);
-        if (!choices) continue;
-        const variant = nextVariant.get(topic) ?? Math.floor(random() * choices.length);
-        if (!say(choices[variant])) continue;
-        nextVariant.set(topic, (variant + 1) % choices.length);
-        spoken.add(topic);
-        repeatAfter.set(topic, topic === 'street' ? Infinity : now + 180000);
-        next = now + 16000;
-        return;
-      }
-    },
+export function getPlayerRemark(character, id) {
+  if (Object.hasOwn(playerRemarks, character)) return playerRemarks[character].find(line => line.id === id);
+}
+
+export function createRemarkReactions(lines) {
+  const byTopic = new Map(lines.map(line => [line.topic, line]));
+  const presentSince = new Map();
+  const heard = new Map();
+  let lastSpoken = -Infinity;
+  return function react(topics, now, say, manual = false) {
+    for (const topic of presentSince.keys()) if (!topics.includes(topic)) presentSince.delete(topic);
+    for (const topic of topics) if (!presentSince.has(topic)) presentSince.set(topic, now);
+    const topic = topics.find(topic => byTopic.has(topic));
+    if (!topic) return false;
+    const last = heard.get(topic) ?? -Infinity;
+    const since = presentSince.get(topic);
+    const urgent = ['hurt', 'police', 'greeting', 'seat'].includes(topic);
+    const cooldown = manual || urgent ? remarkCooldownMs : 10000;
+    if (now - lastSpoken < cooldown || (!manual && (last >= since || now - last < 180000 ||
+        (!urgent && now - since < 1000)))) return false;
+    return say(byTopic.get(topic).id, at => {
+      heard.set(topic, at);
+      lastSpoken = at;
+    });
   };
 }

@@ -1,107 +1,119 @@
-const voices = {
+function line(recording, text) {
+  return { clip: `street/${recording}`, text };
+}
+
+const greeting = line('fsi-kako-ste', 'Kako ste?');
+const timeToSpare = line('comic-vremena', 'Ima vremena.');
+const noRush = line('cabraja-zurim', 'Ja nikud ne žurim.');
+const coffee = line('bozovic-kafa', 'Sa sto dinara ne možete da kupite kafu u Srbiji.');
+const offerSeat = line('comic-sesti', 'Možete sesti.');
+
+// Each entry is one voice. A walker keeps that voice for the entire route.
+const walkersByVoice = {
   Komšinica: [
-    { speaker: 'Gordana Čomić', lines: [
-      { clip: 'street/comic-vremena', text: 'Ima vremena.' },
-      { clip: 'street/comic-pitanje', text: 'O čemu se radi?' },
-      { clip: 'street/comic-izvinite', text: 'Izvinite.' },
-      { clip: 'street/comic-sesti', text: 'Možete sesti.' },
-      { clip: 'street/comic-trajanje', text: 'Koliko to traje?' },
-      { clip: 'street/comic-molba', text: 'Imam jednu molbu.' },
-    ] },
-    { speaker: 'Jadranka Joksimović', lines: [
-      { clip: 'street/joksimovic-pitanje', text: 'O čemu se radi?' },
-      { clip: 'street/joksimovic-zasto', text: 'Zašto da ne?' },
-      { clip: 'street/joksimovic-provera', text: 'Da to proverimo.' },
-      { clip: 'street/joksimovic-videli', text: 'Gde ste to videli?' },
-      { clip: 'street/joksimovic-razlozi', text: 'Imam svoje razloge za to.' },
-      { clip: 'street/joksimovic-noc', text: 'Zašto da ne i duboko u noć?' },
-    ] },
-    { speaker: 'Ljiljana Malušić', lines: [
-      { clip: 'street/malusic-dalje', text: 'Dobro, onda idemo dalje.' },
-      { clip: 'street/malusic-dobro', text: 'I to je dobro.' },
-      { clip: 'street/malusic-ljudi', text: 'O, ljudi moji.' },
-      { clip: 'street/malusic-grad', text: 'Oživeo je grad.' },
-      { clip: 'street/malusic-cast', text: 'E, svaka čast.' },
-      { clip: 'street/malusic-juce', text: 'Zamislite to.' },
-    ] },
+    { waiting: timeToSpare, traffic: line('comic-pitanje', 'O čemu se radi?') },
+    { waiting: noRush },
+    { greeting },
   ],
   Komšija: [
-    { speaker: 'Vladimir Marinković', lines: [
-      { clip: 'street/marinkovic-polako', text: 'Polako samo.' },
-      { clip: 'street/marinkovic-sutra', text: 'Hvala i vidimo se sutra.' },
-      { clip: 'street/marinkovic-dobrodosli', text: 'Svi su dobrodošli.' },
-      { clip: 'street/marinkovic-vesti', text: 'Veoma lepe vesti.' },
-      { clip: 'street/marinkovic-izvinjenje', text: 'Izvinjavam se.' },
-      { clip: 'street/marinkovic-ljudski', text: 'To je ljudski.' },
-    ] },
-    { speaker: 'Veroljub Arsić', lines: [
-      { clip: 'street/arsic-problema', text: 'Nema problema.' },
-      { clip: 'street/arsic-vidimo', text: 'Pa da vidimo.' },
-      { clip: 'street/arsic-trenutak', text: 'Samo trenutak.' },
-      { clip: 'street/arsic-red', text: 'Sačekajte red.' },
-      { clip: 'street/arsic-desava', text: 'Pa dešava se.' },
-      { clip: 'street/arsic-greska', text: 'Pogrešio sam.' },
-    ] },
-    { speaker: 'Zoran Živković', lines: [
-      { clip: 'street/zivkovic-desava', text: 'Šta se dešava?' },
-      { clip: 'street/zivkovic-razumeli', text: 'I ja mislim da smo se razumeli.' },
-      { clip: 'street/zivkovic-novo', text: 'Ništa novo.' },
-      { clip: 'street/zivkovic-ideja', text: 'Šta je ideja?' },
-      { clip: 'street/zivkovic-jasno', text: 'To je jasno kao dan.' },
-      { clip: 'street/zivkovic-slazem', text: 'Apsolutno se slažem.' },
-    ] },
+    { traffic: line('djelic-saobracaj', 'Šta je sa saobraćajem?') },
+    { waiting: line('mikovic-cekamo', 'Sve nešto čekamo, do kada, ne znam.') },
+    { traffic: line('zivkovic-desava', 'Šta se dešava?') },
   ],
 };
 
+// Seats determine which people can perform an exchange. Each reply belongs to its opener.
+const exchanges = [
+  ['Komšija', coffee, 'Komšinica', line('nikolic-moguce', 'Da li je to moguće?')],
+  ['Komšija', coffee, 'Komšija', line('arsic-moguce', 'Je li to moguće?')],
+  ['Komšinica', noRush, 'Komšinica', timeToSpare],
+  ['Komšinica', greeting, 'Komšija', line('zivkovic-dobro', 'Prvo da vam odgovorim, dobro sam, što i vama želim.')],
+];
+
 export function createStreetVoices(random = Math.random) {
-  const assigned = new WeakMap();
-  const unused = new Map();
-  const recordings = new Map();
-  let previous;
-  let nextAt = 3;
+  const walkersSeen = new WeakMap();
+  const tablesHeard = new WeakSet();
+  const recentlyHeard = new Map();
+  let reply, nextCheck = 0, nextConversation = 0;
+  const choose = options => options[Math.floor(random() * options.length)];
 
-  function chooseLine(actor) {
-    let voice = assigned.get(actor);
-    if (!voice) {
-      let pool = unused.get(actor.speaker);
-      if (!pool?.length) {
-        pool = [...voices[actor.speaker]];
-        unused.set(actor.speaker, pool);
-      }
-      [voice] = pool.splice(Math.floor(random() * pool.length), 1);
-      assigned.set(actor, voice);
+  return function pick(now, position, walkers, patrons, driving = false, visible = () => true) {
+    if (now < nextCheck) return;
+    nextCheck = now + .25;
+    const near = (actor, limit) => actor.pedestrian.visible && !actor.fighting &&
+      actor.pedestrian.position.distanceTo(position) < limit && visible(position, actor.pedestrian.position);
+
+    if (reply) {
+      const { actor, partner, at, line } = reply;
+      if (driving || now > at + 2 || !patrons.includes(actor) || !patrons.includes(partner) ||
+          !near(actor, 8) || !near(partner, 8)) reply = undefined;
+      else if (now >= at) {
+        reply = undefined;
+        return { actor, line };
+      } else return;
     }
 
-    // Two people with the same voice draw from the same set of unheard lines.
-    let cycle = recordings.get(voice);
-    if (!cycle?.remaining.length) {
-      const remaining = [...voice.lines];
-      for (let i = remaining.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
-      }
-      const last = remaining.length - 1;
-      if (remaining[last] === cycle?.previous && last > 0) {
-        [remaining[0], remaining[last]] = [remaining[last], remaining[0]];
-      }
-      cycle = { remaining };
-      recordings.set(voice, cycle);
+    function available(line) {
+      return line && now >= (recentlyHeard.get(line.clip) ?? 0);
     }
-    cycle.previous = cycle.remaining.pop();
-    return { ...cycle.previous, speaker: voice.speaker };
-  }
-
-  return function pick(now, position, walkers, patrons) {
-    if (now < nextAt) return;
-    nextAt = now + 1;
-    const nearby = [...walkers, ...patrons].filter(actor => actor.pedestrian.visible &&
-      !actor.fighting && voices[actor.speaker] && actor.pedestrian.position.distanceTo(position) < 11);
-    if (!nearby.length) return;
-    const others = nearby.filter(actor => actor !== previous);
-    const candidates = others.length ? others : nearby;
-    const actor = candidates[Math.floor(random() * candidates.length)];
-    previous = actor;
-    nextAt = now + 9 + random() * 10;
-    return { actor, line: chooseLine(actor) };
+    function startConversation(actor, line, started, addressed, stillRelevant) {
+      nextCheck = now + 1;
+      return { actor, line, addressed, stillRelevant, onStart(at, duration) {
+        recentlyHeard.set(line.clip, at + 120);
+        nextConversation = at + duration + 12;
+        started(at + duration);
+      } };
+    }
+    for (const actor of walkers) {
+      if (!actor.route || !near(actor, 9)) continue;
+      let state = walkersSeen.get(actor.route);
+      if (!state) {
+        const choices = walkersByVoice[actor.speaker];
+        if (!choices) continue;
+        state = { voice: choose(choices) };
+        walkersSeen.set(actor.route, state);
+      }
+      if (now - state.observedAt > 1) state.waitSince = undefined;
+      state.observedAt = now;
+      if (actor.walk.phase !== 'at-kerb') state.waitSince = undefined;
+      else state.waitSince ??= now;
+      if (now < nextConversation) continue;
+      let cue;
+      if (actor.reaction?.kind === 'traffic') cue = 'traffic';
+      else if (!driving && now - state.waitSince >= 3 && near(actor, 6)) cue = 'waiting';
+      else if (!driving && !actor.reaction && actor.walk.phase !== 'at-kerb' && near(actor, 3.2)) {
+        const point = actor.pedestrian.position;
+        const heading = actor.pedestrian.rotation.y;
+        if ((position.x - point.x) * Math.sin(heading) + (position.z - point.z) * Math.cos(heading) > .5) cue = 'greeting';
+      }
+      if (available(state.voice[cue]) && !state[cue]) {
+        return startConversation(actor, state.voice[cue], () => { state[cue] = true; },
+          cue === 'greeting' ? 'greeting' : undefined, (listener, inCar) => {
+            if (cue === 'traffic') return actor.reaction?.kind === 'traffic';
+            if (inCar) return false;
+            return cue === 'waiting' ? actor.walk.phase === 'at-kerb' : actor.pedestrian.position.distanceTo(listener) < 3.5;
+          });
+      }
+    }
+    if (driving || now < nextConversation) return;
+    for (const actor of patrons) {
+      if (tablesHeard.has(actor.table) || !near(actor, 5)) continue;
+      const partner = patrons.find(other => other !== actor && other.table === actor.table);
+      if (partner && !near(partner, 6)) continue;
+      if (!partner) {
+        if (actor.speaker === 'Komšinica' && near(actor, 2.5) && available(offerSeat)) {
+          return startConversation(actor, offerSeat, () => tablesHeard.add(actor.table), 'seat');
+        }
+        continue;
+      }
+      const options = exchanges.filter(([first, opener, second]) =>
+        first === actor.speaker && second === partner.speaker && available(opener));
+      if (!options.length) continue;
+      const [, opener, , answer] = choose(options);
+      return startConversation(actor, opener, end => {
+        tablesHeard.add(actor.table);
+        reply = { actor: partner, partner: actor, line: answer, at: end + .35 };
+      });
+    }
   };
 }

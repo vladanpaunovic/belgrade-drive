@@ -39,3 +39,13 @@ export function roadworkBlocker(roadworks) {
     });
   };
 }
+
+export function nearRoadwork(works, position, radius) {
+  return works.some(({ path }) => path.some(([x, z], i) => {
+    const [endX, endZ] = path[i + 1] ?? path[i];
+    const dx = endX - x, dz = endZ - z;
+    const along = ((position.x - x) * dx + (position.z - z) * dz) / (dx * dx + dz * dz || 1);
+    const t = Math.max(0, Math.min(1, along));
+    return Math.hypot(position.x - x - t * dx, position.z - z - t * dz) < radius;
+  }));
+}

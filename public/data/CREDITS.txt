@@ -1,4 +1,4 @@
-Belgrade Drive — map, elevation and architecture credits
+Belgrade Drive — data & credits
 
 Map data © OpenStreetMap contributors
 https://www.openstreetmap.org/copyright
@@ -543,6 +543,7 @@ Belgrade billboards
   https://www.idea.rs/content/download/1945558/37413000/version/1/file/Pravila%20Frikom%20x%20Super%20Kartica.pdf
 - Radomir Saičić election artwork from the Studentska lista announcement, adapted to the game’s LED format.
   https://studenti.org.rs/sr-lat/vesti/nas_predsednik/
+- The Vučić posters at Brankov most and Ušće reuse the game’s credited satirical portrait and episode title “Još samo dva minuta”.
 - The Ana Brnabić posters are fictional campaign satire using the game’s existing portrait. The slogans are parody copy.
   https://www.sns.org.rs/
 
@@ -687,3 +688,32 @@ parliament/student-cafe-razumevanje | Aleksandra Jerkov | ParlaMint-RS_2015-12-2
 parliament/student-works-pitanja | Aleksandra Jerkov | ParlaMint-RS_2018-05-29-0.u37517_34-50 | https://www.youtube.com/watch?v=vryQjyOegjo&t=2180s
 parliament/student-fight-reakcija | Aleksandra Jerkov | ParlaMint-RS_2015-12-28-0.u46169_176-195 | https://www.youtube.com/watch?v=bESz2N1zWps&t=12845s
 parliament/student-transit-cene | Aleksandra Jerkov | ParlaMint-RS_2015-12-28-0.u45995_2326-2383 | https://www.youtube.com/watch?v=bESz2N1zWps&t=649s
+
+Contextual street and character dialogue — additional full utterances
+ParlaSpeech-RS 1.0 (CC BY 4.0), as credited above. Selected clips were re-cut against the full sitting recordings at the linked timestamps, level-matched and encoded to MP3.
+parliament/miki-vlada | Marko Atlagić | ParlaMint-RS_2013-12-04-0.u28804_1235-1263 | https://www.youtube.com/watch?v=xxX_WV6jqNM&t=3830s
+parliament/miki-obrazovanje | Marko Atlagić | ParlaMint-RS_2014-09-04-0.u8435_3349-3388 | https://www.youtube.com/watch?v=mqcQL0izw2A&t=20345s
+parliament/miki-muzej | Marko Atlagić | ParlaMint-RS_2021-07-28-0.u8628_4043-4103 | https://www.youtube.com/watch?v=I8DUlfVO5gc&t=6549s
+parliament/caci-vlada | Aleksandar Martinović | ParlaMint-RS_2016-10-20-0.u4036_1966-1994 | https://www.youtube.com/watch?v=VXycJuCjVQU&t=1346s
+parliament/caci-pohvala | Aleksandar Martinović | ParlaMint-RS_2021-12-10-0.u11418_14487-14531 | https://www.youtube.com/watch?v=3Khh2l_plXQ&t=1994s
+parliament/caci-izbori | Aleksandar Martinović | ParlaMint-RS_2019-07-12-0.u57922_207-239 | https://www.youtube.com/watch?v=k536TAnF9Js&t=3169s
+parliament/caci-skolarine | Aleksandar Martinović | ParlaMint-RS_2014-10-26-0.u12250_4889-4931 | https://www.youtube.com/watch?v=pHv2UujZIVU&t=22588s
+parliament/caci-obilazak | Aleksandar Martinović | ParlaMint-RS_2020-01-29-0.u69714_1085-1108 | https://www.youtube.com/watch?v=EwbOPMqUqMU&t=728s
+parliament/student-obecanja | Aleksandra Jerkov | ParlaMint-RS_2015-12-24-0.u45538_1522-1606 | https://www.youtube.com/watch?v=VfECpw24hM4&t=11829s
+parliament/student-obaveza | Aleksandra Jerkov | ParlaMint-RS_2015-12-24-0.u45538_1478-1520 | https://www.youtube.com/watch?v=VfECpw24hM4&t=11827s
+parliament/student-fakultet | Aleksandra Jerkov | ParlaMint-RS_2017-04-19-0.u14275_653-736 | https://www.youtube.com/watch?v=ucqv-HsFg54&t=2569s
+parliament/student-obilazak | Aleksandra Jerkov | ParlaMint-RS_2016-12-21-0.u12030_1031-1056 | https://www.youtube.com/watch?v=Gd_28INfNuk&t=6202s
+street/bozovic-kafa | Balša Božović | ParlaMint-RS_2018-10-02-0.u44521_816-863 | https://www.youtube.com/watch?v=goj67FfqRpg&t=4029s
+street/nikolic-moguce | Vesna Nikolić-Vukajlović | ParlaMint-RS_2019-12-05-0.u66015_493-511 | https://www.youtube.com/watch?v=YshnkXr6hbY&t=1831s
+street/arsic-moguce | Veroljub Arsić | ParlaMint-RS_2016-11-17-0.u6443_6577-6592 | https://www.youtube.com/watch?v=jlAlQVYKj1s&t=4804s
+street/cabraja-zurim | Aleksandra Čabraja | ParlaMint-RS_2018-06-15-0.u39529_161-178 | https://www.youtube.com/watch?v=SOEP8p2ZzJ8&t=4530s
+street/mikovic-cekamo | Srđan Miković | ParlaMint-RS_2013-11-20-0.u27917_1144-1160 | https://www.youtube.com/watch?v=zVQimz9HfV8&t=4828s
+street/djelic-saobracaj | Božidar Đelić | ParlaMint-RS_2013-08-26-0.u22132_6766-6787 | https://www.youtube.com/watch?v=4NXUEYIlXIM&t=4944s
+street/zivkovic-dobro | Zoran Živković | ParlaMint-RS_2017-04-19-0.u14325_72-122 | https://www.youtube.com/watch?v=ucqv-HsFg54&t=8356s
+
+street/fsi-kako-ste | U.S. Foreign Service Institute, Serbo-Croatian Basic Course, Volume 1, Tape 01a, 00:54.45–00:55.77. Original course recording, public domain. Extract level-matched and encoded to MP3.
+https://fsi-languages.yojik.eu/languages/oldfsi/languages/Serbo-Croatian/Basic/Volume%201/FSI%20-%20Serbo-Croatian%20Basic%20Course%20-%20Volume%201%20-%20Tape%2001a.mp3
+
+parliament/caci-pozdrav | Aleksandar Martinović | ParlaMint-RS_2017-10-26-0.u23557_63-98 | https://www.youtube.com/watch?v=RfaWFHmpQdg&t=8950s
+parliament/miki-hvala | Marko Atlagić | ParlaMint-RS_2015-12-10-0.u41409_4605-4619 | https://www.youtube.com/watch?v=XfT0V2HgQ3Y&t=4222s
+parliament/student-razumem | Aleksandra Jerkov | ParlaMint-RS_2018-06-12-0.u38993_5009-5054 | https://www.youtube.com/watch?v=bAbKI6aK2IY&t=2482s

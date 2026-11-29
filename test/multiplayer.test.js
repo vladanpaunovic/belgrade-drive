@@ -60,15 +60,15 @@ test('character remarks use the selected character and only reach nearby players
   send(speaker, { t: 'remark', index: 99 });
   tick();
   assert.equal(remarks(nearby).length, 0);
-  send(speaker, { t: 'remark', index: 1, character: 'student', name: 'Spoofed' });
-  assert.deepEqual(remarks(nearby), [{ t: 'remark', id, character: 'caci', name: 'Voja', index: 1 }]);
+  send(speaker, { t: 'remark', index: 13, character: 'student', name: 'Spoofed' });
+  assert.deepEqual(remarks(nearby), [{ t: 'remark', id, character: 'caci', name: 'Voja', index: 13 }]);
   assert.equal(remarks(distant).length, 0);
   assert.equal(remarks(speaker).length, 0);
   tick();
-  send(speaker, { t: 'remark', index: 2 });
+  send(speaker, { t: 'remark', index: 14 });
   assert.equal(remarks(nearby).length, 1);
   tick(remarkCooldownMs);
-  send(speaker, { t: 'remark', index: 2 });
+  send(speaker, { t: 'remark', index: 14 });
   assert.equal(remarks(nearby).length, 2);
 });
 

@@ -51,7 +51,7 @@ test('billboard structures are unique and their ad slots follow the citywide mix
       assert.equal(new Set(ads).size, ads.length, site.id);
       for (const ad of ads) {
         const category = ad.startsWith('resimo-') ? 'resimo'
-          : ad.startsWith('saicic') || ad.startsWith('ana-') ? 'political' : 'commercial';
+          : ad.startsWith('saicic') || ad.startsWith('ana-') || ad.startsWith('vucic-') ? 'political' : 'commercial';
         counts[category]++;
       }
     }

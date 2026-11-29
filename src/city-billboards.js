@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clearSight } from './sightline.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { billboardArtwork, billboardPosts, billboardSites, postRadius } from './billboard-sites.js';
 
@@ -176,7 +177,7 @@ export function createCityBillboards(keyAt, uploadTexture) {
           if (distance >= nearest) continue;
           const current = choices.find(choice => choice.material === face.material);
           if (!current || !textures.has(current.name)) continue;
-          const subject = current.ad.startsWith('ana-') ? 'ana' : current.ad === 'saicic' ? 'students' :
+          const subject = current.ad === 'ana-razumem' ? current.ad : current.ad.startsWith('ana-') ? 'ana' : current.ad === 'saicic' ? 'students' :
             current.ad.startsWith('vucic') ? 'vucic' : undefined;
           if (!subject) continue;
           const center = face.getWorldPosition(new THREE.Vector3());
@@ -185,12 +186,7 @@ export function createCityBillboards(keyAt, uploadTexture) {
           if (face.getWorldDirection(new THREE.Vector3()).dot(toward) <= 0) continue;
           const screen = center.clone().project(camera);
           if (Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || Math.abs(screen.z) > 1) continue;
-          let obscured = false;
-          for (let step = 2; step < distance - 1; step += 2) {
-            const ray = eye.clone().lerp(center, step / distance);
-            if (blocked(ray.x, ray.z, .1, ray.y)) { obscured = true; break; }
-          }
-          if (!obscured) { nearest = distance; topic = subject; }
+          if (clearSight(eye, center, blocked)) { nearest = distance; topic = subject; }
         }
       }
       return topic;

@@ -168,7 +168,7 @@ function seatPatron(group, table, seatIndex, [asset, speaker], seed, tableSeed, 
       smoke.emit(puffPoint, pedestrian.rotation.y, exhale);
     }
   }
-  return { ...actor, speaker, update,
+  return { ...actor, table, speaker, update,
     stand() {
       pedestrian.position.y = table.y;
       cup.visible = false;

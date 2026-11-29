@@ -368,7 +368,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       }
       else if (message.t==='remark' && online && !loading) {
         const actor=people.get(message.id)?.actor;
-        onRemark(message.character,message.index,message.name,actor?.pedestrian.position);
+        onRemark(message.character,message.index,message.name,actor?.pedestrian.position,actor?.pose.mouth);
       }
       else if (message.t==='horn' && online) {
         const {car,held}=message;
