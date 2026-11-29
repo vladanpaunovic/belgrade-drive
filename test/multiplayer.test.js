@@ -756,6 +756,23 @@ test('a horn carries short and sustained holds to the original nearby listeners'
   assert.deepEqual(horns(driver),[]);
 });
 
+test('a moving listener hears only the part of a held horn spent within earshot', () => {
+  const {setup,send,tick}=simulation();
+  const {ws:driver,result}=setup('Driver');
+  const {ws:walker}=setup('Walker');
+  const seat=send(driver,{t:'seat',car:result.own.owned}).own;
+  const edge={t:'horn',car:seat.car};
+  Object.assign(walker.player,{x:seat.x+65,z:seat.z});
+  send(driver,{...edge,held:true});
+  assert.deepEqual(horns(walker),[]);
+  for (const offset of [40,39,70,68,5]) {
+    walker.player.x=seat.x+offset;
+    tick(34); tick(34);
+  }
+  send(driver,{...edge,held:false});
+  assert.deepEqual(horns(walker).map(message=>message.held),[true,false,true,false]);
+});
+
 test('a horn releases when a driver leaves, swaps seats, disconnects or loses input', () => {
   const {setup,send,tick,socket}=simulation();
   const {ws:driver,result}=setup('Ana');

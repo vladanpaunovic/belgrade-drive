@@ -84,6 +84,17 @@ test('releasing a short horn tap takes over the rising gain and pitch immediatel
   assert.deepEqual(voice.stops, [at + .05]);
 });
 
+test('a moving horn changes distance gain without restarting the note', () => {
+  const context = audioContext();
+  const release = startCarHorn(context, {}, 'yugo', {level:.27, pan:0, cutoff:4500});
+  const [envelope, distance] = context.gains;
+  release.setPerspective({level:.08,pan:-.5,cutoff:1600});
+  assert.deepEqual(distance.gain.events, [['target', .08 / .29, 2, .040]]);
+  assert.equal(envelope.gain.events.length, 2);
+  assert.deepEqual(context.oscillators[0].starts, [2]);
+  release();
+});
+
 test('the horn combines held keyboard and pointer inputs and clears canceled presses', t => {
   const window = new EventTarget();
   globalThis.window = window;

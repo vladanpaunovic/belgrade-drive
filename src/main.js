@@ -868,16 +868,19 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, cancelHorn, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
-      const position = playerPosition();
-      const dx = x - position.x, dz = z - position.z;
-      const distance = Math.hypot(dx, dz);
-      const proximity = Math.max(0, 1 - distance / 55);
-      if (!inside && proximity < .03) return;
-      return sound.startHorn(model, {
-        level: inside ? .27 : .27 * proximity ** 2,
-        pan: inside ? 0 : clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9),
-        cutoff: inside ? 4500 : state.driving ? 1600 : 4800 - 2100 * (1 - proximity),
-      });
+      function perspective(x,z,inside) {
+        const position = playerPosition();
+        const dx = x - position.x, dz = z - position.z;
+        const distance = Math.hypot(dx, dz);
+        const proximity = Math.max(0, 1 - distance / 55);
+        return {
+          level: inside ? .27 : .27 * proximity ** 2,
+          pan: inside ? 0 : clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9),
+          cutoff: inside ? 4500 : state.driving ? 1600 : 4800 - 2100 * (1 - proximity),
+        };
+      }
+      const release = sound.startHorn(model, perspective(x,z,inside));
+      if (release) return {release, move:(x,z,inside)=>release.setPerspective(perspective(x,z,inside))};
     },
     onRemark: playRemark,
     strikeMotion(now) {

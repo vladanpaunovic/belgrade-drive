@@ -123,7 +123,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     return online && !loading && sendRaw(value);
   }
   function clearRemoteHorns() {
-    for (const release of remoteHorns.values()) release?.();
+    for (const horn of remoteHorns.values()) horn?.release();
     remoteHorns.clear();
   }
   function showDialog() {
@@ -374,7 +374,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
         const {car,held}=message;
         if (held===true && !remoteHorns.has(car)) remoteHorns.set(car,onHorn(message));
         if (held===false) {
-          remoteHorns.get(car)?.();
+          remoteHorns.get(car)?.release();
           remoteHorns.delete(car);
         }
       }
@@ -694,6 +694,10 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     transit.receive(message.transit,message.tick);
     mergeRows(cars,farCars,message.cars,message.distant?.[1],message.tick,carVisual);
     reconcile(message.own);
+    for (const [id,horn] of remoteHorns) {
+      const row=cars.get(id)?.next;
+      if (row && horn) horn.move(row[1],row[2],own.car===id);
+    }
     mergeRows(people,farPeople,message.players,message.distant?.[0],message.tick,row=>personVisual(row[0]));
     if (message.police || police.size) {
       mergeRows(police,undefined,message.police??[],undefined,message.tick,()=>({actor:makePoliceOfficer(scene,assets.local)}));

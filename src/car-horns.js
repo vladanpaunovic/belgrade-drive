@@ -9,7 +9,7 @@ export const carHorns = {
   florida: [{ hz: 468, partials: [1, .45, .59, .46, .09, .09, .095, .027, .027] }],
 };
 
-export function startCarHorn(context, output, model, { level = .29, pan = 0, cutoff = 4500 } = {}) {
+export function startCarHorn(context, output, model, perspective) {
   if (!Object.hasOwn(carHorns, model)) return;
   const voices = carHorns[model];
   const start = context.currentTime;
@@ -17,17 +17,24 @@ export function startCarHorn(context, output, model, { level = .29, pan = 0, cut
   const attack = .018;
   const pitchAttack = .024;
   const envelope = context.createGain();
+  const level = .29;
   envelope.gain.setValueAtTime(floor, start);
   envelope.gain.exponentialRampToValueAtTime(level, start + attack);
   const filter = context.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = cutoff;
+  filter.frequency.value = perspective?.cutoff ?? 4500;
   envelope.connect(filter);
+  const distanceGain = perspective && context.createGain();
+  if (distanceGain) {
+    distanceGain.gain.value = (perspective.level ?? level) / level;
+    filter.connect(distanceGain);
+  }
+  const source = distanceGain ?? filter;
   const panner = context.createStereoPanner?.();
   if (panner) {
-    panner.pan.value = pan;
-    filter.connect(panner).connect(output);
-  } else filter.connect(output);
+    panner.pan.value = perspective?.pan ?? 0;
+    source.connect(panner).connect(output);
+  } else source.connect(output);
 
   let active = voices.length;
   const oscillators = voices.map(({ hz, partials }) => {
@@ -46,6 +53,7 @@ export function startCarHorn(context, output, model, { level = .29, pan = 0, cut
       if (--active === 0) {
         envelope.disconnect();
         filter.disconnect();
+        distanceGain?.disconnect();
         panner?.disconnect();
       }
     };
@@ -67,7 +75,7 @@ export function startCarHorn(context, output, model, { level = .29, pan = 0, cut
   }
 
   let released = false;
-  return (at = context.currentTime) => {
+  function release(at = context.currentTime) {
     if (released) return;
     released = true;
     const end = at + .05;
@@ -79,5 +87,13 @@ export function startCarHorn(context, output, model, { level = .29, pan = 0, cut
       oscillator.frequency.setTargetAtTime(hz * .978, at, .018);
       oscillator.stop(end);
     }
+  }
+  if (distanceGain) release.setPerspective = next => {
+    if (released) return;
+    const now = context.currentTime;
+    distanceGain.gain.setTargetAtTime(next.level / level, now, .040);
+    filter.frequency.setTargetAtTime(next.cutoff, now, .040);
+    panner?.pan.setTargetAtTime(next.pan, now, .040);
   };
+  return release;
 }

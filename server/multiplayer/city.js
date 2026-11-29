@@ -297,8 +297,17 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const horn = player.horn;
     if (!horn) return;
     player.horn = undefined;
-    // The original listeners need the release even if they moved out of range.
     for (const ws of horn.listeners) send(ws, { t:'horn', car:horn.car, held:false });
+  }
+
+  function hearHorn(horn,car,listener,distance) {
+    if (distance < 55) {
+      if (horn.listeners.has(listener.ws)) return;
+      horn.listeners.add(listener.ws);
+      send(listener.ws, { t:'horn', car:car.id, held:true, model:car.model, x:car.x, z:car.z, inside:listener.car===car.id });
+    } else if (horn.listeners.delete(listener.ws)) {
+      send(listener.ws, {t:'horn', car:car.id, held:false});
+    }
   }
 
   function setHorn(player, message) {
@@ -308,13 +317,9 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
     const car = vehicles.get(player.car);
     if (message.held !== true || car?.driver !== player.id || message.car !== car.id || player.horn) return;
-    const listeners = [];
-    player.horn = { car:car.id, listeners, until:clock()+hornLease };
+    player.horn = { car:car.id, listeners:new Set(), until:clock()+hornLease };
     for (const listener of players.values()) {
-      if (listener !== player && listener.ws && meters(car, point(listener)) < 55) {
-        listeners.push(listener.ws);
-        send(listener.ws, { t:'horn', car:car.id, held:true, model:car.model, x:car.x, z:car.z, inside:listener.car===car.id });
-      }
+      if (listener !== player && listener.ws) hearHorn(player.horn,car,listener,meters(car,point(listener)));
     }
   }
 
@@ -555,6 +560,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function close(ws) {
+    for (const p of players.values()) p.horn?.listeners.delete(ws);
     const player=ws.player;
     if (!player || player.ws!==ws || !players.has(player.id)) return;
     stats.disconnects++;
@@ -681,6 +687,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         if (officer && meters(anchor,officer)<32) nearPolice.push([row.p.id,officer]);
         if (row.p===p) continue;
         const d=meters(anchor,row.body);
+        if (row.p.horn) hearHorn(row.p.horn,row.body,p,d);
         if (d<130) nearP.push([d,row]);
         else if (overview && row.p.ws) {
           const x=Math.floor(row.body.x/320),z=Math.floor(row.body.z/320);
