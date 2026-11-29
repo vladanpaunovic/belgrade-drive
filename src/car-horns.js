@@ -9,16 +9,16 @@ export const carHorns = {
   florida: [{ hz: 468, partials: [1, .45, .59, .46, .09, .09, .095, .027, .027] }],
 };
 
-export function playCarHorn(context, output, model, { level = .29, pan = 0, cutoff = 4500 } = {}) {
+export function startCarHorn(context, output, model, { level = .29, pan = 0, cutoff = 4500 } = {}) {
+  if (!Object.hasOwn(carHorns, model)) return;
   const voices = carHorns[model];
-  if (!voices) return;
-  const start = context.currentTime + .006;
-  const end = start + .25;
+  const start = context.currentTime;
+  const floor = .0001;
+  const attack = .018;
+  const pitchAttack = .024;
   const envelope = context.createGain();
-  envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(level, start + .018);
-  envelope.gain.setValueAtTime(level * .86, end - .043);
-  envelope.gain.exponentialRampToValueAtTime(.0001, end);
+  envelope.gain.setValueAtTime(floor, start);
+  envelope.gain.exponentialRampToValueAtTime(level, start + attack);
   const filter = context.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = cutoff;
@@ -29,27 +29,55 @@ export function playCarHorn(context, output, model, { level = .29, pan = 0, cuto
     filter.connect(panner).connect(output);
   } else filter.connect(output);
 
-  voices.forEach(({ hz, partials }, index) => {
+  let active = voices.length;
+  const oscillators = voices.map(({ hz, partials }) => {
     const oscillator = context.createOscillator();
     const imaginary = Float32Array.of(0, ...partials);
     const real = new Float32Array(imaginary.length);
     oscillator.setPeriodicWave(context.createPeriodicWave(real, imaginary, { disableNormalization: true }));
     oscillator.frequency.setValueAtTime(hz * .984, start);
-    oscillator.frequency.exponentialRampToValueAtTime(hz, start + .024);
-    oscillator.frequency.setTargetAtTime(hz * .978, end - .047, .018);
+    oscillator.frequency.exponentialRampToValueAtTime(hz, start + pitchAttack);
     const voice = context.createGain();
     voice.gain.value = .59 / Math.sqrt(partials.reduce((energy, harmonic) => energy + harmonic ** 2, 0) * voices.length);
     oscillator.connect(voice).connect(envelope);
     oscillator.onended = () => {
       oscillator.disconnect();
       voice.disconnect();
-      if (index === voices.length - 1) {
+      if (--active === 0) {
         envelope.disconnect();
         filter.disconnect();
         panner?.disconnect();
       }
     };
     oscillator.start(start);
-    oscillator.stop(end);
+    return oscillator;
   });
+
+  function hold(param, from, to, duration, at) {
+    const elapsed = at - start;
+    if (elapsed >= duration) {
+      param.setValueAtTime(to, at);
+      return;
+    }
+    // A quick tap can release while the attack is still rising.
+    param.cancelScheduledValues(at);
+    const value = from * (to / from) ** (elapsed / duration);
+    if (elapsed > 0) param.exponentialRampToValueAtTime(value, at);
+    else param.setValueAtTime(value, at);
+  }
+
+  let released = false;
+  return (at = context.currentTime) => {
+    if (released) return;
+    released = true;
+    const end = at + .05;
+    hold(envelope.gain, floor, level, attack, at);
+    envelope.gain.exponentialRampToValueAtTime(floor, end);
+    for (const [index, oscillator] of oscillators.entries()) {
+      const { hz } = voices[index];
+      hold(oscillator.frequency, hz * .984, hz, pitchAttack, at);
+      oscillator.frequency.setTargetAtTime(hz * .978, at, .018);
+      oscillator.stop(end);
+    }
+  };
 }

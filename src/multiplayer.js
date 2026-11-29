@@ -42,7 +42,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0 });
 
-export function createMultiplayer({ scene, assets, profile, firstVisit, terrain, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, firstVisit, terrain, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, cancelHorn, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -77,6 +77,8 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   let shareMode=false, inviteKey, inviteExpires=0, joined=false, loading=false, online=false, connecting=false;
   let needsJoin=false, retryable=false, meeting;
   let movingCars=[];
+  let hornCar;
+  const remoteHorns = new Map();
 
   let epoch=0;
   let seq=0, elapsed=0, retries=0, lastPing=0;
@@ -119,6 +121,10 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   }
   function send(value) {
     return online && !loading && sendRaw(value);
+  }
+  function clearRemoteHorns() {
+    for (const release of remoteHorns.values()) release?.();
+    remoteHorns.clear();
   }
   function showDialog() {
     pauseInput();
@@ -243,6 +249,8 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   function resetSession() {
     epoch++;
     clearTimeout(retry);
+    cancelHorn();
+    clearRemoteHorns();
     socket?.close();
     socket=undefined;
     session=ownId=own=predicted=driving=inviteKey=meeting=undefined;
@@ -296,6 +304,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     renderStatus();
     showDialog();
     const attempt=++epoch;
+    clearRemoteHorns();
     socket?.close();
     let ws;
     try {
@@ -360,7 +369,14 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
         const actor=people.get(message.id)?.actor;
         onRemark(message.character,message.index,message.name,actor?.pedestrian.position);
       }
-      else if (message.t==='horn' && online) onHorn(message);
+      else if (message.t==='horn' && online) {
+        const {car,held}=message;
+        if (held===true && !remoteHorns.has(car)) remoteHorns.set(car,onHorn(message));
+        if (held===false) {
+          remoteHorns.get(car)?.();
+          remoteHorns.delete(car);
+        }
+      }
       else if (message.t==='notice') {
         if (!dialog.open) notice(message.message);
         else report(message.message);
@@ -431,6 +447,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
 
   function disconnected() {
     epoch++;
+    clearRemoteHorns();
     connecting=loading=online=false;
     retryable=true;
     report(joined ? 'Connection lost. Reconnecting automatically…' : 'Could not reach Belgrade. Try again to enter the city.');
@@ -522,7 +539,9 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     const oldActivity = own?.run;
     const oldReward = own?.reward;
     const oldPaint = own?.paint;
-    const swapped=hard || own?.role!==next.role || own?.car!==next.car;
+    const seatChanged=own?.role!==next.role || own?.car!==next.car;
+    if (seatChanged) cancelHorn();
+    const swapped=hard || seatChanged;
     own=next;
     predicted=fromOwn(own);
     driving=own.drive ? makeDriveState(own.drive) : null;
@@ -763,7 +782,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
           const npcHit=nextNpcHit;
           const command=[++seq,...(npcHit ? idleInput.slice(1) : readControls())];
           const contact=npcHit && { heading:npcHit.heading, kind:npcHit.kind };
-          if (!send({t:'input',input:command,npcHit:contact})) break;
+          if (!send({t:'input',input:command,npcHit:contact,horn:hornCar})) break;
           nextNpcHit=undefined;
           const {heading:windupHeading,heavy}=strikeMotion(now) ?? {};
           const input={command,windupHeading,heavy,guard,npcHit};
@@ -826,7 +845,15 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     carColliderAt,
     collidesWithCar: (...args) => Boolean(carColliderAt(...args)),
     get movingCars() { return movingCars; },
-    honk: () => own?.role === 'driver' && send({t:'horn'}),
+    startHorn() {
+      const car=own?.car;
+      if (own?.role!=='driver' || !send({t:'horn',car,held:true})) return;
+      hornCar=car;
+      return () => {
+        hornCar=undefined;
+        send({t:'horn',car,held:false});
+      };
+    },
     seat(car) { send({t:'seat',car}); },
     punch(target,heading,left,action,heavy,npcOnly) {
       send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});

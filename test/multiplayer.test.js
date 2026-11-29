@@ -711,7 +711,9 @@ test('the city publishes grade and holds the brake across input gaps until relea
   assert.equal(ws.messages.at(-1).cars.find(row=>row[0]===car)[10][1],0);
 });
 
-test('only the driver can sound the parked car’s horn and only nearby players receive it', () => {
+const horns = ws => ws.messages.filter(message => message.t === 'horn');
+
+test('a horn carries short and sustained holds to the original nearby listeners', () => {
   const {setup,send,tick}=simulation();
   const {ws:driver,result}=setup('Driver',{model:'stojadin'});
   const {ws:nearby}=setup('Nearby');
@@ -719,22 +721,78 @@ test('only the driver can sound the parked car’s horn and only nearby players 
   Object.assign(driver.player,{x:result.own.x,z:result.own.z});
   const seat=send(driver,{t:'seat',car:result.own.owned}).own;
   Object.assign(nearby.player,{x:seat.x+2,z:seat.z});
-  const horns = ws => ws.messages.filter(message => message.t === 'horn');
+  const edge = {t:'horn',car:seat.car};
+  const press = {...edge,held:true};
+  const release = {...edge,held:false};
 
-  send(nearby,{t:'horn'});
-  assert.equal(horns(driver).length,0);
-  send(driver,{t:'horn',model:'florida'});
-  send(driver,{t:'horn'});
-  assert.equal(horns(nearby).length,1);
-  assert.equal(horns(nearby)[0].model,'stojadin');
-  assert.equal(horns(nearby)[0].inside,false);
-  assert.equal(horns(distant).length,0);
-  assert.equal(horns(driver).length,0);
+  send(nearby,press);
+  send(driver,{...press,car:seat.car+1});
+  assert.deepEqual(horns(nearby),[]);
+  send(driver,{...press,model:'florida'});
+  send(driver,press);
+  send(driver,release);
+  send(driver,release);
+  const [{x,z,...heard}, stopped]=horns(nearby);
+  assert.deepEqual(heard,{...press,model:'stojadin',inside:false});
+  assert(Math.hypot(x-seat.x,z-seat.z)<.001);
+  assert.deepEqual(stopped,release);
+  assert.equal(horns(nearby).length,2);
 
-  send(nearby,{t:'seat',car:seat.car});
-  tick(350);
-  send(driver,{t:'horn'});
+  assert.equal(send(nearby,{t:'seat',car:seat.car}).own.role,'passenger');
+  send(nearby,press);
+  send(driver,press);
+  for (let seq=1;seq<=6;seq++) {
+    send(driver,{t:'input',input:[seq,0,0,0,0,0],horn:seat.car});
+    tick(750);
+  }
+  assert.equal(horns(nearby).length,3);
   assert.equal(horns(nearby).at(-1).inside,true);
+  assert.equal(send(nearby,{t:'seat'}).own.role,'foot');
+  nearby.player.x += 80;
+  send(driver,release);
+  assert.equal(horns(nearby).length,4);
+  assert.deepEqual(horns(nearby).at(-1),release);
+  assert.deepEqual(horns(distant),[]);
+  assert.deepEqual(horns(driver),[]);
+});
+
+test('a horn releases when a driver leaves, swaps seats, disconnects or loses input', () => {
+  const {setup,send,tick,socket}=simulation();
+  const {ws:driver,result}=setup('Ana');
+  const {ws:passenger}=setup('Mile');
+  const car=result.own.owned;
+  const press={t:'horn',car,held:true};
+  const release={t:'horn',car,held:false};
+  const seat=send(driver,{t:'seat',car}).own;
+  Object.assign(passenger.player,{x:seat.x+1.3,z:seat.z});
+  assert.equal(send(passenger,{t:'seat',car,role:'passenger'}).own.role,'passenger');
+
+  send(driver,press);
+  tick(100);
+  send(driver,{t:'seat'});
+  assert.deepEqual(horns(passenger).map(horn=>horn.held),[true,false]);
+  tick(100);
+  send(driver,{t:'seat',car});
+  send(driver,press);
+  send(passenger,{t:'swap-seats'});
+  send(driver,{t:'swap-seats'});
+  assert.deepEqual(horns(passenger).at(-1),release);
+
+  send(passenger,press);
+  const resumed=socket();
+  const resumedAs=send(resumed,{t:'hello',resume:passenger.player.secret});
+  assert.equal(resumedAs.own.role,'driver');
+  assert.deepEqual(horns(driver).map(horn=>horn.held),[true,false]);
+  send(resumed,press);
+  resumed.close();
+  assert.deepEqual(horns(driver).map(horn=>horn.held),[true,false,true,false]);
+
+  const reconnected=socket();
+  send(reconnected,{t:'hello',resume:passenger.player.secret});
+  assert.equal(horns(driver).length,4);
+  send(reconnected,press);
+  tick(10_000);
+  assert.deepEqual(horns(driver).map(horn=>horn.held),[true,false,true,false,true,false]);
 });
 
 test('many arrivals at a busy meeting point get distinct walkable locations', () => {

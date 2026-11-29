@@ -1,5 +1,5 @@
 import { createVehicleEngine } from './vehicle-engine.js';
-import { playCarHorn } from './car-horns.js';
+import { startCarHorn } from './car-horns.js';
 
 const audioRoot = `${import.meta.env.BASE_URL}audio/`;
 const stepSurfaces = ['paving', 'grass'];
@@ -384,8 +384,15 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     }
   }
 
+  function startHorn(model, perspective) {
+    if (muted || document.hidden) return;
+    if (perspective ? context?.state !== 'running' : !unlock()) return;
+    return startCarHorn(context, master, model, perspective);
+  }
+
   return {
     unlock, door, footstep, update, speak, stopSpeech,
+    startHorn,
     storyFoley(kind) {
       if (context?.state !== 'running' || muted || document.hidden) return;
       const at=context.currentTime+.01;
@@ -423,9 +430,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
       collisionNoise(at, noise * rate, decay, level, -side * .55, rate);
     },
     horn(model = 'yugo', perspective) {
-      if (muted || document.hidden) return;
-      if (perspective ? context?.state !== 'running' : !unlock()) return;
-      playCarHorn(context, master, model, perspective);
+      startHorn(model, perspective)?.(context.currentTime + .20);
     },
     knock() {
       if (context?.state !== 'running') return;

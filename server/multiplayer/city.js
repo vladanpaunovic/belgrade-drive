@@ -15,6 +15,7 @@ import { advancePolice, dispatchPolice, policeWarning } from '../../src/police-r
 const resumeGrace = 120_000;
 const inviteTime = 30 * 60_000;
 const fightTimeout = 6000;
+const hornLease = 2000;
 const token = () => randomBytes(24).toString('base64url');
 const start = { x:spawn[0], z:spawn[1], heading:initialHeading };
 const q = (value, precision = 100) => Math.round(value * precision) / precision;
@@ -37,7 +38,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   const tickSamples = [];
   const stats = { received:0, sent:0, snapshots:0, peak:0, joins:0, reconnects:0, disconnects:0, droppedSnapshots:0 };
   const buckets = new Map();
-  const activities=createActivities({players,vehicles,send,fail,clock});
+  const activities=createActivities({players,vehicles,send,fail,clock,stopHorn});
   let id = 1;
   let step = 0;
 
@@ -212,17 +213,33 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     send(player.ws,{t:'notice',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
   }
 
-  function honk(player) {
+  function stopHorn(player) {
+    const horn = player.horn;
+    if (!horn) return;
+    player.horn = undefined;
+    // The original listeners need the release even if they moved out of range.
+    for (const ws of horn.listeners) send(ws, { t:'horn', car:horn.car, held:false });
+  }
+
+  function setHorn(player, message) {
+    if (message.held === false) {
+      if (player.horn?.car === message.car) stopHorn(player);
+      return;
+    }
     const car = vehicles.get(player.car);
-    if (car?.driver !== player.id) return;
+    if (message.held !== true || car?.driver !== player.id || message.car !== car.id || player.horn) return;
+    const listeners = [];
+    player.horn = { car:car.id, listeners, until:clock()+hornLease };
     for (const listener of players.values()) {
       if (listener !== player && listener.ws && meters(car, point(listener)) < 55) {
-        send(listener.ws, { t:'horn', model:car.model, x:car.x, z:car.z, inside:listener.car===car.id });
+        listeners.push(listener.ws);
+        send(listener.ws, { t:'horn', car:car.id, held:true, model:car.model, x:car.x, z:car.z, inside:listener.car===car.id });
       }
     }
   }
 
   function welcome(player,ws,meeting) {
+    stopHorn(player);
     if (player.ws && player.ws !== ws) player.ws.close(4001,'Session resumed');
     player.ws = ws;
     player.until = Infinity;
@@ -352,6 +369,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         if (map.canPlace(point,true,(a,b,r)=>occupied(a,b,r,player))) { stop=point; break; }
       }
       if (!stop) return fail(player.ws,'Leave more room beside the car.');
+      stopHorn(player);
       current[player.role] = 0;
       Object.assign(player,stop,{car:0,role:'foot',vx:0,vz:0,speed:0});
     } else {
@@ -386,6 +404,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const command=[seq,clamp(throttle),clamp(steering),brake>0?1:0,x/n,z/n];
     if (aim!==undefined) command.push(aim%(2*Math.PI));
     player.inputs.push({command,npcHit:contact});
+    return true;
   }
 
   function own(player) {
@@ -416,20 +435,24 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       return;
     }
     if (player.ws!==ws) return;
-    if (message.t==='input') copyInput(player,message.input,message.npcHit);
+    if (message.t==='input') {
+      if (copyInput(player,message.input,message.npcHit) && player.horn && message.horn===player.horn.car) {
+        player.horn.until=clock()+hornLease;
+      }
+    }
+    else if (message.t==='horn') setHorn(player,message);
     else if (message.t==='ping' && Number.isFinite(message.at)) send(ws,{t:'pong',at:message.at});
     else if (message.t==='leave') {
       release(player);
       ws.close(1000,'Left city');
     } else if (typeof message.t==='string' && message.t.length<32) {
       player.lastActions ??= new Map();
-      const cooldown = message.t==='seat' ? 50 : message.t==='horn' ? 350 : 180;
+      const cooldown = message.t==='seat' ? 50 : 180;
       if (clock()-(player.lastActions.get(message.t)??-Infinity)<cooldown) return;
       if (player.lastActions.size>45) player.lastActions.clear();
       player.lastActions.set(message.t,clock());
       if (message.t==='seat') seat(player,message);
       else if (message.t==='car') callCar(player,message.model);
-      else if (message.t==='horn') honk(player);
       else if (message.t==='invite') issueInvite(player);
       else if (message.t==='invite-revoke') revokeInvite(player);
       else if (message.t==='remark') sayRemark(player,message.index);
@@ -440,6 +463,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function release(player) {
+    stopHorn(player);
     const car=vehicles.get(player.car);
     if (car) car[player.role]=0;
     const owned=vehicles.get(player.ownedCar);
@@ -453,6 +477,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const player=ws.player;
     if (!player || player.ws!==ws || !players.has(player.id)) return;
     stats.disconnects++;
+    stopHorn(player);
     player.ws=null;
     player.strike=undefined;
     player.heavyCommit=undefined;
@@ -491,6 +516,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       traffic.outer.update(outerBlocked);
     }
     for (const p of players.values()) {
+      if (p.horn && now >= p.horn.until) stopHorn(p);
       const {command,npcHit}=p.inputs.shift() ?? {};
       if (command) {
         p.seq=command[0];

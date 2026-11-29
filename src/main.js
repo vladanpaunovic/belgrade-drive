@@ -20,6 +20,7 @@ import { placeCityScans } from './city-scans.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta, damp, resetDriving } from './driving.js';
 import { createDrivingCameraArm } from './driving-camera-arm.js';
+import { setupHornInput } from './horn-input.js';
 import { localWallet } from './economy.js';
 import { photoSheets } from './frontages.js';
 import { createFlights } from './flights.js';
@@ -272,7 +273,7 @@ function loadMaterials(renderer, scene, onProgress) {
   return { textures, ready: Promise.all([...images, environment, sky]), refine };
 }
 
-function setupInput(onAction, onMovement, paused) {
+function setupInput(onAction, onMovement, paused, cancelHorn) {
   const keys = new Set();
   const touchKeys = new Map();
   const releasedDriveKeys = new Set();
@@ -299,6 +300,7 @@ function setupInput(onAction, onMovement, paused) {
   });
 
   const clear = () => {
+    cancelHorn();
     keys.clear();
     touchKeys.clear();
     releasedDriveKeys.clear();
@@ -619,7 +621,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const hornControls = document.querySelectorAll('[data-horn]');
   const talkControls = document.querySelectorAll('[data-talk]');
   const zoomControls = document.querySelectorAll('[data-camera-zoom]');
-  let nextHorn = 0;
   let tripDistance = 0;
   let handbrake = false;
   const engineOrigin = new THREE.Vector3();
@@ -799,14 +800,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       localStrike = target?.id !== undefined ? undefined :
         { at: now + windup, heading: aim, counter, heavy, action, roomPending: !target?.actor };
     }
-    if (code === 'KeyH' && multiplayer.role !== 'foot') {
-      if (now >= nextHorn && multiplayer.honk()) {
-        nextHorn = now + 350;
-        sound.horn(multiplayer.own.model);
-      }
-      return;
-    }
-    if (code === 'KeyH' && playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
+    if (code === 'KeyH' && multiplayer.role === 'foot' &&
+        playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
       multiplayer.sayRemark(remarkIndex);
       pose.emote?.(remarkStyle, (remarkUntil - performance.now()) / 1000);
       remarkIndex = (remarkIndex + 1) % remarks.length;
@@ -833,9 +828,19 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
   const worldPaused = () => document.hidden || !multiplayer?.ready || playerSetup.open ||
     multiplayer.open || cityMap.open || events.open || phone.open;
+  const cancelHorn = setupHornInput(hornControls, () => {
+    if (worldPaused()) return;
+    const stopBroadcast = multiplayer.startHorn();
+    if (!stopBroadcast) return;
+    const release = sound.startHorn(multiplayer.own.model);
+    return () => {
+      release?.();
+      stopBroadcast();
+    };
+  });
   const { pressed, driveThrottle, clear } = setupInput(handleAction, () => {
     if (skyTrack) setSkyTrack();
-  }, worldPaused);
+  }, worldPaused, cancelHorn);
   const toggleFullscreen = setupFullscreen({
     game: document.getElementById('game'), button: ui.fullscreen, label: ui['fullscreen-label'],
     feedback: ui['fullscreen-feedback'], openTab: ui['fullscreen-tab'],
@@ -859,14 +864,14 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   cityWorld.setDetailPreparation(prepareDetail);
   multiplayer = createMultiplayer({ scene, assets:people, profile, firstVisit, terrain, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
     prepareDetail,
-    staticCollision:cityWorld.colliderAt, pauseInput:clear, notice,facePlayer,routeTo:navigation.start,
+    staticCollision:cityWorld.colliderAt, pauseInput:clear, cancelHorn, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
       const position = playerPosition();
       const dx = x - position.x, dz = z - position.z;
       const distance = Math.hypot(dx, dz);
       const proximity = Math.max(0, 1 - distance / 55);
       if (!inside && proximity < .03) return;
-      sound.horn(model, {
+      return sound.startHorn(model, {
         level: inside ? .27 : .27 * proximity ** 2,
         pan: inside ? 0 : clamp((dx * Math.cos(view.yaw) - dz * Math.sin(view.yaw)) / Math.max(3, distance), -.9, .9),
         cutoff: inside ? 4500 : state.driving ? 1600 : 4800 - 2100 * (1 - proximity),
@@ -1307,7 +1312,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (paused || !multiplayer.present) look.cancelSwipe();
     else look.advanceSwipe(dt);
     if (paused || frameGap > 250) cancelLocalCombat();
-    if (paused) impactAccent.clear();
+    if (paused) {
+      cancelHorn();
+      impactAccent.clear();
+    }
     if (paused && (look.pointerId !== undefined || cameraInput.pinching)) cameraInput.cancel();
     const guard = paused ? undefined : guardHeading(now);
     updateOnlinePlayer(dt, now, paused, guard);

@@ -3,7 +3,7 @@ import { usceMeet, checkpointRun, zemunCafe, meetPaint } from '../../src/shared-
 
 const gap = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
-export function createActivities({ players, vehicles, send, fail, clock }) {
+export function createActivities({ players, vehicles, send, fail, clock, stopHorn }) {
   let id=1;
   let convoy;
   const error=(player,message)=>fail(player.ws,message);
@@ -61,6 +61,7 @@ export function createActivities({ players, vehicles, send, fail, clock }) {
           send(player.ws,{t:'notice',message:'Swap requested. Your partner has 20 seconds to accept.'});
           return;
         }
+        stopHorn?.(players.get(car.driver));
         [car.driver,car.passenger]=[car.passenger,car.driver];
         for(const role of ['driver','passenger']) {
           const member=players.get(car[role]);
