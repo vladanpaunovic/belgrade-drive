@@ -164,6 +164,42 @@ test('a sustained fast swipe keeps turning during input and settles within 134 m
   }
 });
 
+test('eight coalesced wheel batches share one angular budget across render rates and hitches', () => {
+  const degrees = 180 / Math.PI;
+  for (const hz of [30, 60, 120]) {
+    for (const frames of [
+      Array(8).fill(1 / hz),
+      [...Array(7).fill(1 / hz), 1 / 30],
+      [1 / hz, .8 / hz, .6, .64 / hz, 1.3 / hz, .9 / hz, .05, 1 / hz],
+    ]) {
+      const look = createCameraLook(Math.PI);
+      let now = 0, lastInput = 0, largest = 0;
+      function draw(gap) {
+        const { yaw, pitch } = look;
+        look.advanceSwipe(Math.min(.05, gap));
+        const step = Math.hypot(yaw - look.yaw, pitch - look.pitch) * degrees;
+        assert.ok(step <= (gap > .04 ? 14.25 : 28.5) + 1e-10, `${hz} Hz step of ${step}°`);
+        largest = Math.max(largest, step);
+        now += gap * 1000;
+      }
+      for (const [i, gap] of frames.entries()) {
+        // The same input can arrive as one coalesced event or several before the draw.
+        lastInput = now;
+        for (const part of i % 2 ? [.25, .75] : [1]) look.swipe(-120 * part, 42 * part, now);
+        if (i === 7) {
+          assert.ok(look.yaw - Math.PI > 2.5 * 120 * .0036, `${hz} Hz input lag`);
+        }
+        draw(gap);
+      }
+      if (frames.every(gap => gap === 1 / hz) && hz === 60) assert.ok(largest < 23);
+      const settleAt = lastInput + 134;
+      while (now + 1000 / hz <= settleAt) draw(1 / hz);
+      close(look.yaw, Math.PI + 8 * 120 * .0036);
+      close(look.pitch, 8 * 42 * .0024);
+    }
+  }
+});
+
 test('small wheel deltas apply in full on the next draw at every frame rate', () => {
   for (const hz of [30, 60, 120]) {
     const look = createCameraLook(0);

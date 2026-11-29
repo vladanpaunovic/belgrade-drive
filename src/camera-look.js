@@ -4,8 +4,10 @@ const recenterDelay = 1300;
 const recenterSpeed = 1.8;
 const recenterRamp = 250;
 const dragDeadzone = 3;
-const targetSwipeRate = 2 * Math.PI; // radians per second
+const isolatedSwipeRate = 2 * Math.PI; // radians per second
 const maxSwipeDuration = .125;
+const continuousSwipeDuration = .065;
+const maxSwipeStep = 28.5 * Math.PI / 180;
 
 function clampPitch(value) {
   return Math.max(-.49, Math.min(1.19, value));
@@ -18,15 +20,15 @@ export function createCameraLook(initialYaw) {
   let recenterAt;
   let recenterStarted = -Infinity;
   let drag;
-  let swipeYaw = 0;
-  let swipePitch = 0;
-  let swipePitchTarget;
-  const drainingSwipes = new Set();
+  let targetYaw;
+  let targetPitch;
+  let swipeTime = 0;
+  let newSwipe = false;
 
   function cancelSwipe() {
-    swipeYaw = swipePitch = 0;
-    swipePitchTarget = undefined;
-    drainingSwipes.clear();
+    targetYaw = targetPitch = undefined;
+    swipeTime = 0;
+    newSwipe = false;
   }
 
   function orbit(dx, dy) {
@@ -55,35 +57,35 @@ export function createCameraLook(initialYaw) {
     cancelSwipe,
     swipe(dx, dy, now) {
       // WebKit can combine several trackpad deltas into one event between frames.
-      swipeYaw -= dx * .0036;
-      const previousPitch = swipePitchTarget ?? pitch;
-      swipePitchTarget = clampPitch(previousPitch + dy * .0024);
-      swipePitch += swipePitchTarget - previousPitch;
+      targetYaw = (targetYaw ?? yaw) - dx * .0036;
+      targetPitch = clampPitch((targetPitch ?? pitch) + dy * .0024);
+      newSwipe = true;
       hold(now);
     },
     advanceSwipe(dt) {
-      if (swipePitchTarget === undefined || dt <= 0) return;
-      const step = Math.min(dt, 1 / 30);
-      const duration = Math.min(maxSwipeDuration, Math.hypot(swipeYaw, swipePitch) / targetSwipeRate);
-      // Overlapping batches drain in parallel so new input cannot extend an old batch.
-      if (duration > step) {
-        drainingSwipes.add({ yawRate: swipeYaw / duration, pitchRate: swipePitch / duration, remaining: duration });
-      } else {
-        yaw += swipeYaw;
+      if (targetYaw === undefined || dt <= 0) return;
+      const dx = targetYaw - yaw, dy = targetPitch - pitch;
+      const angle = Math.hypot(dx, dy);
+      if (newSwipe) {
+        const duration = swipeTime > 0 ? continuousSwipeDuration : maxSwipeDuration;
+        // Tracking fast input needs a shorter horizon, even when the target is far ahead.
+        swipeTime = Math.min(duration, angle / isolatedSwipeRate);
+        newSwipe = false;
       }
-      swipeYaw = swipePitch = 0;
-
-      let pendingPitch = 0;
-      for (const batch of drainingSwipes) {
-        const elapsed = Math.min(step, batch.remaining);
-        yaw += batch.yawRate * elapsed;
-        batch.remaining -= elapsed;
-        pendingPitch += batch.pitchRate * batch.remaining;
-        if (!batch.remaining) drainingSwipes.delete(batch);
+      // A stalled draw gets one normal update's budget and half the angular limit.
+      const hitch = dt > 1 / 30 + .001;
+      const budget = hitch ? 1 / 60 : dt;
+      const limit = hitch ? maxSwipeStep / 2 : maxSwipeStep;
+      if (angle <= limit && swipeTime - budget <= 1e-10) {
+        yaw = targetYaw;
+        pitch = targetPitch;
+        cancelSwipe();
+        return;
       }
-      // Opposite pitch inputs can drain at different rates, so also bound the rendered pitch.
-      pitch = clampPitch(swipePitchTarget - pendingPitch);
-      if (!drainingSwipes.size) swipePitchTarget = undefined;
+      const ratio = Math.min(budget / swipeTime, limit / angle, 1);
+      yaw += dx * ratio;
+      pitch = clampPitch(pitch + dy * ratio);
+      swipeTime = Math.max(0, swipeTime - budget);
     },
     zoomBy(logScale) {
       logZoom = Math.max(Math.log(.8), Math.min(Math.log(1.45), logZoom + logScale));
@@ -117,7 +119,8 @@ export function createCameraLook(initialYaw) {
       drag = undefined;
     },
     follow(heading, speed, dt, now) {
-      if (drag || (recenterAt !== undefined && (now < recenterAt || speed <= recenterSpeed))) return;
+      if (targetYaw !== undefined || drag ||
+          (recenterAt !== undefined && (now < recenterAt || speed <= recenterSpeed))) return;
       if (recenterAt !== undefined) {
         recenterAt = undefined;
         recenterStarted = now;

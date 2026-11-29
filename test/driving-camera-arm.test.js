@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { readTile } from '../src/city-tile-data.js';
+import { vehicleCollider } from '../src/collision-shapes.js';
+import { createDrivingCameraArm, sweepCameraArm } from '../src/driving-camera-arm.js';
+import { vehicleSpecs } from '../src/vehicles.js';
+import { polygonCollider } from '../src/world-collision.js';
+
+const dt = 1 / 60;
+const distance = 5.85;
+const lateral = .43 / distance;
+
+function assertClearRay(origin, { yaw, arm }, blocked) {
+  const dx = Math.sin(yaw) + Math.cos(yaw) * lateral;
+  const dz = Math.cos(yaw) - Math.sin(yaw) * lateral;
+  const samples = Math.ceil(arm / .025);
+  for (let i = 1; i <= samples; i++) {
+    const d = i * arm / samples;
+    assert.equal(blocked(origin.x + d * dx, origin.z + d * dz), false);
+  }
+}
+
+test('a brief blockage retracts immediately and a sustained wall can recover from a zero arm', () => {
+  const origin = { x: 0, z: 0 };
+  const wall = polygonCollider([[-.44, .41], [.44, .41], [.44, .71], [-.44, .71]]);
+  let obstructed = true;
+  const blocked = (x, z) => obstructed && wall.distance(x, z) < .27;
+  const boom = createDrivingCameraArm(blocked);
+  const update = () => boom.update(origin, 0, lateral, distance, dt);
+  assert.equal(sweepCameraArm(origin, 0, lateral, distance, blocked), 0);
+  for (let i = 0; i < 8; i++) assert.deepEqual(update(), { yaw: 0, arm: 0 });
+
+  obstructed = false;
+  assert.deepEqual(update(), { yaw: 0, arm: distance });
+  obstructed = true;
+  let previous = update();
+  for (let i = 0; i < 100; i++) {
+    const pose = update();
+    assert.ok(Math.abs(previous.yaw - pose.yaw) <= 2.7 * dt + 1e-12);
+    assertClearRay(origin, pose, (x, z) => wall.distance(x, z) <= 0);
+    previous = pose;
+  }
+  assert.ok(previous.yaw > 0 && previous.yaw <= 1.22);
+  assert.equal(previous.arm, distance);
+
+  obstructed = false;
+  for (let i = 0; i < 8; i++) assert.ok(update().yaw > 1);
+  for (let i = 0; i < 90; i++) previous = update();
+  assert.deepEqual(previous, { yaw: 0, arm: distance });
+});
+
+test('no driving bearing recovers through an enclosing wall', () => {
+  const boom = createDrivingCameraArm((x, z) => Math.hypot(x, z) >= .15);
+  for (let i = 0; i < 90; i++) {
+    assert.deepEqual(boom.update({ x: 0, z: 0 }, 0, lateral, distance, dt), { yaw: 0, arm: 0 });
+  }
+});
+
+test('Ustavska 124 stock boom is clear on the actual tile but retracts behind the prior run’s Yugo', () => {
+  const data = new URL('../public/data/city/', import.meta.url);
+  const read = file => JSON.parse(readFileSync(new URL(file, data)));
+  const { tileSize, step } = read('manifest.json');
+  const tile = readTile(read('-1_-4.json'), '-1_-4', tileSize, step);
+  const yaw = (360 - 182.55289814717176) * Math.PI / 180;
+  const nominal = { x: -128.998, z: -5871.497 };
+  const worldBlocked = (x, z, radius = .27) =>
+    tile.buildingIndex.at(x, z).some(collider => collider.distance(x, z) < radius);
+  const origin = { x: -129.027, z: -5870.844 };
+  for (const point of [nominal, { x: -129.016, z: -5871.077 }, origin]) {
+    assert.equal(sweepCameraArm(point, yaw, lateral, distance, worldBlocked), distance);
+  }
+
+  // A fixed snapshot of the previous survey driver coasting into this fixture after disconnect.
+  const { width, length } = vehicleSpecs('yugo');
+  const trailing = vehicleCollider('vehicle', {
+    position: { x: -129, z: -5875.1 }, rotation: { y: -.05 },
+  }, width, length);
+  const blocked = (x, z) => worldBlocked(x, z) || trailing.distance(x, z) < .24;
+  assert.ok(sweepCameraArm(origin, yaw, lateral, distance, blocked) < 2.25);
+  const boom = createDrivingCameraArm(blocked);
+  let pose;
+  for (let i = 0; i < 60; i++) {
+    pose = boom.update(origin, yaw, lateral, distance, dt);
+    assertClearRay(origin, pose, (x, z) => worldBlocked(x, z, 0) || trailing.distance(x, z) < 0);
+  }
+  assert.ok(Math.abs(pose.yaw - yaw) < .43);
+  assert.equal(pose.arm, distance);
+});

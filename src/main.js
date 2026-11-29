@@ -18,6 +18,7 @@ import { freezeStaticTransforms } from './city-tile-builder.js';
 import { placeCityScans } from './city-scans.js';
 import { vehicleCollider } from './collision-shapes.js';
 import { angleDelta, damp, resetDriving } from './driving.js';
+import { createDrivingCameraArm } from './driving-camera-arm.js';
 import { localWallet } from './economy.js';
 import { photoSheets } from './frontages.js';
 import { createFlights } from './flights.js';
@@ -596,6 +597,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const touchHud = document.querySelector('.touch-controls');
   const look = createCameraLook(initialHeading + Math.PI);
   const walkFraming = createWalkFraming();
+  const drivingCameraArm = createDrivingCameraArm(cameraBlocked);
   const view = {
     yaw: look.yaw, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
@@ -640,6 +642,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     startOrbit() { if (skyTrack) setSkyTrack(); },
   });
   function resetCamera(heading) {
+    drivingCameraArm.reset();
     opponentPosition = undefined;
     walkFraming.reset();
     cameraInput.cancel();
@@ -1052,13 +1055,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     } else ui.waypoint.hidden = true;
   }
 
-  const cameraBlocked = (x, z) => worldBlocked(x, z, .27) ||
-    multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32);
+  function cameraBlocked(x, z) {
+    return worldBlocked(x, z, .27) || multiplayer.collidesWithCar(x, z, .24, true) || transit.blocked(x, z, .32);
+  }
 
   function updateCamera(player, dt, now) {
     follow.lerp(player.position, 1 - Math.exp(-dt * (state.driving ? 15 : 19)));
     if (skyTrack && !flights.includes(skyTrack)) setSkyTrack();
     if (skyTrack) {
+      drivingCameraArm.reset();
       camera = chase;
       chase.position.set(follow.x, follow.y + 2.65, follow.z);
       const skyFov = chase.aspect < .8 ? 38 : 29;
@@ -1091,6 +1096,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       look.follow(heading, speed, dt, now);
     }
     if (view.mode === 2) {
+      drivingCameraArm.reset();
       view.yaw = settings.firstCamera;
       target.set(follow.x - 10, follow.y + 5, follow.z - 14);
       overhead.position.set(follow.x + Math.sin(view.yaw) * 111, follow.y + 116, follow.z + Math.cos(view.yaw) * 111);
@@ -1120,10 +1126,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         manual: look.orbiting(now) || cameraInput.pinching, dt,
       }) : undefined;
       if (!framing) walkFraming.reset();
-      const angle = view.yaw + (framing?.angle ?? 0);
+      const drivingBoom = state.driving ? drivingCameraArm.update(follow, view.yaw, lateral, view.distance, dt) : undefined;
+      const angle = drivingBoom?.yaw ?? (view.yaw + (framing?.angle ?? 0));
       const sin = Math.sin(angle), cos = Math.cos(angle);
       const dx = sin + cos * lateral, dz = cos - sin * lateral;
-      const clear = framing?.arm ?? clearCameraArm(follow, view.yaw, lateral, view.distance, cameraBlocked);
+      const clear = drivingBoom?.arm ?? framing?.arm ?? clearCameraArm(follow, view.yaw, lateral, view.distance, cameraBlocked);
       const minimum = framing?.protectReach ? 1.55 : 0;
       const arm = view.arm = Math.min(clear, Math.max(minimum, damp(view.arm, clear, 5.5, dt)));
       const tight = 1 - THREE.MathUtils.smoothstep(arm, .72, state.driving ? 4.0 : 2.45);
@@ -1137,8 +1144,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       view.focusHeight = damp(view.focusHeight, state.driving ? portrait ? .98 : 1.18 : 1.28, 8, dt);
       const lookAhead = THREE.MathUtils.lerp(view.gaze, .22, tight);
       const offset = lateral * arm;
-      target.set(follow.x - sin * lookAhead + cos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
-        follow.z - cos * lookAhead - sin * offset * .64);
+      const aimSin = drivingBoom ? Math.sin(view.yaw) : sin;
+      const aimCos = drivingBoom ? Math.cos(view.yaw) : cos;
+      target.set(follow.x - aimSin * lookAhead + aimCos * offset * .64, follow.y + view.focusHeight * (1 - .36 * tight),
+        follow.z - aimCos * lookAhead - aimSin * offset * .64);
       if (framing?.blend || framing?.wallBlend) {
         const { blend, wallBlend, focusX, focusZ } = framing;
         const center = Math.max(blend, wallBlend);
