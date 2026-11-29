@@ -283,6 +283,9 @@ test('ordinary elevations fit openings to the full wall and preserve designated 
   for (const mapped of ['#a5bfca','#b7af9d','#a78768']) {
     assert.equal(residentialWallFinish(profile,1,105,6,2,mapped,false,0),undefined);
   }
+  for (const family of [2,4]) {
+    assert.equal(residentialWallFinish({family,levels:4},2,200,14,1,undefined,false,0),undefined);
+  }
   const options = {primary:true,street:true,gable:false,blocked:false,traditional:false,
     levels:2,use:1,seed:2 << 18,edge:0,finish:brick};
   const left = residentialWallLayout(11,options);
@@ -290,8 +293,10 @@ test('ordinary elevations fit openings to the full wall and preserve designated 
   assert.equal(left.bays,1);
   assert.equal(left.frontage,44);
   assert.equal(right.phase-left.phase,32);
-  assert.ok(Math.abs((left.porch.right-left.porch.left)*11-2.32)<1e-8);
-  assert.ok(Math.abs(right.porch.left+left.porch.right-1)<1e-8);
+  assert.ok(Math.abs((left.entry.right-left.entry.left)*11-2.32)<1e-8);
+  assert.ok(Math.abs(right.entry.left+left.entry.right-1)<1e-8);
+  assert.equal(left.entry.depth,.34);
+  assert.equal(residentialWallLayout(5,options).entry.depth,.16);
   assert.ok(left.balcony.low > 1 && left.balcony.high < 2);
   assert.equal(residentialWallLayout(11,{...options,levels:1}).balcony,undefined);
   assert.equal(residentialWallLayout(11,{...options,primary:false,street:false,blocked:true}).phase,0);

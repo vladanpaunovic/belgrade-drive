@@ -29,7 +29,7 @@ const elevations = Object.entries({
 }).map(([name,[ground,upper]],id) => {
   // Adjacent rooms leave enough wall between trim edges even on the shortest elevation.
   const fit = row => row.map(([center,meters,art],i) => ({
-    center,meters,art,limit: Math.min(center,1-center,
+    center,meters:art === sash ? meters * 1.44 : meters,art,limit: Math.min(center,1-center,
       (center-(row[i-1]?.[0] ?? -1))*.42,((row[i+1]?.[0] ?? 2)-center)*.42),
   }));
   const base = fit(ground);
@@ -40,6 +40,8 @@ const textures = { plaster:8, brick:9, traditional:10, renderedBase:11 };
 
 export function residentialWallFinish(profile, use, area, height, style, mapped, traditional, seed) {
   if (style >= 4 || profile.period || profile.estateBlock || [3,5,6,7].includes(profile.family)) return;
+  // Taller urban infill and interwar façades have their own full-height bays and shop floors.
+  if (profile.levels >= 4 && (profile.family === 2 || profile.family === 4)) return;
   if (profile.levels < 1 || profile.levels > 5 || height < 2.55 || height > 16.5) return;
   if (use === 0 ? area < 30 || area > 420 || height > 12 :
       use === 1 ? area < 24 : use !== 2 || area > 640) return;
@@ -76,15 +78,17 @@ export function residentialWallLayout(length, {primary,street,gable,blocked,trad
 
   const frontage = Math.min(255,Math.round(length * 4));
   const opening = row => {
-    const shape = plan.rows[row].find(({art}) => row ? art === balcony : art === porch);
+    const shape = plan.rows[row].find(({art}) => row ? art === balcony : art === porch || art === door);
     if (!shape) return;
     const half = Math.min(shape.limit,shape.meters/(frontage/2));
     const center = mirror ? 1-shape.center : shape.center;
     const [low,high] = vertical[shape.art];
-    return {left:center-half,right:center+half,low:row+low,high:row+high};
+    const bounds = {left:center-half,right:center+half,low:row+low,high:row+high};
+    if (!row) bounds.depth = shape.art === porch ? .34 : .16;
+    return bounds;
   };
   return {family:finish,bays:1,frontage,phase:plan.id + (plan.id && mirror ? 32 : 0),
-    porch:opening(0),balcony:levels > 1 ? opening(1) : undefined};
+    entry:opening(0),balcony:levels > 1 ? opening(1) : undefined};
 }
 
 const glValue = n => n.toFixed(6);
@@ -125,18 +129,20 @@ vec3 houseColor(sampler2D atlas, vec2 uv, vec2 dx, vec2 dy, float finish, float 
   float floorY = fract(uv.y);
   bool ground = uv.y < 1.0;
   bool brick = finish == 9.0;
-  vec2 wallScale = vec2(wallLength / (brick ? 3.25 : 4.4),1.0);
+  vec2 wallScale = vec2(wallLength / (brick ? 3.25 : 4.4),brick ? 2.0 : 1.0);
   float distanceFade = smoothstep(.12,.34,max(length(dx * wallScale), length(dy * wallScale)));
   vec3 wall = houseSwatch(atlas, float(brick),fract(uv * wallScale),dx * wallScale,dy * wallScale);
   wall = mix(wall,brick ? vec3(.46,.24,.15) : vec3(.76,.72,.64),distanceFade);
   float plinth = finish == 11.0 ? .24 : finish == 10.0 ? .17 : brick ? .12 : .085;
   float groundBand = smoothstep(plinth-.012,plinth+.014,uv.y);
-  vec3 surface = mix(wall * vec3(.56,.55,.53),wall,groundBand);
+  // The darker base and its projecting cap remain visible across a whole elevation.
+  float cap = smoothstep(plinth-.025,plinth-.012,uv.y) * (1.0-smoothstep(plinth+.002,plinth+.015,uv.y));
+  vec3 surface = mix(wall * vec3(.47,.46,.44),wall,groundBand) + .10 * cap;
   if (finish == 10.0 && uv.y >= 0.0) {
     surface *= 1.0 + .11 * smoothstep(.89,.92,floorY) * (1.0-smoothstep(.95,.98,floorY));
   }
   surface *= tint;
-  if (uv.y < 0.0 || packed == 0.0 || distanceFade >= .997) return surface;
+  if (uv.y < 0.0 || packed == 0.0) return surface;
 
   float direction = packed >= 32.0 ? -1.0 : 1.0;
   float u = direction < 0.0 ? 1.0-uv.x : uv.x;

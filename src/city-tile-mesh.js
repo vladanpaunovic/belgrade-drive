@@ -221,10 +221,9 @@ function fill(layer, rings, y, shade, underside = false) {
   }
 }
 
-function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, buildings) {
+function addHouseEntrance(trim, front, left, right, grade, lintel, seed, roads, buildings) {
   const detail = (seed>>>11)%4;
   if (!detail) return;
-  const left = u(.58), right = u(.94);
   const depth = detail === 3 ? .95 : .66;
   // Keep the sill and steps inside the setback, clear of parallel footways and neighbors.
   for (const at of [left,(left+right)/2,right]) {
@@ -236,11 +235,10 @@ function addHouseEntrance(trim, front, u, grade, floorHeight, seed, roads, build
     }) || buildings.at(x,z).some(shape=>shape.distance(x,z)<.35)) return;
   }
   boxRelief(trim,front,left,right,grade-.09,grade+.14,0,depth,stoneSill);
-  if (detail >= 2) boxRelief(trim,front,u(.61),u(.91),grade+.14,grade+.26,0,depth-.27,stoneSill);
+  if (detail >= 2) boxRelief(trim,front,lerp(left,right,.08),lerp(left,right,.92),grade+.14,grade+.26,0,depth-.27,stoneSill);
   if (detail === 3) {
-    const lintel = grade+floorHeight*.84;
     boxRelief(trim,front,left,right,lintel,lintel+.13,0,depth,flashing);
-    boxRelief(trim,front,left,u(.615),grade+.14,lintel,depth-.13,depth-.04,railColor);
+    boxRelief(trim,front,left,lerp(left,right,.10),grade+.14,lintel,depth-.13,depth-.04,railColor);
   }
 }
 
@@ -483,12 +481,18 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
             wallFacesNeighbor(buildingIndex,a,b,normal,1),
           traditional,levels:profile.levels,use,seed,edge:i,finish:residential,
         });
-        const recessed = decorate && house.porch && {...house.porch,depth:.34};
+        const recessed = decorate && house.entry;
         facades.add(a,b,bottom,eaves,gradeA,gradeB,profile,house,house.phase,signedArea>0,recessed);
         if (decorate) {
           reliefCells.add(reliefKey);
           hasRelief = true;
-          const {balcony} = house;
+          const {entry,balcony} = house;
+          if (entry) {
+            const grade = lerp(gradeA,gradeB,(entry.left+entry.right)/2);
+            const lintel = lerp(grade,eaves,entry.high/profile.levels);
+            const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,y,a[1]+dz*u+dx/length*lift*normal];
+            addHouseEntrance(trim,front,entry.left,entry.right,grade,lintel,seed,roadIndex,buildingIndex);
+          }
           if (balcony) {
             const floorY = u => lerp(lerp(gradeA,gradeB,u),eaves,balcony.low/profile.levels);
             const front = (u,y,lift) => [a[0]+dx*u-dz/length*lift*normal,
@@ -539,7 +543,7 @@ export function buildingMeshes(group, {key,buildings,buildingIndex,roadIndex,sto
         const grade = lerp(gradeA,gradeB,u(.75));
         const threshold = pannonian ? .08 : floorHeight*.065;
         boxRelief(trim,front,u(.595),u(.92),grade+(pannonian ? -.035 : floorHeight*.018),grade+threshold,0,.25,stoneSill);
-        if (pannonian) addHouseEntrance(trim,front,u,grade,floorHeight,seed,roadIndex,buildingIndex);
+        if (pannonian) addHouseEntrance(trim,front,u(.58),u(.94),grade,grade+floorHeight*.84,seed,roadIndex,buildingIndex);
         if (oldStreet && !roofRise && length > 7) {
           boxRelief(trim,front,.01,.99,eaves-.19,eaves+.025,0,.25,stoneSill);
         }

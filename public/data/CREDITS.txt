@@ -92,7 +92,8 @@ Ordinary residential elevations use modeled window groupings, entrances, plaster
 brick, porches and balconies. Design references include BrackoNe's credited
 Panoramax street photographs of Borča, Surčin and Grocka (CC BY-SA 4.0) and
 the Pećinci municipal inventory of the Ogar farmhouse. The modeled elevations
-use original artwork and depict plausible types. Individual openings and
+combine original artwork with window and balcony insets from the existing
+modern façade texture. They depict plausible types. Individual openings and
 unmapped finishes are inferred. See reports/residential-facades.md for sources.
 Loading screen artwork was generated for Belgrade Drive.
 The Dorćol family photograph in A Photo for Žika is a fictional image generated for Belgrade Drive.

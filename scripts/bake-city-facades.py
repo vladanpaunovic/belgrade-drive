@@ -270,8 +270,8 @@ def house_swatch(art):
                                           (0,128,False,True),(128,128,True,True)]:
                 keep = ImageOps.mirror(grain) if flip_x else grain
                 tile.paste(ImageOps.flip(keep) if flip_y else keep,(x,y))
-            image.putdata([tone((229,226,216),.94 + .10*g/255 +
-                .027*sin(tau*(i%SIZE)/SIZE)*cos(tau*(i//SIZE)/SIZE))
+            image.putdata([tone((215,209,195),.79 + .32*g/255 +
+                .065*sin(tau*(i%SIZE)/SIZE)*cos(tau*(i//SIZE)/SIZE))
                 for i,g in enumerate(tile.get_flattened_data())])
         else:
             d = ImageDraw.Draw(image)
@@ -280,9 +280,9 @@ def house_swatch(art):
                 for col in range(12):
                     x = col*SIZE//12 + (row%2)*10
                     next_x = (col+1)*SIZE//12 + (row%2)*10
-                    clay = tone((183,120,86),rng.uniform(.87,1.16))
+                    clay = tone((187,139,105),rng.uniform(.95,1.07))
                     for shift in (0,-SIZE):
-                        d.rectangle((x+shift,y,next_x-1+shift,y+15), fill=(153,125,104))
+                        d.rectangle((x+shift,y,next_x-1+shift,y+15), fill=(176,155,128))
                         d.rectangle((x+1+shift,y+1,next_x-2+shift,y+13),fill=clay)
                         d.line((x+2+shift,y+2,next_x-2+shift,y+2),fill=tone(clay,1.13))
             image.putdata([tone(rgb,rng.uniform(.96,1.04)) for rgb in image.get_flattened_data()])
@@ -315,9 +315,22 @@ def house_swatch(art):
     if art <= 4:
         frame = (220,219,202) if art == 3 else (168,150,118) if art == 2 else (212,206,186)
         rect(0,0,255,13,tone(surrounds[art],.78))
-        glazing(16,18,239,228,3 if art == 3 else 2 if art == 2 else 1,frame,88 if art == 3 else 0)
+        # Retain the recessed frames, reflections and curtains of the existing atlas
+        # inside differently proportioned openings. The wall around them is fitted separately.
+        left, right = (49,206) if art == 2 else (16,239)
+        glazing(left,18,right,228,2 if art == 2 else 1,frame)
+        window = {2:(16,14,47,35),3:(303,9,339,34),4:(242,258,266,300)}[art]
+        image.paste(architectural_crop(MODERN,window,(right-left-11,194)),(left+6,24))
         if art == 2:
-            rect(21,85,234,89,frame)
+            for x in (4,210):
+                rect(x,12,x+40,230,(65,71,60))
+                rect(x+3,16,x+37,225,(103,119,95))
+                for y in range(24,220,10):
+                    rect(x+5,y,x+35,y+2,(70,85,65))
+        elif art == 3:
+            rect(19,19,235,43,(179,175,156))
+            for y in (23,29,35,41):
+                rect(20,y,234,y,(119,119,105))
         rect(4,233,251,248,(204,196,176))
         rect(4,249,251,255,(114,108,96))
     elif art == 5:
@@ -340,11 +353,7 @@ def house_swatch(art):
             rect(30,84,77,157,(73,70,61))
             rect(7,244,246,255,(145,137,117))
         else:
-            glazing(32,37,218,235,2,(189,181,160))
-            for x in range(19,242,21):
-                rect(x,157,x+4,244,(164,164,151))
-            rect(12,153,243,161,(186,183,171))
-            rect(9,240,246,255,(181,174,157))
+            image.paste(architectural_crop(MODERN,(64,105,148,158),(235,225)),(11,19))
     image.putdata([tone(rgb,rng.uniform(.965,1.035)) for rgb in image.get_flattened_data()])
     return padded(image,128,128)
 
