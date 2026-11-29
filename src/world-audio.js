@@ -1,4 +1,5 @@
 import { createVehicleEngine } from './vehicle-engine.js';
+import { createStreetVoices } from './street-voices.js';
 import { startCarHorn } from './car-horns.js';
 
 const audioRoot = `${import.meta.env.BASE_URL}audio/`;
@@ -30,7 +31,7 @@ export function prepareWorldAudio() {
   return { context: muted ? undefined : openAudioContext(), muted };
 }
 
-export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech }, prepared) {
+export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech, onStreetLine }, prepared) {
   const files = new Map();
   const decoding = new Map();
   const buffers = new Map();
@@ -48,14 +49,18 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   let doorSequence = 0;
   let doorSounds = [];
   const speech = new Map();
+  const pickStreetVoice = createStreetVoices();
   let impactNoise;
 
   function fetchClip(name) {
     if (!files.has(name)) {
       const path = name.includes('/') ? name : `city/${name}`;
       files.set(name, fetch(audioRoot + path + '.mp3')
-        .then(response => response.ok ? response.arrayBuffer() : undefined)
-        .catch(() => undefined));
+        .then(response => {
+          if (!response.ok) throw Error('Audio unavailable');
+          return response.arrayBuffer();
+        })
+        .catch(() => { files.delete(name); }));
     }
     return files.get(name);
   }
@@ -63,8 +68,12 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   function prepareClip(name) {
     if (!decoding.has(name)) {
       decoding.set(name, fetchClip(name).then(bytes => bytes && context.decodeAudioData(bytes))
-        .then(buffer => { if (buffer) buffers.set(name, buffer); return buffer; })
-        .catch(() => undefined));
+        .catch(() => { files.delete(name); })
+        .then(buffer => {
+          if (buffer) buffers.set(name, buffer);
+          else decoding.delete(name);
+          return buffer;
+        }));
     }
     return decoding.get(name);
   }
@@ -152,6 +161,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
       if (channel && request.channel !== channel) continue;
       speech.delete(slot);
       request.mouth?.(0);
+      if (request.channel === 'street-voice') onStreetLine?.();
       if (request.source) {
         request.source.stop();
         onSpeech([...speech.values()].some(voice => voice.source));
@@ -159,26 +169,28 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     }
   }
 
-  function speak(clip, channel, mouth, origin) {
+  function speak(clip, channel, mouth, origin, onStart) {
     if (muted || document.hidden || !unlock()) return;
+    if (channel !== 'street-voice') stopSpeech('street-voice');
     const slot = channel === 'impact' ? 'impact' : 'dialogue';
     const current = speech.get(slot);
     if (current) stopSpeech(current.channel);
     const name = `voices/${clip}`;
-    const request = { channel, mouth, origin, requestedAt: performance.now() };
+    const request = { channel, mouth, origin };
     speech.set(slot, request);
     function start(buffer) {
       if (speech.get(slot) !== request) return;
-      if (!buffer || performance.now() - request.requestedAt > 1000) {
+      if (!buffer) {
         speech.delete(slot);
         return;
       }
       const { source, level, panner } = makeVoice(buffer, master,
-        slot === 'dialogue' && speech.get('impact')?.source ? .38 : 1, 0, 1);
+        channel === 'street-voice' ? 0 : slot === 'dialogue' && speech.get('impact')?.source ? .38 : 1, 0, 1);
       source.addEventListener('ended', () => {
         if (speech.get(slot) !== request) return;
         speech.delete(slot);
         mouth?.(0);
+        if (channel === 'street-voice') onStreetLine?.();
         onSpeech([...speech.values()].some(voice => voice.source));
       }, { once: true });
       request.source = source;
@@ -190,10 +202,12 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
         request.sampleRate = buffer.sampleRate;
       }
       source.start(request.startAt);
+      onStart?.(buffer.duration);
       onSpeech(true);
     }
     if (buffers.has(name)) start(buffers.get(name));
     else void prepareClip(name).then(start);
+    return request;
   }
 
   function updateSpeechPose(request, now) {
@@ -309,6 +323,19 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
     nextMix = now + .05;
     const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
     const panFrom = (dx, dz, distance) => clamp((dx * rightX + dz * rightZ) / Math.max(3, distance), -.9, .9);
+    const street = speech.get('dialogue')?.street;
+    if (street && (paused || street.actor.fighting || !street.actor.pedestrian.visible ||
+        street.actor.route !== street.route || street.actor.pedestrian.position.distanceTo(position) >= 13 ||
+        (!street.route && !cafePatrons.patrons.includes(street.actor)))) stopSpeech('street-voice');
+    if (!paused && !muted && !speech.size) {
+      const next = pickStreetVoice(now, position, sidewalk.walkers, cafePatrons.patrons);
+      if (next) {
+        const { actor, line } = next;
+        const request = speak(line.clip, 'street-voice', actor.pose.mouth, actor.pedestrian.position,
+          () => onStreetLine?.(line));
+        if (request) request.street = { actor, route: actor.route };
+      }
+    }
     const dialogue = speech.get('dialogue');
     if (dialogue?.level) {
       let volume = speech.get('impact')?.source ? .38 : 1;
@@ -317,7 +344,8 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
         const dz = dialogue.origin.z - position.z;
         const distance = Math.hypot(dx, dz);
         dialogue.panner?.pan.setTargetAtTime(panFrom(dx, dz, distance), now, .09);
-        volume *= clamp(1.15 - distance * .04, .04, 1);
+        volume *= dialogue.street ? (driving ? .35 : .72) * clamp(1 - distance / 14, 0, 1) :
+          clamp(1.15 - distance * .04, .04, 1);
       }
       dialogue.level.gain.setTargetAtTime(volume, now, .08);
     }
@@ -392,6 +420,7 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
 
   return {
     unlock, door, footstep, update, speak, stopSpeech,
+    get speechReady() { return muted || context?.state === 'running'; },
     startHorn,
     storyFoley(kind) {
       if (context?.state !== 'running' || muted || document.hidden) return;

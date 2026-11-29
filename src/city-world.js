@@ -301,6 +301,7 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
     prepare, enter, update, blocked, colliderAt, inCore, district, roadSpawn,
     setDetailPreparation(prepare) { prepareDetail = prepare; },
     isPark, lightBillboards: billboards.light,
+    politicalArtwork: (position, camera) => billboards.politicalArtwork(position, camera, blocked),
     dispatchRoute: (point, affectedRoad) => findDispatchRoute(
       Array.from(tiles.values()).flatMap(tile => tile.segments), point, affectedRoad, blocked,
     ),

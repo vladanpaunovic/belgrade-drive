@@ -28,6 +28,7 @@ import { buildFortress } from './fortress.js';
 import { setupFullscreen } from './fullscreen.js';
 import { buildMinimap, streetNear, ui } from './hud.js';
 import sites from './landmark-sites.json';
+import { palaceSite } from './palace-serbia-site.js';
 import { countCompletedLoads, createLoadingScreen } from './loading-screen.js';
 import { blockedRecovery, counterWindow, guardBreakRecovery, hitStagger, knockdownTime, meleeActiveTime, meleeStyle, meleeTarget, punchDuration, punchForce, punchWindup, sampleMeleeTargets } from './melee.js';
 import { createMeleeImpact } from './melee-impact.js';
@@ -39,7 +40,7 @@ import { advancePolice, dispatchPolice, policeWarning } from './police-response.
 import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
-import { getPlayerRemark, playerRemarks } from './player-remarks.js';
+import { createRemarkReactions, getPlayerRemark, playerRemarks, remarkSpeakers } from './player-remarks.js';
 import { playerCharacters } from './player-identity.js';
 import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
@@ -51,7 +52,6 @@ import { createTransit } from './transit.js';
 import { createRail } from './rail.js';
 import { boardingDistance, canStepOutOfCar, vehicleSpecs } from './vehicles.js';
 import { createWalkFraming } from './walk-camera.js';
-import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
 import { createWorldAudio, prepareWorldAudio } from './world-audio.js';
 import { createVehicleInstruments } from './vehicle-instruments.js';
@@ -387,10 +387,20 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     [people.walker, 'Komšinica'], [people.neighbor, 'Komšija'],
     [people.commuter, 'Komšinica'], [people.local, 'Komšija'],
   ], terrain, walkGround, meleeBlocked, crossingHasTraffic);
-  const cafePatrons = createCafePatrons(scene, scenery.cafes, [people.local, people.walker, people.neighbor, people.commuter, people.rade]);
+  const cafePatrons = createCafePatrons(scene, scenery.cafes, [
+    [people.local, 'Komšija'], [people.walker, 'Komšinica'], [people.neighbor, 'Komšija'],
+    [people.commuter, 'Komšinica'], [people.rade, 'Komšija'],
+  ]);
+  const streetCaption = document.getElementById('street-voice');
   const sound = createWorldAudio({
     button: ui['city-sound'], car, traffic: () => multiplayer.movingCars, transit, sidewalk, cafePatrons, cityWorld, groundLevel,
     onSpeech: radio.setDialogue,
+    onStreetLine(line) {
+      streetCaption.hidden = !line;
+      if (!line) return;
+      streetCaption.firstElementChild.textContent = `U prolazu · Arhivski glas: ${line.speaker}`;
+      streetCaption.lastElementChild.textContent = line.text;
+    },
   }, audio);
   const avatar = { pedestrian, animate, pose };
   const fightButtons = document.querySelectorAll('[data-key="KeyJ"], [data-key="KeyK"], [data-key="KeyL"]');
@@ -552,24 +562,41 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const notebook = pedestrian.getObjectByName('Plenum notebook');
   let remarkIndex = 0;
   let remarkUntil = 0;
-  let speakingLocally = false;
+  let localTopic;
   const remarks = playerRemarks[profile.character];
-  const remarkStyle = { miki: 'skeptical', caci: 'annoyed', student: 'softened' }[profile.character];
+  const reactions = createRemarkReactions(remarks);
+  let nextReactionCheck = 0;
   afterFirstControl.promise.then(() => sound.preloadSpeech(remarks.map((_, index) => getPlayerRemark(profile.character, index).clip)));
 
   function playRemark(character, index, name, origin, mouth) {
-    if (document.hidden || performance.now() < remarkUntil) return false;
+    if (worldPaused() || performance.now() < remarkUntil) return false;
     const line = getPlayerRemark(character, index);
     if (!line) return false;
-    const seconds = voiceDurations[line.clip] ?? line.text.length / 15;
-    subtitle.firstElementChild.textContent = name;
-    subtitle.lastElementChild.textContent = line.text;
-    subtitle.hidden = false;
-    remarkUntil = performance.now() + (seconds + .35) * 1000;
-    speakingLocally = Boolean(mouth);
-    sound.speak(line.clip, 'player-remark', mouth, origin);
+    function caption(seconds) {
+      subtitle.firstElementChild.textContent = `${name} · Arhivski glas: ${remarkSpeakers[character]}`;
+      subtitle.lastElementChild.textContent = line.text;
+      subtitle.hidden = false;
+      remarkUntil = performance.now() + (seconds + .35) * 1000;
+    }
+    localTopic = mouth ? line.topic : undefined;
+    caption(line.seconds);
+    sound.speak(line.clip, 'player-remark', mouth, origin, caption);
     return true;
   }
+  function sayLocal(index) {
+    if (!playRemark(profile.character, index, profile.name, undefined, pose.mouth)) return false;
+    const { topic, seconds } = remarks[index];
+    const loyal = topic === 'ana' || topic === 'vucic';
+    const moods = {
+      miki: loyal ? 'amused' : ({ fight: 'worried', hurt: 'annoyed', students: 'annoyed' }[topic] ?? 'skeptical'),
+      caci: loyal ? 'amused' : 'annoyed',
+      student: loyal ? 'skeptical' : topic === 'fight' ? 'worried' : 'softened',
+    };
+    pose.emote?.(moods[profile.character], seconds);
+    multiplayer.sayRemark(index);
+    return true;
+  }
+
   let driverCar, driver;
   const drawMinimap = buildMinimap(map, cityWorld.drawMini);
   const visits = landmarkVisits();
@@ -585,7 +612,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     element.textContent = landmarkNames[building.landmark];
     element.hidden = true;
     ui.world.append(element);
-    return { element, x, z, y: terrain.height(x, z) + building.height + 7 };
+    return { element, x, z, kind: building.landmark, y: terrain.height(x, z) + building.height + 7 };
   });
   if (map.fountain) {
     const [x, z] = map.fountain;
@@ -805,9 +832,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         { at: now + windup, heading: aim, counter, heavy, action, roomPending: !target?.actor };
     }
     if (code === 'KeyH' && multiplayer.role === 'foot' &&
-        playRemark(profile.character, remarkIndex, profile.name, undefined, pose.mouth)) {
-      multiplayer.sayRemark(remarkIndex);
-      pose.emote?.(remarkStyle, (remarkUntil - performance.now()) / 1000);
+        sayLocal(remarkIndex)) {
       remarkIndex = (remarkIndex + 1) % remarks.length;
     }
     if (code === 'KeyG') {
@@ -1352,6 +1377,28 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
   }
 
+  function reactToCity(player, now) {
+    if (now < nextReactionCheck || now < remarkUntil || !sound.speechReady) return;
+    nextReactionCheck = now + 450;
+    const { x, z } = player.position;
+    const near = (px, pz, radius) => Math.hypot(x - px, z - pz) < radius;
+    const topics = [];
+    if (fightEffect && now - fightEffect.at < 2200) {
+      if (fightEffect.kind === 'hurt') topics.push('hurt');
+      topics.push('fight');
+    }
+    if (localPolice?.warned || multiplayer.own.police === 'warning') topics.push('police');
+    const artwork = cityWorld.politicalArtwork(player.position, camera);
+    if (artwork) topics.push(artwork);
+    if (near(...palaceSite.point, 155)) topics.push('vucic');
+    if (landmarks.some(site => site.kind === 'rectorate' && near(site.x, site.z, 34))) topics.push('students');
+    if (events.roadworks.some(work => work.path.some(([px,pz]) => near(px,pz,35)))) topics.push('works');
+    if (cafePatrons.patrons.some(({ pedestrian: p }) => p.visible && near(p.position.x,p.position.z,11))) topics.push('cafe');
+    if (transit.markers.some(marker => near(marker.x,marker.z,18))) topics.push('transit');
+    if (Math.abs(state.driving ? state.speed : footSpeed) > .3) topics.push('street');
+    reactions.update(topics, now, sayLocal);
+  }
+
   function loop(now) {
     const frameGap = now - (lastTime ?? now);
     const dt = Math.min(0.05, frameGap / 1000);
@@ -1362,6 +1409,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     else look.advanceSwipe(dt);
     if (paused || frameGap > 250) cancelLocalCombat();
     if (paused) {
+      sound.stopSpeech('player-remark');
+      sound.stopSpeech('street-voice');
+      subtitle.hidden = true;
+      remarkUntil = 0;
       cancelHorn();
       impactAccent.clear();
     }
@@ -1375,9 +1426,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
 
     const player = state.driving ? car : pedestrian;
     if (!subtitle.hidden && now >= remarkUntil) subtitle.hidden = true;
-    const speakingOnFoot = speakingLocally && !subtitle.hidden && !state.driving && footSpeed < .18 && !paused;
-    if (notebook) notebook.visible = speakingOnFoot;
-    if (speakingOnFoot && profile.character === 'student') {
+    const speakingOnFoot = localTopic && !subtitle.hidden && !state.driving && footSpeed < .18 && !paused;
+    const takingNotes = Boolean(speakingOnFoot && profile.character === 'student' &&
+      ['works', 'students', 'ana', 'vucic', 'transit'].includes(localTopic));
+    if (notebook) notebook.visible = takingNotes;
+    if (takingNotes) {
       pose.reach('right', -.14, 1.18, .19, .85);
       pose.reach('left', .16, 1.15, .22, .65);
     } else if (speakingOnFoot && profile.character === 'caci') {
@@ -1423,6 +1476,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     frameFallWidth(dt, now, paused);
     const darkness = weather.render(dt, camera, follow);
     cityWorld.lightBillboards(darkness, player.position, !afterFirstControl);
+    if (!paused) reactToCity(player, now);
     const engineModel = multiplayer.own?.model ?? 'yugo';
     const parkedCar = multiplayer.engineCar;
     const outsideEngine = parkedCar?.localToWorld(engineOrigin.set(0, .35,

@@ -62,7 +62,7 @@ function cafeSmoke(scene) {
   };
 }
 
-function seatPatron(group, table, seatIndex, asset, seed, tableSeed, smoker) {
+function seatPatron(group, table, seatIndex, [asset, speaker], seed, tableSeed, smoker) {
   const actor = makePedestrian(group, asset);
   const { pedestrian, pose } = actor;
   const seat = cafeSeats[seatIndex];
@@ -168,7 +168,7 @@ function seatPatron(group, table, seatIndex, asset, seed, tableSeed, smoker) {
       smoke.emit(puffPoint, pedestrian.rotation.y, exhale);
     }
   }
-  return { ...actor, update,
+  return { ...actor, speaker, update,
     stand() {
       pedestrian.position.y = table.y;
       cup.visible = false;

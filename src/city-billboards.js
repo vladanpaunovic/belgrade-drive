@@ -117,7 +117,7 @@ export function createCityBillboards(keyAt, uploadTexture) {
     if (!displayMaterials.has(key)) {
       const map = textures.get(name) ?? neutral;
       displayMaterials.set(key, {
-        name, print,
+        ad, name, print,
         material: new THREE.MeshStandardMaterial({
           map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: print ? .025 : .75,
           color: print ? '#f0efe7' : '#858585',
@@ -166,6 +166,34 @@ export function createCityBillboards(keyAt, uploadTexture) {
     },
     remove(key) {
       screens.delete(key);
+    },
+    politicalArtwork(position, camera, blocked) {
+      let nearest = 47;
+      let topic;
+      for (const displays of screens.values()) {
+        for (const { face, point, choices } of displays) {
+          const distance = Math.hypot(position.x - point[0], position.z - point[1]);
+          if (distance >= nearest) continue;
+          const current = choices.find(choice => choice.material === face.material);
+          if (!current || !textures.has(current.name)) continue;
+          const subject = current.ad.startsWith('ana-') ? 'ana' : current.ad === 'saicic' ? 'students' :
+            current.ad.startsWith('vucic') ? 'vucic' : undefined;
+          if (!subject) continue;
+          const center = face.getWorldPosition(new THREE.Vector3());
+          const eye = new THREE.Vector3(position.x, position.y + 1.6, position.z);
+          const toward = eye.clone().sub(center);
+          if (face.getWorldDirection(new THREE.Vector3()).dot(toward) <= 0) continue;
+          const screen = center.clone().project(camera);
+          if (Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || Math.abs(screen.z) > 1) continue;
+          let obscured = false;
+          for (let step = 2; step < distance - 1; step += 2) {
+            const ray = eye.clone().lerp(center, step / distance);
+            if (blocked(ray.x, ray.z, .1, ray.y)) { obscured = true; break; }
+          }
+          if (!obscured) { nearest = distance; topic = subject; }
+        }
+      }
+      return topic;
     },
     prepare(x, z) {
       const names = new Set();

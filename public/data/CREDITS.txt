@@ -484,7 +484,7 @@ Modeled over the OpenStreetMap footprint. The glass curtain wall and gold claddi
 https://www.promat.com/en/construction/your-project/reference-cases/courtyard-marriott-belgrade-hotel/
 https://www.marriott.com/en-us/hotels/begcy-courtyard-belgrade-city-center/photos/
 
-Serbian dialogue — audio/voices
+Legacy scripted dialogue — audio/voices
 Original game lines performed by synthetic characters created with OmniVoice. Mission dialogue uses voice designs written for the game.
 OmniVoice by k2-fsa, Apache-2.0. https://github.com/k2-fsa/OmniVoice
 MLX renderer by ailuntx. https://github.com/ailuntx/OmniVoice-MLX
@@ -603,3 +603,87 @@ Rail
   https://www.srbvoz.rs/wp-content/redvoznje/ms.pdf?time=1791442866
 - The new Sava railway bridge uses the mapped alignment and the Sava Commission's published clearance.
   https://www.savacommission.org/UserDocsImages/05_documents_publications/navigation/eng/Album%20of%20bridges_eng_cro_2021.pdf
+
+Playable character voices — parliamentary archive
+ParlaSpeech-RS 1.0, Nikola Ljubešić, Peter Rupnik and Danijel Koržinek (2024). National Assembly of Serbia recordings aligned to ParlaMint transcripts. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Source: https://hdl.handle.net/11356/1834 and https://huggingface.co/datasets/classla/ParlaSpeech-RS
+Attribution follows the original speaker. Character roles, expressions and gameplay situations are fictional. Archive excerpts were segmented, level-normalised and encoded to MP3.
+miki-street | Marko Atlagić | ParlaMint-RS_2019-07-26-0.u59898_2178-2247 | https://www.youtube.com/watch?v=jlvTCeh4MF0&t=2810s
+miki-ana | Marko Atlagić | ParlaMint-RS_2021-04-20-0.u5574_1976-2070 | https://www.youtube.com/watch?v=HEENWsevWVY&t=5871s
+miki-vucic | Marko Atlagić | ParlaMint-RS_2016-11-01-0.u5098_1422-1484 | https://www.youtube.com/watch?v=2d7GdeebnWg&t=4610s
+miki-students | Marko Atlagić | ParlaMint-RS_2020-02-03-0.u70719_1846-1884 | https://www.youtube.com/watch?v=2qwqxl2XSjU&t=3282s
+miki-works | Marko Atlagić | ParlaMint-RS_2019-05-23-0.u54894_4130-4146 | https://www.youtube.com/watch?v=ZfgVl74IntE&t=1255s
+miki-cafe | Marko Atlagić | ParlaMint-RS_2013-08-26-0.u22086_2154-2230 | https://www.youtube.com/watch?v=4NXUEYIlXIM&t=1831s
+miki-fight | Marko Atlagić | ParlaMint-RS_2020-02-03-0.u70719_10042-10066 | https://www.youtube.com/watch?v=2qwqxl2XSjU&t=4050s
+miki-transit | Marko Atlagić | ParlaMint-RS_2015-07-21-0.u32644_1910-2012 | https://www.youtube.com/watch?v=_YHXCqGN-0A&t=1652s
+caci-street | Aleksandar Martinović | ParlaMint-RS_2018-11-05-0.u48587_6661-6728 | https://www.youtube.com/watch?v=VLU0sHd1LiU&t=5572s
+caci-ana | Aleksandar Martinović | ParlaMint-RS_2019-12-25-0.u68094_250-282 | https://www.youtube.com/watch?v=hMJjYfjwTxA&t=3014s
+caci-vucic | Aleksandar Martinović | ParlaMint-RS_2019-07-17-0.u58239_16566-16658 | https://www.youtube.com/watch?v=xlte1hGv7qg&t=3116s
+caci-students | Aleksandar Martinović | ParlaMint-RS_2015-12-28-0.u46141_5212-5253 | https://www.youtube.com/watch?v=bESz2N1zWps&t=10643s
+caci-works | Aleksandar Martinović | ParlaMint-RS_2014-10-26-0.u12250_1671-1720 | https://www.youtube.com/watch?v=pHv2UujZIVU&t=22344s
+caci-cafe | Aleksandar Martinović | ParlaMint-RS_2014-10-26-0.u12250_2175-2292 | https://www.youtube.com/watch?v=pHv2UujZIVU&t=22383s
+caci-fight | Aleksandar Martinović | ParlaMint-RS_2016-10-20-0.u4102_1205-1237 | https://www.youtube.com/watch?v=VXycJuCjVQU&t=6514s
+caci-police | Aleksandar Martinović | ParlaMint-RS_2018-03-09-0.u29360_4180-4231 | https://www.youtube.com/watch?v=yxdsQJ_tPZ0&t=5174s
+student-street | Aleksandra Jerkov | ParlaMint-RS_2015-12-23-0.u44616_1398-1462 | https://www.youtube.com/watch?v=Ppa4LlJC4zA&t=6395s
+student-ana | Aleksandra Jerkov | ParlaMint-RS_2015-12-24-0.u45552_908-925 | https://www.youtube.com/watch?v=VfECpw24hM4&t=12688s
+student-vucic | Aleksandra Jerkov | ParlaMint-RS_2015-12-28-0.u45995_2283-2324 | https://www.youtube.com/watch?v=bESz2N1zWps&t=646s
+student-students | Aleksandra Jerkov | ParlaMint-RS_2014-09-04-0.u8341_13034-13126 | https://www.youtube.com/watch?v=mqcQL0izw2A&t=12619s
+student-works | Aleksandra Jerkov | ParlaMint-RS_2015-10-13-0.u36309_906-939 | https://www.youtube.com/watch?v=ztZsWn1IKA8&t=72s
+student-cafe | Aleksandra Jerkov | ParlaMint-RS_2014-10-21-0.u10754_3734-3743 | https://www.youtube.com/watch?v=2FAjrcwZgKU&t=1906s
+student-fight | Aleksandra Jerkov | ParlaMint-RS_2015-06-26-0.u30752_0-42 | https://www.youtube.com/watch?v=O9usYnSiflY&t=9653s
+student-police | Aleksandra Jerkov | ParlaMint-RS_2017-09-20-0.u19578_1111-1189 | https://www.youtube.com/watch?v=DOxuFzfgYnA&t=6670s
+student-transit | Aleksandra Jerkov | ParlaMint-RS_2016-12-21-0.u12030_1031-1056 | https://www.youtube.com/watch?v=Gd_28INfNuk&t=6202s
+miki-hurt | Marko Atlagić | ParlaMint-RS_2019-10-25-0.u62839_1048-1067 | https://www.youtube.com/watch?v=wYjMl9N4mv8&t=3924s
+
+Street pedestrians and café patrons — ParlaSpeech-RS 1.0, CC BY 4.0 (same source and edits as above).
+street/comic-vremena | Gordana Čomić | ParlaMint-RS_2015-02-25-0.u23136_2030-2041 | https://www.youtube.com/watch?v=WazpKs89YFg&t=8450s
+street/comic-pitanje | Gordana Čomić | ParlaMint-RS_2015-02-25-0.u23104_510-524 | https://www.youtube.com/watch?v=WazpKs89YFg&t=5585s
+street/joksimovic-pitanje | Jadranka Joksimović | ParlaMint-RS_2013-12-13-0.u30355_470-484 | https://www.youtube.com/watch?v=lauqE6JixWg&t=10831s
+street/joksimovic-zasto | Jadranka Joksimović | ParlaMint-RS_2013-09-02-0.u23243_8796-8807 | https://www.youtube.com/watch?v=nqn20dfbajM&t=2973s
+street/malusic-dalje | Ljiljana Malušić | ParlaMint-RS_2021-03-18-0.u4231_1943-1966 | https://www.youtube.com/watch?v=qsG3lsz_i2U&t=5321s
+street/malusic-dobro | Ljiljana Malušić | ParlaMint-RS_2019-06-28-0.u56342_555-568 | https://www.youtube.com/watch?v=JjEgfw0zriM&t=3994s
+street/marinkovic-polako | Vladimir Marinković | ParlaMint-RS_2018-03-09-0.u29361_26-37 | https://www.youtube.com/watch?v=yxdsQJ_tPZ0&t=5544s
+street/marinkovic-sutra | Vladimir Marinković | ParlaMint-RS_2015-10-13-0.u36374_236-259 | https://www.youtube.com/watch?v=ztZsWn1IKA8&t=11911s
+street/arsic-problema | Veroljub Arsić | ParlaMint-RS_2016-10-20-0.u4107_59-72 | https://www.youtube.com/watch?v=VXycJuCjVQU&t=6594s
+street/arsic-vidimo | Veroljub Arsić | ParlaMint-RS_2020-02-12-0.u71118_8880-8892 | https://www.youtube.com/watch?v=TwLZjSqfEdQ&t=5533s
+street/zivkovic-desava | Zoran Živković | ParlaMint-RS_2017-09-20-0.u19592_3776-3789 | https://www.youtube.com/watch?v=DOxuFzfgYnA&t=9480s
+street/zivkovic-razumeli | Zoran Živković | ParlaMint-RS_2015-10-01-0.u35590_0-30 | https://www.youtube.com/watch?v=vGplsR29zUE&t=675s
+
+Additional character and street excerpts from the same ParlaSpeech-RS 1.0 recordings, CC BY 4.0. Short phrases are continuous cuts from the credited segment.
+street/comic-izvinite | Gordana Čomić | ParlaMint-RS_2014-10-26-0.u12137_0-8 | https://www.youtube.com/watch?v=pHv2UujZIVU&t=16821s
+street/comic-sesti | Gordana Čomić | ParlaMint-RS_2013-07-15-0.u21099_92-104 | https://www.youtube.com/watch?v=9-nMujImZMQ&t=7339s
+street/comic-trajanje | Gordana Čomić | ParlaMint-RS_2015-07-16-0.u32427_2691-2706 | https://www.youtube.com/watch?v=kYfzB9eOZ4I&t=3798s
+street/comic-molba | Gordana Čomić | ParlaMint-RS_2014-07-31-0.u6135_59-75 | https://www.youtube.com/watch?v=qrppOs-T3WY&t=5594s
+street/joksimovic-provera | Jadranka Joksimović | ParlaMint-RS_2013-08-26-0.u21945_1245-1260 | https://www.youtube.com/watch?v=LnZZmEClX7M&t=4843s
+street/joksimovic-videli | Jadranka Joksimović | ParlaMint-RS_2015-04-07-0.u24765_2759-2776 | https://www.youtube.com/watch?v=uOph7YpTANg&t=2409s
+street/joksimovic-razlozi | Jadranka Joksimović | ParlaMint-RS_2013-09-02-0.u23243_4936-4960 | https://www.youtube.com/watch?v=nqn20dfbajM&t=2718s
+street/joksimovic-noc | Jadranka Joksimović | ParlaMint-RS_2013-09-02-0.u23243_9414-9440 | https://www.youtube.com/watch?v=nqn20dfbajM&t=3016s
+street/malusic-ljudi | Ljiljana Malušić | ParlaMint-RS_2021-07-21-0.u8511_5425-5438 | https://www.youtube.com/watch?v=VY7I3HaVPmA&t=1198s
+street/malusic-grad | Ljiljana Malušić | ParlaMint-RS_2021-04-28-0.u5951_3213-3227 | https://www.youtube.com/watch?v=Z9V-xyRYIf0&t=5829s
+street/malusic-cast | Ljiljana Malušić | ParlaMint-RS_2019-12-19-0.u67423_2253-2266 | https://www.youtube.com/watch?v=WEeRdw-T8kk&t=3251s
+street/malusic-juce | Ljiljana Malušić | ParlaMint-RS_2019-10-22-0.u62453_5586-5598 | https://www.youtube.com/watch?v=hdYovgfx5P8&t=2610s
+street/marinkovic-dobrodosli | Vladimir Marinković | ParlaMint-RS_2013-11-07-0.u26563_980-997 | https://www.youtube.com/watch?v=lddtTo15cbA&t=9296s
+street/marinkovic-vesti | Vladimir Marinković | ParlaMint-RS_2021-11-16-0.u10572_13516-13532 | https://www.youtube.com/watch?v=zw3-9HN0aj4&t=1774s
+street/marinkovic-izvinjenje | Vladimir Marinković | ParlaMint-RS_2019-10-22-0.u62458_91-104 | https://www.youtube.com/watch?v=hdYovgfx5P8&t=3740s
+street/marinkovic-ljudski | Vladimir Marinković | ParlaMint-RS_2019-07-26-0.u59902_1976-1989 | https://www.youtube.com/watch?v=jlvTCeh4MF0&t=3292s
+street/arsic-trenutak | Veroljub Arsić | ParlaMint-RS_2017-05-23-0.u16975_0-13 | https://www.youtube.com/watch?v=Uk36vR8_wCg&t=549s
+street/arsic-red | Veroljub Arsić | ParlaMint-RS_2018-12-03-0.u50563_0-13 | https://www.youtube.com/watch?v=jHD5Txo_atw&t=1600s
+street/arsic-desava | Veroljub Arsić | ParlaMint-RS_2017-05-22-0.u16666_1482-1494 | https://www.youtube.com/watch?v=uZouWlvz6_o&t=9065s
+street/arsic-greska | Veroljub Arsić | ParlaMint-RS_2013-09-02-0.u23301_1010-1022 | https://www.youtube.com/watch?v=uM-e_RzTj00&t=1858s
+street/zivkovic-novo | Zoran Živković | ParlaMint-RS_2018-03-27-0.u30751_306-316 | https://www.youtube.com/watch?v=ESpY2zCGQzM&t=4400s
+street/zivkovic-ideja | Zoran Živković | ParlaMint-RS_2016-12-04-0.u7892_688-700 | https://www.youtube.com/watch?v=HSpzibqaj34&t=75s
+street/zivkovic-jasno | Zoran Živković | ParlaMint-RS_2014-05-10-0.u827_1169-1188 | https://www.youtube.com/watch?v=bIqwMaD_erE&t=9514s
+street/zivkovic-slazem | Zoran Živković | ParlaMint-RS_2015-06-16-0.u29442_1860-1879 | https://www.youtube.com/watch?v=mWPQO72vnLU&t=2689s
+parliament/miki-cafe-kafa | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395_10348-10408 | https://www.youtube.com/watch?v=mYozSDOXkog&t=6009s
+parliament/miki-works-rad | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395_3486-3498 | https://www.youtube.com/watch?v=mYozSDOXkog&t=5442s
+parliament/miki-fight-sramota | Marko Atlagić | ParlaMint-RS_2018-07-17-0.u41842_2079-2092 | https://www.youtube.com/watch?v=COvPjmY4H4A&t=11131s
+parliament/miki-transit-strpljenje | Marko Atlagić | ParlaMint-RS_2016-06-06-0.u535_0-47 | https://www.youtube.com/watch?v=U9rs9tyTaUw&t=8051s
+parliament/caci-cafe-dinar | Aleksandar Martinović | ParlaMint-RS_2021-02-11-0.u3070_8250-8261 | https://www.youtube.com/watch?v=lwGJFGugnKE&t=758s
+parliament/caci-works-pare | Aleksandar Martinović | ParlaMint-RS_2015-07-21-0.u32636_1566-1579 | https://www.youtube.com/watch?v=_YHXCqGN-0A&t=144s
+parliament/caci-fight-sram | Aleksandar Martinović | ParlaMint-RS_2016-10-20-0.u4104_184-196 | https://www.youtube.com/watch?v=VXycJuCjVQU&t=6541s
+parliament/caci-transit | Aleksandar Martinović | ParlaMint-RS_2015-02-25-0.u23086_497-505 | https://www.youtube.com/watch?v=WazpKs89YFg&t=4058s
+parliament/caci-transit-novac | Aleksandar Martinović | ParlaMint-RS_2017-06-24-0.u17479_1953-1969 | https://www.youtube.com/watch?v=VW3TqM4yoUk&t=2684s
+parliament/student-cafe-razumevanje | Aleksandra Jerkov | ParlaMint-RS_2015-12-23-0.u44663_0-19 | https://www.youtube.com/watch?v=Ppa4LlJC4zA&t=9374s
+parliament/student-works-pitanja | Aleksandra Jerkov | ParlaMint-RS_2018-05-29-0.u37517_34-50 | https://www.youtube.com/watch?v=vryQjyOegjo&t=2180s
+parliament/student-fight-reakcija | Aleksandra Jerkov | ParlaMint-RS_2015-12-28-0.u46169_176-195 | https://www.youtube.com/watch?v=bESz2N1zWps&t=12845s
+parliament/student-transit-cene | Aleksandra Jerkov | ParlaMint-RS_2015-12-28-0.u45995_2326-2383 | https://www.youtube.com/watch?v=bESz2N1zWps&t=649s

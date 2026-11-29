@@ -24,13 +24,14 @@ Open http://127.0.0.1:5173/ in a WebGL 2 browser. Use `npm run build` to build t
 - Cars can scrape along mapped buildings and shove unoccupied drivable vehicles. Parked cars used as scenery in mapped lots and bays have fixed collision footprints.
 - **E** to take a seat or get out of a stopped car
 - **G** looks at a nearby player or opens the invite panel if there’s nobody nearby.
-- **H** or **Talk** plays a voiced Serbian remark from your character. Nearby players hear it and see a subtitle.
+- Your character reacts aloud while walking or riding through the city. Campaign posters, the university rectorate, cafés, roadworks, transit and confrontations can prompt different reactions. On foot, **H** or **Talk** also plays a remark. Nearby players hear both kinds with subtitles.
 - On foot, face a nearby pedestrian, café patron, or player and press **J** or tap **Punch**. Komšija hits hardest and takes longest to recover. Ćaci throws a wide hook, and Student throws a quicker, lighter straight. Street opponents briefly guard after two quick hits in succession. Four clean quick hits cause a brief knockdown. The fall follows the impact and settles against the ground or a nearby wall.
 - Hold **K** or **Guard** while facing the attacker to block. Release and punch the same attacker right after a block for a faster, stronger counter.
 - Press **L** or tap **Heavy** to break a frontal guard and recover ahead of the defender. An unguarded heavy counts as two hits toward knockdown. Heavy strikes have shorter reach and slow your movement through wind-up and recovery. When you see a heavy wind-up, step clear or interrupt it with a quick punch.
 - Watch for the raised fist. A swing commits the attacker to a direction and slows their footwork during the wind-up. Strafe while guarding or step clear and close in during recovery. The contact flash marks hits in gold, blocks in ice blue, counters in mint, heavy hits in orange, guard breaks in violet, and knockdowns in coral. Reduced motion keeps the flash and feedback text and disables the particle motion, pose hold, and camera nudge.
 - Land a hit and a uniformed officer responds when there’s a clear approach. If the officer reaches you, fighting pauses for four seconds. Nearby players see the police response to player fights.
 - At Stari Grad’s café terraces, patrons sit and chat over coffee. Some smoke, and their cigarette smoke drifts with the wind.
+- Nearby pedestrians and café patrons occasionally speak in Serbian. Each person keeps a voice, and player dialogue takes priority.
 - Pedestrians in Stari Grad follow paths around corners and wait at mapped zebra crossings.
 - **Shift** or **Space** to run on foot. On touch screens, the Brake button becomes Run when you get out.
 - **C** cycles between close follow, wide follow and overhead cameras. On foot, it also gives you a close front view of your character. Move to return to the follow camera.
@@ -51,11 +52,13 @@ A separate macOS test loaded the production game into system WKWebView. AppKit d
 
 WebKit sometimes delivers a non-cancelable scroll event over the canvas. A second native trace recorded the camera angle before and after each delivered event, including one non-cancelable 80-pixel event. It turned the camera by 0.288 radians and left the page in place. In fast-swiping trials, WebKit combined up to ten input samples into one event. The old per-event limit made the same 226 pixels turn 29.0° or 46.6° depending on the grouping. The revised camera turned 46.6° in both trials. Discrete line and page scrolling still has a step limit. [Per-event measurements](reports/macos-wheel-delivery.json)
 
-Dialogue plays from bundled MP3s. Each character has an original synthetic Serbian voice generated with [OmniVoice](https://github.com/k2-fsa/OmniVoice). Playing the game requires no voice service or API key.
+The three playable characters quote original recordings from the Serbian National Assembly. Komšija uses Marko Atlagić, Ćaci uses Aleksandar Martinović, and Student uses Aleksandra Jerkov. Subtitles credit each speaker. The game bundles the MP3s, and the in-game Data & assets credits link each excerpt to its source. [ParlaSpeech-RS 1.0](https://huggingface.co/datasets/classla/ParlaSpeech-RS)
+
+The fictional character reactions draw on the language of the [Pionirski Park camp interviews](https://vreme.com/en/vesti/zcaci-u-pionirskom-parku-isti-satori-iste-grejalice-ista-zudnja-za-ucenjem/), [N1’s account of the attack on its camera crew](https://n1info.rs/vesti/snimak-s-nadzorne-kamere-napada-na-ekipu-n1-pogledajte-koliko-su-policajci-bili-udaljeni-i-kako-su-reagovali/), and [student organisers’ descriptions of their plenums](https://amp.dw.com/en/how-serbias-student-protesters-organize-fight-for-justice/a-71608717).
 
 The combat pose hold draws on Naughty Dog designer Christian Wohlwend's description of hit stop in [PlayStation Blog's developer discussion](https://blog.playstation.com/2022/10/04/game-developers-explain-what-makes-god-of-war-2018s-combat-tick/). Belgrade Drive renders its original procedural shards with [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) and follows [W3C guidance for motion triggered by interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions).
 
-To regenerate dialogue on Apple Silicon, install `uv` and FFmpeg, then run the following from the project root. Add clip prefixes after the model directory to render only those lines. The script updates the subtitle timings with the audio.
+To regenerate legacy synthetic mission dialogue on Apple Silicon, install `uv` and FFmpeg, then run the following from the project root. Add clip prefixes after the model directory to render only those lines. The script updates the subtitle timings with the audio.
 
 ```sh
 uv run --no-project --python 3.12 --with huggingface-hub hf download mlx-community/OmniVoice-8bit \

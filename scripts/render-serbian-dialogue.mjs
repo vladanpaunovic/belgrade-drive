@@ -11,7 +11,6 @@ import { disputeClip, disputeLines } from '../src/dispute-lines.js';
 import { mikiDebriefs, mikiOpeners, mikiPoliticalReplies, mikiStoryClip, mikiStoryCoffee, studentChapter } from '../src/miki-story.js';
 import { neighborhoodClip, neighborhoodLines } from '../src/neighborhood-lines.js';
 import { characterClip, characterLines, characterSceneClip, playerLineFor, studentSceneVariants, voiceClipFor } from '../src/player-dialogue.js';
-import { getPlayerRemark, playerRemarks } from '../src/player-remarks.js';
 import { mikiLines, neighborLines, satireClip, streetClip, wrongCopy } from '../src/voice-lines.js';
 
 const [python, modelPath, ...prefixes] = process.argv.slice(2);
@@ -39,10 +38,6 @@ const sharedScenes = [
 ];
 
 const allJobs = [
-  ...Object.entries(playerRemarks).flatMap(([speaker, lines]) => lines.map((_, index) => {
-    const { clip: id, text } = getPlayerRemark(speaker, index);
-    return { id, speaker, text };
-  })),
   ...streetJobs('miki', mikiLines),
   ...streetJobs('komsija', neighborLines),
   ...streetJobs('komsinica', neighborLines),

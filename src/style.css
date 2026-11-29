@@ -250,7 +250,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   background: var(--panel);
   pointer-events: none;
 }
-.street-subtitle[hidden] { display: none; }
+.street-subtitle[hidden], #player-remark:not([hidden]) + #street-voice { display: none; }
 #street-subtitle:has(+ #courier-subtitle:not([hidden])) { bottom: calc(var(--subtitle-bottom) + 65px); }
 .street-subtitle b { color: var(--gold); font: 11px var(--mono); }
 .street-subtitle span { font-size: 14px; }

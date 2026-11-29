@@ -3,15 +3,15 @@ import { garage } from './vehicles.js';
 export const playerCharacters = {
   miki: {
     label: 'Komšija', asset: 'player', accent: '#bda377',
-    description: 'A blunt Dorćol local who trusts Vučić and has a strong opinion about everything on his street.',
+    description: 'A gruff Dorćol neighbour in his fifties. Swears at the road, worries when someone gets hurt and repeats what he hears on TV. Backs Vučić and Brnabić. Calls the protesters “blokaderi”.',
   },
   caci: {
     label: 'Ćaci', asset: 'caci', accent: '#a77870',
-    description: 'A paid SNS loyalist who counts every dinar and takes a slight against the party personally.',
+    description: 'A confrontational SNS loyalist. Counts every dinar, keeps score at elections and takes criticism of the party personally.',
   },
   student: {
     label: 'Student', asset: 'student', accent: '#86b7a3',
-    description: 'A thoughtful, centre-left student organiser who listens carefully and asks for the receipts.',
+    description: 'A young centre-left student organiser. Keeps a plenum notebook, notices working conditions and asks who made the rules.',
   },
 };
 
