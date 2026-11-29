@@ -1,6 +1,6 @@
 // Split at the same X, Z and diagonal edges as the terrain raster triangles.
 // Asphalt and markings then share a plane on either side of every change of grade.
-export function drapePolygon(layer, vertices, height, lift, shade, step) {
+export function drapePolygon(layer, vertices, height, lift, shade, step, surfaceUV) {
   let minX=Infinity, minZ=Infinity, minDiagonal=Infinity;
   let maxX=-Infinity, maxZ=-Infinity, maxDiagonal=-Infinity;
   for (const point of vertices) {
@@ -14,7 +14,7 @@ export function drapePolygon(layer, vertices, height, lift, shade, step) {
   const cutDiagonal=(Math.floor(minDiagonal/step)+1)*step;
   // Emit the original fan directly when no terrain edge can split it.
   if (cutX>=maxX-1e-7 && cutZ>=maxZ-1e-7 && cutDiagonal>=maxDiagonal-1e-7) {
-    for (let i=2;i<vertices.length;i++) layer.tri(vertices[0],vertices[i-1],vertices[i],shade);
+    for (let i=2;i<vertices.length;i++) layer.tri(vertices[0],vertices[i-1],vertices[i],shade,surfaceUV);
     return;
   }
   const first=[cutX,cutZ,cutDiagonal], last=[maxX,maxZ,maxDiagonal];
@@ -44,6 +44,6 @@ export function drapePolygon(layer, vertices, height, lift, shade, step) {
     }
   }
   for (const polygon of pieces) {
-    for (let i=2;i<polygon.length;i++) layer.tri(polygon[0],polygon[i-1],polygon[i],shade);
+    for (let i=2;i<polygon.length;i++) layer.tri(polygon[0],polygon[i-1],polygon[i],shade,surfaceUV);
   }
 }

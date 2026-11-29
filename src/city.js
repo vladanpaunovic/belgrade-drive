@@ -6,7 +6,8 @@ import { signedDistance } from './world-collision.js';
 export { signedDistance, polygonCollider, staticColliders } from './world-collision.js';
 import { addMonument } from './monument.js';
 import { isFortressBuilding, isThroughGate } from './fortress.js';
-import { lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
+import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
+import { drawRoadCorner, roadCorners } from './road-corners.js';
 import { aroundOpening } from './facade-openings.js';
 import { locateStorefronts } from './storefront-layout.js';
 import { spatialIndex } from './spatial-index.js';
@@ -21,7 +22,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
   const colors = [];
   const uv = [];
   const indices = indexedQuads ? [] : null;
-  function emit(a, b, c, color) {
+  function emit(a, b, c, color, surfaceUV) {
     if (indices) {
       const first = positions.length/3;
       indices.push(first,first+1,first+2);
@@ -31,7 +32,11 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
     } else positions.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
     const {r,g,b:blue} = color;
     colors.push(r,g,blue, r,g,blue, r,g,blue);
-    if (tile) {
+    if (surfaceUV) {
+      surfaceUV(a,uv);
+      surfaceUV(b,uv);
+      surfaceUV(c,uv);
+    } else if (tile) {
       const horizontal = horizontalTexture || elevation || (a[1] === b[1] && b[1] === c[1]);
       const spanX = Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]);
       const spanZ = Math.max(a[2], b[2], c[2]) - Math.min(a[2], b[2], c[2]);
@@ -41,7 +46,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
     }
   }
 
-  function tri(a, b, c, color) {
+  function tri(a, b, c, color, surfaceUV) {
     if (elevation) {
       const ab = Math.hypot(a[0] - b[0], a[2] - b[2]);
       const bc = Math.hypot(b[0] - c[0], b[2] - c[2]);
@@ -51,17 +56,17 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
         if (longest === bc) [a, b, c] = [b, c, a];
         else if (longest === ca) [a, b, c] = [c, a, b];
         const middle = a.map((value, i) => (value + b[i]) / 2);
-        tri(a, middle, c, color);
-        tri(middle, b, c, color);
+        tri(a, middle, c, color, surfaceUV);
+        tri(middle, b, c, color, surfaceUV);
         return;
       }
     }
-    emit(a, b, c, color);
+    emit(a, b, c, color, surfaceUV);
   }
 
   return {
     tri,
-    quad(a, b, c, d, color) {
+    quad(a, b, c, d, color, surfaceUV) {
       if (indices && !elevation && !tile) {
         const first = positions.length/3;
         indices.push(first,first+1,first+2,first,first+2,first+3);
@@ -69,8 +74,8 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
         for (let i=0;i<4;i++) colors.push(color.r,color.g,color.b);
         return;
       }
-      tri(a, b, c, color);
-      tri(a, c, d, color);
+      tri(a, b, c, color, surfaceUV);
+      tri(a, c, d, color, surfaceUV);
     },
     addTo(scene, material, { shadow = false } = {}) {
       if (!positions.length) return;
@@ -322,38 +327,6 @@ function addStreetSigns(scene, elevation) {
   }
 }
 
-function paveJunctions(streets, segments, asphalt) {
-  const junctions = new Map();
-  for (const { a, b, width, length } of segments) {
-    const dx = (b[0] - a[0]) / length;
-    const dz = (b[1] - a[1]) / length;
-    for (const [[x, z], side] of [[a, 1], [b, -1]]) {
-      const key = `${x},${z}`;
-      if (!junctions.has(key)) junctions.set(key, []);
-      const forward = Math.min(length * 0.49, 1.3);
-      const half = width / 2;
-      junctions.get(key).push([
-        [x + dx * forward * side - dz * half, z + dz * forward * side + dx * half],
-        [x + dx * forward * side + dz * half, z + dz * forward * side - dx * half],
-      ]);
-    }
-  }
-  for (const pairs of junctions.values()) {
-    if (pairs.length < 3) continue;
-    const points = pairs.flat().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    function boundary(ordered) {
-      const hull = [];
-      for (const point of ordered) {
-        while (hull.length >= 2 && side(hull.at(-2), hull.at(-1), point) <= 0) hull.pop();
-        hull.push(point);
-      }
-      return hull.slice(0, -1);
-    }
-    fill(streets, [...boundary(points), ...boundary(points.toReversed())], 0.172, asphalt);
-  }
-}
-
 function addPaving(paving, setts, streets, markings, paint, map) {
   const pavement = new THREE.Color('#bab9ae');
   const sidewalk = new THREE.Color('#c4beb0');
@@ -369,8 +342,6 @@ function addPaving(paving, setts, streets, markings, paint, map) {
   const gutter = new THREE.Color('#5c554e');
   const drain = new THREE.Color('#343432');
   const drainBars = new THREE.Color('#6e6961');
-  const repair = new THREE.Color('#bcb9b2');
-  const sealant = new THREE.Color('#3d3c37');
   const segments = [];
   const promenades = [];
   const posts = [];
@@ -379,9 +350,8 @@ function addPaving(paving, setts, streets, markings, paint, map) {
 
   for (const plaza of map.plazas) fill(paving, plaza, 0.09, pavement);
   for (const { points, width, surface, name, fortWalk } of map.roads) {
-    if (surface === 'asphalt') {
-      ribbons(paving, points, width + 3.6, 0.115, sidewalk);
-    } else if (fortWalk || name === 'Kalemegdan veliki') {
+    if (surface === 'asphalt') continue;
+    if (fortWalk || name === 'Kalemegdan veliki') {
       ribbons(paving, points, width + 1.05, 0.12, pavingBorder);
       ribbons(setts, points, width, 0.13, stonePath);
       for (let i = 1; i < points.length; i++) {
@@ -411,13 +381,12 @@ function addPaving(paving, setts, streets, markings, paint, map) {
 
   for (const { points, width, surface, marked, name } of map.roads) {
     if (surface !== 'asphalt') continue;
-    ribbons(streets, points, width, 0.17, asphalt);
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
       const length = distance(a, b);
       if (!length) continue;
-      segments.push({ a, b, width, length, name });
+      segments.push({ a, b, width, length, name, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
       if (width < 6) continue;
       const along = d => [THREE.MathUtils.lerp(a[0], b[0], d / length), THREE.MathUtils.lerp(a[1], b[1], d / length)];
       if (width >= 8 || marked) {
@@ -460,29 +429,32 @@ function addPaving(paving, setts, streets, markings, paint, map) {
           }
         }
       }
-      if (length > 23 && Math.floor(Math.abs(a[0] * 10 + b[1] * 20)) % 4 < 2) {
-        const dx = (b[0] - a[0]) / length;
-        const dz = (b[1] - a[1]) / length;
-        const middle = length * (0.34 + i % 3 * 0.09);
-        const side = i % 2 ? -1 : 1;
-        const at = (along, across, y) => [a[0] + dx * (middle + along) - dz * across * side, y, a[1] + dz * (middle + along) + dx * across * side];
-        const outer = width * 0.37;
-        const shape = [[-1.7, 0.65], [-1.4, outer], [1.3, outer - 0.17], [1.8, 0.78], [0.2, 0.7]];
-        const center = at(0, outer * 0.66, 0.178);
-        for (let j = 0; j < shape.length; j++) {
-          const u = at(...shape[j], 0.178);
-          const v = at(...shape[(j + 1) % shape.length], 0.178);
-          streets.tri(center, u, v, repair);
-          ribbons(markings, [[u[0], u[2]], [v[0], v[2]]], 0.026, 0.181, sealant);
-        }
-      }
       if (length > 34) {
         const angle = Math.atan2(b[0] - a[0], b[1] - a[1]);
         for (let d = 15; d < length - 12; d += 32) posts.push([...along(d), angle, width]);
       }
     }
   }
-  paveJunctions(streets, segments, asphalt);
+  const {corners,junctions} = roadCorners(segments,()=>true,()=>false);
+  for (const road of segments) {
+    const {a,b,dx,dz,width} = road;
+    const half = width/2;
+    const point = ([x,z],side,y)=>[x-dz*side,y,z+dx*side];
+    paving.quad(point(a,-half-1.8,.115),point(a,half+1.8,.115),
+      point(b,half+1.8,.115),point(b,-half-1.8,.115),sidewalk);
+    streets.quad(point(a,-half,.17),point(a,half,.17),point(b,half,.17),point(b,-half,.17),
+      asphalt,asphaltProfile(road,junctions));
+  }
+  for (const corner of corners) {
+    const uv = asphaltProfile(corner.a.road,junctions,{edge:false});
+    drawRoadCorner(corner,(x,z)=>[x,.17,z],(a,b,c)=>streets.tri(a,b,c,asphalt,uv));
+    if (!corner.outer) continue;
+    const rim = corner.rim.map(([x,z])=>{
+      const scale = 1+1.8/Math.hypot(x,z);
+      return [x*scale,z*scale];
+    });
+    drawRoadCorner({...corner,rim},(x,z)=>[x,.115,z],(a,b,c)=>paving.tri(a,b,c,sidewalk));
+  }
   for (const [x, z] of map.crossings) {
     let closest;
     let nearest = 3;
@@ -641,7 +613,7 @@ export function buildCity(scene, map, textures, terrain, wetness) {
   const settMaterial = pavementSurface(material(textures.setts, {
     roughness: 0.89, normalMap: textures.settsNormal, normalScale: new THREE.Vector2(0.7, 0.7),
   }), wetness);
-  const tarmac = roadSurface(textures, wetness);
+  const tarmac = roadSurface(textures, wetness, 5.3);
   const grass = lawnSurface(material(textures.grass, { roughness: 0.98 }));
   const paintedLines = roadPaint(material(null, { roughness: 0.98 }));
   const photos = Object.fromEntries(['heritage', 'modern', 'museum', 'museumVasina', 'mural', 'theatre', 'rectorate', 'photographed', ...photoSheets.map(sheet => sheet.key)].map(name =>

@@ -24,7 +24,27 @@ function surfaceDetails(material, key, fragment, configure) {
   return material;
 }
 
-export function roadSurface(textures, wetness) {
+export function asphaltProfile(road, junctions, {edge = !road.curbParking?.length} = {}) {
+  if (road.startY !== undefined) return (_,uv) => uv.push(0,0);
+  const {a,b,dx,dz,length,width,form = 0} = road;
+  const condition = form & 64 ? .23 : width >= 9 ? .49 : width <= 4.5 ? .78 : 1;
+  if (!edge) return (_,uv) => uv.push(0,condition);
+  const atStart = junctions.has(a), atEnd = junctions.has(b);
+  const scale = 2/width, fadeLength = Math.min(6,length*.55);
+  return ([x,,z],uv) => {
+    const px = x-a[0], pz = z-a[1];
+    const lateral = Math.min(1,Math.max(-1,(dx*pz-dz*px)*scale));
+    if (!atStart && !atEnd) {
+      uv.push(lateral,condition);
+      return;
+    }
+    const along = px*dx+pz*dz;
+    const fade = Math.max(0,Math.min(1,atStart ? along/fadeLength : 1,atEnd ? (length-along)/fadeLength : 1));
+    uv.push(lateral*fade,condition);
+  };
+}
+
+export function roadSurface(textures, wetness, repeat = 5) {
   const asphalt = new THREE.MeshStandardMaterial({
     map: textures.asphalt,
     normalMap: textures.asphaltNormal,
@@ -34,7 +54,7 @@ export function roadSurface(textures, wetness) {
     envMapIntensity: 1.05,
     roughness: 0.91,
   });
-  return surfaceDetails(asphalt, 'asphalt-weathering', `
+  return surfaceDetails(asphalt, `asphalt-weathering-${repeat}`, `
     float wear = pavementNoise(groundPosition * 0.28);
     float dampRegion = pavementNoise(groundPosition * 0.34 + vec2(9.2, 17.1));
     float aggregate = pavementNoise(groundPosition * 12.0);
@@ -43,10 +63,75 @@ export function roadSurface(textures, wetness) {
     float damp = cityWetness * mix(0.42, 1.0, patches);
     float puddles = smoothstep(0.34, 0.94, cityWetness) * pow(patches, 2.5);
     diffuseColor.rgb *= mix(0.69, 1.33, wear) * mix(0.81, 1.2, aggregate) * mix(1.0, 0.50, damp);
+
+    vec2 street = mat2(.94, .342, -.342, .94) * groundPosition;
+    float footprint = max(length(dFdx(street)), length(dFdy(street)));
+    float condition = roadProfile.y;
+    float localDetail = 1.0 - smoothstep(.16, .55, footprint);
+    if (condition > .01 && localDetail > 0.0) {
+      vec2 cell = floor(street / 7.5);
+      vec3 seed = roadHash(cell);
+      vec2 p = mod(street, 7.5) - mix(vec2(2.15), vec2(5.35), seed.yz);
+      float angle = seed.y * 3.14159;
+      float sn = sin(angle), cs = cos(angle);
+      vec2 q = mat2(cs,sn,-sn,cs) * p;
+      float repaired = step(.80 - .27 * condition * (.63 + .37 * wear), seed.x);
+      // Trench repairs have saw-cut edges. Older patches fray into the surrounding aggregate.
+      vec2 size = vec2(mix(.72, 1.9, seed.z), mix(.21, .77, seed.y));
+      float cut = max(abs(q.x) - size.x, abs(q.y + q.x*.07) - size.y);
+      cut += (grit - .5) * .12 + (aggregate - .5) * .05;
+      float aa = max(.025, footprint * .64);
+      float repairFill = 1.0 - smoothstep(-aa, aa, cut);
+      float joint = 1.0 - smoothstep(.012, .046 + aa, abs(cut));
+      float darkPatch = mix(.64, .87, seed.z);
+      diffuseColor.rgb *= 1.0 - repaired * localDetail * (repairFill * (1.0-darkPatch) + joint * .13);
+
+      // Keep branched cracks narrow, with coverage fading as they fall below a pixel.
+      vec2 crack = q - vec2(.2, -.72);
+      float split = abs(crack.y + .13 * crack.x + .08 * sin(crack.x*10.0) + .026*sin(crack.x*35.0));
+      float branch = abs(crack.y - .48 * crack.x + .08*sin(crack.x*14.0));
+      float seam = min(split, branch + step(crack.x, 0.0));
+      float line = (1.0 - smoothstep(.009, .022 + aa, seam)) * min(1.0, .038 / aa);
+      line *= 1.0 - smoothstep(.51, 1.46, abs(crack.x));
+      diffuseColor.rgb *= 1.0 - line * step(.58, seed.x) * condition * localDetail * .52;
+
+      // A broken lip and darker interior give shallow holes depth on the flat driving surface.
+      vec2 h = (q + vec2(.48,1.16)) / vec2(mix(.18,.32,seed.y),mix(.105,.215,seed.z));
+      float holeEdge = length(h) + (aggregate-.5)*.28 + (grit-.5)*.19;
+      float hole = (1.0 - smoothstep(.71,1.08,holeEdge))*localDetail;
+      float rim = smoothstep(.55,.85,holeEdge) * (1.0 - smoothstep(.91,1.27,holeEdge));
+      float damaged = step(.996 - .049*condition,seed.z);
+      diffuseColor.rgb *= 1.0 + damaged * (hole * mix(-.67,-.38,aggregate) + rim * .21 * localDetail);
+    }
+
+    float shoulder = smoothstep(.87, 1.0, abs(roadProfile.x) + (grit-.5)*.08);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(.77,.74,.69) * mix(.8,1.27,wear), shoulder);
+
   `, shader => {
     shader.uniforms.cityWetness = wetness;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 roadProfile;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+        // The asphalt mesh UV attribute carries lateral fade and surface condition.
+        roadProfile = uv;
+        vec2 asphaltUv = (modelMatrix * vec4(position, 1.0)).xz / ${repeat.toFixed(2)};
+        #ifdef USE_MAP
+          vMapUv = (mapTransform * vec3(asphaltUv,1.0)).xy;
+        #endif
+        #ifdef USE_NORMALMAP
+          vNormalMapUv = (normalMapTransform * vec3(asphaltUv,1.0)).xy;
+        #endif
+      `);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float cityWetness;')
+      .replace('#include <common>', `#include <common>
+        uniform float cityWetness;
+        varying vec2 roadProfile;
+        vec3 roadHash(vec2 p) {
+          vec3 v = fract(p.xyx * vec3(.1031,.1030,.0973));
+          v += dot(v,v.yxz + 33.33);
+          return fract((v.xxy + v.yxx) * v.zyx);
+        }
+      `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(mix(roughnessFactor, 0.27 + 0.27 * grit, damp), .10, puddles);
       `)
@@ -88,12 +173,14 @@ export function lawnSurface(material) {
 }
 
 export function roadPaint(material) {
-  material.alphaTest = 0.5;
+  material.alphaTest = 0.35;
   return surfaceDetails(material, 'worn-road-paint', `
     float grit = pavementNoise(groundPosition * 19.0);
     float wear = pavementNoise(groundPosition * 3.4);
-    diffuseColor.a *= smoothstep(0.15, 0.53, grit * 0.61 + wear * 0.27 + 0.12);
-    diffuseColor.rgb *= mix(0.69, 1.0, grit);
+    float grazing = max(length(dFdx(groundPosition)),length(dFdy(groundPosition)));
+    float chipped = smoothstep(.23, .53, grit * .61 + wear * .30 + .11);
+    diffuseColor.a *= mix(chipped, 1.0, smoothstep(.045,.16,grazing));
+    diffuseColor.rgb *= mix(.57, .96, wear * .67 + grit * .33);
   `);
 }
 

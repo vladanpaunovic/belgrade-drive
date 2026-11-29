@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {drawRoadCorner,roadCorners} from '../src/road-corners.js';
+import {asphaltProfile} from '../src/road-surface.js';
+
+const segment = (a,b,width=6,layer=0) => {
+  const length = Math.hypot(b[0]-a[0],b[1]-a[1]);
+  return {a,b,width,layer,length,dx:(b[0]-a[0])/length,dz:(b[1]-a[1])/length};
+};
+const atSeam = ([x,z]) => x===0 || z===0;
+const paved = () => true;
+const center = [20,20];
+const west = segment([2,20],center);
+const north = segment(center,[20,2]);
+
+test('an at-grade bend covers the exposed outside and rounds the inside while leaving the arms intact', () => {
+  const {corners} = roadCorners([west,north],paved,atSeam);
+  const outside = corners.find(corner=>corner.point===center && corner.outer);
+  const inside = corners.find(corner=>corner.point===center && !corner.outer);
+  assert(outside.rim.length > 3);
+  for (const [x,z] of outside.rim) assert(Math.abs(Math.hypot(x,z)-3) < 1e-9);
+  assert.deepEqual(inside.pivot,[-3,-3]);
+  assert(inside.rim.every(([x,z])=>x<=-3 && z<=-3));
+  for (const corner of [outside,inside]) drawRoadCorner(corner,(x,z)=>[x,z],([x,z],[bx,bz],[cx,cz])=>{
+    assert((bz-z)*(cx-x) - (cz-z)*(bx-x) > 0,'road triangles face up');
+  });
+  assert.deepEqual(west.b,[20,20]);
+  assert.deepEqual(north.a,[20,20]);
+});
+
+test('junctions keep a clear paint approach and seam/grade breaks do not add a join', () => {
+  const east = segment(center,[45,20]);
+  const {corners,junctions} = roadCorners([west,east,north],paved,atSeam);
+  assert.equal(corners.filter(c=>c.point===center).length,2);
+  const uv = asphaltProfile(east,junctions);
+  const coordinates = (profile,x) => {
+    const result = [];
+    profile([x,0,23],result);
+    return result;
+  };
+  assert.deepEqual(coordinates(uv,20),[0,1]);
+  assert.deepEqual(coordinates(uv,27),[1,1]);
+  assert.deepEqual(coordinates(asphaltProfile({...east,startY:8},junctions),27),[0,0]);
+  assert(!roadCorners([west,north],paved,([x,z])=>x===20&&z===20).corners.some(c=>c.point===center));
+  assert(roadCorners([west,{...north,layer:1}],paved,atSeam).corners
+    .filter(c=>c.point===center).every(c=>c.a===c.b));
+  assert(!roadCorners([west,north],road=>road===west,atSeam).corners.some(c=>c.point===center));
+});
+
+test('a nearly straight width transition tapers both exterior edges', () => {
+  const narrow = segment(center,[40,20],4);
+  const {corners} = roadCorners([west,narrow],paved,atSeam);
+  const transitions = corners.filter(c=>c.point===center);
+  assert.equal(transitions.length,2);
+  for (const corner of transitions) {
+    assert.equal(corner.rim.length,2);
+    assert.equal(Math.abs(corner.pivot[1]),2);
+    assert(corner.rim.some(([x,z])=>x>0 && Math.abs(z)===2));
+    drawRoadCorner(corner,(x,z)=>[x,z],([x,z],[bx,bz],[cx,cz])=>{
+      assert((bz-z)*(cx-x) - (cz-z)*(bx-x) > 0);
+    });
+  }
+});

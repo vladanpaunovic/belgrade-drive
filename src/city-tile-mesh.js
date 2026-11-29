@@ -7,7 +7,8 @@ import { addRealmSurfaces } from './public-realm-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
-import { roadSurface } from './road-surface.js';
+import { asphaltProfile, roadPaint, roadSurface } from './road-surface.js';
+import { drawRoadCorner, roadCorners } from './road-corners.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeNeighbor, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
 import { residentialWallFinish, residentialWallLayout } from './residential-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
@@ -114,6 +115,7 @@ export function cityMaterials(textures, wetness) {
     roofs: material(textures.tiles, { roughness: 0.92 }),
     cityFacade: facadeMaterial(textures.cityFacade),
     asphalt: roadSurface(textures, wetness),
+    roadPaint: roadPaint(material(null, { roughness: .98 })),
     paths: material(textures.paving, { roughness: 0.95, normalMap:textures.pavingNormal,
       normalScale:new THREE.Vector2(.32,.32) }),
     setts: material(textures.setts, { roughness: 0.96, normalMap:textures.settsNormal,
@@ -727,7 +729,13 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   const setts = batch(2,undefined,true);
   const verges = batch(3,undefined,true);
   const details = batch();
+  const paint = batch();
   const {walks:sidewalks,joins} = inferredSidewalks(tile,size);
+  const atBoundary = ([x,z]) => x%size === 0 || z%size === 0 ||
+    x>=core[0] && x<=core[1] && z>=core[2] && z<=core[3];
+  const isAsphalt = road => !(road.form & 48) && road.name !== 'Magistratski trg';
+  const {corners,junctions} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
+    isAsphalt,atBoundary);
   for (const road of tile.segments) {
     const { a, b, width, lanes, along, length, dx, dz, mode, layer, name, form, startY, endY } = road;
     const over = startY !== undefined;
@@ -737,6 +745,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       mode === 0 && !paving ? asphalt : paths;
     const shade = surface === asphalt ? roadColor : surface === verges ? dirtColor : pathColor;
     const half = width / 2;
+    const uv = surface === asphalt ? asphaltProfile(road,junctions) : undefined;
     const point = (t, side, lift = 0) => {
       const x = lerp(a[0], b[0], t) - dz * side;
       const z = lerp(a[1], b[1], t) + dx * side;
@@ -745,8 +754,9 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     };
     const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right) => {
       const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,endRight,lift),point(t1,endLeft,lift)];
-      if (over) mesh.quad(...corners,color);
-      else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step);
+      const surfaceUV = mesh === asphalt ? uv : undefined;
+      if (over) mesh.quad(...corners,color,surfaceUV);
+      else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step,surfaceUV);
     };
     const pieces = outsidePieces(a,b,core);
     if (!pieces.length) continue;
@@ -759,7 +769,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     const edgeWidth = shoulder ? .61 : surcinArterial && !over ? .48 : 0;
     const parking = road.curbParking ?? [];
     const join = joins.get(road);
-    if (join) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade,details);
+    if (join && surface !== asphalt) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade,details);
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
       let cuts = parking.length ? [] : null;
@@ -821,13 +831,13 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
             const t1 = (Math.min(mark+2.5,end)-along)/length;
             if (t1 <= t0) continue;
             if (!breaks) {
-              ribbon(details,t0,t1,side-.07,side+.07,.021,white);
+              ribbon(over ? details : paint,t0,t1,side-.07,side+.07,.021,white);
               continue;
             }
             const cuts = [t0,...breaks.filter(t=>t>t0 && t<t1),t1];
             for (let i=1;i<cuts.length;i++) {
               const a = markAt(cuts[i-1]), b = markAt(cuts[i]);
-              ribbon(details,cuts[i-1],cuts[i],a-.07,a+.07,.021,white,b-.07,b+.07);
+              ribbon(over ? details : paint,cuts[i-1],cuts[i],a-.07,a+.07,.021,white,b-.07,b+.07);
             }
           }
         }
@@ -836,9 +846,33 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       if (mode !== 0 || paving || width < 7.3) continue;
       for (let d = from * length + 1; d + 2.8 < to*length; d += 10) {
         const first = d / length, last = (d+2.8) / length;
-        ribbon(details,first,last,-.061,.061,.014,white);
+        ribbon(over ? details : paint,first,last,-.061,.061,.014,white);
       }
     }
+  }
+  for (const corner of corners) {
+    const {point:[x,z],a,b,rim} = corner;
+    const base = .168+Math.max(0,a.road.layer)*.006;
+    const uv = asphaltProfile(a.road,junctions,{edge:false});
+    const point = (x,z,lift)=>[x,height(x,z)+base+lift,z];
+    drawRoadCorner(corner,(x,z)=>point(x,z,0),
+      (...vertices)=>drapePolygon(asphalt,vertices,height,base,roadColor,step,uv));
+    if (!corner.outer || a === b) continue;
+    const walk = (arm,side)=>walkWidth(arm.road,sidewalks.get(arm.road),side*(arm.t ? -1 : 1),arm.t ? 1-1e-8 : 1e-8);
+    const width = Math.min(walk(a,1),walk(b,-1));
+    if (!width) continue;
+    const pathShade = nearbyTown(x,z) === 'obrenovac' && a.road.name === 'Miloša Obrenovića' ? brickPavers : pathColor;
+    const at = ([dx,dz],width,lift)=>{
+      const scale = 1+width/Math.hypot(dx,dz);
+      return point(x+dx*scale,z+dz*scale,lift);
+    };
+    const band = (mesh,width,lift,shade)=>{
+      for (let i=1;i<rim.length;i++) drapePolygon(mesh,
+        [at(rim[i-1],0,lift),at(rim[i],0,lift),at(rim[i],width,lift),at(rim[i-1],width,lift)],
+        height,base+lift,shade,step);
+    };
+    band(paths,width,-.05,pathShade);
+    band(details,.16,-.012,curb);
   }
   const oldTown = tile.key === '-3_-2' || tile.key === '-3_-3';
   addTramTracks(tile.tramTracks,paths,details,height,step,core);
@@ -847,6 +881,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   if (tile.realm.parkingBays) addRealmSurfaces(group,tile.realm.parkingBays,height,materials,step,{paths,setts,verges},oldTown);
   paths.addTo(group, materials.paths);
   asphalt.addTo(group, materials.asphalt);
+  paint.addTo(group, materials.roadPaint);
   setts.addTo(group, materials.setts);
   verges.addTo(group, materials.verges);
   details.addTo(group, materials.details);
