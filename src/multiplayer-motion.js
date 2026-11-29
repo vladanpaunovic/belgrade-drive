@@ -10,7 +10,7 @@ export function replayPendingInputs(pending, ack, simulate) {
 }
 
 const driveFields = ['speed', 'steer', 'slip', 'pitch', 'roll', 'gear', 'revs', 'shift', 'kickX', 'kickZ', 'spin',
-  'collisionPitch', 'collisionRoll', 'pedal', 'engineLoad', 'directionHold', 'brakeLights'];
+  'collisionPitch', 'collisionRoll', 'pedal', 'engineLoad', 'directionHold', 'brakeLights', 'cameraJolt'];
 export const packDrive = state => driveFields.map(field => +state[field].toFixed(4));
 
 export function makeDriveState(values) {
@@ -22,10 +22,10 @@ export function makeDriveState(values) {
   return state;
 }
 
-export function simulateDrive(body, state, command, collide, profile, grade = 0) {
+export function simulateDrive(body, state, command, collide, profile, grade = 0, bodyContact) {
   const [, throttle, steering, brake] = command ?? idleInput;
   const next = driveVehicle(state, body,
-    { throttle, steering, handbrake: Boolean(brake), inputReceived: Boolean(command), grade, profile }, collide, motionStep);
+    { throttle, steering, handbrake: Boolean(brake), inputReceived: Boolean(command), grade, profile }, collide, motionStep, bodyContact);
   Object.assign(body, { x: next.x, z: next.z, heading: angleDelta(next.heading, 0) });
   return next;
 }

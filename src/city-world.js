@@ -10,6 +10,7 @@ import { createCityLandmarks } from './city-landmarks.js';
 import { buildingMeshes, cityMaterials } from './city-tile-mesh.js';
 import { findDispatchRoute } from './dispatch-route.js';
 import { vehiclePlacement } from './terrain.js';
+import { vehicleBridge } from './elevation.js';
 import { addZemunFortress, zemunFortressPoint, zemunWallFootprints } from './zemun-fortress.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -80,6 +81,11 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
     if (!bridge) return height(x,z);
     const [,t] = segmentGap(bridge,x,z);
     return lerp(bridge.startY,bridge.endY,t);
+  }
+
+  function drivingDeck(x,z,heading,priorY) {
+    const roadIndex = tiles.get(keyAt(x,z))?.roadIndex;
+    return vehicleBridge(roadIndex?.at(x,z) ?? [],x,z,heading,priorY,height(x,z));
   }
 
   function driveableArea(x,z) {
@@ -274,7 +280,12 @@ export function createCityWorld({scene, manifest, center, terrain, elevations, t
       const result = roadAt(x,z,()=>true,13);
       return result && result.gap <= result.road.width/2 ? .168 : 0;
     },
-    terrain: { height:surface, place:vehiclePlacement(surface,(x,z) => bridgeAt(x,z) ?? null) },
+    terrain: {
+      height:surface,
+      vehicleHeight:(x,z,heading,priorY) => drivingDeck(x,z,heading,priorY)?.y ?? height(x,z),
+      place:vehiclePlacement(surface,(x,z,heading,y) =>
+        (y === undefined ? bridgeAt(x,z) : drivingDeck(x,z,heading,y)?.road) ?? null),
+    },
     drawMini(ctx) {
       for (const tile of tiles.values()) {
         tile.mini ??= mapLayer(tile,size,document.createElement('canvas'));

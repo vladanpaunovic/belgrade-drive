@@ -35,15 +35,15 @@ export function createTerrain(data) {
 }
 
 export function vehiclePlacement(height, surfaceAt = height) {
-  return (object, x, z, heading, halfAxle, pitch = 0, roll = 0, lift = 0) => {
-    const surface = surfaceAt(x, z);
+  return (object, x, z, heading, halfAxle, pitch = 0, roll = 0, lift = 0, surfaceY) => {
+    const surface = surfaceAt(x, z, heading, surfaceY);
     const dx = Math.sin(heading);
     const dz = Math.cos(heading);
     const front = height(x + dx * halfAxle, z + dz * halfAxle, surface);
     const rear = height(x - dx * halfAxle, z - dz * halfAxle, surface);
     const left = height(x + dz, z - dx, surface);
     const right = height(x - dz, z + dx, surface);
-    object.position.set(x, (front + rear) / 2 + VEHICLE_Y_OFFSET + lift, z);
+    object.position.set(x, (surfaceY ?? (front + rear) / 2) + VEHICLE_Y_OFFSET + lift, z);
     object.rotation.set(pitch - Math.atan2(front - rear, halfAxle * 2), heading, roll + Math.atan2(left - right, 2), 'YXZ');
   };
 }

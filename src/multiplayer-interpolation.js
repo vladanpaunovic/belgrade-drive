@@ -23,8 +23,13 @@ export function createSnapshotClock() {
 }
 
 export function appendMovement(entity, tick, row) {
-  const samples = entity.samples ??= [];
+  let samples = entity.samples ??= [];
   if (samples.length && tick <= samples.at(-1).tick) return;
+  const epoch = entity.epochField;
+  if (epoch !== undefined && entity.next && entity.next[epoch] !== row[epoch]) {
+    samples = entity.samples = [];
+    entity.renderTick = undefined;
+  }
   entity.next = row;
   samples.push({ tick, row });
   if (samples.length > 24) samples.shift();
@@ -57,8 +62,11 @@ export function sampleMovement(entity, targetTick, dt) {
   }
   const [, x, z, heading, speed] = before.row;
   const [, nextX, nextZ, nextHeading, nextSpeed] = after.row;
-  return [mix(x, nextX, fraction), mix(z, nextZ, fraction),
+  const y = before.row[entity.heightField], nextY = after.row[entity.heightField];
+  const result = [mix(x, nextX, fraction), mix(z, nextZ, fraction),
     heading + angleDelta(nextHeading, heading) * fraction, mix(speed, nextSpeed, fraction)];
+  if (entity.heightField !== undefined) result.push(y === undefined ? nextY : mix(y, nextY ?? y, fraction));
+  return result;
 }
 
 export function samplePredictedMotion(previous, current, elapsed, bias) {
@@ -67,5 +75,6 @@ export function samplePredictedMotion(previous, current, elapsed, bias) {
     x: mix(previous.x, current.x, fraction) + bias.x,
     z: mix(previous.z, current.z, fraction) + bias.z,
     heading: previous.heading + angleDelta(current.heading, previous.heading) * fraction + bias.heading,
+    ...(current.y === undefined ? {} : { y: mix(previous.y ?? current.y, current.y, fraction) }),
   };
 }

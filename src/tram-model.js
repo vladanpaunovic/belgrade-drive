@@ -5,9 +5,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // GSP Q.29.97.100 and CAF general arrangement Q.29.00.401 (see public/data/CREDITS.txt).
 const moduleLengths = [6.8505, 6.07, 3.825, 6.07, 6.8505];
 const gangway = .675;
-export const tramSize = { width: 2.3, length: 32.366 };
+import { transitDimensions } from './transit-dimensions.js';
+
+export const tramSize = transitDimensions(0);
 const halfLength = tramSize.length / 2;
-const roofHeight = 3.376;
+const roofHeight = tramSize.height;
 // Front of the vehicle is +Z. The destination display follows the rake of the upper glass.
 export const tramDisplay = { height: 2.945, z: halfLength - .716, pitch: -.42 };
 const contactHeight = 5.5; // Height above railhead in the city's contact-wire mesh.

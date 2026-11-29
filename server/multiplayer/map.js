@@ -4,8 +4,8 @@ import { parkedColliders } from '../../src/parked-cars.js';
 import { readCurbLanes, tileParking, travelEdges } from '../../src/curb-lanes.js';
 import { usceSolids } from '../../src/usce-blocks.js';
 import { readFileSync } from 'node:fs';
-import { circleCollider, vehicleCollider } from '../../src/collision-shapes.js';
-import { cityHeight, cityRaster, elevationGrid } from '../../src/elevation.js';
+import { circleCollider } from '../../src/collision-shapes.js';
+import { cityHeight, cityRaster, elevationGrid, vehicleBridge } from '../../src/elevation.js';
 import { polygonCollider, signedDistance, staticColliders } from '../../src/world-collision.js';
 import { massingGround, streamedBuildings } from '../../src/building-massing.js';
 
@@ -44,6 +44,7 @@ function addRoads(roads, bridges, points, width, name, heights, foot, layer, lan
     if (section) road.curbLanes = section;
     roads.add(road,ends,130);
     if (road.bridge && !foot) {
+      [road.startY, road.endY] = [heights[i - 1], heights[i]];
       road.grade = (heights[i] - heights[i - 1]) / length;
       bridges.add(road,ends,width/2+1);
     }
@@ -109,16 +110,14 @@ export function createCityCollision() {
   const roadsAt = (x,z) => tile(x,z)?.roads.at(x,z) ?? [];
   const heightAt = (x,z) => cityHeight(centerHeight,tile(x,z)?.height,center.bounds,x,z);
 
-  function gradeAt(x,z,heading) {
+  function vehicleHeight(x,z,heading,priorY) {
+    const groundY = heightAt(x,z);
+    return vehicleBridge(tile(x,z)?.bridges.at(x,z) ?? [],x,z,heading,priorY,groundY)?.y ?? groundY;
+  }
+
+  function gradeAt(x,z,heading,priorY) {
     const dx = sin(heading), dz = cos(heading);
-    let bridge, nearest = Infinity;
-    for (const road of tile(x,z)?.bridges.at(x,z) ?? []) {
-      const gap = roadDistance(road,x,z);
-      if (gap <= road.width/2+.22 && gap < nearest) {
-        bridge = road;
-        nearest = gap;
-      }
-    }
+    const bridge = vehicleBridge(tile(x,z)?.bridges.at(x,z) ?? [],x,z,heading,priorY,heightAt(x,z))?.road;
     if (bridge) return bridge.grade * (bridge.dx * dx + bridge.dz * dz);
     const span = 2.5;
     return (heightAt(x+dx*span,z+dz*span) - heightAt(x-dx*span,z-dz*span)) / (2*span);
@@ -187,7 +186,7 @@ export function createCityCollision() {
       return !collide(x,z,radius) && !occupied(x,z,radius);
     });
   }
-  return { collide, spawnNear, canPlace, roadsAt, gradeAt, manifest, center,
+  return { collide, spawnNear, canPlace, roadsAt, gradeAt, vehicleHeight, manifest, center,
     inhabited(x,z) {
       const buildings=new Set();
       // A few actual nearby buildings are required even on a named through road.
@@ -216,8 +215,4 @@ export function createCityCollision() {
   };
 }
 
-export function bodyCollider(body, width, length) {
-  const rotation = { get y() { return body.heading; } };
-  return vehicleCollider('vehicle', { position: body, rotation }, width, length);
-}
 export { meters };

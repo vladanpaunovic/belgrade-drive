@@ -41,3 +41,48 @@ export function vehicleCollider(kind, body, width, length) {
     },
   };
 }
+
+// Signed separation on the four horizontal axes of two oriented bodies.
+export function vehicleSeparation(a, b) {
+  if (Number.isFinite(a.y) && Number.isFinite(b.y) &&
+      (a.y >= b.y + b.height || b.y >= a.y + a.height)) return { gap: Infinity };
+  const as = Math.sin(a.heading), ac = Math.cos(a.heading);
+  const bs = Math.sin(b.heading), bc = Math.cos(b.heading);
+  const dx = a.x - b.x, dz = a.z - b.z;
+  let gap = -Infinity, nx, nz, reach;
+  for (const [x, z] of [[ac, -as], [as, ac], [bc, -bs], [bs, bc]]) {
+    const distance = dx * x + dz * z;
+    const extent = (Math.abs(x * ac - z * as) * a.width + Math.abs(x * as + z * ac) * a.length) / 2;
+    const other = (Math.abs(x * bc - z * bs) * b.width + Math.abs(x * bs + z * bc) * b.length) / 2;
+    const separation = Math.abs(distance) - extent - other;
+    if (separation <= gap) continue;
+    const sign = distance < 0 ? -1 : 1;
+    gap = separation;
+    nx = x * sign;
+    nz = z * sign;
+    reach = extent;
+  }
+  const tangent = -nz * (b.x - a.x) + nx * (b.z - a.z);
+  const limit = (Math.abs(-nz * ac - nx * as) * a.width + Math.abs(-nz * as + nx * ac) * a.length) / 2;
+  const offset = Math.max(-limit, Math.min(limit, tangent));
+  return { gap, nx, nz, px: a.x - nx * reach - nz * offset, pz: a.z - nz * reach + nx * offset };
+}
+
+export function vehicleBodyCollider(kind, body) {
+  return Object.assign(vehicleCollider(kind, {
+    position: body, rotation: { get y() { return body.heading; } },
+  }, body.width, body.length), { body });
+}
+
+export function vehicleContact(pose, candidates, place) {
+  let placed;
+  const radius = Math.hypot(pose.width, pose.length) / 2;
+  for (const collider of candidates) {
+    const body = collider.body;
+    const reach = radius + Math.hypot(body.width, body.length) / 2;
+    if (Math.abs(pose.x - body.x) >= reach || Math.abs(pose.z - body.z) >= reach) continue;
+    placed ??= { ...pose, y: place(pose) };
+    const contact = vehicleSeparation(placed, body);
+    if (contact.gap < 0) return { ...contact, collider };
+  }
+}

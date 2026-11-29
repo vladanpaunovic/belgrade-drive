@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "map:import": "node scripts/import-map.mjs",
-    "multiplayer": "node server/multiplayer/index.js",
+    "multiplayer": "node --env-file-if-exists=.env.local server/multiplayer/index.js",
     "test": "node --test",
     "load:city": "node scripts/soak-city.mjs"
   },

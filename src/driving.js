@@ -1,3 +1,5 @@
+import { vehicleSeparation } from './collision-shapes.js';
+
 const wheelbase = 2.15;
 const axle = wheelbase / 2;
 const collisionAxle = 0.94;
@@ -47,7 +49,7 @@ function approach(value, target, step) {
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-function vehicleContact(colliderAt, x, z, heading, { probes, halfWidth }) {
+function staticContact(colliderAt, x, z, heading, { probes, halfWidth }) {
   const sin = Math.sin(heading), cos = Math.cos(heading);
   for (const offset of probes) {
     const px = x + sin * offset, pz = z + cos * offset;
@@ -71,9 +73,9 @@ function surfaceNormal({ collider, px, pz }, vx, vz, heading) {
   return speed > .001 ? [-vx / speed, -vz / speed] : [-Math.sin(heading), -Math.cos(heading)];
 }
 
-function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRate, impacts, halfWidth) {
+function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRate, impacts, halfWidth, impulseScale = 1) {
   const { collider, px, pz } = contact;
-  const [nx, nz] = surfaceNormal(contact, vx, vz, heading);
+  const [nx, nz] = contact.nx === undefined ? surfaceNormal(contact, vx, vz, heading) : [contact.nx, contact.nz];
   const [otherX, otherZ] = collider.velocity?.() ?? [0, 0];
   const normalSpeed = vx * nx + vz * nz;
   const torque = (pz - z) * nx - (px - x) * nz;
@@ -84,7 +86,7 @@ function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRat
   const tangentX = vx - normalSpeed * nx, tangentZ = vz - normalSpeed * nz;
   const tangent = Math.hypot(tangentX, tangentZ);
   const retain = tangent > .001 ? Math.max(0, 1 - drag * approachSpeed / tangent) : 0;
-  const impulse = approachSpeed + (approachSpeed > .65 ? rebound * approachSpeed : 0);
+  const impulse = approachSpeed * (approachSpeed > .65 ? 1 + rebound : 1) * impulseScale;
   const outgoingX = tangentX * retain + (normalSpeed + impulse) * nx;
   const outgoingZ = tangentZ * retain + (normalSpeed + impulse) * nz;
   const sin = Math.sin(direction), cos = Math.cos(direction);
@@ -93,7 +95,8 @@ function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRat
   state.kickX = outgoingX - state.speed * sin;
   state.kickZ = outgoingZ - state.speed * cos;
 
-  const contactX = px - nx * halfWidth, contactZ = pz - nz * halfWidth;
+  const radius = contact.nx === undefined ? halfWidth : 0;
+  const contactX = px - nx * radius, contactZ = pz - nz * radius;
   state.spin = Math.max(-2.35, Math.min(2.35, state.spin + torque * impulse * .24));
   if (approachSpeed < .001 || state.contacts.has(collider)) return [nx, nz];
   state.contacts.add(collider);
@@ -106,6 +109,14 @@ function resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRat
   collider.push?.(-nx * impulse * .42, -nz * impulse * .42, contactX, contactZ);
   impacts.push({ collider, speed: approachSpeed, side });
   return [nx, nz];
+}
+
+export function impactFromTransit(car, collider, contact) {
+  const { heading, x, z, dynamics: state } = car;
+  const vx = Math.sin(heading) * state.speed + state.kickX;
+  const vz = Math.cos(heading) * state.speed + state.kickZ;
+  // The moving transit body supplied the closing velocity. Use a car-sized recoil.
+  resolveImpact(state, { ...contact, collider }, x, z, heading, heading, vx, vz, state.spin, [], 0, .42);
 }
 
 export function resetDriving(state) {
@@ -144,7 +155,7 @@ function updateGear(state, forward, roadLoad, grip, dt, profile) {
   state.revs = damp(state.revs, target, state.shift ? 19 : state.pedal > .15 ? 10 : 6, dt);
 }
 
-export function driveVehicle(state, pose, { throttle, steering, handbrake, inputReceived = true, grip = 1, grade = 0, brakeStrength = 1, profile = defaultDrive }, colliderAt, dt) {
+export function driveVehicle(state, pose, { throttle, steering, handbrake, inputReceived = true, grip = 1, grade = 0, brakeStrength = 1, profile = defaultDrive }, colliderAt, dt, bodyContact) {
   const { wheelbase, collisionAxle, halfWidth, gears, pullByGear, reverseSpeed } = profile;
   const speed = state.speed;
   const direction = Math.sign(throttle);
@@ -199,11 +210,15 @@ export function driveVehicle(state, pose, { throttle, steering, handbrake, input
   const priorSlip = state.slip;
   state.slip = damp(state.slip, aimVelocity, sliding ? 6 : 8 * grip, dt);
   let { x, z, heading } = pose;
+  const hitAt = (x, z, heading) => staticContact(colliderAt, x, z, heading, profile) ?? bodyContact?.(x, z, heading);
+  const gapAt = (collider, x, z, heading) => collider.body && bodyContact
+    ? vehicleSeparation({ ...pose, x, z, heading }, collider.body).gap
+    : clearance(collider, x, z, heading, profile);
   for (const collider of state.contacts) {
-    if (clearance(collider, x, z, heading, profile) > .3) state.contacts.delete(collider);
+    if (gapAt(collider, x, z, heading) > .3) state.contacts.delete(collider);
   }
   const impulses = Math.hypot(state.kickX, state.kickZ) + Math.abs(state.spin) * collisionAxle;
-  const steps = Math.max(1, Math.ceil((Math.abs(state.speed) + impulses) * dt / .18));
+  const steps = Math.max(1, Math.ceil((Math.abs(state.speed) + impulses + Math.abs(yawRate) * collisionAxle) * dt / .18));
   const stepTime = dt / steps;
   const impacts = [];
   state.travel = 0;
@@ -216,7 +231,7 @@ export function driveVehicle(state, pose, { throttle, steering, handbrake, input
     const vz = Math.cos(direction) * state.speed + state.kickZ;
     const dx = vx * stepTime, dz = vz * stepTime;
     const turn = nextHeading - heading;
-    let contact = vehicleContact(colliderAt, x + dx, z + dz, nextHeading, profile);
+    let contact = hitAt(x + dx, z + dz, nextHeading);
     if (!contact) {
       x += dx;
       z += dz;
@@ -228,7 +243,7 @@ export function driveVehicle(state, pose, { throttle, steering, handbrake, input
     let free = 0, blocked = 1;
     for (let sample = 0; sample < 6; sample++) {
       const fraction = (free + blocked) * .5;
-      const hit = vehicleContact(colliderAt, x + dx * fraction, z + dz * fraction, heading + turn * fraction, profile);
+      const hit = hitAt(x + dx * fraction, z + dz * fraction, heading + turn * fraction);
       if (hit) {
         blocked = fraction;
         contact = hit;
@@ -239,12 +254,12 @@ export function driveVehicle(state, pose, { throttle, steering, handbrake, input
     heading += turn * free;
     state.travel += state.speed * stepTime * free;
     const [nx, nz] = resolveImpact(state, contact, x, z, heading, direction, vx, vz, turnRate, impacts, halfWidth);
-    const depth = -clearance(contact.collider, x, z, heading, profile);
+    const depth = -gapAt(contact.collider, x, z, heading);
     if (depth > .003) {
       // Traffic can move into the previous pose between frames.
       const separation = Math.min(.48, depth + .006);
       const px = x + nx * separation, pz = z + nz * separation;
-      const overlap = vehicleContact(colliderAt, px, pz, heading, profile);
+      const overlap = hitAt(px, pz, heading);
       if (!overlap || overlap.collider === contact.collider) {
         x = px;
         z = pz;

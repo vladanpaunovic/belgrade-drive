@@ -2,13 +2,15 @@ import { flightMiddleware } from '../server/flights.js';
 import { cityEventsMiddleware } from '../server/city-events.js';
 import { politicsMiddleware } from '../server/politics.js';
 import { createBulletin } from '../server/multiplayer/bulletin.js';
+import { createTransitMiddleware } from '../server/transit.js';
 
 const handlers={
   flights:flightMiddleware,
   'city-events':cityEventsMiddleware,
   politics:politicsMiddleware,
+  transit:createTransitMiddleware(process.env),
 };
-const feeds=new Set([...Object.keys(handlers),'transit','weather-bulletin']);
+const feeds=new Set([...Object.keys(handlers),'weather-bulletin']);
 const bulletin=createBulletin();
 
 export default async function handler(request,response) {
@@ -25,7 +27,6 @@ export default async function handler(request,response) {
       if (!result.ok) return response.status(result.status).json({error:'City feed unavailable'});
       return response.status(200).json(await result.json());
     }
-    if (feed==='transit') return response.status(200).json({state:'unconfigured',observedAt:null,vehicles:[],nextRefreshAt:Date.now()+60_000});
     if (feed==='weather-bulletin') return response.status(200).json(await bulletin.refresh());
     return await handlers[feed](request,response,()=>response.status(404).json({error:'Unknown feed'}));
   } catch {

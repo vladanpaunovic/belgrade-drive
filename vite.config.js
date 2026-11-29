@@ -1,21 +1,19 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import { flightMiddleware } from './server/flights.js';
 import { cityEventsMiddleware } from './server/city-events.js';
 import { politicsMiddleware } from './server/politics.js';
-import { createTransitMiddleware } from './server/transit.js';
 
-export default defineConfig(({ mode }) => {
-  const transit = createTransitMiddleware(loadEnv(mode, process.cwd(), 'TRANSIT_'));
+export default defineConfig(() => {
 
   function useCityFeeds(server) {
     server.middlewares.use(flightMiddleware);
     server.middlewares.use(cityEventsMiddleware);
     server.middlewares.use(politicsMiddleware);
-    server.middlewares.use(transit);
   }
 
   const wsProxy = {
     '/city-ws': { target: 'ws://127.0.0.1:8787', ws: true },
+    '/api/transit': { target: 'http://127.0.0.1:8787' },
     '/api/weather-bulletin': { target: 'http://127.0.0.1:8787' },
   };
   return {

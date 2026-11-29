@@ -1,7 +1,7 @@
 import { fleetVariants, segmentsFor, parkedPositions, makeGraph, lanePoint } from '../../src/traffic-routes.js';
 import { makeDriveState, motionStep } from '../../src/multiplayer-motion.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
-import { bodyCollider } from './map.js';
+import { vehicleBodyCollider } from '../../src/collision-shapes.js';
 import { createOuterTraffic } from './outer-traffic.js';
 
 export function createTraffic(map) {
@@ -12,8 +12,9 @@ export function createTraffic(map) {
   function proxy(x,z,heading,index) {
     const [model]=fleetVariants[index%fleetVariants.length];
     const spec=vehicleSpecs(model);
-    const car={x,z,heading,model,id:-1-index,owner:0,driver:0,passenger:0,dynamics:makeDriveState()};
-    car.collider=bodyCollider(car,spec.width,spec.length);
+    const car={x,z,heading,width:spec.width,length:spec.length,height:spec.height,model,id:-1-index,owner:0,driver:0,passenger:0,dynamics:makeDriveState()};
+    car.y=map.vehicleHeight?.(x,z,heading) ?? 0;
+    car.collider=vehicleBodyCollider('vehicle',car);
     car.collider.velocity=()=>[Math.sin(car.heading)*car.dynamics.speed,Math.cos(car.heading)*car.dynamics.speed];
     return car;
   }
@@ -35,7 +36,7 @@ export function createTraffic(map) {
   return {
     cars,
     outer:map.inhabited && createOuterTraffic(map,proxy,cars.length),
-    update(collide,walkers) {
+    update(collide,walkers,move) {
       for(const car of moving) {
         const { x,z,heading }=car;
         const sin=Math.sin(heading),cos=Math.cos(heading);
@@ -46,7 +47,9 @@ export function createTraffic(map) {
         const speed=car.dynamics.speed;
         car.dynamics.speed=speed+Math.max(-8*motionStep,Math.min(3*motionStep,target-speed));
         let along=car.along+Math.max(0,car.dynamics.speed)*motionStep;
-        if (along>=car.road.length) {
+        let road=car.road;
+        let turned=false;
+        if (along>=road.length) {
           const moves=graph.get(car.road.b.join())?.filter(next=>next.b.join()!==car.road.a.join())??[];
           if(!moves.length) {
             const {x,z}=car.start;
@@ -54,22 +57,23 @@ export function createTraffic(map) {
               car.dynamics.speed=0;
               continue;
             }
-            Object.assign(car,car.start);
+            if (move(car,car.start,true)) Object.assign(car,car.start);
+            else car.dynamics.speed=0;
             continue;
           }
           const straight=moves.find(next=>next.dx*car.road.dx+next.dz*car.road.dz>.91);
-          car.road=straight??moves[car.turn++%moves.length];
+          road=straight??moves[car.turn%moves.length];
+          turned=!straight;
           along=.05;
         }
-        const [nx,nz]=lanePoint(car.road,along);
-        if(collide(nx,nz,.81,car)) {
+        const [nx,nz]=lanePoint(road,along);
+        if(collide(nx,nz,.81,car) || !move(car,{x:nx,z:nz,heading:Math.atan2(road.dx,road.dz)})) {
           car.dynamics.speed=0;
           continue;
         }
         car.along=along;
-        car.x=nx;
-        car.z=nz;
-        car.heading=Math.atan2(car.road.dx,car.road.dz);
+        car.road=road;
+        if (turned) car.turn++;
       }
     },
   };

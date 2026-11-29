@@ -244,7 +244,7 @@ export function createOuterTraffic(map, proxy, firstIndex) {
       }
       return changed;
     },
-    update(blocked) {
+    update(blocked, move = (car,pose) => { Object.assign(car,pose); return true; }) {
       for (const car of cars.values()) {
         const {path,along,leg,dynamics}=car;
         if (along>=path.length && !dynamics.speed) { car.still++; continue; }
@@ -263,12 +263,14 @@ export function createOuterTraffic(map, proxy, firstIndex) {
         if (next>along && !bodyBlocked(car,pose,blocked)) {
           const facing=poseAt(path,next+1.5,pose.index);
           const direction=next+1.5<path.length ? Math.atan2(facing.x-pose.x,facing.z-pose.z) : Math.atan2(pose.dx,pose.dz);
-          Object.assign(car,{x:pose.x,z:pose.z,heading:direction,along:next,leg:pose.index,still:0});
-          dynamics.speed=nextSpeed;
-        } else {
-          dynamics.speed=0;
-          car.still++;
+          if (move(car,{x:pose.x,z:pose.z,heading:direction})) {
+            Object.assign(car,{along:next,leg:pose.index,still:0});
+            dynamics.speed=nextSpeed;
+            continue;
+          }
         }
+        dynamics.speed=0;
+        car.still++;
       }
     },
   };

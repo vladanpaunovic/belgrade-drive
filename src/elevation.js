@@ -37,3 +37,23 @@ export function cityHeight(center, tile, [west, east, north, south], x, z) {
   const fraction = clamp(distance / 165, 1);
   return lerp(altitude, tile(x, z), fraction * fraction * (3 - 2 * fraction));
 }
+
+// Heading and the previously occupied deck disambiguate crossings with stacked roads.
+export function vehicleBridge(roads, x, z, heading, priorY, groundY) {
+  const dx = Math.sin(heading), dz = Math.cos(heading);
+  let match, best = Infinity;
+  for (const road of roads) {
+    if (road.startY === undefined || road.foot || (road.mode !== undefined && road.mode !== 0)) continue;
+    const offsetX = x - road.a[0], offsetZ = z - road.a[1];
+    const along = Math.max(0, Math.min(road.length, offsetX * road.dx + offsetZ * road.dz));
+    const gap = Math.hypot(offsetX - along * road.dx, offsetZ - along * road.dz);
+    if (gap > road.width / 2 + .22 || gap >= best) continue;
+    const y = road.startY + (road.endY - road.startY) * along / road.length;
+    const onDeck = Number.isFinite(priorY) && Math.abs(y - priorY) <= 1.2 && Math.abs(y - groundY) > 1.2;
+    if (!onDeck && (Math.abs(dx * road.dx + dz * road.dz) < .78 ||
+      (Number.isFinite(priorY) && Math.abs(y - priorY) > 1.2))) continue;
+    best = gap;
+    match = { road, y };
+  }
+  return match;
+}

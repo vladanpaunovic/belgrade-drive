@@ -51,7 +51,7 @@ function readPositions(feed, index, now) {
   return { state: 'live', observedAt, vehicles: [...vehicles.values()] };
 }
 
-export function createTransitMiddleware({ TRANSIT_VEHICLE_POSITIONS_URL: url, TRANSIT_API_TOKEN: token }) {
+export function createTransitFeed({ TRANSIT_VEHICLE_POSITIONS_URL: url, TRANSIT_API_TOKEN: token }) {
   let index;
   let latest = null;
   let state = url ? 'offline' : 'unconfigured';
@@ -85,22 +85,33 @@ export function createTransitMiddleware({ TRANSIT_VEHICLE_POSITIONS_URL: url, TR
     }
   }
 
+  function snapshot(now = Date.now()) {
+    const observedAt = latest?.observedAt ?? null;
+    const usable = recent(observedAt, now);
+    const vehicles = usable ? latest.vehicles.filter(fix => recent(fix.timestamp, now)) : [];
+    const displayState = usable && state !== 'live' ? 'last-fix' : !usable && state === 'live' ? 'stale' : state;
+    return { state: displayState, observedAt, vehicles, nextRefreshAt: nextRefreshAt || now + maxAge };
+  }
+
+  function poll() {
+    if (url && !pending && Date.now() >= nextRefreshAt) {
+      pending = refresh().finally(() => { pending = undefined; });
+    }
+    return pending;
+  }
+
+  return { poll, snapshot };
+}
+
+export function createTransitMiddleware(env, feed = createTransitFeed(env)) {
   return async (request, response, next) => {
     if (request.url?.split('?')[0] !== '/api/transit') return next();
     if (request.method !== 'GET') {
       response.writeHead(405, { Allow: 'GET' }).end();
       return;
     }
-    if (url && !pending && Date.now() >= nextRefreshAt) {
-      pending = refresh().finally(() => { pending = undefined; });
-    }
-    if (pending) await pending;
-    const now = Date.now();
-    const observedAt = latest?.observedAt ?? null;
-    const usable = recent(observedAt, now);
-    const vehicles = usable ? latest.vehicles.filter(fix => recent(fix.timestamp, now)) : [];
-    const displayState = usable && state !== 'live' ? 'last-fix' : !usable && state === 'live' ? 'stale' : state;
+    await feed.poll();
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    response.end(JSON.stringify({ state: displayState, observedAt, vehicles, nextRefreshAt: nextRefreshAt || now + maxAge }));
+    response.end(JSON.stringify(feed.snapshot()));
   };
 }

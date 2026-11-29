@@ -862,7 +862,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   const prepareDetail = object => cityRenderer.prepare(object, camera, scene);
   cityWorld.setDetailPreparation(prepareDetail);
-  multiplayer = createMultiplayer({ scene, assets:people, profile, firstVisit, terrain, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
+  multiplayer = createMultiplayer({ scene, assets:people, profile, firstVisit, terrain, transit, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
     prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, cancelHorn, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
@@ -1086,7 +1086,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
 
   function cameraBlocked(x, z, station) {
     const floor = follow.y + cameraRayFloor(station, view.distance, view.gaze, view.focusHeight, view.height);
-    return worldBlocked(x, z, .27, floor) || multiplayer.collidesWithCar(x, z, .24, true, floor) || transit.blocked(x, z, .32);
+    return worldBlocked(x, z, .27, floor) || multiplayer.collidesWithCar(x, z, .24, true, floor) || transit.blocked(x, z, .32, floor);
   }
 
   function updateCamera(player, dt, now) {
@@ -1288,7 +1288,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       Object.assign(state,net.drive);
       if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
       const axle=vehicleSpecs(net.model).wheelbase/2;
-      terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll);
+      terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll,0,net.y);
       selectDriverCar(net.vehicle);
       if (wasDriving && !paused) tripDistance += Math.abs(state.speed) * dt;
       handbrake = net.role === 'driver' && pressed('Space');
@@ -1340,7 +1340,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       serviced: wallet.owns('service') }, () => {});
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
-    transit.update(player.position);
     flights.update();
     updateCamera(player, dt, now);
     scenery.updateTrees(camera.position, time, weather.acoustics.windX, weather.acoustics.windZ);

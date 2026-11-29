@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { addVehicleContact } from './road-surface.js';
-import { buildTram, tramSize, tramDisplay } from './tram-model.js';
+import { buildTram, tramDisplay } from './tram-model.js';
+import { transitDimensions } from './transit-dimensions.js';
 
 export { buildTram };
 
@@ -29,8 +30,7 @@ export function transitSign(line, destination) {
 
 export function makeTransitVehicle(scene, source, type) {
   const tram = type === 0;
-  const width = tram ? tramSize.width : 2.58;
-  const length = tram ? tramSize.length : 12;
+  const { width, length } = transitDimensions(type);
   const model = source.clone();
   const body = new THREE.Group();
   // The railhead sits 0.178 m above terrain, including the shared 0.075 m vehicle lift.

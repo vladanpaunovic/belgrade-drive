@@ -1,8 +1,11 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import { bodyCollider, createCityCollision, meters, roadDistance } from './map.js';
+import { createCityCollision, meters, roadDistance } from './map.js';
 import { createActivities } from './activities.js';
 import { createTraffic } from './traffic.js';
+import { sweepVehicle } from './vehicle-sweep.js';
+import { impactFromTransit } from '../../src/driving.js';
+import { vehicleBodyCollider, vehicleContact, vehicleSeparation } from '../../src/collision-shapes.js';
 import { courierPickup, usceMeet, meetPaint } from '../../src/shared-places.js';
 import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/player-remarks.js';
 import { blockedRecovery, blocksMelee, counterWindow, guardBreakRecovery, hitStagger, meleeActiveTime, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeTargets, takeMeleeHit } from '../../src/melee.js';
@@ -28,7 +31,7 @@ function summary(values) {
     p95:q(ordered[Math.floor((ordered.length-1)*.95)],1000), max:q(ordered.at(-1),1000) };
 }
 
-export function createSharedCity({ capacity = 100, clock = Date.now, map = createCityCollision(), trafficEnabled = true } = {}) {
+export function createSharedCity({ capacity = 100, clock = Date.now, map = createCityCollision(), trafficEnabled = true, transit } = {}) {
   const players = new Map();
   const traffic=trafficEnabled?createTraffic(map):{cars:[],update(){}};
   const vehicles = new Map(traffic.cars.map(car=>[car.id,car]));
@@ -63,7 +66,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function point(player) { return vehicles.get(player.car) ?? player; }
-  const gradeAtCar = car => q(map.gradeAt?.(car.x,car.z,car.heading) ?? 0,1000);
+  const vehicleY = (pose, priorY = pose.y) => map.vehicleHeight?.(pose.x,pose.z,pose.heading,priorY) ?? 0;
+  const gradeAtCar = car => q(map.gradeAt?.(car.x,car.z,car.heading,car.y) ?? 0,1000);
 
   const streetBlocked = (x,z,r) => map.collide(x,z,r) || carCollision(x,z,r);
 
@@ -152,22 +156,87 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       blocked:blocked||undefined,counter:!blocked&&counter||undefined,heavy:heavy||undefined,guardBroken:guardBroken||undefined});
   }
 
+  function addBody(body) {
+    const key = keyFor(body.x,body.z);
+    if (!buckets.has(key)) buckets.set(key,new Set());
+    buckets.get(key).add(body);
+  }
+
   function rebuild() {
     buckets.clear();
-    for (const car of vehicles.values()) {
-      const key = keyFor(car.x,car.z);
-      if (!buckets.has(key)) buckets.set(key,[]);
-      buckets.get(key).push(car);
+    for (const car of vehicles.values()) addBody(car);
+    if (transit) for (const body of transit.bodies.values()) addBody(body);
+  }
+
+  function* nearbyBodies(x,z,except) {
+    const ix = Math.floor(x/50), iz = Math.floor(z/50);
+    for (let a=ix-1;a<=ix+1;a++) for (let b=iz-1;b<=iz+1;b++) {
+      for (const body of buckets.get(`${a},${b}`) ?? []) {
+        if (body !== except && body.active !== false) yield body.collider;
+      }
     }
   }
 
   function carCollision(x,z,radius,except) {
-    const ix = Math.floor(x/50), iz = Math.floor(z/50);
-    for (let a=ix-1;a<=ix+1;a++) for (let b=iz-1;b<=iz+1;b++) {
-      for (const car of buckets.get(`${a},${b}`) ?? []) {
-        if (car !== except && car.collider.distance(x,z)<radius) return car.collider;
-      }
+    let y;
+    for (const collider of nearbyBodies(x,z,except)) {
+      if (collider.distance(x,z)>=radius) continue;
+      if (!except) return collider;
+      y ??= vehicleY({x,z,heading:except.heading},except.y);
+      const other=collider.body;
+      if (y<other.y+other.height && other.y<y+except.height) return collider;
     }
+  }
+
+  function bodyContact(car, pose) {
+    return vehicleContact({ ...car, ...pose }, nearbyBodies(pose.x,pose.z,car), candidate => vehicleY(candidate));
+  }
+
+  function drive(car,input) {
+    simulateDrive(car,car.dynamics,input,map.collide,vehicleSpecs(car.model).drive,car.grade,
+      (x,z,heading)=>bodyContact(car,{x,z,heading}));
+    car.y=vehicleY(car);
+  }
+
+  function moveTraffic(car, to, teleport) {
+    if (teleport ? bodyContact(car, { ...to, y: vehicleY(to) }) :
+        sweepVehicle(car,to,pose=>bodyContact(car,pose)).contact) return false;
+    Object.assign(car,to);
+    car.y=vehicleY(car,teleport ? vehicleY(to) : car.y);
+    if (teleport) {
+      car.epoch=(car.epoch ?? 0)+1;
+      addBody(car);
+    }
+    return true;
+  }
+
+  function updateTransit(now, walkers) {
+    const observers = walkers.filter(player=>player.ws).map(point);
+    const feet = walkers.filter(player=>!player.car && player.ws).map(player=>({
+      x:player.x,z:player.z,heading:player.heading,y:vehicleY(player),width:.62,length:.62,height:1.8,
+    }));
+    const overlaps = (pose,body) => {
+      const candidate = { ...pose, y: pose.y ?? vehicleY(pose,body.y) };
+      return vehicleContact(candidate,nearbyBodies(pose.x,pose.z,body),()=>candidate.y) ||
+        feet.find(foot=>Math.hypot(foot.x-pose.x,foot.z-pose.z)<pose.length/2+1 &&
+          vehicleSeparation(candidate,foot).gap<0);
+    };
+    transit.update(now,observers,vehicleY,overlaps,(body,to)=>{
+      const result=sweepVehicle(body,to,pose=>overlaps({...body,...pose,y:vehicleY(pose,body.y)},body));
+      const collider=result.contact?.collider;
+      const car=collider?.body;
+      if (car && body.contact!==collider) {
+        if (car.owner) {
+          // Query from the car's side to put torque on the face the bus actually touched.
+          const contact=vehicleSeparation(car,{...body,...result.pose});
+          impactFromTransit(car,body.collider,contact);
+        } else collider.push?.();
+      }
+      body.contact=collider;
+      Object.assign(body,result.pose);
+      body.y=vehicleY(body);
+      return result;
+    },addBody);
   }
 
   function occupied(x,z,radius,except) {
@@ -181,9 +250,10 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   function createCar(player, location) {
     const model = player.model;
     const spec = vehicleSpecs(model);
-    const car = { ...location, id:id++, owner:player.id, model, driver:0, passenger:0, dynamics:makeDriveState() };
+    const car = { ...location, width:spec.width,length:spec.length,height:spec.height,id:id++, owner:player.id, model, driver:0, passenger:0, dynamics:makeDriveState() };
+    car.y=vehicleY(car);
     car.grade = gradeAtCar(car);
-    car.collider = bodyCollider(car,spec.width,spec.length);
+    car.collider = vehicleBodyCollider('vehicle',car);
     car.collider.velocity = () => {
       const { speed,kickX,kickZ } = car.dynamics;
       return [Math.sin(car.heading)*speed+kickX,Math.cos(car.heading)*speed+kickZ];
@@ -413,7 +483,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     const now=clock();
     return { x:q(body.x,1000),z:q(body.z,1000),h:q(body.heading,10000),car:player.car,owned:player.ownedCar,
       role:player.role,model:car?.model??player.model,garageModel:player.model,ack:player.seq,speed:q(player.speed,100),vx:q(player.vx,1000),vz:q(player.vz,1000),
-      drive: car ? packDrive(car.dynamics) : null,grade: car?.grade || undefined,...activities.extras(player),
+      drive: car ? packDrive(car.dynamics) : null,y:car ? q(car.y,1000) : undefined,grade: car?.grade || undefined,...activities.extras(player),
       down:downRemaining(player,now),stagger:player.staggerUntil>now || undefined,
       kick:player.kickX || player.kickZ ? [q(player.kickX,1000),q(player.kickZ,1000)] : undefined,
       police:player.police && (player.police.warned ? 'warning' : 'responding') };
@@ -501,7 +571,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     rebuild();
     const cityBlocked=(x,z,r,car)=>map.collide(x,z,r)??carCollision(x,z,r,car);
     const walkers=[...players.values()];
-    traffic.update(cityBlocked,walkers);
+    if (transit && (walkers.length || transit.bodies.size)) updateTransit(now,walkers);
+    traffic.update(cityBlocked,walkers,moveTraffic);
     if (traffic.outer) {
       const feet=walkers.filter(p=>!p.car);
       const outerBlocked=(x,z,r,car)=>cityBlocked(x,z,r,car) ||
@@ -513,7 +584,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         });
         if (traffic.outer.refresh(anchors,outerBlocked,vehicles)) rebuild();
       }
-      traffic.outer.update(outerBlocked);
+      traffic.outer.update(outerBlocked,moveTraffic);
     }
     for (const p of players.values()) {
       if (p.horn && now >= p.horn.until) stopHorn(p);
@@ -528,7 +599,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         car.grade = gradeAtCar(car);
         // An empty queue while connected does not mean the driver released the brake.
         const input = p.ws ? command : idleInput;
-        simulateDrive(car,car.dynamics,input,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive,car.grade);
+        drive(car,input);
       } else if (!p.car) {
         let recoil;
         if (npcHit && canPunch(p,now) && now>=(p.npcDamage?.downUntil??0) &&
@@ -572,7 +643,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     for (const car of vehicles.values()) {
       if (car.owner && !car.driver && (car.dynamics.speed || car.dynamics.brakeLights ||
         Math.hypot(car.dynamics.kickX,car.dynamics.kickZ)>.03)) {
-        simulateDrive(car,car.dynamics,idleInput,(x,z,r)=>map.collide(x,z,r)??carCollision(x,z,r,car),vehicleSpecs(car.model).drive);
+        drive(car,idleInput);
       }
     }
     activities.tick();
@@ -627,13 +698,16 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const { steer, brakeLights, pitch, roll } = car.dynamics;
         const row = [car.id,q(car.x,10),q(car.z,10),q(car.heading),q(car.dynamics.speed,10),car.model,
           car.driver,car.passenger,car.owner,players.get(car.owner)?.paint?meetPaint:null];
-        if (car.owner) row.push([q(steer,1000),brakeLights,q(pitch,1000),q(roll,1000)]);
+        row.push(car.owner ? [q(steer,1000),brakeLights,q(pitch,1000),q(roll,1000)] : null,q(car.y,1000),car.epoch);
         return row;
       };
       nearPolice.sort(([a,first],[b,second])=>(a===p.id?-1:meters(anchor,first))-(b===p.id?-1:meters(anchor,second)));
       const officers=nearPolice.length ? nearPolice.slice(0,6).map(([pid,officer])=>
         [pid,q(officer.x,10),q(officer.z,10),q(officer.heading),officer.speed,officer.warned]) : undefined;
-      send(p.ws,{ t:'state',tick:step,own:own(p),players:focusP.map(encodePlayer),cars:focusV.map(encodeCar),
+      const publicTransport=transit?.snapshot(anchor);
+      if (publicTransport) publicTransport.vehicles=publicTransport.vehicles.map(body=>
+        [body.id,q(body.x,1000),q(body.z,1000),q(body.heading,10000),q(body.speed,100),body.type,body.line,body.destination,q(body.y,1000),body.epoch]);
+      send(p.ws,{ t:'state',tick:step,own:own(p),players:focusP.map(encodePlayer),cars:focusV.map(encodeCar),transit:publicTransport,
         distant:overview?[distantP.map(encodePlayer),distantV.map(encodeCar)]:undefined,
         far:overview?[...far.values()]:undefined,names,police:officers });
       stats.snapshots++;

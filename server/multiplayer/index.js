@@ -7,7 +7,8 @@ import { createBulletin } from './bulletin.js';
 import { flightMiddleware } from '../flights.js';
 import { cityEventsMiddleware } from '../city-events.js';
 import { politicsMiddleware } from '../politics.js';
-import { createTransitMiddleware } from '../transit.js';
+import { createTransitFeed, createTransitMiddleware } from '../transit.js';
+import { createCityTransit } from './transit.js';
 
 export function startCityServer({ env=process.env, clock=Date.now, bulletin=createBulletin({clock}), map, capacity,
   trafficEnabled, listen=true, socketPath='/city-ws' }={}) {
@@ -15,8 +16,10 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
   const host = env.HOST || (env.NODE_ENV==='production' ? '0.0.0.0' : '127.0.0.1');
   const allowed = new Set((env.CITY_ORIGINS || 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173,http://localhost:4173').split(',')
     .map(value=>value.trim()).filter(Boolean));
-  const city = createSharedCity({ clock,map,capacity,trafficEnabled });
-  const feeds=[flightMiddleware,cityEventsMiddleware,politicsMiddleware,createTransitMiddleware(env)];
+  const feed = createTransitFeed(env);
+  const transit = createCityTransit(feed);
+  const city = createSharedCity({ clock,map,capacity,trafficEnabled,transit });
+  const feeds=[flightMiddleware,cityEventsMiddleware,politicsMiddleware,createTransitMiddleware(env,feed)];
   const http = createServer(async (req,res)=>{
     const path=req.url?.split('?')[0];
     res.setHeader('Content-Type','application/json');
@@ -75,6 +78,7 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
   let next=performance.now()+dt;
   const simulation=setInterval(()=>{
     const now=performance.now();
+    if (now>=next && wss.clients.size) void feed.poll();
     let steps=0;
     while(now>=next && steps++<4) {
       city.tick();
