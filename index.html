@@ -51,6 +51,10 @@
                 <option value="125">125%</option>
               </select>
             </div>
+            <div class="phone-preferences">
+              <button id="city-sound" class="city-sound" type="button" aria-pressed="true">City sound on</button>
+              <a href="%BASE_URL%data/CREDITS.txt" target="_blank" rel="noopener">Data &amp; credits</a>
+            </div>
           </div>
           <canvas class="phone-glass" id="phone-glass" width="300" height="520" aria-hidden="true"></canvas>
         </div>
@@ -163,6 +167,24 @@
             <select id="city-destination"></select>
           </div>
         </div>
+        <details class="city-services">
+          <summary>Nearby transport</summary>
+          <div class="city-services-panel">
+            <div id="transit-status" class="transit-status" aria-label="Public transport">
+              <strong>Public transport</strong><span>Connecting to vehicle feed…</span><small hidden></small>
+            </div>
+            <div id="rail-status" class="transit-status" aria-label="Rail service">
+              <strong>Scheduled trains</strong><span>Loading timetable…</span><small hidden></small>
+            </div>
+            <div class="map-header">
+              <span id="flight-status">Loading flights…</span>
+              <div class="flight-actions">
+                <button id="flight-mode" type="button" aria-pressed="false" title="Switch between the street and air traffic maps">Flight radar</button>
+                <button id="flight-look" type="button" aria-pressed="false" title="Look up at a nearby flight (F)">Look up</button>
+              </div>
+            </div>
+          </div>
+        </details>
       </dialog>
 
       <dialog id="city-events" class="city-map events-board" aria-labelledby="city-events-heading">
@@ -215,24 +237,6 @@
             <button id="gps-cancel" type="button" aria-label="Clear route" title="Clear route">×</button>
           </aside>
           <aside class="minimap" aria-label="Navigation">
-            <details class="city-services">
-              <summary>Transit &amp; flights</summary>
-              <div class="city-services-panel">
-                <div id="transit-status" class="transit-status" aria-label="Public transport">
-                  <strong>Public transport</strong><span>Connecting to vehicle feed…</span><small hidden></small>
-                </div>
-                <div id="rail-status" class="transit-status" aria-label="Rail service">
-                  <strong>Scheduled trains</strong><span>Loading timetable…</span><small hidden></small>
-                </div>
-                <div class="map-header">
-                  <span id="flight-status">Loading flights…</span>
-                  <div class="flight-actions">
-                    <button id="flight-mode" type="button" aria-pressed="false" title="Switch between the street and air traffic maps">Air</button>
-                    <button id="flight-look" type="button" aria-pressed="false" title="Look up at a nearby flight (F)">Look up</button>
-                  </div>
-                </div>
-              </div>
-            </details>
             <canvas id="map" width="384" height="288" aria-label="North-up map showing your position, route, public transport, scheduled trains and city events"></canvas>
             <div class="map-footer"><span class="location-dot"></span><span id="street">Vase Čarapića</span><button id="open-city-map" class="map-button" type="button" aria-label="City map" aria-haspopup="dialog"><span class="map-button-prefix">City </span>map</button></div>
           </aside>
@@ -279,26 +283,26 @@
 
         <footer class="footer">
           <div class="controls" aria-label="Keyboard controls">
-            <span><kbd>WASD</kbd> <span id="motion-label">Drive</span></span>
-            <span id="brake-help"><kbd>S</kbd> Brake <kbd>SPACE</kbd> Handbrake</span>
-            <span id="run-help" hidden><kbd>SHIFT</kbd> Run</span>
-            <span><kbd>E</kbd> <span id="interact-label">Exit car</span></span>
-            <button id="more-keys" type="button" aria-controls="extra-key-actions" aria-expanded="false">More keys</button>
-            <div id="extra-key-actions">
-              <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Look at player</span></button>
-              <button type="button" data-key="KeyH" data-talk aria-keyshortcuts="H"><kbd>H</kbd> Talk</button>
-              <button type="button" data-key="KeyJ" aria-keyshortcuts="J"><kbd>J</kbd> Punch</button>
-              <button type="button" data-key="KeyK" aria-keyshortcuts="K" aria-label="Hold K to guard"><kbd>K</kbd> Guard</button>
-              <button type="button" data-key="KeyL" aria-keyshortcuts="L" title="Breaks guard. Slow wind-up and recovery."><kbd>L</kbd> Heavy</button>
-              <button id="camera" type="button"><kbd>C</kbd> Camera</button>
-              <button type="button" data-key="KeyZ" data-camera-zoom aria-keyshortcuts="Z"><kbd>Z</kbd> Zoom in</button>
-              <button type="button" data-key="KeyX" data-camera-zoom aria-keyshortcuts="X"><kbd>X</kbd> Zoom out</button>
-              <button data-horn aria-keyshortcuts="H" type="button" hidden><kbd>H</kbd> Horn</button>
-            </div>
-          </div>
-          <div class="credits">
-            <button id="city-sound" class="attribution city-sound" type="button" aria-pressed="true">City sound on</button>
-            <a class="attribution" href="%BASE_URL%data/CREDITS.txt" target="_blank" rel="noopener">Data &amp; credits</a>
+            <button id="more-keys" type="button" popovertarget="extra-key-actions"><span class="keyboard-icon" aria-hidden="true">⌨</span> Controls</button>
+            <section id="extra-key-actions" popover aria-labelledby="controls-title">
+              <header><h2 id="controls-title">Controls</h2><button type="button" popovertarget="extra-key-actions" popovertargetaction="hide" aria-label="Close controls">×</button></header>
+              <div class="key-list">
+                <span><kbd>WASD</kbd> <span id="motion-label">Drive</span></span>
+                <span id="brake-help"><kbd>S</kbd> Brake</span>
+                <span id="handbrake-help"><kbd>Space</kbd> Handbrake</span>
+                <span id="run-help" hidden><kbd>Shift</kbd> Run</span>
+                <span><kbd>E</kbd> <span id="interact-label">Exit car</span></span>
+                <button id="street-action" type="button"><kbd>G</kbd> <span id="street-action-label">Look at player</span></button>
+                <button type="button" data-key="KeyH" data-talk aria-keyshortcuts="H"><kbd>H</kbd> Talk</button>
+                <button type="button" data-key="KeyJ" aria-keyshortcuts="J"><kbd>J</kbd> Punch</button>
+                <button type="button" data-key="KeyK" aria-keyshortcuts="K" aria-label="Hold K to guard"><kbd>K</kbd> Guard</button>
+                <button type="button" data-key="KeyL" aria-keyshortcuts="L" title="Breaks guard. Slow wind-up and recovery."><kbd>L</kbd> Heavy</button>
+                <button id="camera" type="button"><kbd>C</kbd> Camera</button>
+                <button type="button" data-key="KeyZ" data-camera-zoom aria-keyshortcuts="Z"><kbd>Z</kbd> Zoom in</button>
+                <button type="button" data-key="KeyX" data-camera-zoom aria-keyshortcuts="X"><kbd>X</kbd> Zoom out</button>
+                <button data-horn aria-keyshortcuts="H" type="button" hidden><kbd>H</kbd> Horn</button>
+              </div>
+            </section>
           </div>
         </footer>
 

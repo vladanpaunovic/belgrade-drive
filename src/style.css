@@ -74,50 +74,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   box-shadow: 0 5px 16px #10161442;
   pointer-events: auto;
 }
-.map-header, .map-footer {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 11px;
-  font: 10px var(--mono);
-  letter-spacing: 0.12em;
-}
-.map-header { flex-wrap: wrap; gap: 5px; padding-block: 6px; color: var(--secondary); }
-#flight-status { letter-spacing: 0; }
-.flight-actions { display: flex; gap: 4px; }
-.flight-actions button {
-  padding: 3px 6px;
-  border: 1px solid var(--stroke);
-  border-radius: 3px;
-  color: #a7dced;
-  background: #202e30;
-  font: 10px var(--mono);
-  cursor: pointer;
-}
-.flight-actions button:hover, .flight-actions button[aria-pressed="true"] { color: var(--text); border-color: #8bd3ea; }
+.map-footer { display: flex; align-items: center; min-height: 32px; padding: 0 11px; gap: 7px; border-top: 1px solid var(--stroke); font: 10px var(--mono); }
 #map { display: block; width: 100%; height: auto; }
-.map-footer { gap: 7px; border-top: 1px solid var(--stroke); letter-spacing: 0; }
-.city-services { border-bottom: 1px solid #52605780; }
-.city-services summary {
-  padding: 5px 10px;
-  color: var(--secondary);
-  font: 10px/1.4 var(--mono);
-  cursor: pointer;
-}
-.city-services summary:hover, .city-services[open] summary { color: var(--mint); }
-.city-services summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .location-dot, .travel-mode span { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--mint); }
 #street { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transit-status {
-  display: grid;
-  gap: 2px;
-  min-height: 39px;
-  padding: 6px 11px 2px;
-  color: #a7dced;
-  font: 10px var(--mono);
-}
-.transit-status strong { color: var(--text); font-weight: 400; }
-.transit-status small { margin-top: 3px; color: var(--secondary); font-size: inherit; }
+.city-services { margin-top: 14px; border-top: 1px solid var(--stroke); }
+.city-services summary { padding: 12px 2px; cursor: pointer; font: 600 14px system-ui, sans-serif; color: var(--text); }
+.city-services summary::marker { color: var(--mint); }
+.city-services-panel { display: grid; gap: 12px; padding: 2px 4px 6px; }
+.transit-status { display: grid; gap: 3px; }
+.transit-status[hidden] { display: none; }
+.transit-status strong, .map-header { font: 600 13px/1.4 system-ui, sans-serif; }
+.transit-status span, .transit-status small { color: var(--secondary); font: 12px/1.5 system-ui, sans-serif; }
+.map-header, .flight-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.map-header { border-top: 1px solid var(--stroke); padding-top: 10px; justify-content: space-between; }
 .objective-stack { width: clamp(254px, 25vw, 330px); }
 .mission {
   position: relative;
@@ -368,41 +338,34 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   white-space: nowrap;
 }
 
-.footer {
-  grid-area: 2 / 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-.controls { display: flex; flex-wrap: wrap; gap: 6px 15px; padding: 6px 8px; border-radius: 4px; background: var(--panel); pointer-events: auto; }
-.controls > span, .controls button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font: 11px var(--mono);
+.footer { grid-area: 2 / 2; justify-self: end; pointer-events: auto; }
+#more-keys, #extra-key-actions {
+  border: 1px solid var(--stroke);
   color: var(--text);
+  background: #1c2522f5;
+  font: 13px/1.35 system-ui, sans-serif;
 }
-.controls [hidden] { display: none; }
-#more-keys { display: none; }
-#extra-key-actions { display: contents; }
-.controls button { padding: 0; border: 0; background: transparent; cursor: pointer; }
-.controls button:hover:not(:disabled) { color: var(--gold); }
-[data-camera-zoom]:disabled, [data-key="KeyJ"]:disabled, [data-key="KeyK"]:disabled, [data-key="KeyL"]:disabled { opacity: .5; cursor: default; }
+#more-keys { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.keyboard-icon { color: var(--mint); font-size: 17px; }
+#extra-key-actions {
+  position: fixed; inset: auto max(var(--edge), env(safe-area-inset-right)) calc(max(var(--edge), env(safe-area-inset-bottom)) + 39px) auto;
+  margin: 0; padding: 14px; width: min(310px, calc(100vw - 24px)); max-height: calc(100dvh - 68px);
+  overflow: auto; border-radius: 10px; box-shadow: 0 8px 30px #070d0b66;
+}
+#extra-key-actions header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+#extra-key-actions h2 { margin: 0; font: 650 17px/1.2 system-ui, sans-serif; }
+#extra-key-actions button { border: 0; color: inherit; background: none; font: inherit; cursor: pointer; }
+#extra-key-actions header button { width: 30px; height: 30px; font-size: 20px; color: var(--secondary); }
+.key-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px 8px; }
+.key-list > * { display: flex; align-items: center; gap: 7px; min-height: 31px; padding: 2px 0; text-align: left; }
+kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: #3d4a41; border-radius: 3px; }
+.key-list kbd { min-width: 26px; text-align: center; }
+.key-list > [hidden], .key-list button:disabled { display: none; }
+#extra-key-actions button:hover, #more-keys:hover { color: var(--mint); }
 [data-key="KeyK"][aria-pressed="true"] { color: #acf0e3; }
-kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: #3d4a41; border-radius: 2px; }
-.credits { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; margin-left: auto; }
-.attribution {
-  padding: 4px 6px;
-  font-size: 10px;
-  color: var(--text);
-  background: var(--panel);
-  text-decoration: none;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-.attribution:hover { text-decoration: underline; }
-.city-sound { border: 0; color: var(--secondary); cursor: pointer; }
+.phone-preferences { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 15px 12px; }
+.phone-preferences > * { display: inline-flex; align-items: center; min-height: 44px; font: 12px system-ui, sans-serif; color: var(--secondary); }
+.city-sound { padding: 0; border: 0; background: none; cursor: pointer; }
 .city-sound[aria-pressed="true"] { color: var(--mint); }
 
 .waypoint {
@@ -566,12 +529,6 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
 
 @media (pointer: coarse) { .loading-tip { display: none; } }
 
-@media (max-width: 820px) {
-  .footer { flex-wrap: wrap; gap: 6px; }
-  #more-keys { display: inline-flex; color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
-  #more-keys[aria-expanded="false"] + #extra-key-actions { display: none; }
-}
-
 @media (max-width: 540px) {
   .lower-hud { --map-width: clamp(120px, 39vw, 151px); gap: 6px 10px; }
   .mission h2 { font-size: 17px; }
@@ -581,19 +538,17 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .dashboard { width: min(176px, max(136px, 41vw)); }
   .instrument-housing { padding: 2px 3px 5px; border-radius: 10px 10px 6px 6px; }
   .car-name { font-size: 8px; }
-  .map-header, .map-footer { min-height: 26px; padding-inline: 7px; }
+  .map-footer { min-height: 26px; padding-inline: 7px; }
   .map-footer { gap: 4px; }
   .map-button { text-transform: capitalize; }
   .map-button-prefix { display: none; }
-  .controls { gap: 6px 9px; }
   .notice { top: 222px; }
   .street-subtitle { --subtitle-bottom: max(180px, 23%); max-width: 84vw; }
 }
 
 @media (pointer: coarse) {
   :root { --phone-launch-height: 44px; }
-  .controls { display: none; }
-  .city-services summary { min-height: 29px; display: list-item; align-content: center; }
+  .footer { display: none; }
   .flight-actions button { min-height: 32px; }
   .park-walk { min-height: 40px; }
   .lower-hud { bottom: max(8px, env(safe-area-inset-bottom)); }
@@ -641,36 +596,18 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .street-subtitle { --subtitle-bottom: max(263px, 31%); max-width: 85vw; }
 }
 
-@media (max-height: 600px) {
-  .city-services-panel {
-    position: absolute;
-    z-index: 1;
-    left: calc(100% + 8px);
-    bottom: 0;
-    width: min(179px, calc(100vw - 2 * var(--edge) - var(--map-width) - 8px));
-    border: 1px solid var(--stroke);
-    border-radius: 5px;
-    background: var(--panel);
-  }
-}
-
 @media (max-height: 600px) and (max-width: 540px) {
   .city-actions { gap: 4px; margin-top: 5px; }
-  .city-services-panel { bottom: 78px; }
 }
 
 /* Keep the middle of the chase view clear of the map and dashboard. */
 @media (pointer: coarse) and (max-width: 540px) and (orientation: portrait) {
-  .in-combat .minimap > :is(.city-services, #map) { display: none; }
+  .in-combat .minimap > #map { display: none; }
   .lower-hud .minimap {
     position: fixed;
     top: calc(max(var(--edge), env(safe-area-inset-top)) + var(--phone-launch-height) + 6px);
     left: max(var(--edge), env(safe-area-inset-left));
     width: var(--map-width);
-  }
-  .lower-hud .city-services-panel {
-    position: static;
-    width: auto;
   }
   .dashboard { width: min(172px, 47vw); }
   .drive-readout { margin-bottom: 0; padding: 0 0 0 6px; gap: 3px; }
@@ -701,11 +638,6 @@ kbd { padding: 2px 5px; font: 10px var(--mono); color: var(--mint); background: 
   .touch-controls { grid-area: 2 / 2; }
   .footer { grid-area: 3 / 2; }
   .dashboard { width: clamp(136px, 23vw, 177px); }
-  .city-services-panel {
-    left: 322px;
-    bottom: 133px;
-    width: min(179px, calc(100vw - 2 * var(--edge) - 322px));
-  }
 }
 
 

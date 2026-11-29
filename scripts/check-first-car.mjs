@@ -51,13 +51,13 @@ async function checkSeat(guide, touch) {
     else {
       const toggle = page.locator('#more-keys');
       const punch = page.locator('.controls [data-key="KeyJ"]');
-      assert(await punch.isVisible() && await toggle.isHidden());
+      assert(await toggle.isVisible() && await punch.isHidden());
       await page.setViewportSize({ width: 640, height: 690 });
       assert(await toggle.isVisible() && await punch.isHidden());
       await toggle.focus();
       await page.keyboard.press('Enter');
       assert(await punch.isVisible());
-      await page.keyboard.press('Enter');
+      await page.keyboard.press('Escape');
       assert(await punch.isHidden());
       await page.keyboard.press('e');
     }
@@ -65,6 +65,11 @@ async function checkSeat(guide, touch) {
       document.getElementById('destination').textContent));
     assert.ok(marked && nearest && marked !== nearest);
     assert.equal(boarded, guide ? marked : nearest);
+    if (!touch) {
+      await page.locator('#more-keys').click();
+      assert(await page.locator('#handbrake-help').isVisible());
+      assert(await page.locator('.key-list [data-key="KeyJ"]').isHidden());
+    }
     console.log(JSON.stringify({ guide, touch, nearest, marked, boarded }));
   } finally {
     clearInterval(ticks);

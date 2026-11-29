@@ -121,14 +121,13 @@ export function createFlights(scene, originMeters, button, status, map) {
   function setAirMap(value) {
     showMap = value;
     button.setAttribute('aria-pressed', String(showMap));
-    button.textContent = showMap ? 'Street' : 'Air';
+    button.textContent = showMap ? 'Street map' : 'Flight radar';
     map.setAttribute('aria-label', showMap ? 'Live civil aircraft near Belgrade' : 'Street map and courier route');
     if (showMap) draw();
   }
-  button.addEventListener('click', () => setAirMap(!showMap));
-  const services = button.closest('details');
-  services.addEventListener('toggle', () => {
-    if (!services.open && showMap) setAirMap(false);
+  button.addEventListener('click', () => {
+    setAirMap(!showMap);
+    button.closest('dialog').close();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void fetchFlights();

@@ -256,7 +256,7 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
     if (busy) return;
     busy = true;
     const controls = [select, navigate, searchField, ui['address-submit'], ui['close-city-map'],
-      ui['map-central'], ui['map-whole'], ...landmarkButtons.values(), ...results.querySelectorAll('button')];
+      ui['map-central'], ui['map-whole'], ui['flight-mode'], ui['flight-look'], ...landmarkButtons.values(), ...results.querySelectorAll('button')];
     for (const control of controls) control.disabled = true;
     status.textContent = label(destination);
     try {

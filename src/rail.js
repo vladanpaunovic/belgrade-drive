@@ -185,10 +185,12 @@ export function createRail(scene, status, loadData) {
     if (now < nextLabel) return;
     nextLabel = now + 2000;
     const current = clock.date >= data.start && clock.date <= data.end;
-    description.textContent = current ? `${markers.length} nearby · Timetable positions` : 'Timetable out of date';
+    description.textContent = current ? `${markers.length} nearby` : 'Timetable out of date';
+    description.hidden = current && !markers.length;
     const departures = current ? nextDepartures(services, data.stations, clock, player) : '';
     board.textContent = departures;
     board.hidden = !departures;
+    status.hidden = current && !markers.length && !departures;
   }
 
   return { markers, update, ready,

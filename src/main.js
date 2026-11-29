@@ -359,12 +359,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   let firstDrive = firstVisit;
   const arrivalActions = document.getElementById('arrival-actions');
   const otherTouchActions = document.getElementById('other-touch-actions');
-  const moreKeys = document.getElementById('more-keys');
-  moreKeys.addEventListener('click', () => {
-    const expanded = moreKeys.ariaExpanded !== 'true';
-    moreKeys.ariaExpanded = String(expanded);
-    moreKeys.textContent = expanded ? 'Fewer keys' : 'More keys';
-  });
   arrivalActions.addEventListener('click', () => {
     arrivalActions.ariaExpanded = String(arrivalActions.ariaExpanded !== 'true');
     otherTouchActions.hidden = arrivalActions.ariaExpanded === 'false';
@@ -766,9 +760,6 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     sound.footstep(0);
     ui['travel-mode'].lastChild.textContent = driving ? ' DRIVING' : ' ON FOOT';
     ui['travel-mode'].hidden = driving;
-    ui['motion-label'].textContent = driving ? 'Drive' : 'Walk';
-    ui['brake-help'].hidden = !driving;
-    ui['run-help'].hidden = driving;
     ui['brake-touch'].textContent = driving ? 'Brake' : 'Run';
     ui['brake-touch'].setAttribute('aria-label', driving ? 'Handbrake' : 'Run');
     ui['reverse-touch'].setAttribute('aria-label', driving ? 'Brake or reverse' : 'Move back');
@@ -866,7 +857,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if ((code === 'KeyZ' || code === 'KeyX') && canZoom()) look.zoomBy(code === 'KeyZ' ? .12 : -.12);
   }
 
-  ui['flight-look'].addEventListener('click', () => handleAction('KeyF'));
+  ui['flight-look'].addEventListener('click', () => {
+    cityMap.close();
+    handleAction('KeyF');
+  });
   const worldPaused = () => document.hidden || !multiplayer?.ready || playerSetup.open ||
     multiplayer.open || cityMap.open || events.open || phone.open;
   const cancelHorn = setupHornInput(hornControls, () => {
@@ -1271,7 +1265,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     let lift = 0;
     const pitchLimit = -1.55;
     if (!paused && fightEffect?.kind === 'down' && now - (fightEffect.hitAt ?? fightEffect.at) < knockdownTime) {
-      const hudTop = Math.min(lowerHud.getBoundingClientRect().top, touchHud.getBoundingClientRect().top || renderHeight);
+      const hudTop = Math.min(lowerHud.getBoundingClientRect().top || renderHeight, touchHud.getBoundingClientRect().top || renderHeight);
       const bottom = clamp(hudTop / renderHeight - .082, .55, .80);
       const screenAngle = Math.atan((1 - 2 * bottom) * Math.tan(THREE.MathUtils.degToRad(chase.fov / 2)));
       const dx = target.x - chase.position.x, dz = target.z - chase.position.z;
@@ -1352,6 +1346,15 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (!net) return;
     playerDeck = net.deck;
     const inside=net.role!=='foot';
+    const controlsTitle = ui['controls-title'];
+    if (controlsTitle.dataset.role !== net.role) {
+      controlsTitle.dataset.role = net.role;
+      controlsTitle.textContent = {foot:'On-foot controls',driver:'Driving controls',passenger:'Passenger controls'}[net.role];
+      ui['motion-label'].textContent = inside ? 'Drive' : 'Walk';
+      ui['motion-label'].parentElement.hidden = net.role === 'passenger';
+      ui['brake-help'].hidden = ui['handbrake-help'].hidden = net.role !== 'driver';
+      ui['run-help'].hidden = inside;
+    }
     pedestrian.visible = !inside || Boolean(net.vehicle);
     for (const control of hornControls) {
       const hidden = net.role !== 'driver';

@@ -6,7 +6,7 @@ export const ui = Object.fromEntries([
   'motion-label', 'interact-label', 'camera', 'city-mode', 'weather', 'phone-clock', 'transit-status', 'rail-status', 'flight-mode', 'flight-status', 'flight-look',
   'phone', 'open-phone', 'close-phone', 'phone-map', 'phone-glass', 'open-player-setup', 'orbit-sensitivity',
   'fullscreen', 'fullscreen-label', 'fullscreen-feedback', 'fullscreen-tab',
-  'notice', 'sky-caption', 'brake-help', 'run-help', 'brake-touch', 'reverse-touch',
+  'notice', 'sky-caption', 'brake-help', 'handbrake-help', 'controls-title', 'run-help', 'brake-touch', 'reverse-touch',
   'street-action', 'street-action-label', 'street-action-touch',
   'district-name', 'city-map', 'open-city-map', 'close-city-map', 'city-overview',
   'address-form', 'address-query', 'address-submit', 'address-results', 'address-status',
