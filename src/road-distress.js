@@ -13,7 +13,7 @@ const hash = (x,z,salt) => {
 
 export function roadDistressSites(road, {from = 0, to = 1, clear, junctions} = {}) {
   const { a,b,dx,dz,width,length,along = 0,lanes,form = 0 } = road;
-  if (width < 4.5 || road.startY !== undefined || road.layer || road.branko || form & 64) return [];
+  if (width < 4.5 || road.startY !== undefined || road.layer || road.branko || (form & 64) || (form >> 7 & 3)) return [];
   const first = Math.max(from*length+shoulder, junctions?.has(a) ? 8 : 0);
   const last = Math.min(to*length-shoulder, junctions?.has(b) ? length-8 : length);
   if (last <= first) return [];

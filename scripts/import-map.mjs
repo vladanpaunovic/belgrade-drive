@@ -66,6 +66,8 @@ for (const way of elements.filter(({ type, tags, id }) => type === 'way' && (tag
     if (tags.oneway === '-1') points.reverse();
     roads.push({
       points, width, surface, name: name(tags), fortWalk: fortWalk || undefined,
+      concrete: surface === 'asphalt' ? ({concrete:1,'concrete:plates':2,'concrete:lanes':3})[tags.surface] : undefined,
+      lanes: Number.isInteger(lanes) && lanes >= 1 && lanes <= 10 ? lanes : undefined,
       oneWay: tags.oneway === 'yes' || tags.oneway === '-1' || undefined,
       marked: (lanes >= 2 && tags.lane_markings !== 'no') || undefined,
       noParking: tags['parking:both'] === 'no' || undefined,

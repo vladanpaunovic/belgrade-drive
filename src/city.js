@@ -24,6 +24,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
   const colors = [];
   const uv = [];
   const detail = surfaceDetail ? [] : undefined;
+  const paving = surfaceDetail ? [] : undefined;
   const indices = indexedQuads ? [] : null;
   function emit(a, b, c, color, surfaceUV) {
     if (indices) {
@@ -36,9 +37,9 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
     const {r,g,b:blue} = color;
     colors.push(r,g,blue, r,g,blue, r,g,blue);
     if (surfaceUV) {
-      surfaceUV(a,uv,detail);
-      surfaceUV(b,uv,detail);
-      surfaceUV(c,uv,detail);
+      surfaceUV(a,uv,detail,paving);
+      surfaceUV(b,uv,detail,paving);
+      surfaceUV(c,uv,detail,paving);
     } else if (tile) {
       const horizontal = horizontalTexture || elevation || (a[1] === b[1] && b[1] === c[1]);
       const spanX = Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]);
@@ -48,6 +49,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
       uv.push(a[uAxis]/tile,a[vAxis]/tile, b[uAxis]/tile,b[vAxis]/tile, c[uAxis]/tile,c[vAxis]/tile);
     }
     if (detail && detail.length < positions.length/3*4) detail.push(0,0,0,0, 0,0,0,0, 0,0,0,0);
+    if (paving && paving.length < positions.length/3*4) paving.push(128,128,0,128, 128,128,0,128, 128,128,0,128);
   }
 
   function tri(a, b, c, color, surfaceUV) {
@@ -90,6 +92,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
       if (detail) {
         const packed = Int16Array.from(detail,value=>Math.round(value*distressAttributeScale));
         geometry.setAttribute('surfaceDetail',new THREE.BufferAttribute(packed,4));
+        geometry.setAttribute('pavingRun',new THREE.Uint8BufferAttribute(paving,4));
       }
       if (indices) geometry.setIndex(indices);
       geometry.computeVertexNormals();
@@ -387,7 +390,7 @@ function addPaving(paving, setts, streets, markings, paint, map) {
     }
   }
 
-  for (const { points, width, surface, marked, name } of map.roads) {
+  for (const { points, width, surface, marked, name, oneWay, lanes, concrete } of map.roads) {
     if (surface !== 'asphalt') continue;
     let offset = 0;
     for (let i = 1; i < points.length; i++) {
@@ -395,7 +398,8 @@ function addPaving(paving, setts, streets, markings, paint, map) {
       const b = points[i];
       const length = distance(a, b);
       if (!length) continue;
-      segments.push({ a, b, width, length, name, marked, index:i, along:offset, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
+      segments.push({ a, b, width, length, name, marked, oneWay, lanes, form:(concrete ?? 0)<<7,
+        index:i, along:offset, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
       offset += length;
     }
   }

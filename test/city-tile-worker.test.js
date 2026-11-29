@@ -86,6 +86,12 @@ test('transferred tile preserves geometry, instance placement, bounds, and shado
     const reference = mesh.isInstancedMesh ? expected : expected.geometry;
     if (!reference.boundingSphere) reference.computeBoundingSphere();
     assert(object.boundingSphere.equals(reference.boundingSphere));
+    if (mesh.material.name === 'asphalt') {
+      const run = object.getAttribute('pavingRun');
+      assert(run.array instanceof Uint8Array);
+      assert.equal(run.count,object.getAttribute('position').count);
+      assert.equal(run.normalized,false);
+    }
     if (mesh.material.name === 'woodland') {
       assert(mesh.geometry.isInstancedBufferGeometry);
       assert.equal(mesh.geometry.instanceCount,expected.geometry.instanceCount);

@@ -11,6 +11,7 @@ City of Belgrade boundary: https://www.openstreetmap.org/relation/1677007
 The local tiles clip and simplify mapped roads, footprints, parks and waterways. Modeled heights and bridge grades use available tags and the elevation grid.
 
 Citywide street detail uses the same Geofabrik Serbia OSM snapshot of 2026-11-26 21:21 UTC.
+Concrete carriageways, slabs, twin wheel strips and central lane counts use matching road geometry from the Geofabrik Serbia OSM snapshot of 2026-11-28 21:20 UTC. Individual asphalt paving runs, wear and joint positions are modelled.
 Mapped features include public-transport platforms, shelters, signal nodes, crossings, lamps, benches, bins, carriageway lane tags, roundabouts and tagged building finishes. Paint, fixture dimensions and curb offsets are modelled. Named stop panels use original layouts. Generic crossings have modelled markings unless the source explicitly identifies an unmarked crossing.
 The same extract supplies building-use and roof-shape tags, sidewalk sides, stone paving and tree rows. Tree spacing, façades, untagged roofs and selected sidewalk widths are modelled. The original shared façade atlas uses surface grain from Poly Haven's Grey Plaster 02 (CC0).
 The same extract supplies mapped ground parking, pedestrian paving, greens, gardens, allotments, scrub, fences, walls and hedges. Barrier styles and dimensions are modelled. Yard frontages, aprons and planting are inferred from mapped low-rise footprints and street setbacks.

@@ -87,7 +87,7 @@ CYRILLIC.update({key.lower(): value.lower() for key, value in list(CYRILLIC.item
 TRANSLITERATE = str.maketrans(CYRILLIC)
 
 def street_form(tags, highway):
-    """Encode sidewalk sides, paving, and highway verges in the visual road field."""
+    """Encode sidewalk sides, paving, highway verges, and concrete construction."""
     general = tags.get('sidewalk')
     sides = [1 if general in {'both',side,'yes'} else 2 if general in {'no','none','separate','left','right'} else 0
              for side in ('left','right')]
@@ -99,7 +99,9 @@ def street_form(tags, highway):
     surface = tags.get('surface')
     paving = 1 if surface in STONE_PAVING else 2 if surface == 'paving_stones' else 0
     verge = int(highway in {'motorway','trunk','motorway_link','trunk_link'})
-    return sides[0] | (sides[1] << 2) | (paving << 4) | (verge << 6)
+    concrete = 0 if highway in PATHS or highway == 'track' or tags.get('bridge') not in (None,'no') else {
+        'concrete':1, 'concrete:plates':2, 'concrete:lanes':3}.get(surface,0)
+    return sides[0] | (sides[1] << 2) | (paving << 4) | (verge << 6) | (concrete << 7)
 
 
 def packed(data):
