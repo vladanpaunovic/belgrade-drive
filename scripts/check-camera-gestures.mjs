@@ -41,11 +41,12 @@ async function check(engine) {
       const source = await response.text();
       const render = 'cityRenderer.render(scene, camera);';
       const sweep = 'const lateral = view.shoulder / view.distance;';
-      const obstacle = 'worldBlocked(x, z, .27, floor)';
+      const obstacle = 'function cameraBlocked(x, z, station) {';
       assert.ok(source.includes(render) && source.includes(sweep) && source.includes(obstacle));
       // Sample the exact camera passed to the renderer without adding an app debug API.
       await route.fulfill({ response, body: `import { polygonCollider as replayCollider } from '/src/world-collision.js';
-        ${source.replace(obstacle, `(window.cameraWall?.distance(x, z) < .27 || ${obstacle})`)
+        ${source.replace(obstacle, `${obstacle}
+          if (window.cameraWall?.distance(x, z) < .27) return true;`)
         .replace(sweep, `${sweep}
         const near = window.cameraWallNear;
         if (near === undefined) window.cameraWall = undefined;

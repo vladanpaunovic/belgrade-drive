@@ -614,7 +614,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const view = {
     yaw: look.yaw, walkYawOffset: 0, mode: 0,
     arm: 6.3, distance: 6.3, height: 3, shoulder: 0, gaze: 5.8, focusHeight: 1.2, baseFov: 53,
-    neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0,
+    neutralPitch: 0, pitch: 0, fallPitch: 0, fallLift: 0, fallYaw: 0,
   };
   const state = { driving: false, speed: 0 };
   let footSpeed = 0;
@@ -1260,6 +1260,30 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     return Math.max(view.fallPitch, pitchLimit - view.pitch);
   }
 
+  function frameFallWidth(dt, now, paused) {
+    if (camera !== chase || chase.aspect >= .8 || state.driving || skyTrack || reducedMotion.matches) {
+      view.fallYaw = 0;
+      return;
+    }
+    let yaw = 0;
+    if (!paused && fightEffect?.kind === 'down' && now - (fightEffect.hitAt ?? fightEffect.at) < knockdownTime) {
+      // The body can fall sideways out of a portrait frame even when its vertical framing is correct.
+      const edge = Math.atan(.86 / chase.projectionMatrix.elements[0]);
+      let left = -Infinity, right = Infinity;
+      for (const { bone, point } of fallJoints) {
+        bone.getWorldPosition(point).applyMatrix4(chase.matrixWorldInverse);
+        const bearing = Math.atan2(point.x, -point.z);
+        left = Math.max(left, -edge - bearing);
+        right = Math.min(right, edge - bearing);
+      }
+      yaw = left <= right ? clamp(0, left, right) : (left + right) * .5;
+    }
+    view.fallYaw = damp(view.fallYaw, yaw, 24, dt);
+    if (Math.abs(view.fallYaw) < .0001) { view.fallYaw = 0; return; }
+    chase.rotateY(view.fallYaw);
+    chase.updateMatrixWorld();
+  }
+
   function updateOnlinePlayer(dt,now,paused,guard) {
     const down = multiplayer.own?.down;
     if (down && (fightEffect?.kind !== 'down' || now - fightEffect.at >= knockdownTime)) {
@@ -1396,6 +1420,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       camera.rotateX((phone.open ? 0 : impactPitch) + fallPitch);
       camera.updateMatrixWorld();
     }
+    frameFallWidth(dt, now, paused);
     const darkness = weather.render(dt, camera, follow);
     cityWorld.lightBillboards(darkness, player.position, !afterFirstControl);
     const engineModel = multiplayer.own?.model ?? 'yugo';
