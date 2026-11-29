@@ -67,6 +67,12 @@ export function roadSurface(textures, wetness, repeat = 5) {
     vec2 street = mat2(.94, .342, -.342, .94) * groundPosition;
     float footprint = max(length(dFdx(street)), length(dFdy(street)));
     float condition = roadProfile.y;
+    // Dry, oxidized aggregate catches much more light than recently sealed asphalt.
+    // An absolute reflectance difference survives the dark base scan and its specular lobe.
+    float weathered = clamp(condition, 0.0, 1.0) * mix(.55, 1.0, wear);
+    diffuseColor.rgb += vec3(.034, .032, .029) * weathered * mix(.70, 1.24, grit) * (1.0 - .70*damp);
+    float repair = 0.0, erosion = 0.0;
+    vec2 potholeSlope = vec2(0.0);
     float localDetail = 1.0 - smoothstep(.16, .55, footprint);
     if (condition > .01 && localDetail > 0.0) {
       vec2 cell = floor(street / 7.5);
@@ -83,8 +89,9 @@ export function roadSurface(textures, wetness, repeat = 5) {
       float aa = max(.025, footprint * .64);
       float repairFill = 1.0 - smoothstep(-aa, aa, cut);
       float joint = 1.0 - smoothstep(.012, .046 + aa, abs(cut));
-      float darkPatch = mix(.64, .87, seed.z);
-      diffuseColor.rgb *= 1.0 - repaired * localDetail * (repairFill * (1.0-darkPatch) + joint * .13);
+      repair = repaired * repairFill * localDetail;
+      float darkPatch = mix(.28, .57, seed.z);
+      diffuseColor.rgb *= 1.0 - repair * (1.0-darkPatch) - repaired * joint * .16 * localDetail;
 
       // Keep branched cracks narrow, with coverage fading as they fall below a pixel.
       vec2 crack = q - vec2(.2, -.72);
@@ -96,12 +103,16 @@ export function roadSurface(textures, wetness, repeat = 5) {
       diffuseColor.rgb *= 1.0 - line * step(.58, seed.x) * condition * localDetail * .52;
 
       // A broken lip and darker interior give shallow holes depth on the flat driving surface.
-      vec2 h = (q + vec2(.48,1.16)) / vec2(mix(.18,.32,seed.y),mix(.105,.215,seed.z));
+      vec2 h = (q + vec2(.48,1.16)) / vec2(mix(.20,.47,seed.y),mix(.13,.31,seed.z));
       float holeEdge = length(h) + (aggregate-.5)*.28 + (grit-.5)*.19;
       float hole = (1.0 - smoothstep(.71,1.08,holeEdge))*localDetail;
       float rim = smoothstep(.55,.85,holeEdge) * (1.0 - smoothstep(.91,1.27,holeEdge));
       float damaged = step(.996 - .049*condition,seed.z);
-      diffuseColor.rgb *= 1.0 + damaged * (hole * mix(-.67,-.38,aggregate) + rim * .21 * localDetail);
+      erosion = damaged * hole;
+      diffuseColor.rgb *= 1.0 - erosion * mix(.71,.41,aggregate);
+      diffuseColor.rgb += damaged * rim * localDetail * vec3(.045,.037,.026) * grit;
+      vec2 slope = h/max(length(h),.05) * mat2(cs,sn,-sn,cs) * mat2(.94,.342,-.342,.94);
+      potholeSlope = damaged * localDetail * smoothstep(.35,.82,holeEdge) * (1.0-smoothstep(.88,1.07,holeEdge)) * slope * .55;
     }
 
     float shoulder = smoothstep(.87, 1.0, abs(roadProfile.x) + (grit-.5)*.08);
@@ -133,10 +144,10 @@ export function roadSurface(textures, wetness, repeat = 5) {
         }
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(mix(roughnessFactor, 0.27 + 0.27 * grit, damp), .10, puddles);
+        roughnessFactor = mix(mix(roughnessFactor - .12*repair, 0.27 + 0.27 * grit, damp), .10, puddles);
       `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(mix(normal, nonPerturbedNormal, puddles * .88));
+        normal = normalize(mix(normal, nonPerturbedNormal, puddles * .88) - mat3(viewMatrix)*vec3(potholeSlope.x,0.0,potholeSlope.y));
       `)
       // Opaque asphalt carries the wetness mask in the city's offscreen alpha channel.
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
