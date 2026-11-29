@@ -24,6 +24,8 @@ The CAF Urbos 3 model follows GSP’s 32.366 m by 2.30 m fleet specification. It
 
 At Vukov spomenik, the muted replay sampled the room timetable on 29 November 2026 at 10:44 Belgrade time. It rendered the CAF on line 6 and the Tatra on line 8. The Tatra's two rendered sections differed by 19.1° in the turning view. [Two fleet models at Vukov spomenik](./belgrade-tram-fleet.webp)
 
+Blocking the Tatra model download in the earlier build left its collider active while its body was invisible. Both tram builders now travel with the game code. The client constructs each model the first time it receives that type. With the same request blocked, muted Chromium rendered both Tatra sections on desktop and touch without a second download. A regression test checks the visible body, marker and collider together on the first frame.
+
 A muted browser controlled a Yugo on Vase Čarapića in the shared-city simulation using the November 29 timetable at 10:00 Belgrade time. EKO2 made contact at 16.47 seconds, produced visible vehicle recoil, and stopped. On revision `6700726` the sampled bodies remained separated, with a minimum gap of 0.1 mm at snapshot precision. After the driver reversed, the bus resumed at 2.4 m/s and separation grew to 13.0 m. Separate two-connection tests check agreement on vehicle positions, passengers, glancing contacts, high-speed approaches, GPS discontinuities and traffic moving again after impact.
 
 ## Roads

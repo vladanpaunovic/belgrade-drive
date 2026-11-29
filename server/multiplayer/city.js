@@ -11,7 +11,7 @@ import { getPlayerRemark, remarkCooldownMs, remarkRadius } from '../../src/playe
 import { blockedRecovery, blocksMelee, counterWindow, guardBreakRecovery, hitStagger, meleeActiveTime, meleeStyle, punchDuration, punchForce, punchWindup, pushMelee, sampleMeleeTargets, takeMeleeHit } from '../../src/melee.js';
 import { initialHeading, spawn } from '../../src/route.js';
 import { playerName, validCharacter } from '../../src/player-identity.js';
-import { boardingDistance, garage, vehicleSpecs } from '../../src/vehicles.js';
+import { boardingDistance, canStepOutOfCar, garage, vehicleSpecs } from '../../src/vehicles.js';
 import { idleInput, makeDriveState, motionStep, packDrive, simulateDrive, simulateWalk } from '../../src/multiplayer-motion.js';
 import { advancePolice, dispatchPolice, policeWarning } from '../../src/police-response.js';
 
@@ -443,7 +443,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     if (now<(player.downUntil??0) || (player.heavyCommit && now<player.punchAt)) return;
     const current = vehicles.get(player.car);
     if (current) {
-      if (Math.abs(current.dynamics.speed)>.75 || Math.hypot(current.dynamics.kickX,current.dynamics.kickZ)>1) {
+      if (!canStepOutOfCar(current.dynamics)) {
         return fail(player.ws,'Stop the car to get out.');
       }
       let stop;

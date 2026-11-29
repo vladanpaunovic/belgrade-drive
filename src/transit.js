@@ -2,6 +2,7 @@ import { loadModel } from './asset-models.js';
 import { belgradeTime } from './city-time.js';
 import { vehicleBodyCollider } from './collision-shapes.js';
 import { buildTram, makeTransitVehicle, transitSign } from './transit-models.js';
+import { buildTatraTram } from './tatra-tram-model.js';
 import { daySeconds, serviceDates } from './transit-schedule.js';
 
 import { appendMovement, sampleMovement } from './multiplayer-interpolation.js';
@@ -90,10 +91,7 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
     if (key === CAF_URBOS) {
       sources.set(key, buildTram());
     } else if (key === TATRA_KT4) {
-      sources.set(key, null);
-      void import('./tatra-tram-model.js').then(({ buildTatraTram }) => {
-        sources.set(key, buildTatraTram());
-      }).catch(console.error);
+      sources.set(key, buildTatraTram());
     } else if (Date.now() >= busRetryAt) {
       busRetryAt = Infinity;
       void loadModel('city-bus.glb').then(model => {

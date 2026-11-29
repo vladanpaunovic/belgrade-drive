@@ -48,7 +48,7 @@ import { dressStreets } from './street-dressing.js';
 import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
-import { boardingDistance, vehicleSpecs } from './vehicles.js';
+import { boardingDistance, canStepOutOfCar, vehicleSpecs } from './vehicles.js';
 import { createWalkFraming } from './walk-camera.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
@@ -1040,8 +1040,9 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     const title = activity?.title ?? welcomeTitle ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
     if (ui.destination.textContent !== title) ui.destination.textContent = title;
     const driverDetail = navigation.destination ? 'Follow the route on your map.' : 'Open Map to choose a destination.';
+    const passengerDetail = canStepOutOfCar(state) ? `${seatHint} to step out.` : 'Wait for the car to stop before stepping out.';
     const detail = activity?.detail ?? welcomeDetail ?? (role === 'driver' ? driverDetail :
-      state.driving ? 'Stop the car before stepping out.' : 'Approach a parked car to take a seat.');
+      role === 'passenger' ? passengerDetail : 'Approach a parked car to take a seat.');
     if (ui.instruction.textContent !== detail) ui.instruction.textContent = detail;
     if (ui['interact-label'].textContent !== interaction) ui['interact-label'].textContent = interaction;
     const holdNotice = idleNotice && fighting;

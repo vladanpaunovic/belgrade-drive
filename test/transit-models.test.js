@@ -3,8 +3,15 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { vehiclePlacement } from '../src/terrain.js';
 import { buildTatraTram } from '../src/tatra-tram-model.js';
+import { createTransit } from '../src/transit.js';
 import { TATRA_KT4, transitDimensions } from '../src/transit-dimensions.js';
 import { buildTram, makeTransitVehicle } from '../src/transit-models.js';
+
+const canvasDocument = {
+  createElement: () => ({ getContext: () => ({
+    createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillText() {},
+  }) }),
+};
 
 test('the tram fits the GSP body envelope and retains four recessed gangways', () => {
   const model = buildTram();
@@ -28,10 +35,7 @@ test('the tram fits the GSP body envelope and retains four recessed gangways', (
 });
 
 test('pooled tram geometry, displays and collector align with the vehicle and track', () => {
-  const createRadialGradient = () => ({ addColorStop() {} });
-  globalThis.document = {
-    createElement: () => ({ getContext: () => ({ createRadialGradient, fillRect() {} }) }),
-  };
+  globalThis.document = canvasDocument;
   try {
     const scene = new THREE.Scene();
     const source = buildTram();
@@ -89,4 +93,23 @@ test('pooled tram geometry, displays and collector align with the vehicle and tr
   } finally {
     delete globalThis.document;
   }
+});
+
+test('the first Tatra snapshot renders the articulated tram and marker alongside its collider', t => {
+  globalThis.document = canvasDocument;
+  t.after(() => { delete globalThis.document; });
+  const scene = new THREE.Scene();
+  const transit = createTransit(scene, { place: vehiclePlacement(() => 0) },
+    { querySelector: () => ({}) }, new Promise(() => {}));
+  const row = ['kt4', 12, 35, .5, 8, 0, '7', 'Ustanička', 0, 1, TATRA_KT4, .2];
+  transit.receive({ state: 'live', mode: 'live', vehicles: [row] }, 1);
+  transit.update({ x: 12, z: 35 }, 1, 1 / 60);
+
+  assert.equal(transit.colliderAt(12, 35, .1)?.body.bend, .2);
+  assert.deepEqual(transit.markers, [{ x: 12, z: 35, yaw: .5, speed: 8, type: 0, line: '7' }]);
+  const [body] = scene.children;
+  assert.ok(body.visible);
+  assert.deepEqual([body.position.x, body.position.z], [12, 35]);
+  const [rear, front] = body.children[0].children;
+  assert.deepEqual([rear.rotation.y, front.rotation.y], [-.2, .2]);
 });
