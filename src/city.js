@@ -8,6 +8,7 @@ import { addMonument } from './monument.js';
 import { isFortressBuilding, isThroughGate } from './fortress.js';
 import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
+import { roadDistressSites } from './road-distress.js';
 import { aroundOpening } from './facade-openings.js';
 import { locateStorefronts } from './storefront-layout.js';
 import { spatialIndex } from './spatial-index.js';
@@ -17,10 +18,11 @@ const roofColors = ['#b18171', '#b58776', '#928782', '#b29685', '#aa776c', '#a49
 const windowColors = ['#37444a', '#485559', '#3e4c55', '#534942', '#66655a'];
 export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function batch(tile = 0, elevation, horizontalTexture = false, indexedQuads = false) {
+export function batch(tile = 0, elevation, horizontalTexture = false, indexedQuads = false, surfaceDetail = false) {
   const positions = [];
   const colors = [];
   const uv = [];
+  const detail = surfaceDetail ? [] : undefined;
   const indices = indexedQuads ? [] : null;
   function emit(a, b, c, color, surfaceUV) {
     if (indices) {
@@ -33,9 +35,9 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
     const {r,g,b:blue} = color;
     colors.push(r,g,blue, r,g,blue, r,g,blue);
     if (surfaceUV) {
-      surfaceUV(a,uv);
-      surfaceUV(b,uv);
-      surfaceUV(c,uv);
+      surfaceUV(a,uv,detail);
+      surfaceUV(b,uv,detail);
+      surfaceUV(c,uv,detail);
     } else if (tile) {
       const horizontal = horizontalTexture || elevation || (a[1] === b[1] && b[1] === c[1]);
       const spanX = Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]);
@@ -44,6 +46,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
       const vAxis = horizontal ? 2 : 1;
       uv.push(a[uAxis]/tile,a[vAxis]/tile, b[uAxis]/tile,b[vAxis]/tile, c[uAxis]/tile,c[vAxis]/tile);
     }
+    if (detail && detail.length < positions.length/3*4) detail.push(0,0,0,0, 0,0,0,0, 0,0,0,0);
   }
 
   function tri(a, b, c, color, surfaceUV) {
@@ -83,6 +86,7 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       if (tile) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (detail) geometry.setAttribute('surfaceDetail', new THREE.Float32BufferAttribute(detail, 4));
       if (indices) geometry.setIndex(indices);
       geometry.computeVertexNormals();
       const mesh = new THREE.Mesh(geometry, material);
@@ -381,12 +385,14 @@ function addPaving(paving, setts, streets, markings, paint, map) {
 
   for (const { points, width, surface, marked, name } of map.roads) {
     if (surface !== 'asphalt') continue;
+    let offset = 0;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
       const length = distance(a, b);
       if (!length) continue;
-      segments.push({ a, b, width, length, name, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
+      segments.push({ a, b, width, length, name, along:offset, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
+      offset += length;
       if (width < 6) continue;
       const along = d => [THREE.MathUtils.lerp(a[0], b[0], d / length), THREE.MathUtils.lerp(a[1], b[1], d / length)];
       if (width >= 8 || marked) {
@@ -436,14 +442,18 @@ function addPaving(paving, setts, streets, markings, paint, map) {
     }
   }
   const {corners,junctions} = roadCorners(segments,()=>true,()=>false);
+  // Track beds on these central corridors share the carriageway.
+  const tramStreets = new Set(['Bulevar vojvode Bojovića','Cara Dušana','Karađorđeva','Pariska','Zeleni venac']);
+  const clear = (x,z) => !map.crossings.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<5.5);
   for (const road of segments) {
     const {a,b,dx,dz,width} = road;
     const half = width/2;
     const point = ([x,z],side,y)=>[x-dz*side,y,z+dx*side];
     paving.quad(point(a,-half-1.8,.115),point(a,half+1.8,.115),
       point(b,half+1.8,.115),point(b,-half-1.8,.115),sidewalk);
+    const site = !tramStreets.has(road.name) && roadDistressSites(road,{clear,junctions})[0];
     streets.quad(point(a,-half,.17),point(a,half,.17),point(b,half,.17),point(b,-half,.17),
-      asphalt,asphaltProfile(road,junctions));
+      asphalt,asphaltProfile(road,junctions,{site}));
   }
   for (const corner of corners) {
     const uv = asphaltProfile(corner.a.road,junctions,{edge:false});
@@ -623,7 +633,7 @@ export function buildCity(scene, map, textures, terrain, wetness) {
   const greens = batch(5, elevation);
   const paving = batch(2.45, elevation);
   const setts = batch(1.15, elevation);
-  const streets = batch(5.3, elevation);
+  const streets = batch(5.3, elevation, false, false, true);
   const markings = batch(0, elevation);
   const paint = batch(0, elevation);
   const parks = ['#adba9a', '#b6b9a1', '#a4b49b'].map(hex => new THREE.Color(hex));

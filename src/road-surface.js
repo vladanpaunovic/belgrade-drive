@@ -24,21 +24,28 @@ function surfaceDetails(material, key, fragment, configure) {
   return material;
 }
 
-export function asphaltProfile(road, junctions, {edge = !road.curbParking?.length} = {}) {
+export function asphaltProfile(road, junctions, {edge = !road.curbParking?.length, site} = {}) {
   if (road.startY !== undefined) return (_,uv) => uv.push(0,0);
   const {a,b,dx,dz,length,width,form = 0} = road;
   const condition = form & 64 ? .23 : width >= 9 ? .49 : width <= 4.5 ? .78 : 1;
-  if (!edge) return (_,uv) => uv.push(0,condition);
+  if (!edge && !site) return (_,uv) => uv.push(0,condition);
   const atStart = junctions.has(a), atEnd = junctions.has(b);
   const scale = 2/width, fadeLength = Math.min(6,length*.55);
-  return ([x,,z],uv) => {
+  const angle = site && Math.atan2(dz,dx);
+  return ([x,,z],uv,detail) => {
     const px = x-a[0], pz = z-a[1];
-    const lateral = Math.min(1,Math.max(-1,(dx*pz-dz*px)*scale));
+    const across = dx*pz-dz*px;
+    const lateral = Math.min(1,Math.max(-1,across*scale));
+    const along = px*dx+pz*dz;
+    if (site && detail) detail.push(along-site.meter,across-site.side,angle,1+site.seed);
+    if (!edge) {
+      uv.push(0,condition);
+      return;
+    }
     if (!atStart && !atEnd) {
       uv.push(lateral,condition);
       return;
     }
-    const along = px*dx+pz*dz;
     const fade = Math.max(0,Math.min(1,atStart ? along/fadeLength : 1,atEnd ? (length-along)/fadeLength : 1));
     uv.push(lateral*fade,condition);
   };
@@ -54,7 +61,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
     envMapIntensity: 1.05,
     roughness: 0.91,
   });
-  return surfaceDetails(asphalt, `asphalt-weathering-${repeat}`, `
+  return surfaceDetails(asphalt, `asphalt-distress-${repeat}`, `
     float wear = pavementNoise(groundPosition * 0.28);
     float dampRegion = pavementNoise(groundPosition * 0.34 + vec2(9.2, 17.1));
     float aggregate = pavementNoise(groundPosition * 12.0);
@@ -71,7 +78,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
     // An absolute reflectance difference survives the dark base scan and its specular lobe.
     float weathered = clamp(condition, 0.0, 1.0) * mix(.55, 1.0, wear);
     diffuseColor.rgb += vec3(.034, .032, .029) * weathered * mix(.70, 1.24, grit) * (1.0 - .70*damp);
-    float repair = 0.0, erosion = 0.0;
+    float repair = 0.0, cavity = 0.0;
     vec2 potholeSlope = vec2(0.0);
     float localDetail = 1.0 - smoothstep(.16, .55, footprint);
     if (condition > .01 && localDetail > 0.0) {
@@ -102,17 +109,56 @@ export function roadSurface(textures, wetness, repeat = 5) {
       line *= 1.0 - smoothstep(.51, 1.46, abs(crack.x));
       diffuseColor.rgb *= 1.0 - line * step(.58, seed.x) * condition * localDetail * .52;
 
-      // A broken lip and darker interior give shallow holes depth on the flat driving surface.
-      vec2 h = (q + vec2(.48,1.16)) / vec2(mix(.20,.47,seed.y),mix(.13,.31,seed.z));
-      float holeEdge = length(h) + (aggregate-.5)*.28 + (grit-.5)*.19;
-      float hole = (1.0 - smoothstep(.71,1.08,holeEdge))*localDetail;
-      float rim = smoothstep(.55,.85,holeEdge) * (1.0 - smoothstep(.91,1.27,holeEdge));
-      float damaged = step(.996 - .049*condition,seed.z);
-      erosion = damaged * hole;
-      diffuseColor.rgb *= 1.0 - erosion * mix(.71,.41,aggregate);
-      diffuseColor.rgb += damaged * rim * localDetail * vec3(.045,.037,.026) * grit;
-      vec2 slope = h/max(length(h),.05) * mat2(cs,sn,-sn,cs) * mat2(.94,.342,-.342,.94);
-      potholeSlope = damaged * localDetail * smoothstep(.35,.82,holeEdge) * (1.0-smoothstep(.88,1.07,holeEdge)) * slope * .55;
+    }
+
+    vec2 damage = distress.xy;
+    float detail = (1.0-smoothstep(.19,.56,footprint))
+      * (1.0-smoothstep(2.88,3.1,abs(damage.x))) * (1.0-smoothstep(.96,1.12,abs(damage.y)));
+    if (distress.w > .5 && abs(damage.x) < 3.1 && abs(damage.y) < 1.12 && detail > 0.0) {
+      float seed = distress.w-1.0;
+      float direction = seed < .5 ? -1.0 : 1.0;
+      vec2 patchAt = vec2(damage.x*direction - 1.08, damage.y + damage.x*(seed-.5)*.13);
+      vec2 cut = abs(patchAt) - vec2(mix(1.38,1.70,seed),mix(.48,.71,seed));
+      float joint = max(cut.x + (patchAt.y+.18)*.36, cut.y + (patchAt.x+.18)*.082);
+      joint += (grit-.5)*.15 + (aggregate-.5)*.072;
+      float aa = max(.018,footprint*.7);
+      float fill = (1.0-smoothstep(-aa,aa,joint))*detail;
+      float seam = (1.0-smoothstep(.014,.073+aa,abs(joint)))*detail;
+      diffuseColor.rgb *= (1.0-fill*mix(.23,.44,seed))*(1.0-seam*.25);
+      repair = max(repair,fill);
+
+      vec2 radius = vec2(mix(.57,.95,seed),mix(.44,.61,seed));
+      float entrance = cavityEdge(damage,radius,seed);
+      float edgeAA = clamp(aa/radius.y,.03,.23);
+      float rim = smoothstep(.85,1.0,entrance)*(1.0-smoothstep(1.01,1.18,entrance));
+      diffuseColor.rgb += rim*detail*vec3(.063,.057,.046)*mix(.13,1.0,aggregate)*(1.0-damp*.55);
+      cavity = (1.0-smoothstep(.96-edgeAA,1.0+edgeAA,entrance))*detail;
+      if (cavity > 0.0) {
+        // Trace a short view ray against the concave wall. The road stays at its original grade.
+        float s = sin(distress.z), c = cos(distress.z);
+        mat2 roadToWorld = mat2(c,s,-s,c);
+        vec3 towardEye = (vec4(normalize(vViewPosition),0.0)*viewMatrix).xyz;
+        float depth = mix(.063,.115,seed);
+        vec2 ray = -towardEye.xz*roadToWorld * min(.54,depth/max(.14,towardEye.y));
+        float lower = 0.0, upper = 1.0;
+        for (int i=0; i<4; i++) {
+          float t = .5*(lower+upper);
+          float edge = cavityEdge(damage+ray*t,radius,seed);
+          if (t < 1.0-smoothstep(.63,1.01,edge)) lower = t;
+          else upper = t;
+        }
+        vec2 hit = damage+ray*(.5*(lower+upper));
+        float wall = smoothstep(.62,.98,cavityEdge(hit,radius,seed));
+        float grain = pavementNoise((groundPosition+roadToWorld*(hit-damage))*21.0);
+        vec2 outward = normalize(hit/radius + vec2(.001,0.0));
+        float facing = dot(outward,-normalize(ray+vec2(.001,0.0)));
+        float rubble = mix(.21,.49,grain);
+        float exposed = mix(.50,1.24,smoothstep(-.56,.52,-facing))*mix(.59,1.12,aggregate);
+        vec3 floorColor = diffuseColor.rgb*rubble + vec3(.016,.014,.011)*smoothstep(.55,.92,grain);
+        vec3 wallColor = diffuseColor.rgb*exposed + vec3(.045,.037,.027)*exposed;
+        diffuseColor.rgb = mix(diffuseColor.rgb,mix(floorColor,wallColor,wall),cavity);
+        potholeSlope = roadToWorld*outward * wall*cavity*1.36;
+      }
     }
 
     float shoulder = smoothstep(.87, 1.0, abs(roadProfile.x) + (grit-.5)*.08);
@@ -121,10 +167,15 @@ export function roadSurface(textures, wetness, repeat = 5) {
   `, shader => {
     shader.uniforms.cityWetness = wetness;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 roadProfile;')
+      .replace('#include <common>', `#include <common>
+        attribute vec4 surfaceDetail;
+        varying vec2 roadProfile;
+        varying vec4 distress;
+      `)
       .replace('#include <uv_vertex>', `#include <uv_vertex>
         // The asphalt mesh UV attribute carries lateral fade and surface condition.
         roadProfile = uv;
+        distress = surfaceDetail;
         vec2 asphaltUv = (modelMatrix * vec4(position, 1.0)).xz / ${repeat.toFixed(2)};
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(asphaltUv,1.0)).xy;
@@ -137,6 +188,16 @@ export function roadSurface(textures, wetness, repeat = 5) {
       .replace('#include <common>', `#include <common>
         uniform float cityWetness;
         varying vec2 roadProfile;
+        varying vec4 distress;
+        float cavityEdge(vec2 point, vec2 radius, float seed) {
+          vec2 q = point/radius;
+          q.y += q.x*(seed-.5)*.38;
+          float mainBasin = length(q);
+          float looseLip = length((q-vec2(.51+seed*.18,.27-seed*.62))*vec2(1.59,1.64));
+          float overlap = max(.25-abs(mainBasin-looseLip),0.0);
+          return min(mainBasin,looseLip)-overlap*overlap + .095*sin(q.x*8.5-q.y*5.0+seed*16.0)
+            + .054*sin(q.x*13.0+q.y*15.0-seed*12.0);
+        }
         vec3 roadHash(vec2 p) {
           vec3 v = fract(p.xyx * vec3(.1031,.1030,.0973));
           v += dot(v,v.yxz + 33.33);
@@ -144,10 +205,10 @@ export function roadSurface(textures, wetness, repeat = 5) {
         }
       `)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(mix(roughnessFactor - .12*repair, 0.27 + 0.27 * grit, damp), .10, puddles);
+        roughnessFactor = mix(mix(mix(roughnessFactor - .12*repair, 0.27 + 0.27 * grit, damp), .10, puddles), .96, cavity);
       `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(mix(normal, nonPerturbedNormal, puddles * .88) - mat3(viewMatrix)*vec3(potholeSlope.x,0.0,potholeSlope.y));
+        normal = normalize(mix(normal, nonPerturbedNormal, max(cavity*.82,puddles*.88)) - mat3(viewMatrix)*vec3(potholeSlope.x,0.0,potholeSlope.y));
       `)
       // Opaque asphalt carries the wetness mask in the city's offscreen alpha channel.
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>

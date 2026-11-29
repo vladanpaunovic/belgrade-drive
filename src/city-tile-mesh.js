@@ -9,6 +9,7 @@ import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
 import { asphaltProfile, roadPaint, roadSurface } from './road-surface.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
+import { clearOfTramTracks, roadDistressSites } from './road-distress.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeNeighbor, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
 import { residentialWallFinish, residentialWallLayout } from './residential-facades.js';
 import { boxRelief, photographicSurface } from './frontages.js';
@@ -725,7 +726,7 @@ function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surfac
 }
 
 function roadMeshes(group, tile, height, materials, core, step, size) {
-  const asphalt = batch(5,undefined,true);
+  const asphalt = batch(5,undefined,true,false,true);
   const paths = batch(3,undefined,true);
   const setts = batch(2,undefined,true);
   const verges = batch(3,undefined,true);
@@ -735,6 +736,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   const atBoundary = ([x,z]) => x%size === 0 || z%size === 0 ||
     x>=core[0] && x<=core[1] && z>=core[2] && z<=core[3];
   const isAsphalt = road => !(road.form & 48) && road.name !== 'Magistratski trg';
+  const clear = tile.tramTracks.length ? clearOfTramTracks(tile.tramTracks) : undefined;
   const {corners,junctions} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
     isAsphalt,atBoundary);
   for (const road of tile.segments) {
@@ -757,9 +759,8 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       const y = over ? lerp(startY, endY, t) : height(x,z);
       return [x, y + 0.168 + Math.max(0, layer) * 0.006 + lift, z];
     };
-    const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right) => {
+    const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right,surfaceUV=mesh === asphalt ? uv : undefined) => {
       const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,endRight,lift),point(t1,endLeft,lift)];
-      const surfaceUV = mesh === asphalt ? uv : undefined;
       if (over) mesh.quad(...corners,color,surfaceUV);
       else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step,surfaceUV);
     };
@@ -777,7 +778,9 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     if (join && surface !== asphalt) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade,details);
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
-      let cuts = parking.length ? [] : null;
+      const sites = surface === asphalt ? roadDistressSites(road,{from,to,clear,junctions}) : [];
+      let cuts = sites.length ? sites.flatMap(({from,to})=>[from,to]) : parking.length ? [] : null;
+      const wornProfiles = sites.map(site=>asphaltProfile(road,junctions,{site}));
       if (walks) for (const intervals of walks) for (const [start,end] of intervals) {
         if (start > from+1e-8 && start < to-1e-8) (cuts ??= []).push(start);
         if (end > from+1e-8 && end < to-1e-8) (cuts ??= []).push(end);
@@ -809,7 +812,8 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
           ribbon(edge,first,last,lo-l0,hi+r0,-.05,
             edge === paths ? pathShade : surcinArterial ? sandShoulder : verge,lo-l1,hi+r1);
         }
-        ribbon(surface,first,last,-half,half,0,shade);
+        const worn = sites.findIndex(site=>site.from<mid && mid<site.to);
+        ribbon(surface,first,last,-half,half,0,shade,-half,half,wornProfiles[worn]);
         if (leftBay) ribbon(surface,first,last,-half-l0,-half,0,leftBay.bay ? parkingBayColor : parkingLaneColor,-half-l1,-half);
         if (rightBay) ribbon(surface,first,last,half,half+r0,0,rightBay.bay ? parkingBayColor : parkingLaneColor,half,half+r1);
         if (left) ribbon(details,first,last,-half-l0-.16,-half-l0,-.012,curb,-half-l1-.16,-half-l1);
