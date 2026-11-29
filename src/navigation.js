@@ -48,6 +48,9 @@ export function createNavigation(ui, origin, locations) {
   let parked = false;
   let arrived = false;
   let routeError = '';
+  let roadworks = [];
+  let roadworkSignature = '[]';
+  let starting = false;
 
   function ask(message) {
     return new Promise((resolve, reject) => {
@@ -78,6 +81,18 @@ export function createNavigation(ui, origin, locations) {
     if (ui[id].textContent !== text) ui[id].textContent = text;
   }
 
+  async function directionsTo(place) {
+    for (;;) {
+      const current = roadworks;
+      try {
+        const result = await ask({ kind: 'route', origin: origin(), destination: place, roadworks: current });
+        if (current === roadworks) return result;
+      } catch (error) {
+        if (current === roadworks) throw error;
+      }
+    }
+  }
+
   function accept(place, directions) {
     destination = place;
     route = prepareRoute(directions, place);
@@ -95,6 +110,7 @@ export function createNavigation(ui, origin, locations) {
   function clear() {
     revision++;
     destination = route = undefined;
+    starting = false;
     rerouting = false;
     ui['gps-guide'].hidden = true;
   }
@@ -108,10 +124,14 @@ export function createNavigation(ui, origin, locations) {
     const version = revision;
     const place = destination;
     try {
-      const directions = await ask({ kind: 'route', origin: origin(), destination: place });
+      const directions = await directionsTo(place);
       if (version === revision) accept(place, directions);
     } catch {
       if (version !== revision) return;
+      if (!route) {
+        setText('gps-maneuver', 'No open driving route found');
+        setText('gps-remaining', '');
+      }
       offCourseSince = time + 5;
       routeError = 'Return to a mapped street';
       rerouting = false;
@@ -146,7 +166,7 @@ export function createNavigation(ui, origin, locations) {
     parked = false;
     if (progress.gap > 25) {
       offCourseSince ??= time;
-      if (!rerouting && time - offCourseSince > 1.4) reroute(time);
+      if (!starting && !rerouting && time - offCourseSince > 1.4) reroute(time);
       setText('gps-maneuver', rerouting ? 'Finding a way back to your route…' : routeError || 'You’re off your route');
       setText('gps-remaining', '');
       return;
@@ -171,12 +191,32 @@ export function createNavigation(ui, origin, locations) {
         target: [destination.x, destination.z],
       };
     },
+    setRoadworks(value) {
+      const signature = JSON.stringify(value);
+      if (signature === roadworkSignature) return;
+      roadworkSignature = signature;
+      roadworks = value;
+      if (destination && !arrived && !parked) {
+        route = undefined;
+        setText('gps-maneuver', 'Checking roadworks for your route…');
+        setText('gps-remaining', '');
+        if (!starting && !rerouting) void reroute(nextSample);
+      }
+    },
     search(query) { return ask({ kind: 'search', query, origin: origin(), locations }); },
     async start(place) {
       const version = ++revision;
       rerouting = false;
-      const directions = await ask({ kind: 'route', origin: origin(), destination: place });
-      if (version === revision) accept(place, directions);
+      starting = true;
+      try {
+        const directions = await directionsTo(place);
+        if (version === revision) accept(place, directions);
+      } finally {
+        if (version === revision) {
+          starting = false;
+          if (!route && destination) void reroute(nextSample);
+        }
+      }
     },
     clear,
     update,

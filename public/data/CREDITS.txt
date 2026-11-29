@@ -581,3 +581,25 @@ Surveyed street cross sections on Dubrovačka, Fricka Loha, Ivana Milutinovića 
   Ivana Milutinovića — https://panoramax.xyz/#pic=8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6
   Bulevar revolucije — https://panoramax.xyz/#pic=831cb18b-68ae-4cbf-9834-6f4e57dccb6e
   https://creativecommons.org/licenses/by-sa/4.0/
+
+Rail
+- Rail lines and station locations are from OpenStreetMap contributors, ODbL, via the Geofabrik Serbia extract.
+  https://www.openstreetmap.org/copyright
+  https://download.geofabrik.de/europe/serbia.html
+- The rail importer takes these Srbijavoz tables with their original layouts. File names in the input folder:
+  commuter.pdf  https://www.srbvoz.rs/wp-content/redvoznje/rv_bg_voza_za_2025.pdf
+  north.pdf     https://www.srbvoz.rs/wp-content/redvoznje/bgcent_ns_su.pdf?time=1734698918
+  east.pdf      https://www.srbvoz.rs/wp-content/redvoznje/bgdc_pv.pdf?time=1751091637
+  south.pdf     https://www.srbvoz.rs/wp-content/redvoznje/bg_ml_lp_st_ni.pdf?time=1786154131
+  west.pdf      https://www.srbvoz.rs/wp-content/redvoznje/bg_si.pdf?time=1791803651
+  southwest.pdf https://www.srbvoz.rs/wp-content/redvoznje/bg_pg_vi.pdf?time=1615804823
+- The in-game vehicles are original models referenced against exterior photographs, the city rolling-stock study,
+  operator publications, and Serbian vehicle type approvals. Timetables omit individual set assignments.
+  https://www.bgmetro.rs/index.php/sr/bg-voz-lat
+  https://www.bgprevoz.rs/storage/dokumenti/moduli/57/XXNmE9t48e42QeEWquBZAR3BRkhNA58aWVlYIsqd.pdf
+  https://www.zeleznicesrbije.com/najmoderniji-voz-za-velike-brzine-stadler-kiss-stigao-u-srbiju/
+  https://raildir.gov.rs/doc/evidencije/Evidencija_027-2026-02-12.pdf
+  https://www.stadlerrail.com/en/solutions/rolling-stock/mainline-flirt
+  https://www.srbvoz.rs/wp-content/redvoznje/ms.pdf?time=1791442866
+- The new Sava railway bridge uses the mapped alignment and the Sava Commission's published clearance.
+  https://www.savacommission.org/UserDocsImages/05_documents_publications/navigation/eng/Album%20of%20bridges_eng_cro_2021.pdf

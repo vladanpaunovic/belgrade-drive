@@ -1,4 +1,5 @@
 import { addressKey } from './navigation-search.js';
+import { roadworkBlocker } from './roadworks.js';
 
 const cellSize = 96;
 const meters = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -49,6 +50,7 @@ export function createRouteFinder({ names, nodes, ways, turns = [] }) {
   const next = new Int32Array(capacity);
   const destinations = new Int32Array(capacity);
   const roads = new Int32Array(capacity);
+  const closed = new Uint8Array(capacity);
   const costs = new Float32Array(capacity);
   let edgeCount = 0;
   const grid = new Map();
@@ -85,7 +87,7 @@ export function createRouteFinder({ names, nodes, ways, turns = [] }) {
     }
   }
 
-  function snap(place, from) {
+  function snap(place, from, blocked) {
     const point = [place.x, place.z];
     const street = addressKey(place.street ?? '');
     const radius = from ? 100 : 330;
@@ -102,7 +104,7 @@ export function createRouteFinder({ names, nodes, ways, turns = [] }) {
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1], b = points[i];
         const length = meters(nodes[a], nodes[b]);
-        if (length < .08) continue;
+        if (length < .08 || blocked(normalized[name], nodes[a], nodes[b])) continue;
         const projected = projectRoad(point, nodes[a], nodes[b]);
         if (projected.gap > radius) continue;
         const heading = Math.atan2(nodes[b][0] - nodes[a][0], nodes[b][1] - nodes[a][1]);
@@ -123,8 +125,16 @@ export function createRouteFinder({ names, nodes, ways, turns = [] }) {
     });
   }
 
-  return function findRoute(origin, destination) {
-    const starts = snap(origin, true), finishes = snap(destination, false);
+  let previous;
+  let blocked = roadworkBlocker([]);
+  return function findRoute(origin, destination, roadworks = []) {
+    const signature = JSON.stringify(roadworks);
+    if (signature !== previous) {
+      previous = signature;
+      blocked = roadworkBlocker(roadworks);
+      closed.fill(0);
+    }
+    const starts = snap(origin, true, blocked), finishes = snap(destination, false, blocked);
     if (!starts.length) throw new Error('Get the Yugo closer to a mapped street.');
     if (!finishes.length) throw new Error('No drivable street near this destination.');
     const goal = [destination.x, destination.z];
@@ -188,6 +198,10 @@ export function createRouteFinder({ names, nodes, ways, turns = [] }) {
       }
       for (let edge = first[node]; edge >= 0; edge = next[edge]) {
         const to = destinations[edge], nextWay = roads[edge];
+        if (roadworks.length) {
+          closed[edge] ||= blocked(normalized[ways[nextWay][0]], nodes[node], nodes[to]) ? 2 : 1;
+          if (closed[edge] === 2) continue;
+        }
         if (turnRules.has(node) && !turnAllowed(node, way, nextWay, to === priorNode)) continue;
         offer(to, nextWay, current, current.start, current.cost + costs[edge]);
       }

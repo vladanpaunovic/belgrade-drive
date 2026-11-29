@@ -220,6 +220,9 @@
                 <div id="transit-status" class="transit-status" aria-label="Public transport">
                   <strong>Public transport</strong><span>Connecting to vehicle feed…</span><small hidden></small>
                 </div>
+                <div id="rail-status" class="transit-status" aria-label="Rail service">
+                  <strong>Scheduled trains</strong><span>Loading timetable…</span><small hidden></small>
+                </div>
                 <div class="map-header">
                   <span id="flight-status">Loading flights…</span>
                   <div class="flight-actions">
@@ -229,7 +232,7 @@
                 </div>
               </div>
             </details>
-            <canvas id="map" width="384" height="288" aria-label="North-up map showing your position, route, live public transport and city events"></canvas>
+            <canvas id="map" width="384" height="288" aria-label="North-up map showing your position, route, public transport, scheduled trains and city events"></canvas>
             <div class="map-footer"><span class="location-dot"></span><span id="street">Vase Čarapića</span><button id="open-city-map" class="map-button" type="button" aria-label="City map" aria-haspopup="dialog"><span class="map-button-prefix">City </span>map</button></div>
           </aside>
         </div>

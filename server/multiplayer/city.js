@@ -738,7 +738,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
   }
 
-  return { receive,close,tick,capacity,stats:()=>({ ...stats,tick:step,active:[...players.values()].filter(p=>p.ws).length,
+  return { receive,close,tick,capacity,setRoadworks:roadworks=>traffic.setRoadworks?.(roadworks),
+    stats:()=>({ ...stats,tick:step,active:[...players.values()].filter(p=>p.ws).length,
     reserved:players.size,vehicles:vehicles.size,rssMb:Math.round(process.memoryUsage.rss()/1e6),tickMs:summary(ticks),samples:tickSamples.slice(-360) }) };
 }
 

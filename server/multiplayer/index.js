@@ -5,10 +5,11 @@ import { WebSocketServer } from 'ws';
 import { createSharedCity, metricsAllowed } from './city.js';
 import { createBulletin } from './bulletin.js';
 import { flightMiddleware } from '../flights.js';
-import { cityEventsMiddleware } from '../city-events.js';
+import { cityEventsMiddleware, cityEventsSnapshot } from '../city-events.js';
 import { politicsMiddleware } from '../politics.js';
 import { createTransitFeed, createTransitMiddleware } from '../transit.js';
 import { createCityTransit } from './transit.js';
+import { activeRoadworks } from '../../src/roadworks.js';
 
 export function startCityServer({ env=process.env, clock=Date.now, bulletin=createBulletin({clock}), map, capacity,
   trafficEnabled, listen=true, socketPath='/city-ws' }={}) {
@@ -41,6 +42,10 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     next();
   });
   const wss = new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
+  async function refreshRoadworks() {
+    const { events } = await cityEventsSnapshot();
+    city.setRoadworks(activeRoadworks(events, clock()));
+  }
   http.on('upgrade',(req,socket,head)=>{
     if (req.url?.split('?')[0]!==socketPath || (req.headers.origin ? !allowed.has(req.headers.origin) : host!=='127.0.0.1') ||
         wss.clients.size>=city.capacity+20) {
@@ -50,6 +55,7 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
   });
   wss.on('connection',ws=>{
+    if(trafficEnabled!==false && wss.clients.size===1) void refreshRoadworks();
     let windowStart=Date.now();
     let messages=0;
     const hello=setTimeout(()=>{if(!ws.player) ws.close(4000,'Join timed out');},30_000);
@@ -69,6 +75,7 @@ export function startCityServer({ env=process.env, clock=Date.now, bulletin=crea
     ws.on('close',()=>{clearTimeout(hello);city.close(ws);});
   });
   const heartbeat=setInterval(()=>{
+    if(trafficEnabled!==false && wss.clients.size) void refreshRoadworks();
     for (const ws of wss.clients) {
       if (!ws.alive) ws.terminate();
       else { ws.alive=false;ws.ping(); }

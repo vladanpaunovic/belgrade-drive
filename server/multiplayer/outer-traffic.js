@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { motionStep } from '../../src/multiplayer-motion.js';
+import { addressKey } from '../../src/navigation-search.js';
 import { fleetVariants } from '../../src/traffic-routes.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
 import { curbBreaks, travelEdges } from '../../src/curb-lanes.js';
@@ -133,13 +134,13 @@ function makePath(map, outer, graph, [x,z,id,index], sign) {
     const a=points[i-1],b=points[i];
     const span=distance(a,b);
     if (span<.12) continue;
-    legs.push({a,dx:(b[0]-a[0])/span,dz:(b[1]-a[1])/span,start:length,end:length+span});
+    legs.push({a,b,dx:(b[0]-a[0])/span,dz:(b[1]-a[1])/span,start:length,end:length+span});
     length+=span;
   }
   const crossWidth=map.roadsAt(...end).reduce((width,road)=>
     !road.foot&&!road.bridge&&road.layer===0&&Math.abs(road.dx*dx+road.dz*dz)<.82&&roadDistance(road,...end)<.8
       ? Math.max(width,road.width) : width,0);
-  return {legs,length:length-3-crossWidth/2};
+  return {legs,length:length-3-crossWidth/2,streetKey:addressKey(names[street])};
 }
 
 function poseAt(path,along,index=0) {
@@ -164,6 +165,12 @@ export function createOuterTraffic(map, proxy, firstIndex) {
   const [west,east,north,south]=map.center.bounds;
   const outer=(x,z)=>x<west-30||x>east+30||z<north-30||z>south+30;
   let serial=Math.ceil(firstIndex/fleetVariants.length), cursor=0;
+  let blocksRoad;
+  function openDistance(path, along, front) {
+    const closed = blocksRoad && path.legs.find(leg =>
+      leg.end > along && blocksRoad(path.streetKey, leg.a, leg.b));
+    return closed ? Math.max(along, Math.min(path.length, closed.start - front)) : path.length;
+  }
   const variants=[0,1,5,7,9,14,15,17]; // Two existing detail models bound downloads across districts.
   function spawn(anchor,observers,blocked) {
     if (!outer(anchor.x,anchor.z) || !map.inhabited(anchor.x,anchor.z)) return;
@@ -211,6 +218,8 @@ export function createOuterTraffic(map, proxy, firstIndex) {
       const index=serial*fleetVariants.length+variants[(serial+Math.floor(serial/variants.length))%variants.length];
       const car=proxy(pose.x,pose.z,Math.atan2(pose.dx,pose.dz),index);
       car.spec=vehicleSpecs(car.model);
+      car.openUntil=openDistance(path,0,car.spec.length/2+.6);
+      if (car.openUntil<Math.min(80,path.length)) continue;
       if (observers.some(p=>meters(p,car)<spawnGap) || bodyBlocked(car,pose,blocked)) continue;
       car.collider.push=()=>{car.wait=30;car.dynamics.speed*=.55;};
       Object.assign(car,{path,along:0,leg:0,wait:0,still:0});
@@ -221,6 +230,12 @@ export function createOuterTraffic(map, proxy, firstIndex) {
   }
 
   return {
+    setClosures(blocker) {
+      blocksRoad=blocker;
+      for (const car of cars.values()) {
+        car.openUntil=openDistance(car.path,car.along,car.spec.length/2+.6);
+      }
+    },
     refresh(observers,blocked,vehicles) {
       let changed=false;
       for (const car of cars.values()) {
@@ -246,8 +261,8 @@ export function createOuterTraffic(map, proxy, firstIndex) {
     },
     update(blocked, move = (car,pose) => { Object.assign(car,pose); return true; }) {
       for (const car of cars.values()) {
-        const {path,along,leg,dynamics}=car;
-        if (along>=path.length && !dynamics.speed) { car.still++; continue; }
+        const {path,along,leg,dynamics,openUntil}=car;
+        if (along>=openUntil && !dynamics.speed) { car.still++; continue; }
         if (car.wait>0) car.wait--;
         const speed=dynamics.speed;
         const reach=car.spec.length/2+1+speed*speed/16;
@@ -256,9 +271,9 @@ export function createOuterTraffic(map, proxy, firstIndex) {
           const {x,z}=poseAt(path,along+d,leg);
           if (blocked(x,z,car.spec.width/2+.12,car)) { clear=false; break; }
         }
-        const target=clear && !car.wait ? Math.min(cruise,Math.sqrt(12*(path.length-along))) : 0;
+        const target=clear && !car.wait ? Math.min(cruise,Math.sqrt(12*(openUntil-along))) : 0;
         const nextSpeed=Math.max(0,speed+Math.max(-8*motionStep,Math.min(3*motionStep,target-speed)));
-        const next=Math.min(path.length,along+nextSpeed*motionStep);
+        const next=Math.min(openUntil,along+nextSpeed*motionStep);
         const pose=poseAt(path,next,leg);
         if (next>along && !bodyBlocked(car,pose,blocked)) {
           const facing=poseAt(path,next+1.5,pose.index);

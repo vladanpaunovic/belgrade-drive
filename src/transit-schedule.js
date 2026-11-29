@@ -67,10 +67,10 @@ function scheduledTramModel(id) {
   return (hash >>> 24) < 128 ? TATRA_KT4 : CAF_URBOS;
 }
 
-export function scheduledPose({ shape, stops, calls, model }, time) {
+export function scheduledDistance({ stops, calls }, time) {
   if (time < 0) return;
   const nextIndex = firstAfter(calls, time, arrival);
-  if (nextIndex === calls.length) return;
+  if (nextIndex === 0 || nextIndex === calls.length) return;
   const call = calls[nextIndex - 1];
   const arrive = arrival(call);
   const nextArrival = arrival(calls[nextIndex]);
@@ -80,7 +80,14 @@ export function scheduledPose({ shape, stops, calls, model }, time) {
   const leaves = typeof call !== 'number' ? call[1] :
     nextIndex === 1 ? arrive : arrive + Math.min(8, (nextArrival - arrive) / 3);
   const speed = time >= leaves && nextArrival > leaves ? (to - from) / (nextArrival - leaves) : 0;
-  const distance = from + speed * Math.max(0, time - leaves);
+  return { distance: from + speed * Math.max(0, time - leaves), speed };
+}
+
+export function scheduledPose(fix, time) {
+  const motion = scheduledDistance(fix, time);
+  if (!motion) return;
+  const { distance, speed } = motion;
+  const { shape, model } = fix;
   const pose = { ...shapePoint(shape, distance), speed };
   if (model === TATRA_KT4) pose.bend = tatraBend(shape, distance, pose);
   return pose;

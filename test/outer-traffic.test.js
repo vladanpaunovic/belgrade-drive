@@ -101,3 +101,22 @@ test('an outer car brakes for an obstruction in its lane and resumes after it cl
   for (let i=0;i<100;i++) outer.update(staticBlocked);
   assert(car.along>21);
 });
+
+test('a published closure stops outer traffic before the closed segment and reopening releases it', () => {
+  const map = createCityCollision();
+  const fleet = createTraffic(map);
+  const vehicles = new Map(fleet.cars.map(car => [car.id, car]));
+  const anchor = {x:-13755.8, z:2686.2, heading:0, speed:0};
+  const blocked = (x,z,r) => map.collide(x,z,r);
+  assert(fleet.outer.refresh([anchor],blocked,vehicles));
+  const car = [...vehicles.values()].at(-1);
+  const leg = car.path.legs.find(leg => leg.start > 10 && leg.end < car.path.length && leg.end-leg.start > 3);
+  assert.ok(leg);
+  fleet.setRoadworks([{street:car.path.streetKey, path:[leg.a,leg.b]}]);
+  for (let i=0; i<1800; i++) fleet.outer.update(blocked);
+  assert.ok(car.along > 0 && car.along + car.spec.length / 2 < leg.start);
+  assert.equal(car.dynamics.speed,0);
+  fleet.setRoadworks([]);
+  for (let i=0; i<180; i++) fleet.outer.update(blocked);
+  assert.ok(car.along > leg.start);
+});

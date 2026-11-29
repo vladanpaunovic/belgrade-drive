@@ -1,6 +1,8 @@
 import { parse } from 'parse5';
-import { belgradeTime } from '../src/city-time.js';
+import { belgradeTime, latitude, longitude } from '../src/city-time.js';
 import { eventEnded } from '../src/event-window.js';
+import { eventPlaces } from '../src/event-places.js';
+import { addressKey } from '../src/navigation-search.js';
 
 const trafficUrl = 'https://www.bgprevoz.rs/linije/aktuelne-izmene';
 const cultureUrl = 'https://www.kcb.org.rs/aktuelno/';
@@ -58,6 +60,14 @@ export function parseTransitNotices(html) {
   const document = parse(html);
   const rows = descendants(document, node => node.tagName === 'tr' && hasClass(node, 'aktuelne_izmene'));
   if (!rows.length) throw new Error('Transit listing layout changed');
+  const details = new Map();
+  for (const script of descendants(document, node => node.tagName === 'script')) {
+    const payload = script.childNodes[0]?.value?.match(/let izmene\s*=\s*(\[.*?\]);/s);
+    if (!payload) continue;
+    try {
+      for (const notice of JSON.parse(payload[1])) details.set(notice.id, notice);
+    } catch { /* The notice table still works if the map payload changes. */ }
+  }
   return rows.flatMap(row => {
     const [titleCell, , dates] = row.childNodes.filter(node => node.tagName === 'td');
     const title = words(titleCell);
@@ -72,8 +82,35 @@ export function parseTransitNotices(html) {
     if (!start || !end || end < start || !url) return [];
     const lines = [...new Set(links.filter(node => attr(node, 'href').includes('/red-voznje/'))
       .map(words).filter(line => /^[\p{L}\d-]{1,8}$/u.test(line)))];
-    return [{ id: 'traffic-' + url.split('/').at(-1), kind: 'traffic', title: title.slice(0, 230), place, start, end, url, lines }];
+    const id = Number(url.split('/').at(-1));
+    const roadwork = parseRoadwork(details.get(id), eventPlaces[place].road, start, end);
+    return [{ id: 'traffic-' + id, kind: 'traffic', title: title.slice(0, 230), place, start, end, url, lines,
+      ...(roadwork && { roadwork }) }];
   });
+}
+
+function parseRoadwork(notice, street, start, end) {
+  if (notice?.tip_izmene_id !== 1 || !notice.zona_radova || typeof notice.tekst !== 'string') return;
+  const body = words(parse(notice.tekst)).toLowerCase();
+  if (/фаз[аеуи]|једн(а|е|ој) трак|наизменичн/.test(body)) return;
+  const section = body.match(/радови се изводе[^.]*?у улици (.+?),?\s+на делу од[^.]+/);
+  if (!section || addressKey(section[1]) !== addressKey(street) ||
+      !/предметна деоница(?: \([^)]*\))? (?:ће бити|бити) затворена за саобраћај/.test(body)) return;
+  const dates = body.match(/у периоду од (\d{1,2})\.\s*(?:(\d{1,2})\.\s*(?:(\d{4})\.\s*(?:године\s*)?)?)?до\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\./);
+  if (!dates) return;
+  const [, day, month, year, lastDay, lastMonth, lastYear] = dates;
+  const from = dateKey(+(year ?? start.slice(0, 4)), +(month ?? lastMonth), +day);
+  const until = dateKey(+lastYear, +lastMonth, +lastDay);
+  if (!from || !until || from > end || until < start || until < from) return;
+  try {
+    const { coordinates } = JSON.parse(notice.zona_radova);
+    if (!Array.isArray(coordinates) || coordinates.length < 2 || coordinates.length > 100 ||
+        !coordinates.every(({ lat, lng }) => Math.abs(lat - latitude) < .2 && Math.abs(lng - longitude) < .25 &&
+          Number.isFinite(lat) && Number.isFinite(lng))) return;
+    const path = coordinates.map(({ lat, lng }) => [Math.round((lng - longitude) * 78830), Math.round((latitude - lat) * 111130)]);
+    if (path.every(([x, z]) => x === path[0][0] && z === path[0][1])) return;
+    return { street, path, start: from > start ? from : start, end: until < end ? until : end };
+  } catch { /* An invalid work zone cannot close a road. */ }
 }
 
 export function parseCulturalListings(html) {

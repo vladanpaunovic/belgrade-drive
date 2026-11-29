@@ -2,7 +2,7 @@ import { ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { routeColor } from './navigation.js';
 
-export function setupCityMap(manifest, playerPosition, visited, navigation, density = () => []) {
+export function setupCityMap(manifest, playerPosition, visited, navigation, density = () => [], roadworks = () => []) {
   const dialog = ui['city-map'];
   const canvas = ui['city-overview'];
   const select = ui['city-destination'];
@@ -106,6 +106,19 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
       ctx.lineWidth = 5;
       ctx.strokeStyle = routeColor;
       ctx.stroke();
+    }
+    for (const { path } of roadworks()) {
+      ctx.beginPath();
+      for (const [i, [x, z]] of path.entries()) {
+        const point = position({ x, z });
+        if (i === 0) ctx.moveTo(...point);
+        else ctx.lineTo(...point);
+      }
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#ff936b';
+      ctx.setLineDash([8, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
     for (const [x,z,count] of density()) {
       marker({x:(x+.5)*320,z:(z+.5)*320},Math.min(18,5+Math.sqrt(count)*3),'#e5b5fa');

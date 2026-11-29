@@ -48,6 +48,7 @@ import { dressStreets } from './street-dressing.js';
 import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
+import { createRail } from './rail.js';
 import { boardingDistance, canStepOutOfCar, vehicleSpecs } from './vehicles.js';
 import { createWalkFraming } from './walk-camera.js';
 import voiceDurations from './voice-durations.json';
@@ -343,7 +344,7 @@ function setupInput(onAction, onMovement, paused, cancelHorn) {
   return { pressed, driveThrottle, clear };
 }
 
-async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, firstVisit, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl }) {
+async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, people, profile, playerSetup, firstVisit, scene, renderer, weather, transit, rail, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl }) {
   const cityRenderer = createCityRenderer(renderer, wetness);
   const screenReady = cityRenderer.prepareScreen();
   const wallet = localWallet();
@@ -733,12 +734,13 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (driving) warningLights.reset();
   }
 
+  const destinationMap = { ...manifest, locations: [...manifest.locations, ...rail.places] };
   const navigation = createNavigation(ui, () => {
     const origin = state.driving ? car : pedestrian;
     return { x: origin.position.x, z: origin.position.z, heading: origin.rotation.y };
-  }, manifest.locations);
-  const cityMap = setupCityMap(manifest, playerPosition, visits.visited, navigation, () => multiplayer.density);
-  const events = setupCityEvents(place => navigation.start(place));
+  }, destinationMap.locations);
+  const events = setupCityEvents(navigation);
+  const cityMap = setupCityMap(destinationMap, playerPosition, visits.visited, navigation, () => multiplayer.density, () => events.roadworks);
 
   function facePlayer(target) {
     const player = state.driving ? car : pedestrian;
@@ -1064,7 +1066,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const mapPoint = point ?? starter;
       const target = mapPoint && Math.hypot(x - mapPoint.x, z - mapPoint.z) < 650 ? [mapPoint.x, mapPoint.z] : undefined;
       if (!flights.draw()) drawMinimap(x, z, player.rotation.y,
-        target, transit.markers, events.markers, navigation.minimap, multiplayer.miniPlayers());
+        target, [...transit.markers, ...rail.markers], events.markers, navigation.minimap, multiplayer.miniPlayers(), events.roadworks);
       lastMap = time;
     }
     if (time - lastStreet >= 0.35) {
@@ -1363,6 +1365,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       serviced: wallet.owns('service') }, () => {});
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
+    rail.update(player.position);
     flights.update();
     updateCamera(player, dt, now);
     scenery.updateTrees(camera.position, time, weather.acoustics.windX, weather.acoustics.windZ);
@@ -1441,6 +1444,7 @@ async function init() {
       if (!response.ok) throw new Error(`${file} failed to load: ${response.status}`);
       return response.json();
     });
+    const rail = createRail(scene, ui['rail-status'], loadData);
     const mapFiles = [loadData('stari-grad.json'), loadData('elevation.json'), cityManifest()];
     const trackMap = countCompletedLoads(mapFiles.length, fraction => loading.report('map', fraction));
     const sourceModels = createSourceModels();
@@ -1497,6 +1501,7 @@ async function init() {
     placeFountain(scene, sourceModels.fountain, centerTerrain, map.fountain);
     const transit = createTransit(scene, terrain, ui['transit-status'], afterFirstControl.promise);
     loading.report('city');
+    await rail.ready;
     const car = new THREE.Group();
     car.visible = false;
     scene.add(car);
@@ -1508,7 +1513,7 @@ async function init() {
     const radio = createRadio();
     const groundLevel = (x,z) => cityWorld.inCore(x,z) ? layout.groundLevel(x,z) : cityWorld.groundLevel(x,z);
     await launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlocked, scenery, profile, playerSetup, firstVisit,
-      people: sourceModels, scene, renderer, weather, transit, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl });
+      people: sourceModels, scene, renderer, weather, transit, rail, flights, radio, wetness, vehicleWeather, car, audio, afterFirstControl });
     loading.complete();
   } catch (error) {
     console.error(error);

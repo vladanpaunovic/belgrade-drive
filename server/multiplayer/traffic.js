@@ -3,12 +3,17 @@ import { makeDriveState, motionStep } from '../../src/multiplayer-motion.js';
 import { vehicleSpecs } from '../../src/vehicles.js';
 import { vehicleBodyCollider } from '../../src/collision-shapes.js';
 import { createOuterTraffic } from './outer-traffic.js';
+import { addressKey } from '../../src/navigation-search.js';
+import { roadworkBlocker } from '../../src/roadworks.js';
 
 export function createTraffic(map) {
   const cars=[];
   const roads=segmentsFor(map.center);
   const blocked=(x,z,r)=>Boolean(map.collide(x,z,r));
   const graph=makeGraph(roads,blocked);
+  let signature='[]';
+  let openGraph=graph;
+  let closed=new Set();
   function proxy(x,z,heading,index) {
     const [model]=fleetVariants[index%fleetVariants.length];
     const spec=vehicleSpecs(model);
@@ -33,10 +38,27 @@ export function createTraffic(map) {
     moving.push(car);
     if(moving.length===12) break;
   }
+  const outer=map.inhabited && createOuterTraffic(map,proxy,cars.length);
   return {
     cars,
-    outer:map.inhabited && createOuterTraffic(map,proxy,cars.length),
-    update(collide,walkers,move) {
+    outer,
+    setRoadworks(roadworks) {
+      const next=JSON.stringify(roadworks);
+      if(next===signature) return;
+      signature=next;
+      const blocks=roadworkBlocker(roadworks);
+      outer?.setClosures(roadworks.length ? blocks : undefined);
+      closed=new Set();
+      openGraph=new Map();
+      for(const [node,edges] of graph) {
+        openGraph.set(node,edges.filter(edge=>{
+          if(!blocks(addressKey(edge.name),edge.a,edge.b)) return true;
+          closed.add(edge);
+          return false;
+        }));
+      }
+    },
+    update(collide,walkers,move = (car,pose) => { Object.assign(car,pose); return true; }) {
       for(const car of moving) {
         const { x,z,heading }=car;
         const sin=Math.sin(heading),cos=Math.cos(heading);
@@ -49,11 +71,14 @@ export function createTraffic(map) {
         let along=car.along+Math.max(0,car.dynamics.speed)*motionStep;
         let road=car.road;
         let turned=false;
-        if (along>=road.length) {
-          const moves=graph.get(car.road.b.join())?.filter(next=>next.b.join()!==car.road.a.join())??[];
+        if (along>=car.road.length) {
+          const outgoing=openGraph.get(car.road.b.join())??[];
+          const onward=outgoing.filter(next=>next.b.join()!==car.road.a.join());
+          const closureAtJunction=graph.get(car.road.b.join())?.some(edge=>closed.has(edge) && edge.b.join()!==car.road.a.join());
+          const moves=onward.length || !closureAtJunction ? onward : outgoing;
           if(!moves.length) {
             const {x,z}=car.start;
-            if(walkers.some(player=>Math.hypot(x-player.x,z-player.z)<70) || collide(x,z,1.7,car)) {
+            if(closed.has(car.start.road) || walkers.some(player=>Math.hypot(x-player.x,z-player.z)<70) || collide(x,z,1.7,car)) {
               car.dynamics.speed=0;
               continue;
             }

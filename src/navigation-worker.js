@@ -23,11 +23,11 @@ function load(kind, initialize) {
   return data.get(kind);
 }
 
-self.addEventListener('message', async ({ data: { id, kind, query, origin, destination, locations } }) => {
+self.addEventListener('message', async ({ data: { id, kind, query, origin, destination, locations, roadworks } }) => {
   try {
     const value = kind === 'search'
       ? (await load('search', dataset => createAddressSearch(dataset, sites, locations)))(query, origin)
-      : (await load('roads', createRouteFinder))(origin, destination);
+      : (await load('roads', createRouteFinder))(origin, destination, roadworks);
     self.postMessage({ id, value });
   } catch (error) {
     self.postMessage({ id, error: error.message });

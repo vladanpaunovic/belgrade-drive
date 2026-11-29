@@ -23,7 +23,7 @@ export function segmentsFor(map) {
       const length = Math.hypot(b[0]-a[0],b[1]-a[1]);
       if (length < 0.2) continue;
       result.push({
-        a, b, length, width: road.width, oneWay: road.oneWay, noParking: road.noParking,
+        a, b, length, name: road.name, width: road.width, oneWay: road.oneWay, noParking: road.noParking,
         dx: (b[0] - a[0]) / length, dz: (b[1] - a[1]) / length,
       });
     }
