@@ -547,3 +547,12 @@ Panoramax street façade atlases (textures/landmarks/{surcin,obrenovac,borca,gro
 - Capture and publication timestamps, calibration, creator, licenses and individual source links for façades and street observations are in data/panoramax-frontages.json.
 - The game reprojects, perspective corrects and crops the photographs and lightly adjusts their color. The atlases and each individual adapted photograph are shared under CC BY-SA 4.0.
   https://creativecommons.org/licenses/by-sa/4.0/
+
+Surveyed street cross sections on Dubrovačka, Fricka Loha, Ivana Milutinovića and Bulevar revolucije
+- Street observations by BrackoNe, Panoramax OSM-HR, CC BY-SA 4.0. Road traces and footprints by OpenStreetMap contributors, ODbL. Game geometry approximates visible tree rows, height ranges, parking, walls and utility lines.
+- Source frames and survey limits are recorded in scripts/street-cross-section-survey.json. Reference views:
+  Dubrovačka — https://panoramax.xyz/#pic=f6ef943d-ee7f-4c38-bbf5-b23b2813da84
+  Fricka Loha — https://panoramax.xyz/#pic=7ed69fa9-b1c8-4920-b103-15ccdc691d12
+  Ivana Milutinovića — https://panoramax.xyz/#pic=8e79bad6-ea44-44ae-acc7-fbc49c6e6bd6
+  Bulevar revolucije — https://panoramax.xyz/#pic=831cb18b-68ae-4cbf-9834-6f4e57dccb6e
+  https://creativecommons.org/licenses/by-sa/4.0/

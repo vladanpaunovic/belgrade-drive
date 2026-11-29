@@ -6,6 +6,7 @@ import {createTraffic} from '../server/multiplayer/traffic.js';
 import {curbTraversal} from '../server/multiplayer/outer-traffic.js';
 import {readTile} from '../src/city-tile-data.js';
 import lanes from '../src/curb-lanes.json' with {type:'json'};
+import sections from '../src/street-cross-sections.json' with {type:'json'};
 import {travelEdges} from '../src/curb-lanes.js';
 import {parkedColliders,parkingFrame} from '../src/parked-cars.js';
 
@@ -13,7 +14,7 @@ test('in-carriageway parking fits the curb, has one owner and leaves room traffi
   const map=createCityCollision();
   const {tileSize,step}=map.manifest;
   const positions=new Set();
-  for (const [key,{runs,parking}] of Object.entries(lanes)) {
+  for (const [key,{runs,parking}] of [...Object.entries(lanes), ...Object.entries(sections).filter(([, section]) => section.parking)]) {
     const raw=JSON.parse(readFileSync(new URL(`../public/data/city/${key}.json`,import.meta.url)));
     const tile=readTile(raw,key,tileSize,step);
     const sections=runs.map(([rid,vertex,side,from,to,depth])=>{
