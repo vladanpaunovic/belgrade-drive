@@ -752,17 +752,19 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       mode === 0 && !paving ? asphalt : paths;
     const shade = surface === asphalt ? roadColor : surface === verges ? dirtColor : pathColor;
     const half = width / 2;
+    // Mapped footways can overlap the carriageway. Their common terrain plane needs distinct lifts.
+    const base = (mode === 1 && !over && !layer ? .144 : .168) + Math.max(0,layer)*.006;
     const uv = surface === asphalt ? asphaltProfile(road,junctions) : undefined;
     const point = (t, side, lift = 0) => {
       const x = lerp(a[0], b[0], t) - dz * side;
       const z = lerp(a[1], b[1], t) + dx * side;
       const y = over ? lerp(startY, endY, t) : height(x,z);
-      return [x, y + 0.168 + Math.max(0, layer) * 0.006 + lift, z];
+      return [x, y + base + lift, z];
     };
     const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right,surfaceUV=mesh === asphalt ? uv : undefined) => {
       const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,endRight,lift),point(t1,endLeft,lift)];
       if (over) mesh.quad(...corners,color,surfaceUV);
-      else drapePolygon(mesh,corners,height,.168+Math.max(0,layer)*.006+lift,color,step,surfaceUV);
+      else drapePolygon(mesh,corners,height,base+lift,color,step,surfaceUV);
     };
     const pieces = road.branko === 'approach' ? [[0,1]] : outsidePieces(a,b,core);
     if (!pieces.length) continue;
