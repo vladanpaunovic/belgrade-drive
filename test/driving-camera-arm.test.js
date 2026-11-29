@@ -1,9 +1,10 @@
+import { sweepCameraArm } from '../src/camera-arm.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { readTile } from '../src/city-tile-data.js';
 import { vehicleCollider } from '../src/collision-shapes.js';
-import { createDrivingCameraArm, sweepCameraArm } from '../src/driving-camera-arm.js';
+import { createDrivingCameraArm } from '../src/driving-camera-arm.js';
 import { vehicleSpecs } from '../src/vehicles.js';
 import { polygonCollider } from '../src/world-collision.js';
 

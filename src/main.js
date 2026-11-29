@@ -1,3 +1,4 @@
+import { sweepCameraArm } from './camera-arm.js';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { addSidewalkTraffic } from './actors.js';
@@ -47,7 +48,7 @@ import { treeCardSpans } from './urban-canopy.js';
 import { createTerrain } from './terrain.js';
 import { createTransit } from './transit.js';
 import { vehicleSpecs } from './vehicles.js';
-import { clearCameraArm, createWalkFraming } from './walk-camera.js';
+import { createWalkFraming } from './walk-camera.js';
 import voiceDurations from './voice-durations.json';
 import { createWeather } from './weather.js';
 import { createWorldAudio, prepareWorldAudio } from './world-audio.js';
@@ -1130,7 +1131,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const angle = drivingBoom?.yaw ?? (view.yaw + (framing?.angle ?? 0));
       const sin = Math.sin(angle), cos = Math.cos(angle);
       const dx = sin + cos * lateral, dz = cos - sin * lateral;
-      const clear = drivingBoom?.arm ?? framing?.arm ?? clearCameraArm(follow, view.yaw, lateral, view.distance, cameraBlocked);
+      const clear = drivingBoom?.arm ?? framing?.arm ?? sweepCameraArm(follow, view.yaw, lateral, view.distance, cameraBlocked);
       const minimum = framing?.protectReach ? 1.55 : 0;
       const arm = view.arm = Math.min(clear, Math.max(minimum, damp(view.arm, clear, 5.5, dt)));
       const tight = 1 - THREE.MathUtils.smoothstep(arm, .72, state.driving ? 4.0 : 2.45);

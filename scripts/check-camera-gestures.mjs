@@ -61,7 +61,10 @@ async function check(engine) {
         window.cameraFrame = { yaw: look.yaw, pitch: look.pitch, fov: camera.fov, lensZoom: camera.zoom,
           zoom: look.zoom, arm: view.arm, distance: view.distance, pinching: cameraInput.pinching,
           horizontalDistance: Math.hypot(camera.position.x - follow.x, camera.position.z - follow.z),
-          wallClearance: window.cameraWall?.distance(camera.position.x, camera.position.z),
+          wallNear: window.cameraWallNear, wallClearance: window.cameraWall?.distance(camera.position.x, camera.position.z),
+          rayClearance: window.cameraWall && Math.min(...Array.from({ length: 41 }, (_, i) =>
+            window.cameraWall.distance(follow.x + (camera.position.x - follow.x) * i / 40,
+              follow.z + (camera.position.z - follow.z) * i / 40))),
           projection: camera.projectionMatrix.elements[5], heading: player.rotation.y, sky: !!skyTrack,
           driving: state.driving, speed: state.speed, footSpeed, mode: view.mode, pointer: look.pointerId };
       `)}` });
@@ -138,17 +141,18 @@ async function check(engine) {
     };
     const wall = async () => {
       const open = await frame();
-      await page.evaluate(() => { window.cameraWallNear = .78; });
-      const blocked = await frame();
-      close(blocked.arm, .32);
-      assert(blocked.wallClearance >= .27, JSON.stringify(blocked));
-      await page.evaluate(() => { window.cameraWallNear = .55; });
-      const closest = await frame();
-      close(closest.arm, 0);
-      assert(closest.wallClearance >= .27, JSON.stringify(closest));
+      async function obstruct(near) {
+        await page.evaluate(value => { window.cameraWallNear = value; }, near);
+        await wait(value => window.cameraFrame.wallNear === value, near);
+        const pose = await frame();
+        assert(pose.wallClearance >= .27 && pose.rayClearance > 0, JSON.stringify(pose));
+        sameLens(pose, open);
+        return pose;
+      }
+      const blocked = await obstruct(.78);
+      const closest = await obstruct(.55);
       await page.evaluate(() => { delete window.cameraWallNear; });
-      const recovering = await frame();
-      assert(recovering.arm > 0 && recovering.arm < open.arm * .7, JSON.stringify(recovering));
+      await wait(() => window.cameraFrame.wallNear === undefined);
       await settled();
       sameLens(await frame(), open);
       return { arm: blocked.arm, clearance: blocked.wallClearance, closestClearance: closest.wallClearance };

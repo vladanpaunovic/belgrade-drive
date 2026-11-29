@@ -1,20 +1,7 @@
+import { sweepCameraArm } from './camera-arm.js';
 import { damp } from './driving.js';
 
 const sideAngles = [.42, .70, .98, 1.22];
-
-export function sweepCameraArm(origin, yaw, lateral, distance, blocked, firstStep = .32) {
-  const sin = Math.sin(yaw), cos = Math.cos(yaw);
-  const dx = sin + cos * lateral, dz = cos - sin * lateral;
-  let clear = 0;
-  let step = firstStep;
-  while (clear < distance) {
-    const check = Math.min(clear + step, distance);
-    if (blocked(origin.x + check * dx, origin.z + check * dz)) break;
-    clear = check;
-    step = .32;
-  }
-  return clear;
-}
 
 export function createDrivingCameraArm(blocked) {
   let offset = 0, goal = 0;

@@ -1,16 +1,5 @@
+import { sweepCameraArm } from './camera-arm.js';
 import { damp } from './driving.js';
-
-export function clearCameraArm(origin, yaw, lateral, distance, blocked) {
-  const sin = Math.sin(yaw), cos = Math.cos(yaw);
-  const dx = sin + cos * lateral, dz = cos - sin * lateral;
-  let clear = 0;
-  while (clear < distance) {
-    const check = Math.min(clear + .32, distance);
-    if (blocked(origin.x + check * dx, origin.z + check * dz)) break;
-    clear = check;
-  }
-  return clear;
-}
 
 const fightAngles = [.88, -.88];
 const wallAngles = [1.05, -1.05, 1.57, -1.57, 2.09, -2.09];
@@ -25,7 +14,7 @@ export function createWalkFraming() {
       angle = wallSide = fightSide = blend = wallBlend = focusX = focusZ = 0;
     },
     update({ origin, yaw, lateral, distance, blocked, opponent, manual, dt }) {
-      const sweep = (offset, reach = distance) => clearCameraArm(origin, yaw + offset, lateral, reach, blocked);
+      const sweep = (offset, reach = distance) => sweepCameraArm(origin, yaw + offset, lateral, reach, blocked);
       const base = sweep(0);
       const dx = opponent ? opponent.x - origin.x : 0, dz = opponent ? opponent.z - origin.z : 0;
       const gap = Math.hypot(dx, dz);

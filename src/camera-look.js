@@ -6,7 +6,7 @@ const recenterRamp = 250;
 const dragDeadzone = 3;
 const isolatedSwipeRate = 2 * Math.PI; // radians per second
 const maxSwipeDuration = .125;
-const continuousSwipeDuration = .065;
+const continuousSwipeDuration = .07;
 const maxSwipeStep = 28.5 * Math.PI / 180;
 
 function clampPitch(value) {

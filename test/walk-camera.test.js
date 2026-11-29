@@ -1,9 +1,10 @@
+import { sweepCameraArm } from '../src/camera-arm.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { createCameraLook } from '../src/camera-look.js';
 import { damp } from '../src/driving.js';
-import { clearCameraArm, createWalkFraming } from '../src/walk-camera.js';
+import { createWalkFraming } from '../src/walk-camera.js';
 
 const origin = new Vector3();
 const front = new Vector3(0, 0, -1.1);
@@ -79,7 +80,7 @@ test('wall approach turns before the boom collapses and keeps a safe side throug
   const steps = positions.slice(1).map((position, i) => position.distanceTo(positions[i]));
   assert(Math.max(...steps) < .50, Math.max(...steps));
   const at = new Vector3(0, 0, -.35);
-  assert(clearCameraArm(at, 0, .18, 3.9, blocked) < 1.3);
+  assert(sweepCameraArm(at, 0, .18, 3.9, blocked) < 1.3);
   const near = settle(framing, { origin: at, blocked, opponent: new Vector3(-.9, 0, -.8) });
   assert.equal(Math.sign(near.angle), Math.sign(close.angle));
   assert(near.arm >= 2.8);
