@@ -183,8 +183,16 @@ https://data.gov.rs/sr/datasets/gradski-javni-prevoz-u-beogradu-gtfs/
 https://data.gov.rs/s/resources/gradski-javni-prevoz-u-beogradu-gtfs/20261105-115729/bgprev-belgrade-rs-3-.zip
 Serbian Open Data License: https://data.gov.rs/sl/terms/
 The game uses this feed to simulate scheduled vehicles, show planned departures, and identify vehicle types, line numbers and destinations in GPS reports.
-The five-section tram is an original model based on the profile of Belgrade's Bozankaya trams.
-https://www.beograd.rs/lat/beoinfo-vesti/a109167/Gradonacelnik-Sapic-Od-sutra-u-saobracaju-prvi-od-ukupno-25-modernih-tramvaja-koje-je-kupio-Grad-Beograd.html
+The five-section CAF Urbos 3 tram uses original Three.js geometry and materials.
+GSP Beograd, Tram Technical Information Q.29.97.100 and CAF General Unit Assembly Q.29.00.401, pp. 54–60:
+https://www.gsp.rs/pdf_jnvv/2015/VND-225.15__205_2.pdf#page=54
+Photo references:
+- Srđan Popović, CAF GSP Beograd 1503.jpg (cab), CAF GSP Beograd 1505.jpg (door side) and CAF GSP-1520.jpg (opposite side), CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:CAF_GSP_Beograd_1503.jpg
+  https://commons.wikimedia.org/wiki/File:CAF_GSP_Beograd_1505.jpg
+  https://commons.wikimedia.org/wiki/File:CAF_GSP-1520.jpg
+- IIAleksandarII, CAF Tram Belgrade.jpg (three-quarter and raised pantograph), CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:CAF_Tram_Belgrade.jpg
 
 City events uses dates, locations and listing titles from the Belgrade Public Transport Secretariat and the Cultural Centre of Belgrade. The game links to the original listings. The jobs and diversion routes are fictional.
 https://www.bgprevoz.rs/linije/aktuelne-izmene
