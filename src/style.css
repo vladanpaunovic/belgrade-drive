@@ -309,6 +309,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   border-radius: 10px 10px 5px 5px;
   background: linear-gradient(#394243, #252e30 18% 85%, #344041);
 }
+#dashboard-garage { display: flex; align-items: center; justify-content: space-evenly; gap: 5px; width: 100%; padding: 5px 2px; border: 0; background: transparent; color: #e0decc; font: 11px system-ui,sans-serif; cursor: pointer; pointer-events: auto; }
+#dashboard-garage > :last-child { text-decoration: underline; text-underline-offset: 2px; }
+.dashboard[data-vehicle='fica'] #dashboard-garage { color: #261d12; }
 .car-name {
   margin-top: -2px;
   font: bold 10px/1 var(--mono);
@@ -1205,9 +1208,12 @@ body:has(.player-setup[data-first-visit][open]) .loading-content { visibility: h
 #mp-count { color: var(--mint); }
 #mp-join .mp-actions { margin-top: 3px; }
 #mp-back { justify-self: start; }
-#mp-call-tools { display: grid; gap: 6px; }
-#mp-car-call { justify-self: start; }
-#mp-call-tools[hidden] { display: none; }
+.car-garage { width: min(400px, calc(100% - 28px)); }
+.car-garage label { display: block; margin-bottom: 6px; font: 13px system-ui,sans-serif; color: var(--secondary); }
+.car-garage select { width: 100%; margin-bottom: 10px; }
+.car-garage #mp-car-call { width: 100%; margin-top: 12px; background: var(--gold); color: #201c14; font-weight: 700; }
+.car-garage #mp-car-call:disabled { opacity: .55; cursor: default; }
+#garage-status:not(:empty) { margin-top: 10px; font: 13px/1.4 system-ui,sans-serif; }
 #shared-mission-board h3 { font: 700 18px var(--title); margin: 10px 0 4px; }
 #shared-mission-status { color: var(--secondary); margin: 0 0 5px; }
 #shared-mission-status:empty { display: none; }

@@ -73,14 +73,14 @@ uv run --no-project --python 3.12 \
 1. Run `npm ci`. Start `npm run multiplayer` and `npm run dev` in separate terminals. The local server listens on port 8787 and Vite proxies the city socket. No accounts or keys are required.
 2. Open the game in two browsers or profiles. The shared city opens after character setup. If the connection drops, the reconnect screen holds your place while the game tries to restore your session.
 3. Open **Together → Invite a friend → Copy invite**. Friends who open the link can meet up near you. If you disconnect, they can confirm the original meeting point. Links expire after 30 minutes or when revoked.
-4. Walk up to the same parked player car and press **E**. The owner drives and a friend rides. Both can use **Together → Request seat swap** within 20 seconds in a stopped car. Use the garage picker in Together to call a car to the curb.
+4. Walk up to the same parked player car and press **E**. The owner drives and a friend rides. Both can use **Together → Request seat swap** within 20 seconds in a stopped car. Open **Phone → Garage** to call a car to the curb on foot or switch models while stopped in your own car.
 5. At **Ušće**, step out to inspect nearby cars, or start the three-checkpoint run as a driver. Finish to unlock steel blue paint. Meet a friend at **Masarikov trg** in Zemun and order two coffees. The **City bulletin** lists weather and transit notices.
 
 For two devices on the same network, start Vite with `npm run dev -- --host 0.0.0.0`. Add `http://YOUR-LAN-IP:5173` to the server's `CITY_ORIGINS` and open that address on both devices. The Vite proxy still connects to the server over loopback.
 
 The server advances movement at 30 Hz, owns vehicles, seats, collisions with static map geometry, shared cars and transit, and validates activity progress. Clients predict their own movement and interpolate other players. Nearby entities update up to 15 Hz. Lower-priority street activity and city density use slower updates. Each tab can resume its seat and activity for two minutes after a broken connection while the same server process stays up. Invites, sessions, activities and cosmetics live in that process and reset when it restarts. Clear traffic and weather reports are independent of joining. The shared civilian fleet uses the existing vehicles and routes in the center. The room uses scheduled transit or live reports when available. Flights use their viewer feed.
 
-The starter-car picker and Together garage preview the four playable cars from the front and rear. **Hear engine** plays a short launch, gear change and lift-off through the same drivetrain and mixer as driving.
+The starter-car picker and phone garage preview the four playable cars from the front and rear. **Hear engine** plays a short launch, gear change and lift-off through the same drivetrain and mixer as driving.
 
 The shared city simulates hills using the same elevation data used to render the streets. Stock gear ratios determine wheel pull and engine speed in each gear, including reverse. Wheel pull and road resistance are calibrated to the stock flat-road targets below. Heavy steering reduces the grip available for acceleration and braking. The Fića’s rear end is most sensitive to lifting in a turn.
 

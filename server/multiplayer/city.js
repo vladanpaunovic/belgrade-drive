@@ -278,10 +278,25 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
   }
 
   function callCar(player, requestedModel) {
-    if (player.car) return fail(player.ws,'Step out before calling your car.');
     const car = vehicles.get(player.ownedCar);
-    if (car?.driver || car?.passenger) return fail(player.ws,'Someone is using your car.');
     const model=garage.includes(requestedModel)?requestedModel:player.model;
+    if (player.car) {
+      if (car?.id!==player.car || car.driver!==player.id) return fail(player.ws,'Step out to call your own car.');
+      if (!canStepOutOfCar(car.dynamics)) return fail(player.ws,'Stop your car before switching models.');
+      if (car.model===model) return fail(player.ws,'You are already driving this car.');
+      const {width,length,height}=vehicleSpecs(model);
+      if (!map.canPlace(car,false,(x,z,r,pose)=>occupied(x,z,r,pose,car)) || bodyContact(car,{...car,width,length,height})) {
+        return fail(player.ws,'Park in a clear space to change cars.');
+      }
+      stopHorn(player);
+      Object.assign(car,{model,width,length,height,dynamics:makeDriveState()});
+      Object.assign(player,{model,speed:0,vx:0,vz:0,seq:player.receivedSeq});
+      player.inputs.length=0;
+      send(player.ws,{t:'position',own:own(player)});
+      send(player.ws,{t:'notice',action:'car',message:`Now driving ${vehicleSpecs(model).name}.`});
+      return;
+    }
+    if (car?.driver || car?.passenger) return fail(player.ws,'Someone is using your car.');
     if (car && car.model===model && (car.deck===true)===(player.deck===true) && meters(car,player)<9) {
       return fail(player.ws,'Your car is already nearby.');
     }
@@ -290,7 +305,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     if (car) vehicles.delete(car.id);
     player.model=model;
     const newCar = createCar(player,location);
-    send(player.ws,{t:'notice',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
+    send(player.ws,{t:'position',own:own(player)});
+    send(player.ws,{t:'notice',action:'car',message:`${vehicleSpecs(newCar.model).name} is at the curb.`});
   }
 
   function stopHorn(player) {

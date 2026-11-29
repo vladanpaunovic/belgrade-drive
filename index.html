@@ -38,6 +38,7 @@
             </div>
             <nav class="phone-apps" aria-label="City apps">
               <button id="phone-map" type="button" aria-haspopup="dialog"><span class="app-icon app-map" aria-hidden="true"></span>Map</button>
+              <button id="phone-garage" type="button" aria-haspopup="dialog"><span class="app-icon app-garage" aria-hidden="true"></span>Garage</button>
               <button id="open-events" type="button" aria-haspopup="dialog"><span class="app-icon app-events" aria-hidden="true"></span>City events</button>
               <button id="open-player-setup" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Character</button>
               <button id="phone-multiplayer" type="button" aria-haspopup="dialog"><span class="app-icon app-neighborhood" aria-hidden="true"></span>Together</button>
@@ -59,6 +60,15 @@
           <canvas class="phone-glass" id="phone-glass" width="300" height="520" aria-hidden="true"></canvas>
         </div>
         <button id="close-phone" class="phone-home" type="button" autofocus>Put away</button>
+      </dialog>
+
+      <dialog id="garage" class="city-map car-garage" aria-labelledby="garage-title">
+        <header><h2 id="garage-title">Garage</h2><button id="close-garage" type="button" aria-label="Close garage">×</button></header>
+        <label for="mp-garage">Choose a car</label>
+        <select id="mp-garage"></select>
+        <div id="mp-garage-preview"></div>
+        <p id="garage-status" role="status"></p>
+        <button id="mp-car-call" type="button">Call to curb</button>
       </dialog>
 
       <div id="mp-labels" aria-hidden="true"></div>
@@ -94,12 +104,7 @@
           <div class="mp-activity">
             <h3>Ride together</h3>
             <p>Walk up to the same parked car and take a seat. Stop the car before getting out.</p>
-            <div id="mp-call-tools">
-              <label for="mp-garage">Car to call to the curb</label>
-              <select id="mp-garage"></select>
-              <div id="mp-garage-preview"></div>
-              <button id="mp-car-call" type="button">Call my car</button>
-            </div>
+            <button id="together-garage" type="button" aria-haspopup="dialog">Change car</button>
             <button id="mp-swap" type="button" hidden>Request seat swap</button>
           </div>
           <section class="mp-activity" aria-labelledby="mp-meet-title">
@@ -252,7 +257,7 @@
             </div>
             <div id="instrument-panel" class="instrument-housing">
               <canvas id="instrument-cluster" width="704" height="332" aria-hidden="true"></canvas>
-              <p class="car-name">YUGO KORAL 55</p>
+              <button id="dashboard-garage" type="button" aria-haspopup="dialog"><span class="car-name">YUGO KORAL 55</span><span>Change car</span></button>
               <output id="yugo-warnings" class="visually-hidden" aria-label="Dashboard warning lights" aria-live="off"></output>
             </div>
             <section id="yugo-radio" class="fm-deck" aria-label="Car radio" data-state="off">

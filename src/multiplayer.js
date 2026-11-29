@@ -42,7 +42,7 @@ function endpoint() {
 const fromOwn = own => ({ x:own.x, z:own.z, y:own.y, heading:own.h, vx:own.vx, vz:own.vz, speed:own.speed??0,
   kickX:own.kick?.[0]??0,kickZ:own.kick?.[1]??0,deck:own.deck });
 
-export function createMultiplayer({ scene, assets, profile, firstVisit, terrain, transit, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, cancelHorn, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
+export function createMultiplayer({ scene, assets, profile, saveGarageModel, firstVisit, terrain, transit, ground, meleeBlocked, staticCollision, arrive, prepareDetail, facePlayer, pauseInput, cancelHorn, notice, routeTo, onRemark, onPunch, strikeMotion, onHorn, vehicleWeather, reducedMotion }) {
   const game = get('game');
   const dialog = get('multiplayer');
   const form = get('mp-join');
@@ -58,9 +58,12 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   const farCars = new Map(), farPeople = new Map();
   const snapshotClock = createSnapshotClock();
   const labels = get('mp-labels');
+  const garageDialog=get('garage');
   const garageSelect=get('mp-garage');
+  const garageAction=get('mp-car-call');
+  const garageStatus=get('garage-status');
   const refreshCarPreview = createCarPreview({
-    dialog, select: garageSelect, mount: get('mp-garage-preview'), assets, getPaint: () => own?.paint,
+    dialog:garageDialog, select: garageSelect, mount: get('mp-garage-preview'), assets, getPaint: () => own?.paint,
   });
   let invite = new URL(location.href).searchParams.get('invite') ?? undefined;
   let inviteOffline=false;
@@ -110,8 +113,6 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     closeButton.hidden=!online;
     member.hidden=!online || shareMode;
     sharing.hidden=!online || !shareMode;
-    get('mp-call-tools').hidden=own?.role!=='foot';
-    refreshCarPreview();
     get('mp-count').textContent=`${size} ${size===1?'player':'players'} in Belgrade`;
   }
   function sendRaw(value) {
@@ -127,9 +128,9 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     remoteHorns.clear();
   }
   function showDialog() {
+    if (garageDialog.open) garageDialog.close();
     pauseInput();
     if (!dialog.open) dialog.showModal();
-    refreshCarPreview();
   }
   function setInviteLink(url='') {
     get('mp-link').value=url;
@@ -176,7 +177,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
   closeButton.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('cancel',event=>{ if (!online) event.preventDefault(); });
   function joinHello() {
-    return { t:'hello',name:profile.name,character:profile.character,model:garageSelect.value,
+    return { t:'hello',name:profile.name,character:profile.character,model:selectedGarageModel(profile),
       district:district.value,invite,offline:inviteOffline };
   }
   function enterCity() {
@@ -243,7 +244,36 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       row.append(link);
     }
   }
-  get('mp-car-call').addEventListener('click',()=>{ if(send({t:'car',model:garageSelect.value})) dialog.close(); });
+  function updateGarage() {
+    if (!garageDialog.open) return;
+    const driving=own?.role==='driver';
+    const hint=!online ? 'Join the city to use the garage.' :
+      own.role==='passenger' || (driving && own.car!==own.owned) ? 'Step out to call your own car.' :
+      driving && Math.abs(own.speed)>.75 ? 'Stop your car before switching models.' : '';
+    const same=driving && garageSelect.value===own.model;
+    garageAction.disabled=Boolean(hint) || same;
+    garageAction.textContent=driving ? (same ? 'Current car' : 'Switch car') : 'Call to curb';
+    if (garageStatus.dataset.hint!==hint) {
+      garageStatus.dataset.hint=hint;
+      garageStatus.textContent=hint;
+    }
+  }
+  function openGarage() {
+    for (const parent of [get('phone'),dialog]) if (parent.open) parent.close();
+    pauseInput();
+    garageSelect.value=own?.garageModel ?? selectedGarageModel(profile);
+    garageStatus.textContent='';
+    delete garageStatus.dataset.hint;
+    garageDialog.showModal();
+    updateGarage();
+    refreshCarPreview();
+  }
+  get('dashboard-garage').addEventListener('click',openGarage);
+  get('phone-garage').addEventListener('click',openGarage);
+  get('together-garage').addEventListener('click',openGarage);
+  get('close-garage').addEventListener('click',()=>garageDialog.close());
+  garageSelect.addEventListener('change',()=>{ delete garageStatus.dataset.hint; updateGarage(); });
+  garageAction.addEventListener('click',()=>send({t:'car',model:garageSelect.value}));
   dialog.addEventListener('close',()=>{if (online) get('world').focus({preventScroll:true});});
 
   function resetSession() {
@@ -379,6 +409,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
         }
       }
       else if (message.t==='notice') {
+        if (message.action==='car' && garageDialog.open) garageDialog.close();
         if (!dialog.open) notice(message.message);
         else report(message.message);
       }
@@ -414,6 +445,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
       } else if (message.t==='pong') collect(telemetry.rtt,performance.now()-message.at);
       else if (message.t==='error') {
         if (online) {
+          if (garageDialog.open) { garageStatus.textContent=message.message; return; }
           report(message.message);
           notice(message.message);
           return;
@@ -557,6 +589,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     const previous=predicted;
     if (next.garageModel && next.garageModel!==own?.garageModel) {
       saved('belgrade-city-car',next.garageModel);
+      saveGarageModel(next.garageModel);
       garageSelect.value=next.garageModel;
       refreshCarPreview();
     }
@@ -567,6 +600,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     if (seatChanged) cancelHorn();
     const swapped=hard || seatChanged;
     own=next;
+    updateGarage();
     predicted=fromOwn(own);
     driving=own.drive ? makeDriveState(own.drive) : null;
     if (swapped) {
@@ -924,7 +958,7 @@ export function createMultiplayer({ scene, assets, profile, firstVisit, terrain,
     sayRemark(index) { send({t:'remark',index}); },
     get present() { return joined && Boolean(own); },
     get ready() { return online && !loading; },
-    get open() { return dialog.open; },
+    get open() { return dialog.open || garageDialog.open; },
     get role() { return own?.role; },
     get own() { return own; },
     get density() { return far; },

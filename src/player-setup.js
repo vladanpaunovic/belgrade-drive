@@ -150,21 +150,27 @@ export function createPlayerSetup(assets) {
     } else if (changed) location.reload();
   });
 
+  function savePreference(key,value) {
+    profile[key]=value;
+    for (const scope of ['localStorage','sessionStorage']) {
+      try {
+        const storage=window[scope];
+        const saved=readPlayerProfile(storage);
+        if (saved?.name===profile.name && saved.character===profile.character) {
+          storage.setItem(playerProfileKey,JSON.stringify({...saved,[key]:value}));
+        }
+      } catch { /* The preference still applies for this visit. */ }
+    }
+  }
+
   return {
     get open() { return dialog.open; },
     get needsIntroduction() { return !profile || Boolean(profile.firstRide); },
+    setGarageModel(model) {
+      if (garage.includes(model) && profile?.carModel!==model) savePreference('carModel',model);
+    },
     setFirstRide(stage) {
-      if (!profile?.firstRide || profile.firstRide === stage) return;
-      profile.firstRide = stage;
-      for (const scope of ['localStorage', 'sessionStorage']) {
-        try {
-          const storage = window[scope];
-          const saved = readPlayerProfile(storage);
-          if (saved?.firstRide && saved.name === profile.name && saved.character === profile.character) {
-            storage.setItem(playerProfileKey, JSON.stringify({ ...saved, firstRide: stage }));
-          }
-        } catch { /* Progress still applies for this visit. */ }
-      }
+      if (profile?.firstRide && profile.firstRide!==stage) savePreference('firstRide',stage);
     },
     choose() {
       if (profile) return Promise.resolve(profile);

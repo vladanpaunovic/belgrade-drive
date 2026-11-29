@@ -148,6 +148,8 @@
 }
 .app-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 8px; color: #202e2b; }
 .app-icon::after { content: ''; }
+.app-garage { background: #d7bc93; }
+.app-garage::after { width: 17px; height: 14px; border: 2px solid currentColor; border-bottom: 0; border-radius: 4px 4px 0 0; background: repeating-linear-gradient(to bottom, transparent 0 3px,currentColor 3px 4px); }
 .app-map { background: #a4c3b1; }
 .app-map::after { width: 17px; height: 14px; background: currentColor; clip-path: polygon(0 14%, 32% 0, 67% 15%, 100% 0, 100% 86%, 67% 100%, 32% 85%, 0 100%); }
 .app-missions { background: #dfba82; }

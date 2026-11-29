@@ -70,6 +70,24 @@ async function checkSeat(guide, touch) {
       assert(await page.locator('#handbrake-help').isVisible());
       assert(await page.locator('.key-list [data-key="KeyJ"]').isHidden());
     }
+    if (!touch) {
+      await page.keyboard.press('Escape');
+      await page.locator('#dashboard-garage').click();
+    } else {
+      await page.locator('#open-phone').tap();
+      await page.locator('#phone-garage').tap();
+    }
+    await page.locator('#mp-garage').selectOption('florida');
+    if (guide) {
+      await page.locator('#mp-car-call').click();
+      await page.waitForFunction(() => !document.querySelector('#garage').open &&
+        document.querySelector('#dashboard').dataset.vehicle === 'florida');
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('belgrade-drive.player-profile'))).carModel,'florida');
+      assert.equal(boarded,marked);
+    } else {
+      assert(await page.locator('#mp-car-call').isDisabled());
+      assert.match(await page.locator('#garage-status').textContent(),/Step out/);
+    }
     console.log(JSON.stringify({ guide, touch, nearest, marked, boarded }));
   } finally {
     clearInterval(ticks);

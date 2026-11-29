@@ -679,6 +679,36 @@ test('a driver impact moves the same parked player car for both observers', () =
   assert.deepEqual(state(b).cars.find(row=>row[0]===parked.own.owned),stalledCar);
 });
 
+test('a parked driver can switch models in place and observers see the same car', () => {
+  let space=true, next=0;
+  const map={...meleeTestMap(()=>undefined),canPlace:()=>space,
+    spawnNear(x,z,foot) { return foot ? {x:2,z:next++*12,heading:0} : {x:0,z,heading:0}; }};
+  const {setup,send,tick}=simulation(2,map);
+  const {ws,result}=setup('Vera');
+  const {ws:other}=setup('Iva');
+  const car=result.own.owned;
+  const seated=send(ws,{t:'seat',car}).own;
+  space=false;
+  assert.match(send(ws,{t:'car',model:'florida'}).message,/clear space/);
+  space=true;
+  tick();
+  Object.assign(other.player,{x:2,z:0});
+  assert.equal(send(other,{t:'seat',car}).own.role,'passenger');
+  assert.match(send(other,{t:'car',model:'fica'}).message,/own car/);
+  assert.equal(send(ws,{t:'car',model:'florida'}).action,'car');
+  const changed=ws.messages.findLast(m=>m.t==='position').own;
+  assert.deepEqual([changed.car,changed.role,changed.x,changed.z],[car,'driver',seated.x,seated.z]);
+  assert.equal(changed.model, 'florida');
+  for(let i=1;i<=35;i++) {
+    send(ws,{t:'input',input:[i,1,0,0,0,0]});
+    tick(1000/30);
+  }
+  assert.match(send(ws,{t:'car',model:'fica'}).message,/Stop your car/);
+  const observed=other.messages.findLast(m=>m.t==='state');
+  assert.equal(observed.cars.find(row=>row[0]===car)[5],'florida');
+  assert.deepEqual([observed.own.role,observed.own.car,observed.own.model],['passenger',car,'florida']);
+});
+
 test('the city publishes grade and holds the brake across input gaps until release', () => {
   const map = {
     manifest:{locations:[]}, prewarm(){}, roadsAt(){return [];}, collide(){}, canPlace(){return true;},

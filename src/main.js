@@ -897,7 +897,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   });
   const prepareDetail = object => cityRenderer.prepare(object, camera, scene);
   cityWorld.setDetailPreparation(prepareDetail);
-  multiplayer = createMultiplayer({ scene, assets:people, profile, firstVisit, terrain, transit, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
+  multiplayer = createMultiplayer({ scene, assets:people, profile, saveGarageModel:playerSetup.setGarageModel, firstVisit, terrain, transit, ground:walkGround, meleeBlocked, vehicleWeather, reducedMotion,
     prepareDetail,
     staticCollision:cityWorld.colliderAt, pauseInput:clear, cancelHorn, notice,facePlayer,routeTo:navigation.start,
     onHorn({ model, x, z, inside }) {
@@ -1067,7 +1067,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       welcomeDetail = `Walk to the same parked car. ${seatHint} to take a seat.`;
     } else if (guide) {
       welcomeTitle = 'Call your car';
-      welcomeDetail = 'Open Together and choose Call my car.';
+      welcomeDetail = 'Open Phone → Garage to call your car.';
     }
     const interaction = state.driving ? 'Exit car' : 'Take a seat';
     const title = activity?.title ?? welcomeTitle ?? (role === 'passenger' ? 'Passenger' : role === 'driver' ? 'Driver' : 'On foot');
