@@ -8,7 +8,7 @@ import { addMonument } from './monument.js';
 import { isFortressBuilding, isThroughGate } from './fortress.js';
 import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
-import { roadDistressSites } from './road-distress.js';
+import { distressAttributeScale, maxDistressOffset, roadDistressSites } from './road-distress.js';
 import { aroundOpening } from './facade-openings.js';
 import { locateStorefronts } from './storefront-layout.js';
 import { spatialIndex } from './spatial-index.js';
@@ -86,7 +86,10 @@ export function batch(tile = 0, elevation, horizontalTexture = false, indexedQua
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       if (tile) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      if (detail) geometry.setAttribute('surfaceDetail', new THREE.Float32BufferAttribute(detail, 4));
+      if (detail) {
+        const packed = Int16Array.from(detail,value=>Math.round(value*distressAttributeScale));
+        geometry.setAttribute('surfaceDetail',new THREE.BufferAttribute(packed,4));
+      }
       if (indices) geometry.setIndex(indices);
       geometry.computeVertexNormals();
       const mesh = new THREE.Mesh(geometry, material);
@@ -451,7 +454,7 @@ function addPaving(paving, setts, streets, markings, paint, map) {
     const point = ([x,z],side,y)=>[x-dz*side,y,z+dx*side];
     paving.quad(point(a,-half-1.8,.115),point(a,half+1.8,.115),
       point(b,half+1.8,.115),point(b,-half-1.8,.115),sidewalk);
-    const site = !tramStreets.has(road.name) && roadDistressSites(road,{clear,junctions})[0];
+    const site = road.length < maxDistressOffset && !tramStreets.has(road.name) && roadDistressSites(road,{clear,junctions})[0];
     streets.quad(point(a,-half,.17),point(a,half,.17),point(b,half,.17),point(b,-half,.17),
       asphalt,asphaltProfile(road,junctions,{site}));
   }

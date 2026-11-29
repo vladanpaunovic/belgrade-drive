@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { distressAttributeScale } from './road-distress.js';
 
 function surfaceDetails(material, key, fragment, configure) {
   material.customProgramCacheKey = () => key;
@@ -175,7 +176,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
       .replace('#include <uv_vertex>', `#include <uv_vertex>
         // The asphalt mesh UV attribute carries lateral fade and surface condition.
         roadProfile = uv;
-        distress = surfaceDetail;
+        distress = surfaceDetail / ${distressAttributeScale.toFixed(1)};
         vec2 asphaltUv = (modelMatrix * vec4(position, 1.0)).xz / ${repeat.toFixed(2)};
         #ifdef USE_MAP
           vMapUv = (mapTransform * vec3(asphaltUv,1.0)).xy;

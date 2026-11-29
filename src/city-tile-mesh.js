@@ -778,9 +778,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     if (join && surface !== asphalt) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade,details);
     for (const [from,to] of pieces) {
       const steps = Math.max(1, Math.ceil((to-from)*length/9));
-      const sites = surface === asphalt ? roadDistressSites(road,{from,to,clear,junctions}) : [];
-      let cuts = sites.length ? sites.flatMap(({from,to})=>[from,to]) : parking.length ? [] : null;
-      const wornProfiles = sites.map(site=>asphaltProfile(road,junctions,{site}));
+      let cuts = parking.length ? [] : null;
       if (walks) for (const intervals of walks) for (const [start,end] of intervals) {
         if (start > from+1e-8 && start < to-1e-8) (cuts ??= []).push(start);
         if (end > from+1e-8 && end < to-1e-8) (cuts ??= []).push(end);
@@ -795,10 +793,24 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
         for (let i=0;i<=steps;i++) cuts.push(lerp(from,to,i/steps));
         cuts.sort((a,b)=>a-b);
       }
+      const count = cuts?.length ?? steps+1;
+      const at = i => cuts?.[i] ?? lerp(from,to,i/steps);
+      const wornProfiles = [];
+      const sites = surface === asphalt ? roadDistressSites(road,{from,to,clear,junctions}) : [];
+      // Keep the original triangles and their depth ordering against mapped footways.
+      for (const site of sites) {
+        const strips = [];
+        for (let i=1;i<count && at(i-1)<site.to;i++) {
+          if (at(i)>site.from) strips.push(i);
+        }
+        if (strips.some(i=>wornProfiles[i])) continue;
+        const profile = asphaltProfile(road,junctions,{site});
+        for (const i of strips) wornProfiles[i] = profile;
+      }
       const grow = (part,t) => part ? Math.max(0,Math.min(part.width,(t*length-part.from)/1.5,(part.to-t*length)/1.5)) : 0;
-      for (let i = 1; i < (cuts?.length ?? steps+1); i++) {
-        const first = cuts?.[i-1] ?? lerp(from,to,(i-1)/steps);
-        const last = cuts?.[i] ?? lerp(from,to,i/steps);
+      for (let i = 1; i < count; i++) {
+        const first = at(i-1);
+        const last = at(i);
         if (last-first < 1e-8) continue;
         const mid = (first+last)/2, middle = mid*length;
         const left = walkWidth(road,walks,-1,mid), right = walkWidth(road,walks,1,mid);
@@ -812,8 +824,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
           ribbon(edge,first,last,lo-l0,hi+r0,-.05,
             edge === paths ? pathShade : surcinArterial ? sandShoulder : verge,lo-l1,hi+r1);
         }
-        const worn = sites.findIndex(site=>site.from<mid && mid<site.to);
-        ribbon(surface,first,last,-half,half,0,shade,-half,half,wornProfiles[worn]);
+        ribbon(surface,first,last,-half,half,0,shade,-half,half,wornProfiles[i]);
         if (leftBay) ribbon(surface,first,last,-half-l0,-half,0,leftBay.bay ? parkingBayColor : parkingLaneColor,-half-l1,-half);
         if (rightBay) ribbon(surface,first,last,half,half+r0,0,rightBay.bay ? parkingBayColor : parkingLaneColor,half,half+r1);
         if (left) ribbon(details,first,last,-half-l0-.16,-half-l0,-.012,curb,-half-l1-.16,-half-l1);
