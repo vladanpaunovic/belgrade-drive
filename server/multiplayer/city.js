@@ -440,7 +440,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     }
     if (!foot) return fail(ws,'The meeting point is crowded. Try again shortly.','spawn');
     const character = validCharacter(message.character) ? message.character : undefined;
-    const player = { ...foot,id:id++,name,character,model,ownedCar:0,car:0,role:'foot',vx:0,vz:0,speed:0,
+    const player = { ...foot,id:id++,name,character,model,invitedBy:meeting?.player,ownedCar:0,car:0,role:'foot',vx:0,vz:0,speed:0,
       inputs:[],seq:0,receivedSeq:0,until:Infinity,secret:token() };
     Object.assign(player,placement(player,true));
     players.set(player.id,player);
@@ -475,12 +475,20 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       current[player.role] = 0;
       Object.assign(player,stop,placement(stop,true),{car:0,role:'foot',vx:0,vz:0,speed:0});
     } else {
-      const car = message.car ? vehicles.get(message.car) : [...vehicles.values()]
-        .filter(car=>car.owner && (car.deck===true)===(player.deck===true) && meters(car,player)<=boardingDistance)
-        .sort((a,b)=>meters(a,player)-meters(b,player))[0];
-      if (!car?.owner || (car.deck===true)!==(player.deck===true) || meters(car,player)>boardingDistance) return fail(player.ws,'Move closer to a car.');
+      const inReach = car => car?.owner && (car.deck===true)===(player.deck===true) && meters(car,player)<=boardingDistance;
+      const seatRole = car => message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
+      let car = vehicles.get(message.car);
+      if (!message.car) {
+        const nearby = [...vehicles.values()].filter(inReach).sort((a,b)=>meters(a,player)-meters(b,player));
+        const available = nearby.filter(candidate=>Math.abs(candidate.dynamics.speed)<=.75 && !candidate[seatRole(candidate)]);
+        const hostCar = players.get(player.invitedBy)?.car;
+        car = available.find(candidate=>candidate.id===hostCar) ??
+          (message.preferOwned ? available.find(candidate=>candidate.id===player.ownedCar) : undefined) ??
+          available[0] ?? nearby[0];
+      }
+      if (!inReach(car)) return fail(player.ws,'Move closer to a car.');
       if (Math.abs(car.dynamics.speed)>.75) return fail(player.ws,'Wait for the car to stop.');
-      const role = message.role === 'passenger' || car.owner!==player.id || car.driver ? 'passenger' : 'driver';
+      const role = seatRole(car);
       if (car[role]) return fail(player.ws,'That seat is taken.');
       car[role] = player.id;
       Object.assign(player,{car:car.id,role,vx:0,vz:0,speed:0,kickX:0,kickZ:0,strike:undefined,heavyCommit:undefined});

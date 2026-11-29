@@ -19,6 +19,7 @@ async function checkSeat(guide, touch) {
   };
   const city = createSharedCity({ map, trafficEnabled: false });
   let nearest, marked, boarded;
+  let missNextResume = false, resumedSeat;
   const neighbor = { readyState: 1, bufferedAmount: 0, send(raw) {
     const message = JSON.parse(raw);
     if (message.t === 'welcome') nearest = message.own.owned;
@@ -33,7 +34,16 @@ async function checkSeat(guide, touch) {
       if (message.own?.car) boarded = message.own.car;
       ws.send(raw);
     }};
-    ws.onMessage(raw => city.receive(socket, Buffer.from(raw)));
+    ws.onMessage(raw => {
+      const message = JSON.parse(raw);
+      if (message.resume && missNextResume) {
+        missNextResume = false;
+        ws.send(JSON.stringify({ t: 'error', code: 'session', message: 'This session expired.' }));
+        return;
+      }
+      city.receive(socket, Buffer.from(raw));
+      if (message.resume) resumedSeat = socket.player?.car;
+    });
     ws.onClose(() => { socket.readyState = 3; city.close(socket); });
   });
   const ticks = setInterval(() => city.tick(), 1000 / 30);
@@ -87,6 +97,11 @@ async function checkSeat(guide, touch) {
     } else {
       assert(await page.locator('#mp-car-call').isDisabled());
       assert.match(await page.locator('#garage-status').textContent(),/Step out/);
+      missNextResume = true;
+      await page.reload();
+      await page.waitForFunction(() => !document.querySelector('.city-pending') &&
+        document.getElementById('destination').textContent === 'Passenger');
+      assert.equal(resumedSeat, boarded);
     }
     console.log(JSON.stringify({ guide, touch, nearest, marked, boarded }));
   } finally {

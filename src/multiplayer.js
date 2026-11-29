@@ -450,6 +450,12 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
           notice(message.message);
           return;
         }
+        // A reconnect can hit another instance while the original room still has the seat.
+        if (message.code==='session' && hello.resume && retries<4) {
+          disconnected();
+          ws.close();
+          return;
+        }
         if (message.code==='session') resetSession();
         else {
           epoch++;
@@ -487,9 +493,10 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     renderStatus();
     showDialog();
     retryButton.focus();
-    if (session) {
+    const resume=session || lastHello?.resume;
+    if (resume) {
       const wait=Math.min(6000,400*2**retries++);
-      retry=setTimeout(()=>connect(resumeHello(session)),wait);
+      retry=setTimeout(()=>connect(resumeHello(resume)),wait);
     }
   }
 
@@ -937,7 +944,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
         send({t:'horn',car,held:false});
       };
     },
-    seat(car) { send({t:'seat',car}); },
+    seat(preferOwned) { send({t:'seat',preferOwned}); },
     punch(target,heading,left,action,heavy,npcOnly) {
       send({t:'punch',target,heading,left,action,heavy:heavy||undefined,npcOnly:npcOnly||undefined});
     },

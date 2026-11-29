@@ -630,6 +630,27 @@ test('moving invitation follows the sender and offline invitation uses the origi
   assert.equal(send(socket(),{t:'invite-peek',invite:invite.key}).code,'invite-expired');
 });
 
+test('automatic boarding prefers the invited driver and skips a closer occupied passenger seat', () => {
+  let parked = 0;
+  const map = { ...meleeTestMap(()=>undefined), spawnNear(x,z,foot) {
+    return {x:foot ? 0 : parked++ * 3,z:0,heading:0};
+  }};
+  const {setup,send,tick}=simulation(10,map);
+  const {ws:neighbor,result:first}=setup('Neighbor');
+  const {ws:host,result:second}=setup('Host');
+  send(neighbor,{t:'seat',car:first.own.owned});
+  send(host,{t:'seat',car:second.own.owned});
+  const invite=send(host,{t:'invite'});
+  const {ws:guest}=setup('Guest',{invite:invite.key});
+  Object.assign(guest.player,{x:1,z:0});
+  assert.equal(send(guest,{t:'seat'}).own.car,second.own.owned);
+  const {ws:other}=setup('Other');
+  Object.assign(other.player,{x:2.5,z:0});
+  assert.equal(send(other,{t:'seat',car:second.own.owned}).message,'That seat is taken.');
+  tick();
+  assert.equal(send(other,{t:'seat'}).own.car,first.own.owned);
+});
+
 test('capacity, revoke, and simultaneous passenger attempts preserve ownership', () => {
   const {send,setup,socket,tick}=simulation(3);
   const {ws:a,result:owner}=setup('Voja');

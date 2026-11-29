@@ -804,8 +804,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     if (worldPaused()) return;
     const now = performance.now();
     if (code === 'KeyE' && !isDown(now) && !isStaggered(now) && !(heavyCommit && now < nextPunch)) {
-      const starter = guidedStarter();
-      multiplayer.seat(withinBoardingReach(pedestrian.position, starter) ? multiplayer.own.owned : undefined);
+      multiplayer.seat(Boolean(guidedStarter()));
     }
     if (code === 'KeyJ' || code === 'KeyL') {
       const heavy = code === 'KeyL';
