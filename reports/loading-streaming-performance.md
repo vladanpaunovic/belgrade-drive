@@ -1,5 +1,9 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Integrated street survey and camera build
+
+On game revision `c9450c4`, three cold runs per profile on the same shared production server reached first control in **1.497 s** locally and **10.699 s** under 4× CPU throttling and a 10 Mbit/s connection. The corresponding original medians were 2.802 and 35.326 s. The constrained median downloaded 10.92 MB before control. The 1,646 m keyboard drive from Tašmajdan to Đeram drew both the facade and street geometry of dense tile `1_1`. Two of three new tiles reached the renderer. One constrained run at 1440 × 900 averaged 60 FPS with a 16.8 ms p99, a 33.4 ms maximum and zero frames over 50 ms. Chrome ran on an Apple M5. Physical phone performance remains unmeasured.
+
 ## Integrated game, single local preview
 
 The original (`42317eb`) and revised game (`6142b4f`) were built with Vite and served by the same Vite preview process. The original used a temporary asset path on that listener. Chrome 158 on an Apple M5 used fresh contexts with an existing player profile and the same room fixture. Measurements were sequential, with three samples per build and profile. The current game ran first. Transfer counts reflect this server's compression.
