@@ -87,7 +87,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
   let seq=0, elapsed=0, retries=0, lastPing=0;
   let pending=[], nextNpcHit;
   const bias={ x:0,z:0,heading:0 };
-  let far=[];
+  let mapPlayers=[];
   let lastFrame, bulletinAt=0, bulletinPending;
   let size=0;
 
@@ -293,7 +293,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     shareMode=false;
     pending=[];
     movingCars=[];
-    far=[];
+    mapPlayers=[];
     retries=0;
     lastFrame=undefined;
     saved(resumeKey,null);
@@ -545,7 +545,9 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     names.clear();
     characters.clear();
     size=0;
-    for (const [pid,name,,connected,id] of rows) {
+    mapPlayers=[];
+    for (const [pid,name,,connected,id,x,z] of rows) {
+      if (connected && pid!==ownId && Number.isFinite(x) && Number.isFinite(z)) mapPlayers.push({name,x,z});
       names.set(pid,name);
       const character = validCharacter(id) ? id : undefined;
       characters.set(pid,character);
@@ -731,7 +733,6 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
   function snapshot(message) {
     snapshotClock.observe(message.tick,performance.now());
     if (message.names) roster(message.names);
-    if (message.far) far=message.far;
     transit.receive(message.transit,message.tick);
     mergeRows(cars,farCars,message.cars,message.distant?.[1],message.tick,carVisual);
     reconcile(message.own);
@@ -888,9 +889,6 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     render(dt,now);
   }
 
-  function miniPlayers() {
-    return [...people.values()].map(({actor})=>actor.pedestrian.position);
-  }
   function projectLabels(project,position) {
     for (const { actor,label } of people.values()) {
       const p=actor.pedestrian.position;
@@ -931,7 +929,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     }
   }
 
-  return { update,view,projectLabels,activityGuide,miniPlayers,nearbyPlayer,openTogether,
+  return { update,view,projectLabels,activityGuide,nearbyPlayer,openTogether,
     carColliderAt,
     collidesWithCar: (...args) => Boolean(carColliderAt(...args)),
     get movingCars() { return movingCars; },
@@ -968,9 +966,9 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
     get open() { return dialog.open || garageDialog.open; },
     get role() { return own?.role; },
     get own() { return own; },
-    get density() { return far; },
+    get mapPlayers() { return online ? mapPlayers : []; },
     get engineCar() { return cars.get(own?.owned)?.visual.car; },
-    get markers() { return {cars,people,far}; },
+    get markers() { return {cars,people}; },
     telemetry,
   };
 }

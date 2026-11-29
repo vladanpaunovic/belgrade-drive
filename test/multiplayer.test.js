@@ -47,6 +47,31 @@ test('both default local preview addresses can open the multiplayer socket', asy
   }
 });
 
+test('the city map tracks online players across districts and shared seats without invites', () => {
+  const {setup,send,tick} = simulation();
+  const {ws:driver,result} = setup('Driver');
+  const {ws:rider} = setup('Rider');
+  const {ws:observer,result:welcome} = setup('Observer',{district:'Ušće'});
+  const entry = (rows,name) => rows.find(row=>row[1]===name);
+  const coords = row => row.slice(5);
+  assert.equal(welcome.names.filter(row=>row[3] && coords(row).length===2).length,3);
+  const seat = send(driver,{t:'seat',car:result.own.owned}).own;
+  Object.assign(rider.player,{x:seat.x+2,z:seat.z});
+  assert.equal(send(rider,{t:'seat',car:seat.car}).own.role,'passenger');
+  const refresh = () => {
+    for (let i=0;i<30;i++) tick(1000/30);
+    return observer.messages.at(-1);
+  };
+  const state = refresh();
+  assert.equal(state.players.some(row=>row[0]===driver.player.id),false);
+  assert.deepEqual(coords(entry(state.names,'Driver')),coords(entry(state.names,'Rider')));
+  assert.ok(Math.hypot(coords(entry(state.names,'Driver'))[0]-seat.x,coords(entry(state.names,'Driver'))[1]-seat.z)<.2);
+  rider.close();
+  const offline = entry(refresh().names,'Rider');
+  assert.equal(offline[3],false);
+  assert.deepEqual(coords(offline),[]);
+});
+
 test('character remarks use the selected character and only reach nearby players', () => {
   const { setup, send, tick } = simulation();
   const { ws: speaker } = setup('Voja', { character: 'caci' });

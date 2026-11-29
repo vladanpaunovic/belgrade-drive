@@ -178,6 +178,7 @@ export function buildMinimap(map, drawCity) {
     for (const friend of friends) {
       const dx = (friend.x - x) * zoom;
       const dy = (friend.z - z) * zoom;
+      if (Math.abs(centerX+dx-width/2)>width/2+6 || Math.abs(centerY+dy-height/2)>height/2+6) continue;
       const angle = Math.atan2(dy, dx);
       const distance = Math.max(19, Math.hypot(dx, dy));
       ctx.beginPath();

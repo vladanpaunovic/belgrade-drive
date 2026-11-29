@@ -2,7 +2,7 @@ import { ui } from './hud.js';
 import sites from './landmark-sites.json';
 import { routeColor } from './navigation.js';
 
-export function setupCityMap(manifest, playerPosition, visited, navigation, density = () => [], roadworks = () => []) {
+export function setupCityMap(manifest, playerPosition, visited, navigation, players = () => [], roadworks = () => []) {
   const dialog = ui['city-map'];
   const canvas = ui['city-overview'];
   const select = ui['city-destination'];
@@ -120,12 +120,8 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    for (const [x,z,count] of density()) {
-      marker({x:(x+.5)*320,z:(z+.5)*320},Math.min(18,5+Math.sqrt(count)*3),'#e5b5fa');
-    }
     for (const place of locations) marker(place,6,'#afbdad');
     for (const place of landmarks) marker(place,8,visited.has(place.site.id)?'#a0e3c6':'#ffc16b',true);
-    marker(playerPosition(),11,'#93d7b9');
     marker(destination,12,routeColor,true);
 
     if (view===urban) {
@@ -144,6 +140,31 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
         ctx.fillText(place.name,x+offset,y);
       }
     }
+    // Stack names for passengers and players standing at the same corner.
+    const labels = [];
+    ctx.font = 'bold 27px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#172521';
+    for (const peer of players()) {
+      if (!inFrame(peer)) continue;
+      marker(peer,14,'#e3b6fc');
+      const [x,y] = position(peer);
+      const w = ctx.measureText(peer.name).width;
+      const left = Math.max(5, x + 20 + w < width ? x + 20 : x - 20 - w);
+      let top = Math.max(17,Math.min(height-17,y));
+      while (labels.some(label => left < label.right && left+w > label.left && Math.abs(top-label.y)<31)) {
+        top += 31;
+        if (top > height-17) break;
+      }
+      if (top > height-17) continue;
+      labels.push({ left, right:left+w, y:top });
+      ctx.strokeText(peer.name,left,top);
+      ctx.fillStyle = '#f5ddff';
+      ctx.fillText(peer.name,left,top);
+    }
+    marker(playerPosition(),8,'#93d7b9');
   }
 
   function setView(next) {
@@ -222,6 +243,8 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
     searchStatus.textContent = '';
   });
 
+  let refresh;
+  dialog.addEventListener('close',()=>clearInterval(refresh));
   bitmap.addEventListener('load',draw);
 
   ui['map-central'].addEventListener('click',()=>setView(urban));
@@ -235,9 +258,11 @@ export function setupCityMap(manifest, playerPosition, visited, navigation, dens
       landmarkButtons.get(site.name).dataset.visited = String(seen);
     }
     const player = playerPosition();
-    setView(inFrame(player,urban)?urban:full);
+    setView([player,...players()].every(person=>inFrame(person,urban))?urban:full);
     selectDestination(navigation.destination ?? destinations.reduce((a,b)=>distance(a,player)<=distance(b,player)?a:b), true);
     dialog.showModal();
+    clearInterval(refresh);
+    refresh = setInterval(draw,1000);
   });
   ui['close-city-map'].addEventListener('click',()=>{ if (!busy) dialog.close(); });
   dialog.addEventListener('cancel',event=>{ if (busy) event.preventDefault(); });

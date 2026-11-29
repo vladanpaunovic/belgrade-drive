@@ -782,7 +782,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     return { x: origin.position.x, z: origin.position.z, heading: origin.rotation.y };
   }, destinationMap.locations);
   const events = setupCityEvents(navigation);
-  const cityMap = setupCityMap(destinationMap, playerPosition, visits.visited, navigation, () => multiplayer.density, () => events.roadworks);
+  const cityMap = setupCityMap(destinationMap, playerPosition, visits.visited, navigation, () => multiplayer.mapPlayers, () => events.roadworks);
 
   function facePlayer(target) {
     const player = state.driving ? car : pedestrian;
@@ -1105,7 +1105,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
       const mapPoint = point ?? starter;
       const target = mapPoint && Math.hypot(x - mapPoint.x, z - mapPoint.z) < 650 ? [mapPoint.x, mapPoint.z] : undefined;
       if (!flights.draw()) drawMinimap(x, z, player.rotation.y,
-        target, [...transit.markers, ...rail.markers], events.markers, navigation.minimap, multiplayer.miniPlayers(), events.roadworks);
+        target, [...transit.markers, ...rail.markers], events.markers, navigation.minimap, multiplayer.mapPlayers, events.roadworks);
       lastMap = time;
     }
     if (time - lastStreet >= 0.35) {

@@ -353,7 +353,14 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     stats.peak = Math.max(stats.peak,[...players.values()].filter(p=>p.ws).length);
   }
 
-  const roster = () => [...players.values()].map(p=>[p.id,p.name,p.model,Boolean(p.ws),p.character]);
+  const roster = () => [...players.values()].map(p => {
+    const row = [p.id,p.name,p.model,Boolean(p.ws),p.character];
+    if (p.ws) {
+      const {x,z} = point(p);
+      row.push(q(x,10),q(z,10));
+    }
+    return row;
+  });
 
   function activeInvite(key) {
     if (typeof key!=='string' || !/^[A-Za-z0-9_-]{32}$/.test(key)) return {code:'invite-invalid',message:'This invitation is invalid.'};
@@ -704,8 +711,8 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
     for (const p of players.values()) {
       if (!p.ws) continue;
       const anchor=point(p);
-      const nearP=[],nearV=[],nearPolice=[],far=new Map();
-      // The city has one population. Each client gets a bounded street view and a low-rate city overview.
+      const nearP=[],nearV=[],nearPolice=[];
+      // The city has one population. Each client gets a bounded street view.
       for (const row of playersRows) {
         const officer=row.p.police;
         if (officer && meters(anchor,officer)<32) nearPolice.push([row.p.id,officer]);
@@ -713,13 +720,6 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
         const d=meters(anchor,row.body);
         if (row.p.horn) hearHorn(row.p.horn,row.body,p,d);
         if (d<130) nearP.push([d,row]);
-        else if (overview && row.p.ws) {
-          const x=Math.floor(row.body.x/320),z=Math.floor(row.body.z/320);
-          const key=`${x},${z}`;
-          const cell=far.get(key)??[x,z,0];
-          cell[2]++;
-          far.set(key,cell);
-        }
       }
       for (const car of cars) {
         const d=meters(anchor,car);
@@ -757,7 +757,7 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       });
       send(p.ws,{ t:'state',tick:step,own:own(p),players:focusP.map(encodePlayer),cars:focusV.map(encodeCar),transit:publicTransport,
         distant:overview?[distantP.map(encodePlayer),distantV.map(encodeCar)]:undefined,
-        far:overview?[...far.values()]:undefined,names,police:officers });
+        names,police:officers });
       stats.snapshots++;
     }
   }
