@@ -7,8 +7,8 @@ import { addRealmSurfaces } from './public-realm-mesh.js';
 import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
-import { asphaltProfile, roadPaint, roadSurface } from './road-surface.js';
-import { roadBed } from './road-bed.js';
+import { asphaltProfile, roadPaint, roadSurface, stripeUV } from './road-surface.js';
+import { curbTrees, roadBed } from './road-bed.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
 import { clearOfTramTracks, roadDistressSites } from './road-distress.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeNeighbor, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
@@ -118,7 +118,7 @@ export function cityMaterials(textures, wetness) {
     roofs: material(textures.tiles, { roughness: 0.92 }),
     cityFacade: facadeMaterial(textures.cityFacade),
     asphalt: roadSurface(textures, wetness),
-    roadPaint: roadPaint(material(null, { roughness: .98 })),
+    roadPaint: roadPaint(material(null, { roughness: .98 }),textures.crosswalkWear),
     paths: material(textures.paving, { roughness: 0.95, normalMap:textures.pavingNormal,
       normalScale:new THREE.Vector2(.32,.32) }),
     setts: material(textures.setts, { roughness: 0.96, normalMap:textures.settsNormal,
@@ -726,13 +726,12 @@ function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surfac
   }
 }
 
-function roadMeshes(group, tile, height, materials, core, step, size) {
+function roadMeshes(group, tile, height, materials, core, step, size, paint, measuredTrees) {
   const asphalt = batch(5,undefined,true,false,true);
   const paths = batch(3,undefined,true);
   const setts = batch(2,undefined,true);
   const verges = batch(3,undefined,true);
   const details = batch();
-  const paint = batch();
   const {walks:sidewalks,joins} = inferredSidewalks(tile,size);
   const atBoundary = ([x,z]) => x%size === 0 || z%size === 0 ||
     x>=core[0] && x<=core[1] && z>=core[2] && z<=core[3];
@@ -740,6 +739,10 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   const clear = tile.tramTracks.length ? clearOfTramTracks(tile.tramTracks) : undefined;
   const {corners,junctions,bends} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
     isAsphalt,atBoundary);
+  const trunks = curbTrees(tile.segments,[
+    ...tile.trees, ...measuredTrees.filter(tree=>tree[3]>=matureCanopyHeight),
+    ...(tile.surcinRoadside?.trees ?? []), ...(tile.crossSectionTrees ?? []), ...(tile.surveyedTrees ?? []),
+  ],tile.roadIndex);
   for (const road of tile.segments) {
     if (road.branko && road.branko !== 'approach') {
       if (road.branko !== 'walk') addBrankoDeck(road,asphalt,paths,details,roadColor,pathColor,height,tile.water);
@@ -755,13 +758,14 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     const half = width / 2;
     // Mapped footways can overlap the carriageway. Their common terrain plane needs distinct lifts.
     const base = (mode === 1 && !over && !layer ? .144 : .168) + Math.max(0,layer)*.006;
-    const uv = surface === asphalt ? asphaltProfile(road,junctions) : undefined;
     const pieces = road.branko === 'approach' ? [[0,1]] : outsidePieces(a,b,core);
     if (!pieces.length) continue;
     const entire = pieces.length === 1 && pieces[0][0] === 0 && pieces[0][1] === 1;
     const turn = bends.get(road);
     const bed = surface === asphalt && !over && !layer && !road.branko && !(form & 64) && entire
-      ? roadBed(road,turn,junctions,turn ? 5 : 8) : undefined;
+      ? roadBed(road,turn,junctions,turn ? 5 : 7,trunks.get(road),
+        clear && !clear((a[0]+b[0])/2,(a[1]+b[1])/2)) : undefined;
+    const uv = surface === asphalt ? asphaltProfile(road,junctions,{bed}) : undefined;
     const point = (t, side, lift = 0) => {
       if (bed) side = bed.lateral(t*length,side);
       const x = lerp(a[0], b[0], t) - dz * side;
@@ -771,6 +775,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     };
     const ribbon = (mesh,t0,t1,left,right,lift,color,endLeft=left,endRight=right,surfaceUV=mesh === asphalt ? uv : undefined) => {
       const corners=[point(t0,left,lift),point(t0,right,lift),point(t1,endRight,lift),point(t1,endLeft,lift)];
+      if (mesh === paint) surfaceUV = stripeUV(corners);
       if (over) mesh.quad(...corners,color,surfaceUV);
       else drapePolygon(mesh,corners,height,base+lift,color,step,surfaceUV);
     };
@@ -812,7 +817,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
           if (at(i)>site.from) strips.push(i);
         }
         if (strips.some(i=>wornProfiles[i])) continue;
-        const profile = asphaltProfile(road,junctions,{site});
+        const profile = asphaltProfile(road,junctions,{site,bed});
         for (const i of strips) wornProfiles[i] = profile;
       }
       const grow = (part,t) => part ? Math.max(0,Math.min(part.width,(t*length-part.from)/1.5,(part.to-t*length)/1.5)) : 0;
@@ -859,13 +864,13 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
             const t1 = (Math.min(mark+2.5,end)-along)/length;
             if (t1 <= t0) continue;
             if (!breaks) {
-              ribbon(over ? details : paint,t0,t1,side-.07,side+.07,.021,white);
+              ribbon(paint,t0,t1,side-.07,side+.07,.021,white);
               continue;
             }
             const cuts = [t0,...breaks.filter(t=>t>t0 && t<t1),t1];
             for (let i=1;i<cuts.length;i++) {
               const a = markAt(cuts[i-1]), b = markAt(cuts[i]);
-              ribbon(over ? details : paint,cuts[i-1],cuts[i],a-.07,a+.07,.021,white,b-.07,b+.07);
+              ribbon(paint,cuts[i-1],cuts[i],a-.07,a+.07,.021,white,b-.07,b+.07);
             }
           }
         }
@@ -874,7 +879,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       if (mode !== 0 || paving || width < 7.3) continue;
       for (let d = from * length + 1; d + 2.8 < to*length; d += 10) {
         const first = d / length, last = (d+2.8) / length;
-        ribbon(over ? details : paint,first,last,-.061,.061,.014,white);
+        ribbon(paint,first,last,-.061,.061,.014,white);
       }
     }
   }
@@ -909,13 +914,12 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
   if (tile.realm.parkingBays) addRealmSurfaces(group,tile.realm.parkingBays,height,materials,step,{paths,setts,verges},oldTown);
   paths.addTo(group, materials.paths);
   asphalt.addTo(group, materials.asphalt);
-  paint.addTo(group, materials.roadPaint);
   setts.addTo(group, materials.setts);
   verges.addTo(group, materials.verges);
   details.addTo(group, materials.details);
 }
 
-function tileTrees(group, tile, height, tree, core, size) {
+function tileTrees(group, tile, height, tree, core, size, measuredTrees) {
   const [geometry, side, front, shrubMaterial, crownMaterial] = tree;
   const [west, east, north, south] = core;
   const surveyedTrees = (tile.surveyedTrees ?? []).filter(([x,z])=>
@@ -924,7 +928,7 @@ function tileTrees(group, tile, height, tree, core, size) {
   // The narrow roadside tree stands between the mapped footway and Vojvođanska in the geolocated street photo.
   const poplar = [-13610,2649];
   if (tile.key === '-9_1') localTrees.push(poplar);
-  const estimates = [...urbanTrees(tile.urbanCanopy,tile.left,tile.top)].filter(([x,z,,,width])=>
+  const estimates = measuredTrees.filter(([x,z,,,width])=>
     !localTrees.some(([px,pz])=>Math.hypot(px-x,pz-z) < width/2+3));
   const measuredStems = new Set(estimates.map(([x,z])=>`${x},${z}`));
   const positions = tile.trees.filter(([x,z])=>!measuredStems.has(`${x},${z}`));
@@ -1048,9 +1052,12 @@ export function buildCityTile(tile, height, materials, core, step, size, hasLand
   for (const { rings, level } of tile.water) fill(water,rings,level,white);
   water.addTo(group, materials.water);
   buildingMeshes(group, tile, height, materials, hasLandmark);
-  roadMeshes(group, tile, height, materials, core, step, size);
-  addStreetMeshes(group,tile.street,height,materials,step,tile.realm.barriers,tile.parking,tile.wires);
-  tileTrees(group, tile, height, materials.tree, core, size);
+  const paint = batch(1);
+  const measuredTrees = [...urbanTrees(tile.urbanCanopy,tile.left,tile.top)];
+  roadMeshes(group, tile, height, materials, core, step, size, paint, measuredTrees);
+  addStreetMeshes(group,tile.street,height,materials,step,paint,tile.realm.barriers,tile.parking,tile.wires);
+  paint.addTo(group,materials.roadPaint);
+  tileTrees(group, tile, height, materials.tree, core, size, measuredTrees);
   addWoodland(group, tile, height, size, materials);
   return group;
 }

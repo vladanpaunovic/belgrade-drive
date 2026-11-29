@@ -26,19 +26,18 @@ function surfaceDetails(material, key, fragment, configure) {
 }
 
 export function asphaltProfile(road, junctions, options = {}) {
-  const {edge = !road.curbParking?.length, site} = options;
+  const {edge = !road.curbParking?.length, site, bed = road.bed} = options;
   if (road.startY !== undefined) return (_,uv) => uv.push(0,0);
   const {a,b,dx,dz,length,width,form = 0} = road;
   const condition = form & 64 ? .23 : width >= 9 ? .49 : width <= 4.5 ? .78 : 1;
   // Junction fans overlap differently oriented arms. Only world-space patina crosses that join.
   if (options.edge === false && !site) return (_,uv) => uv.push(0,condition);
   const atStart = junctions.has(a), atEnd = junctions.has(b);
-  const scale = 2/width, fadeLength = Math.min(6,length*.55);
+  const fadeLength = Math.min(6,length*.55);
   const angle = Math.atan2(dz,dx);
   return ([x,,z],uv,detail) => {
     const px = x-a[0], pz = z-a[1];
     const across = dx*pz-dz*px;
-    const lateral = Math.min(1,Math.max(-1,across*scale));
     const along = px*dx+pz*dz;
     if (detail) {
       if (site) detail.push(along-site.meter,across-site.side,angle,1+site.seed);
@@ -52,6 +51,9 @@ export function asphaltProfile(road, junctions, options = {}) {
       uv.push(0,condition);
       return;
     }
+    const center = bed ? bed.lateral(along,0) : 0;
+    const half = bed ? Math.abs(bed.lateral(along,across < center ? -width/2 : width/2)-center) : width/2;
+    const lateral = Math.min(1,Math.max(-1,(across-center)/half));
     if (!atStart && !atEnd) {
       uv.push(lateral,condition);
       return;
@@ -184,12 +186,47 @@ export function roadSurface(textures, wetness, repeat = 5) {
       }
     }
 
-    float shoulder = smoothstep(.87, 1.0, abs(roadProfile.x) + (grit-.5)*.08);
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(.77,.74,.69) * mix(.8,1.27,wear), shoulder);
+    // Dirt collects in uneven runs against the curb. Exposed stones feather into intact tar.
+    float deposit = smoothstep(.30,.71,wear*.56+olderBed*.44);
+    float edgeStart = mix(.99,.73,deposit*condition) + (grit-.5)*.095;
+    float shoulder = smoothstep(edgeStart,edgeStart+.075,side);
+    vec3 stones = texture2D(gutterGravel, groundPosition/1.8 + vec2(olderBed*.22,0.0)).rgb;
+    float leaves = smoothstep(.008,.055,stones.r-stones.b);
+    vec3 sediment = vec3(.079,.068,.052) + stones*1.65;
+    sediment += vec3(.08,.045,.012)*leaves;
+    diffuseColor.rgb = mix(diffuseColor.rgb,sediment*(1.0-.62*damp),
+      min(1.0,shoulder*mix(.37,.98,deposit)*condition +
+        smoothstep(.55,.92,side)*deposit*leaves*condition*.75));
+
+    // The old mat breaks into longer fissures near the shoulder and where coarse aggregate is exposed.
+    vec2 fractureUv = mat2(.79,.61,-.61,.79)*groundPosition*.21 + vec2(olderBed*.19,wear*.07);
+    float fissure = 1.0-smoothstep(.18,.43,texture2D(roadWear,fractureUv).b);
+    float fractureField = smoothstep(.43,.73,olderBed+.16*side)*condition;
+    diffuseColor.rgb *= 1.0 - .77*fissure*fractureField*localDetail;
+
+    // Rough-edged resurfacing follows a utility run for part of a block.
+    // Fold the axis into one half-plane so reversing a mapped way preserves the same patch.
+    vec2 axis = vec2(cos(distress.z),sin(distress.z));
+    float direction = (abs(axis.x)>abs(axis.y) ? axis.x : axis.y)<0.0 ? -1.0 : 1.0;
+    axis *= direction;
+    float along = dot(groundPosition,axis);
+    vec3 trenchSeed = roadHash(vec2(floor(along/44.0),floor(dot(groundPosition,vec2(-axis.y,axis.x))/60.0)));
+    float station = mod(along,44.0);
+    float bank = trenchSeed.z < .5 ? -1.0 : 1.0;
+    float offset = mix(.27,.61,trenchSeed.y);
+    float cut = abs(roadProfile.x*direction*bank-offset) - mix(.10,.18,trenchSeed.z) + (grit-.5)*.052;
+    float feather = max(.012,fwidth(cut));
+    float span = smoothstep(3.0,3.25,station)*(1.0-smoothstep(17.0+13.0*trenchSeed.y,17.35+13.0*trenchSeed.y,station));
+    float extent = span*step(.40,trenchSeed.x)*stamp*condition*localDetail;
+    float fill = (1.0-smoothstep(-feather,feather,cut))*extent;
+    float seal = (1.0-smoothstep(.003,.014+feather,abs(cut)))*extent;
+    diffuseColor.rgb *= 1.0-fill*.45-seal*.24;
+    repair = max(repair,fill);
 
   `, shader => {
     shader.uniforms.cityWetness = wetness;
     shader.uniforms.roadWear = {value:textures.roadWear};
+    shader.uniforms.gutterGravel = {value:textures.roadsideLeaves};
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 surfaceDetail;
@@ -212,6 +249,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
       .replace('#include <common>', `#include <common>
         uniform float cityWetness;
         uniform sampler2D roadWear;
+        uniform sampler2D gutterGravel;
         varying vec2 roadProfile;
         varying vec4 distress;
         float cavityEdge(vec2 point, vec2 radius, float seed) {
@@ -269,16 +307,42 @@ export function lawnSurface(material) {
   `);
 }
 
-export function roadPaint(material) {
-  material.alphaTest = 0.35;
+// Keep the photographed stripe oriented with each marking, including terrain-clipped pieces.
+export function stripeUV(corners) {
+  let dx = 1, dz = 0, longest = 0;
+  for (let i=0; i<corners.length; i++) {
+    const a=corners[i], b=corners[(i+1)%corners.length];
+    const x=b[0]-a[0], z=b[2]-a[2], length=Math.hypot(x,z);
+    if (length>longest) { longest=length; dx=x/length; dz=z/length; }
+  }
+  const along = corners.map(([x,,z])=>x*dx+z*dz);
+  const across = corners.map(([x,,z])=>z*dx-x*dz);
+  const x0=Math.min(...across), z0=Math.min(...along);
+  const width=Math.max(.001,Math.max(...across)-x0), length=Math.max(.001,Math.max(...along)-z0);
+  const flip = Math.floor(x0*7+z0*3)%2 === 0;
+  return ([x,,z],uv) => {
+    const u=(z*dx-x*dz-x0)/width, v=(x*dx+z*dz-z0)/length;
+    uv.push(flip ? 1-u : u, flip ? v : 1-v);
+  };
+}
+
+export function roadPaint(material, coverage) {
+  material.alphaMap = coverage;
+  material.alphaTest = .28;
   return surfaceDetails(material, 'worn-road-paint', `
-    float grit = pavementNoise(groundPosition * 19.0);
-    float wear = pavementNoise(groundPosition * 3.4);
-    float grazing = max(length(dFdx(groundPosition)),length(dFdy(groundPosition)));
-    float chipped = smoothstep(.23, .53, grit * .61 + wear * .30 + .11);
-    diffuseColor.a *= mix(chipped, 1.0, smoothstep(.045,.16,grazing));
-    diffuseColor.rgb *= mix(.57, .96, wear * .67 + grit * .33);
-  `);
+    float grit = pavementNoise(groundPosition * 16.0);
+    float wear = pavementNoise(groundPosition * 1.8);
+    diffuseColor.rgb *= mix(.43,.97,wear*.64 + grit*.36);
+  `, shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `
+      #ifdef USE_ALPHAMAP
+        float flakes = texture2D(alphaMap,vAlphaMapUv).g;
+        float paint = smoothstep(.09,.81,flakes*.82+wear*.18);
+        diffuseColor.a *= paint;
+        diffuseColor.rgb *= mix(.45,.98,paint);
+      #endif
+    `);
+  });
 }
 
 let contactMaterial;

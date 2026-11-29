@@ -10,12 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 PANORAMAX = "https://panoramax.osm-hr.org/permanent/"
 
 
-def photo(url):
+def photo(url, mode="L"):
     with urlopen(Request(url, headers={"User-Agent": "Belgrade Drive texture baker"}), timeout=45) as source:
-        return Image.open(BytesIO(source.read())).convert("L")
+        return Image.open(BytesIO(source.read())).convert(mode)
 
 
-def pavement(url, center, heading, width, length):
+def project(url, center, heading, width, length):
     """Project a road-only rectangle onto the panorama using a level 1.65 m camera."""
     pano = photo(PANORAMAX + url)
     grid = (np.arange(SIZE) + .5) / SIZE - .5
@@ -30,6 +30,11 @@ def pavement(url, center, heading, width, length):
     pixels = np.asarray(pano)
     values = ((1-fy)*((1-fx)*pixels[y0,x0] + fx*pixels[y0,(x0+1)%pano.width]) +
               fy*((1-fx)*pixels[y0+1,x0] + fx*pixels[y0+1,(x0+1)%pano.width]))
+    return values
+
+
+def pavement(url, center, heading, width, length):
+    values = project(url, center, heading, width, length)
     # Remove the broad lighting gradient, retaining the tar seam and changed aggregate.
     light = Image.fromarray(values.astype('uint8')).filter(ImageFilter.GaussianBlur(SIZE*.20))
     return np.clip(128 + (values - np.asarray(light)) * 6.5, 0, 255).astype('uint8')
@@ -48,3 +53,12 @@ wear = np.asarray(weathered.resize((SIZE,SIZE),Image.Resampling.LANCZOS),dtype=f
 erosion = np.clip(128 + (wear-np.median(wear))*5.2, 28, 242).astype('uint8')
 asset = Image.fromarray(np.stack([obrenovac,borca,cracks,erosion],axis=-1))
 asset.save(ROOT / 'public/textures/road-wear.webp', quality=90, method=6, exact=True)
+
+# Paint coverage inside one Obrenovac zebra stripe. Asphalt between flakes stays transparent in-game.
+stripe = project("1a/51/6e/f8/97ac-4ea7-b459-9fdd286c07af.jpg", (1.72,-2.45), 0, .45, 3.11)
+coverage = np.clip((stripe - 95) / 78, 0, 1)
+Image.fromarray((coverage*255).astype('uint8')).resize((64,384),Image.Resampling.LANCZOS).save(
+    ROOT / 'public/textures/crosswalk-wear.webp', quality=92)
+
+leaves = photo("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leaf_scattered_gravel/leaf_scattered_gravel_diff_1k.jpg", "RGB")
+leaves.resize((512,512),Image.Resampling.LANCZOS).save(ROOT / 'public/textures/roadside-leaves.webp', quality=88)

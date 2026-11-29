@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {drapePolygon} from './terrain-paint.js';
+import {stripeUV} from './road-surface.js';
 import {batch} from './city.js';
 import {panelLayer} from './architecture.js';
 import {streetFrame,stopAmenities} from './street-fixtures.js';
@@ -34,7 +35,7 @@ export function stopSignMaterial() {
 const blocks = [
   [0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2],
 ];
-function addFeature(cell, feature, height, step) {
+function addFeature(cell, feature, height, step, markings) {
   const [kind,x,z,,value] = feature;
   const xy = streetFrame(feature);
   const fixedY = feature.at(-1)?.y;
@@ -52,7 +53,7 @@ function addFeature(cell, feature, height, step) {
   }
   const paint = corners => {
     const vertices=corners.map(([u,v])=>point(u,v,.212,true));
-    drapePolygon(cell.body,vertices,fixedY===undefined ? height : ()=>fixedY,.212,palette.paint,step);
+    drapePolygon(markings,vertices,fixedY===undefined ? height : ()=>fixedY,.212,palette.paint,step,stripeUV(vertices));
   };
   if (kind==='crossing') {
     const pattern=feature[5];
@@ -144,7 +145,7 @@ function addFeature(cell, feature, height, step) {
 }
 
 const cellSize = 192;
-export function addStreetMeshes(group,features,height,materials,step,barriers = [],parking = [],wires = []) {
+export function addStreetMeshes(group,features,height,materials,step,markings,barriers = [],parking = [],wires = []) {
   const cells = new Map();
   function cellAt(x,z) {
     const i=Math.floor(x/cellSize), j=Math.floor(z/cellSize);
@@ -152,7 +153,7 @@ export function addStreetMeshes(group,features,height,materials,step,barriers = 
     if (!cells.has(key)) cells.set(key,{body:batch(0,undefined,false,barriers.length>0 || parking.length>0),signs:panelLayer(),center:[(i+.5)*cellSize,(j+.5)*cellSize]});
     return cells.get(key);
   }
-  for (const feature of features) addFeature(cellAt(feature[1],feature[2]),feature,height,step);
+  for (const feature of features) addFeature(cellAt(feature[1],feature[2]),feature,height,step,markings);
   for (const [[ax,az,ah],[bx,bz,bh],count] of wires) {
     const body = cellAt((ax+bx)/2,(az+bz)/2).body;
     addWireSpan(body,[ax,height(ax,az)+ah,az],[bx,height(bx,bz)+bh,bz],count);

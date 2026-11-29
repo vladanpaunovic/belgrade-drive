@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {drawRoadCorner,roadCorners} from '../src/road-corners.js';
-import {roadBed} from '../src/road-bed.js';
+import {curbTrees,roadBed} from '../src/road-bed.js';
 import {asphaltProfile} from '../src/road-surface.js';
 
 const segment = (a,b,width=6,layer=0) => {
@@ -85,4 +85,22 @@ test('mapped bends carry the centerline through a shared node and keep both curb
   assert.equal(bed.lateral(3,3),3);
   const tee = roadCorners([first,second,segment(first.b,[60,55])],paved,()=>false);
   assert(!tee.bends.has(first));
+});
+
+test('tree clearance and gutter material follow the same curb through a residential block', () => {
+  const road = segment([0,0],[95,0]);
+  const ends = new Set([road.a,road.b]);
+  const trees = curbTrees([road],[[45,3.25],[72,12],[2,-3]]);
+  assert.equal(trees.get(road).length,1);
+  const bed = roadBed(road,null,ends,5,trees.get(road));
+  assert(bed.lateral(45,3)<2.25);
+  assert(Math.abs(bed.lateral(45,0))>.4);
+  const uv = asphaltProfile(road,ends,{bed});
+  for (const side of [-1,1]) {
+    const coords = [];
+    uv([45,0,bed.lateral(45,side*3)],coords);
+    assert(Math.abs(coords[0]-side)<1e-8);
+  }
+  assert.equal(roadBed(road,null,ends,5,undefined,true).lateral(45,0),0);
+  assert.equal(roadBed({...road,curbParking:[{}]},null,ends).lateral(45,0),0);
 });

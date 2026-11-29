@@ -6,8 +6,8 @@ import { signedDistance } from './world-collision.js';
 export { signedDistance, polygonCollider, staticColliders } from './world-collision.js';
 import { addMonument } from './monument.js';
 import { isFortressBuilding, isThroughGate } from './fortress.js';
-import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
-import { roadBed } from './road-bed.js';
+import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface, stripeUV } from './road-surface.js';
+import { curbTrees, roadBed } from './road-bed.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
 import { distressAttributeScale, roadDistressSites } from './road-distress.js';
 import { aroundOpening } from './facade-openings.js';
@@ -108,7 +108,7 @@ function fill(layer, ring, y, color) {
   }
 }
 
-function ribbons(layer, points, width, y, color, lateral = 0) {
+function ribbons(layer, points, width, y, color, lateral = 0, surfaceUV) {
   const clean = points.filter((p, i) => !i || distance(p, points[i - 1]) > 0.01);
   if (clean.length < 2) return;
   const normals = clean.slice(1).map(([x, z], i) => {
@@ -129,7 +129,8 @@ function ribbons(layer, points, width, y, color, lateral = 0) {
     return [[x + nx * left, y, z + nz * left], [x + nx * right, y, z + nz * right]];
   });
   for (let i = 1; i < pairs.length; i++) {
-    layer.quad(pairs[i - 1][0], pairs[i - 1][1], pairs[i][1], pairs[i][0], color);
+    const corners = [pairs[i - 1][0], pairs[i - 1][1], pairs[i][1], pairs[i][0]];
+    layer.quad(...corners,color,surfaceUV?.(corners));
   }
 }
 
@@ -347,7 +348,6 @@ function addPaving(paving, setts, streets, markings, paint, map) {
   const crosswalk = new THREE.Color('#c7c5b5');
   const curbstones = ['#a9a397', '#8d8980', '#b2aa99', '#9d978a'].map(color => new THREE.Color(color));
   const grout = new THREE.Color('#645f57');
-  const gutter = new THREE.Color('#5c554e');
   const drain = new THREE.Color('#343432');
   const drainBars = new THREE.Color('#6e6961');
   const segments = [];
@@ -400,15 +400,17 @@ function addPaving(paving, setts, streets, markings, paint, map) {
     }
   }
   const {corners,junctions,bends} = roadCorners(segments,()=>true,()=>false);
+  const tramStreets = new Set(['Bulevar vojvode Bojovića','Cara Dušana','Karađorđeva','Pariska','Zeleni venac']);
+  const trunks = curbTrees(segments,map.trees);
   for (const road of segments) {
     const {a,b,width,length,marked,index:i,dx,dz} = road;
-    const bed = road.bed = roadBed(road,bends.get(road),junctions);
+    const bed = road.bed = roadBed(road,bends.get(road),junctions,4.5,trunks.get(road),tramStreets.has(road.name));
     if (width < 6) continue;
     const along = d => [a[0]+dx*d-dz*bed.lateral(d,0), a[1]+dz*d+dx*bed.lateral(d,0)];
     if (width >= 8 || marked) {
       for (let mark = Math.floor((road.along-5)/10)*10+5; mark < road.along+length; mark += 10) {
         const start = Math.max(0,mark-road.along), end = Math.min(length,mark+3.2-road.along);
-        if (end > start) ribbons(paint,[along(start),along(end)],.13,.199,centerLine);
+        if (end > start) ribbons(paint,[along(start),along(end)],.13,.199,centerLine,0,stripeUV);
       }
     }
     if (length > 18) {
@@ -428,18 +430,20 @@ function addPaving(paving, setts, streets, markings, paint, map) {
             offset(right, edge + 1.8, top - 0.01), offset(left, edge + 1.8, top - 0.01), sidewalk);
           markings.quad(offset(left, edge, top - 0.012), offset(right, edge, top - 0.012),
             offset(right, edge + 0.19, top - 0.012), offset(left, edge + 0.19, top - 0.012), grout);
-          markings.quad(offset(left, edge - 0.23, 0.177), offset(right, edge - 0.23, 0.177),
-            offset(right, edge, 0.184), offset(left, edge, 0.184), gutter);
         }
         const stones = Math.ceil((end - start) / 1.18);
         for (let stone = 0; stone < stones; stone++) {
           const left = THREE.MathUtils.lerp(start, end, stone / stones) + 0.012;
           const right = THREE.MathUtils.lerp(start, end, (stone + 1) / stones) - 0.012;
-          const color = curbstones[(stone * 11 + i + (sign > 0 ? 2 : 0)) % curbstones.length];
-          markings.quad(offset(left, edge, top), offset(right, edge, top),
-            offset(right, edge + 0.19, top), offset(left, edge + 0.19, top), color);
-          markings.quad(offset(left, edge, 0.16), offset(right, edge, 0.16),
-            offset(right, edge, top), offset(left, edge, top), color);
+          const seed = Math.sin((a[0]+left)*17.1 + (a[1]+sign)*43.9)*43758.5453;
+          const variation = seed-Math.floor(seed);
+          const level = top + (variation-.5)*.035;
+          const lip = edge + (variation-.5)*.047;
+          const color = curbstones[Math.floor(variation*curbstones.length)];
+          paving.quad(offset(left,lip,level), offset(right,lip,level),
+            offset(right,edge+.19,top), offset(left,edge+.19,top), color);
+          markings.quad(offset(left,lip,.16), offset(right,lip,.16),
+            offset(right,lip,level), offset(left,lip,level), color);
         }
         if ((i + sign) % 2 === 0 || length > 36) {
           const middle = length * (sign > 0 ? 0.25 : 0.72);
@@ -456,8 +460,6 @@ function addPaving(paving, setts, streets, markings, paint, map) {
       for (let d = 15; d < length - 12; d += 32) posts.push([...along(d), angle, width]);
     }
   }
-  // Track beds on these central corridors share the carriageway.
-  const tramStreets = new Set(['Bulevar vojvode Bojovića','Cara Dušana','Karađorđeva','Pariska','Zeleni venac']);
   const clear = (x,z) => !map.crossings.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<5.5);
   for (const road of segments) {
     const {a,dx,dz,width,length,bed} = road;
@@ -498,7 +500,9 @@ function addPaving(paving, setts, streets, markings, paint, map) {
       const along = THREE.MathUtils.clamp((x - a[0]) * dx + (z - a[1]) * dz, 0, length);
       const gap = Math.hypot(x - a[0] - along * dx, z - a[1] - along * dz);
       if (gap < nearest) {
-        closest = { dx, dz, width: segment.width, x: a[0] + along * dx, z: a[1] + along * dz };
+        const left = segment.bed.lateral(along,-segment.width/2), right = segment.bed.lateral(along,segment.width/2);
+        const center = (left+right)/2;
+        closest = { dx, dz, width:right-left, x:a[0]+along*dx-dz*center, z:a[1]+along*dz+dx*center };
         nearest = gap;
       }
     }
@@ -511,7 +515,7 @@ function addPaving(paving, setts, streets, markings, paint, map) {
       ribbons(paint, [
         [ox - closest.dx * 1.28, oz - closest.dz * 1.28],
         [ox + closest.dx * 1.28, oz + closest.dz * 1.28],
-      ], 0.42, 0.209, crosswalk);
+      ], 0.42, 0.209, crosswalk,0,stripeUV);
     }
   }
   return { posts, segments, promenades, crossings };
@@ -650,7 +654,7 @@ export function buildCity(scene, map, textures, terrain, wetness) {
   }), wetness);
   const tarmac = roadSurface(textures, wetness, 5.3);
   const grass = lawnSurface(material(textures.grass, { roughness: 0.98 }));
-  const paintedLines = roadPaint(material(null, { roughness: 0.98 }));
+  const paintedLines = roadPaint(material(null, { roughness: 0.98 }),textures.crosswalkWear);
   const photos = Object.fromEntries(['heritage', 'modern', 'museum', 'museumVasina', 'mural', 'theatre', 'rectorate', 'photographed', ...photoSheets.map(sheet => sheet.key)].map(name =>
     [name, photographicSurface(material(textures[name], { roughness: 0.96 }))]));
   scene.add(terrain.mesh(textures.paving, textures.pavingNormal, map.bounds));
@@ -660,7 +664,7 @@ export function buildCity(scene, map, textures, terrain, wetness) {
   const setts = batch(1.15, elevation);
   const streets = batch(5.3, elevation, false, false, true);
   const markings = batch(0, elevation);
-  const paint = batch(0, elevation);
+  const paint = batch(1, elevation);
   const parks = ['#adba9a', '#b6b9a1', '#a4b49b'].map(hex => new THREE.Color(hex));
   map.greens.forEach((ring, i) => fill(greens, ring, 0.055 + i * 0.00015, parks[i % parks.length]));
   const layout = addPaving(paving, setts, streets, markings, paint, map);

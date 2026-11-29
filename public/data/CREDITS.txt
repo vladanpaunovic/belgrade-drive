@@ -103,6 +103,15 @@ https://polyhaven.com/license
 - Grey Plaster 02 (color and normal): https://polyhaven.com/a/grey_plaster_02
 - Cobblestone Square (color and normal): https://polyhaven.com/a/cobblestone_square
 
+Gutter leaves and grit (textures/roadside-leaves.webp)
+- Leaf Scattered Gravel by Dimitrios Savva, Poly Haven, CC0. The game blends the reduced colour scan into patches at the asphalt edge.
+  https://polyhaven.com/a/leaf_scattered_gravel
+
+Crosswalk paint (textures/crosswalk-wear.webp), CC BY-SA 4.0
+- One worn zebra stripe in Obrenovac, photographed by BrackoNe on 27 August 2024 via Panoramax OSM-HR. Reprojected and converted to a paint coverage mask.
+  https://api.panoramax.xyz/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/1a516ef8-97ac-4ea7-b459-9fdd286c07af
+  https://creativecommons.org/licenses/by-sa/4.0/
+
 Road wear (textures/road-wear.webp), CC BY-SA 4.0
 - BrackoNe, Obrenovac, 27 August 2024, and Borča, 7 October 2024, via Panoramax OSM-HR. Pavement-only crops from these panoramas were projected onto a level road plane, converted to grayscale and contrast-adjusted.
   https://api.panoramax.xyz/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/4ddaf5cc-f029-4352-bf4e-a60053857647
