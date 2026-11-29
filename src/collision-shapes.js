@@ -30,22 +30,38 @@ export function vehicleCollider(kind, body, width, length) {
   return {
     kind,
     distance(x, z) {
-      const dx = x - body.position.x;
-      const dz = z - body.position.z;
-      if (Math.max(Math.abs(dx), Math.abs(dz)) > (length + width) / 2 + 2) return Infinity;
-      const sin = Math.sin(body.rotation.y);
-      const cos = Math.cos(body.rotation.y);
-      const side = Math.abs(dx * cos - dz * sin) - width / 2;
-      const end = Math.abs(dx * sin + dz * cos) - length / 2;
-      return Math.hypot(Math.max(0, side), Math.max(0, end)) + Math.min(0, Math.max(side, end));
+      return boxDistance(x - body.position.x, z - body.position.z, body.rotation.y, width, length);
     },
   };
+}
+
+function boxDistance(dx, dz, heading, width, length) {
+  if (Math.max(Math.abs(dx), Math.abs(dz)) > (length + width) / 2 + 2) return Infinity;
+  const sin = Math.sin(heading);
+  const cos = Math.cos(heading);
+  const side = Math.abs(dx * cos - dz * sin) - width / 2;
+  const end = Math.abs(dx * sin + dz * cos) - length / 2;
+  return Math.hypot(Math.max(0, side), Math.max(0, end)) + Math.min(0, Math.max(side, end));
+}
+
+function articulatedHalf(body, end) {
+  // The two boxes overlap across the joint to cover the bellows at full bend.
+  const length = body.length / 2 + .30;
+  const offset = end * (body.length - length) / 2;
+  const heading = body.heading + end * body.bend;
+  return { x: body.x + Math.sin(heading) * offset, z: body.z + Math.cos(heading) * offset,
+    heading, length, width: body.width, y: body.y, height: body.height };
 }
 
 // Signed separation on the four horizontal axes of two oriented bodies.
 export function vehicleSeparation(a, b) {
   if (Number.isFinite(a.y) && Number.isFinite(b.y) &&
       (a.y >= b.y + b.height || b.y >= a.y + a.height)) return { gap: Infinity };
+  if (a.bend || b.bend) {
+    const rear = a.bend ? vehicleSeparation(articulatedHalf(a, -1), b) : vehicleSeparation(a, articulatedHalf(b, -1));
+    const front = a.bend ? vehicleSeparation(articulatedHalf(a, 1), b) : vehicleSeparation(a, articulatedHalf(b, 1));
+    return rear.gap < front.gap ? rear : front;
+  }
   const as = Math.sin(a.heading), ac = Math.cos(a.heading);
   const bs = Math.sin(b.heading), bc = Math.cos(b.heading);
   const dx = a.x - b.x, dz = a.z - b.z;
@@ -69,9 +85,15 @@ export function vehicleSeparation(a, b) {
 }
 
 export function vehicleBodyCollider(kind, body) {
-  return Object.assign(vehicleCollider(kind, {
-    position: body, rotation: { get y() { return body.heading; } },
-  }, body.width, body.length), { body });
+  return {
+    kind, body,
+    distance(x, z) {
+      if (!body.bend) return boxDistance(x - body.x, z - body.z, body.heading, body.width, body.length);
+      const rear = articulatedHalf(body, -1), front = articulatedHalf(body, 1);
+      return Math.min(boxDistance(x - rear.x, z - rear.z, rear.heading, rear.width, rear.length),
+        boxDistance(x - front.x, z - front.z, front.heading, front.width, front.length));
+    },
+  };
 }
 
 export function vehicleContact(pose, candidates, place) {

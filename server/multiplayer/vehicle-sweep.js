@@ -4,10 +4,12 @@ import { angleDelta } from '../../src/driving.js';
 export function sweepVehicle(from, to, contactAt) {
   const dx = to.x - from.x, dz = to.z - from.z;
   const turn = angleDelta(to.heading, from.heading);
-  const distance = Math.hypot(dx, dz) + Math.abs(turn) * Math.hypot(from.length, from.width) / 2;
+  const bend = (to.bend ?? 0) - (from.bend ?? 0);
+  const distance = Math.hypot(dx, dz) + (Math.abs(turn) + Math.abs(bend)) * Math.hypot(from.length, from.width) / 2;
   const steps = Math.max(1, Math.ceil(distance / .18));
   const poseAt = fraction => ({
     x: from.x + dx * fraction, z: from.z + dz * fraction, heading: from.heading + turn * fraction,
+    ...(bend && { bend: (from.bend ?? 0) + bend * fraction }),
   });
   for (let i = 1; i <= steps; i++) {
     let blocked = i / steps, free = (i - 1) / steps;

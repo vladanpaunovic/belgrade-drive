@@ -726,8 +726,11 @@ export function createSharedCity({ capacity = 100, clock = Date.now, map = creat
       const officers=nearPolice.length ? nearPolice.slice(0,6).map(([pid,officer])=>
         [pid,q(officer.x,10),q(officer.z,10),q(officer.heading),officer.speed,officer.warned]) : undefined;
       const publicTransport=transit?.snapshot(anchor);
-      if (publicTransport) publicTransport.vehicles=publicTransport.vehicles.map(body=>
-        [body.id,q(body.x,1000),q(body.z,1000),q(body.heading,10000),q(body.speed,100),body.type,body.line,body.destination,q(body.y,1000),body.epoch]);
+      if (publicTransport) publicTransport.vehicles=publicTransport.vehicles.map(body=>{
+        const row=[body.id,q(body.x,1000),q(body.z,1000),q(body.heading,10000),q(body.speed,100),body.type,body.line,body.destination,q(body.y,1000),body.epoch];
+        if (body.model !== undefined) row.push(body.model,q(body.bend ?? 0,10000));
+        return row;
+      });
       send(p.ws,{ t:'state',tick:step,own:own(p),players:focusP.map(encodePlayer),cars:focusV.map(encodeCar),transit:publicTransport,
         distant:overview?[distantP.map(encodePlayer),distantV.map(encodeCar)]:undefined,
         far:overview?[...far.values()]:undefined,names,police:officers });

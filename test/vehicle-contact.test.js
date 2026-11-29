@@ -14,23 +14,26 @@ import { driveVehicle, resetDriving } from '../src/driving.js';
 import { vehicleBridge } from '../src/elevation.js';
 import { appendMovement, sampleMovement } from '../src/multiplayer-interpolation.js';
 import { createScheduledFleet } from '../src/transit-schedule.js';
-import { transitDimensions } from '../src/transit-dimensions.js';
+import { CAF_URBOS, TATRA_KT4, transitDimensions } from '../src/transit-dimensions.js';
 import { vehicleSpecs } from '../src/vehicles.js';
 
 const yugo = vehicleSpecs('yugo');
 const hitBox = ({x=0,z=0,heading=0,y=0}={}, spec=yugo) =>
   ({x,z,heading,y,width:spec.width,length:spec.length,height:spec.height});
-const boxAt = row => hitBox({x:row[1],z:row[2],heading:row[3],y:row[8]},transitDimensions(row[5]));
+const boxAt = row => ({
+  ...hitBox({x:row[1],z:row[2],heading:row[3],y:row[8]},transitDimensions(row[5],row[10])),
+  bend:row[11],
+});
 
 function roomConnections(city) {
   const send = (socket,message) => city.receive(socket,Buffer.from(JSON.stringify(message)));
-  const join = name => {
+  const join = (name, district) => {
     const socket = { readyState:1,bufferedAmount:0,send(data) {
       const message = JSON.parse(data);
       if (message.t==='state') this.frame = message;
       if (message.t==='position' || message.t==='welcome') this.own = message.own;
     } };
-    send(socket,{t:'hello',name});
+    send(socket,{t:'hello',name,district});
     return socket;
   };
   return { send, join };
@@ -131,6 +134,55 @@ test('head-on contact in a normal room driver step blocks the car and produces s
   assert(peak>.10);
   assert(driver.frame.own.z>9 && driver.frame.own.z<10.3);
   assert(Math.abs(driver.frame.own.drive[0])<.15);
+});
+
+test('a KT4 section sweeps into contact and is predicted from the same bend sent to clients', () => {
+  const from = { ...hitBox({}, transitDimensions(0, TATRA_KT4)), bend: -.22 };
+  const to = { ...from, bend: .22 };
+  const car = hitBox({x:1.6,z:8.2});
+  const collider = vehicleBodyCollider('vehicle', car);
+  assert.ok(vehicleSeparation(from, car).gap > 0);
+  assert.ok(vehicleSeparation(to, car).gap < 0);
+  const result = sweepVehicle(from, to, pose=>vehicleContact({...from,...pose},[collider],()=>0));
+  assert.ok(result.contact);
+  assert.ok(result.fraction > 0 && result.fraction < 1);
+  assert.ok(vehicleSeparation({...from,...result.pose}, car).gap >= 0);
+
+  const entity = { heightField:8, epochField:9, bendField:11 };
+  const row = bend=>['tram',0,0,0,0,0,'2L','Kalemegdan',0,1,TATRA_KT4,bend];
+  appendMovement(entity, 10, row(from.bend));
+  appendMovement(entity, 12, row(to.bend));
+  assert.equal(sampleMovement(entity, 11, 0)[5], 0);
+  const predicted = vehicleBodyCollider('transit', boxAt(row(to.bend)));
+  assert.equal(predicted.body.length, from.length);
+  assert.ok(vehicleContact(car, [predicted], ()=>0));
+  assert.ok(predicted.distance(1.6, 8.2) < 0);
+  assert.ok(predicted.distance(-.9, 8.2) > 0);
+});
+
+test('the bundled Vukov spomenik trips share the same CAF model and moving KT4 bend with both players', () => {
+  let now = Date.parse('2026-11-29T09:44:18Z');
+  const district = 'Vukov spomenik';
+  const base = createCityCollision();
+  const map = { ...base, manifest: { ...base.manifest, locations: [[district, 1490, 1425]] } };
+  const transit = createCityTransit({ snapshot: () => ({ state: 'unconfigured' }) });
+  const city = createSharedCity({ map, transit, trafficEnabled: false, clock: () => now });
+  const { join } = roomConnections(city);
+  const ana = join('Ana', district), bojan = join('Bojan', district);
+  let bend = 0;
+  for (let tick = 1; tick <= 16 * 30; tick++) {
+    now += 1000 / 30;
+    city.tick();
+    if (tick % 2) continue;
+    const tram = ana.frame.transit.vehicles.find(row => row[5] === 0 && row[6] === '8' && row[10] === TATRA_KT4);
+    if (!tram) continue;
+    assert.deepEqual(bojan.frame.transit.vehicles.find(row => row[0] === tram[0]), tram);
+    bend = Math.max(bend, tram[4] > 0 ? Math.abs(tram[11]) : 0);
+  }
+  const caf = ana.frame.transit.vehicles.find(row => row[5] === 0 && row[6] === '6' && row[10] === CAF_URBOS);
+  assert.ok(caf);
+  assert.deepEqual(bojan.frame.transit.vehicles.find(row => row[0] === caf[0]), caf);
+  assert.ok(bend > .1);
 });
 
 test('live corrections jump only to a clear destination and reset both playback histories', () => {

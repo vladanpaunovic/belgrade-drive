@@ -56,7 +56,7 @@ export function sampleMovement(entity, targetTick, dt) {
     entity.renderDeck = (fraction < .5 ? before : after).row[entity.deckField] ?? undefined;
   }
   const drive = before.row[10] ?? after.row[10];
-  if (drive) {
+  if (Array.isArray(drive)) {
     const nextDrive = after.row[10] ?? drive;
     entity.renderDrive = [
       mix(drive[0], nextDrive[0], fraction), fraction < 1 ? drive[1] : nextDrive[1],
@@ -69,6 +69,10 @@ export function sampleMovement(entity, targetTick, dt) {
   const result = [mix(x, nextX, fraction), mix(z, nextZ, fraction),
     heading + angleDelta(nextHeading, heading) * fraction, mix(speed, nextSpeed, fraction)];
   if (entity.heightField !== undefined) result.push(y === undefined ? nextY : mix(y, nextY ?? y, fraction));
+  if (entity.bendField !== undefined) {
+    const bend = entity.bendField;
+    result.push(mix(before.row[bend] ?? 0, after.row[bend] ?? 0, fraction));
+  }
   return result;
 }
 

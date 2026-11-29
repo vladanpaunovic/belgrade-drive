@@ -4,7 +4,7 @@ import { belgradeTime, latitude, longitude } from '../../src/city-time.js';
 import { vehicleBodyCollider } from '../../src/collision-shapes.js';
 import { angleDelta } from '../../src/driving.js';
 import { motionStep } from '../../src/multiplayer-motion.js';
-import { transitDimensions } from '../../src/transit-dimensions.js';
+import { CAF_URBOS, transitDimensions } from '../../src/transit-dimensions.js';
 import { createScheduledFleet, scheduledPose, serviceDates } from '../../src/transit-schedule.js';
 
 const data = new URL('../../public/data/', import.meta.url);
@@ -34,7 +34,7 @@ function liveTarget(report, previous) {
   const elapsed = previous ? (report.timestamp - previous.timestamp) / 1000 : 0;
   const estimatedRate = elapsed > 0 && travel > 0 ? travel / elapsed : previous?.travelRate ?? 0;
   const travelRate = Math.min(maxSpeed, report.speed > 0 ? report.speed : estimatedRate);
-  return { ...report, x, z, heading, travelRate };
+  return { ...report, x, z, heading, travelRate, model: report.type === 0 ? CAF_URBOS : undefined };
 }
 
 function continuous(from, to) {
@@ -111,9 +111,10 @@ export function createCityTransit(feed, schedule = publishedSchedule) {
           let body = bodies.get(id);
           const pose = target.shape ? scheduledTarget(target, target.elapsed) : target;
           if (!pose) continue;
-          if (body?.type !== target.type) {
+          if (body?.type !== target.type || body.model !== target.model) {
             if (body) { body.active = false; bodies.delete(id); }
-            body = { ...projected(pose), ...transitDimensions(target.type), id, type: target.type, line: target.line, destination: target.destination,
+            body = { ...projected(pose), ...transitDimensions(target.type, target.model),
+              id, type: target.type, model: target.model, line: target.line, destination: target.destination,
               elapsed: target.elapsed, speed: 0, active: true, epoch: ++epoch, target };
             if (overlaps(body, body)) continue;
             body.collider = vehicleBodyCollider('transit', body);

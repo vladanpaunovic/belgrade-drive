@@ -1,3 +1,6 @@
+import { angleDelta } from './driving.js';
+import { CAF_URBOS, kt4MaxBend, TATRA_KT4, transitDimensions } from './transit-dimensions.js';
+
 export const daySeconds = 86400;
 
 export function serviceDates(data, clock) {
@@ -30,8 +33,41 @@ function firstAfter(values, time, value = x => x) {
 
 const arrival = call => typeof call === 'number' ? call : call[0];
 const pathDistance = point => point[2];
+const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 
-export function scheduledPose({ shape, stops, calls }, time) {
+function shapePoint(shape, distance) {
+  const segment = Math.max(1, Math.min(shape.length - 1, firstAfter(shape, distance, pathDistance)));
+  const [x, z, start] = shape[segment - 1];
+  const [endX, endZ, end] = shape[segment];
+  const progress = end > start ? clamp((distance - start) / (end - start), 0, 1) : 0;
+  return { x: x + (endX - x) * progress, z: z + (endZ - z) * progress, yaw: Math.atan2(endX - x, endZ - z) };
+}
+
+function tatraBend(shape, distance, pose) {
+  const { halfAxle } = transitDimensions(0, TATRA_KT4);
+  const before = shapePoint(shape, distance - halfAxle);
+  const after = shapePoint(shape, distance + halfAxle);
+  const rearX = pose.x - before.x, rearZ = pose.z - before.z;
+  const frontX = after.x - pose.x, frontZ = after.z - pose.z;
+  const rear = Math.atan2(rearX, rearZ), front = Math.atan2(frontX, frontZ);
+  const halfTurn = angleDelta(front, rear) / 2;
+  // Route endpoints, reversals and sharp GTFS shortcuts have no reliable bogie chord.
+  const chord = Math.min(Math.hypot(rearX, rearZ), Math.hypot(frontX, frontZ)) / halfAxle;
+  const confidence = clamp((chord - .8) / .15, 0, 1) * clamp((.65 - Math.abs(halfTurn)) / .27, 0, 1);
+  if (!confidence) return 0;
+  const heading = angleDelta(rear + halfTurn, pose.yaw);
+  pose.yaw += clamp(heading, -.4, .4) * confidence;
+  return clamp(halfTurn, -kt4MaxBend, kt4MaxBend) * confidence;
+}
+
+function scheduledTramModel(id) {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+  // Static GTFS gives the mode and trip times. This mix has no route allocation meaning.
+  return (hash >>> 24) < 128 ? TATRA_KT4 : CAF_URBOS;
+}
+
+export function scheduledPose({ shape, stops, calls, model }, time) {
   if (time < 0) return;
   const nextIndex = firstAfter(calls, time, arrival);
   if (nextIndex === calls.length) return;
@@ -45,12 +81,9 @@ export function scheduledPose({ shape, stops, calls }, time) {
     nextIndex === 1 ? arrive : arrive + Math.min(8, (nextArrival - arrive) / 3);
   const speed = time >= leaves && nextArrival > leaves ? (to - from) / (nextArrival - leaves) : 0;
   const distance = from + speed * Math.max(0, time - leaves);
-  const segment = Math.min(shape.length - 1, firstAfter(shape, distance, pathDistance));
-  const [x, z, start] = shape[segment - 1];
-  const [endX, endZ, end] = shape[segment];
-  const progress = Math.min(1, (distance - start) / (end - start));
-  return { x: x + (endX - x) * progress, z: z + (endZ - z) * progress,
-    yaw: Math.atan2(endX - x, endZ - z), speed };
+  const pose = { ...shapePoint(shape, distance), speed };
+  if (model === TATRA_KT4) pose.bend = tatraBend(shape, distance, pose);
+  return pose;
 }
 
 export function createScheduledFleet({ shapes, routes, patterns }) {
@@ -81,6 +114,7 @@ export function createScheduledFleet({ shapes, routes, patterns }) {
             const elapsed = local - starts[i];
             const fix = { id: `schedule:${offset ? clock.yesterday : clock.date}:${index}:${starts[i]}`,
               line, type, destination, shape, stops, calls, elapsed, timestamp: now };
+            if (type === 0) fix.model = scheduledTramModel(fix.id);
             const pose = scheduledPose(fix, elapsed);
             if (!pose) continue;
             const distance = Math.hypot(pose.x - player.x, pose.z - player.z);

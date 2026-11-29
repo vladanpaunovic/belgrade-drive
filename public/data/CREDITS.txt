@@ -182,10 +182,14 @@ Official GTFS version 34, downloaded 2026-11-27 from the Serbian Open Data Porta
 https://data.gov.rs/sr/datasets/gradski-javni-prevoz-u-beogradu-gtfs/
 https://data.gov.rs/s/resources/gradski-javni-prevoz-u-beogradu-gtfs/20261105-115729/bgprev-belgrade-rs-3-.zip
 Serbian Open Data License: https://data.gov.rs/sl/terms/
-The game uses this feed to simulate scheduled vehicles, show planned departures, and identify vehicle types, line numbers and destinations in GPS reports.
-The five-section CAF Urbos 3 tram uses original Three.js geometry and materials.
+The game uses this feed to simulate scheduled vehicles, show planned departures, and identify modes, line numbers and destinations in GPS reports. Scheduled tram models are inferred from the trip key.
+The five-section CAF Urbos 3 and two-section Tatra KT4-YUB use original Three.js geometry and materials.
 GSP Beograd, Tram Technical Information Q.29.97.100 and CAF General Unit Assembly Q.29.00.401, pp. 54–60:
 https://www.gsp.rs/pdf_jnvv/2015/VND-225.15__205_2.pdf#page=54
+GSP Beograd, KT 4-YUB technical parameters, p. 11:
+https://www.gsp.rs/pdf_jnvv/2015/VND-225.15__205_2.pdf#page=11
+Belgrade Public Transport Secretariat, public transport strategy through 2033, fleet overview and Fig. 79:
+https://www.bgprevoz.rs/storage/dokumenti/moduli/57/XXNmE9t48e42QeEWquBZAR3BRkhNA58aWVlYIsqd.pdf#page=210
 Photo references:
 - Srđan Popović, CAF GSP Beograd 1503.jpg (cab), CAF GSP Beograd 1505.jpg (door side) and CAF GSP-1520.jpg (opposite side), CC BY-SA 4.0.
   https://commons.wikimedia.org/wiki/File:CAF_GSP_Beograd_1503.jpg
@@ -193,6 +197,12 @@ Photo references:
   https://commons.wikimedia.org/wiki/File:CAF_GSP-1520.jpg
 - IIAleksandarII, CAF Tram Belgrade.jpg (three-quarter and raised pantograph), CC BY-SA 3.0.
   https://commons.wikimedia.org/wiki/File:CAF_Tram_Belgrade.jpg
+- Smiley.toerist, Urbos 3 in Belgrade interior.jpg (saloon trim, seatbacks, lighting and red grab rails), CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Urbos_3_in_Belgrade_interior.jpg
+- Dennis G. Jarvis, Serbia-0416 – Belgrade Tram (red-and-blue KT4, folding doors and route board), CC BY-SA 2.0.
+  https://commons.wikimedia.org/wiki/File:Serbia-0416_-_Belgrade_Tram_(7364787364).jpg
+- Srđan Popović, KT-4YU GSP Beograd 2409.jpg (opposite side, bogies and pantograph), CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:KT-4YU_GSP_Beograd_2409.jpg
 
 City events uses dates, locations and listing titles from the Belgrade Public Transport Secretariat and the Cultural Centre of Belgrade. The game links to the original listings. The jobs and diversion routes are fictional.
 https://www.bgprevoz.rs/linije/aktuelne-izmene

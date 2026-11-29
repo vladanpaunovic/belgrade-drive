@@ -5,9 +5,10 @@ import { buildTram, makeTransitVehicle, transitSign } from './transit-models.js'
 import { daySeconds, serviceDates } from './transit-schedule.js';
 
 import { appendMovement, sampleMovement } from './multiplayer-interpolation.js';
-import { transitDimensions } from './transit-dimensions.js';
+import { CAF_URBOS, TATRA_KT4, transitDimensions } from './transit-dimensions.js';
 
 const types = [0, 3, 11];
+const modelKey = (type, model) => type !== 0 ? type : model === TATRA_KT4 ? TATRA_KT4 : CAF_URBOS;
 
 function scheduledDepartures(data, player, clock, dates) {
   if (clock.date < data.start || clock.date > data.end) return 'Timetable out of date';
@@ -84,10 +85,15 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
   }
 
   let busRetryAt = 0;
-  function prepareModel(type) {
-    if (sources.has(type)) return;
-    if (type === 0) {
-      sources.set(type, buildTram());
+  function prepareModel(key) {
+    if (sources.has(key)) return;
+    if (key === CAF_URBOS) {
+      sources.set(key, buildTram());
+    } else if (key === TATRA_KT4) {
+      sources.set(key, null);
+      void import('./tatra-tram-model.js').then(({ buildTatraTram }) => {
+        sources.set(key, buildTatraTram());
+      }).catch(console.error);
     } else if (Date.now() >= busRetryAt) {
       busRetryAt = Infinity;
       void loadModel('city-bus.glb').then(model => {
@@ -106,18 +112,19 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
     for (const id of vehicles.keys()) if (!wanted.has(id)) vehicles.delete(id);
     nearbyCounts = types.map(type => rows.filter(row => row[5] === type).length);
     for (const row of rows) {
-      const [id, x, z, heading, speed, type, , , y] = row;
+      const [id, x, z, heading, speed, type, , , y, , model, bend] = row;
+      const key = modelKey(type, model);
       let entity = vehicles.get(id);
-      if (!entity || entity.next[5] !== type) {
-        const body = { ...transitDimensions(type) };
+      if (!entity || entity.key !== key) {
+        const body = { ...transitDimensions(type, model) };
         const collider = vehicleBodyCollider('transit', body);
         collider.velocity = () => [Math.sin(body.heading) * body.speed, Math.cos(body.heading) * body.speed];
-        entity = { body, collider, heightField: 8, epochField: 9 };
+        entity = { key, body, collider, heightField: 8, epochField: 9, bendField: key === TATRA_KT4 ? 11 : undefined };
         vehicles.set(id, entity);
       }
       appendMovement(entity, tick, row);
-      Object.assign(entity.body, { x, z, heading, y, speed });
-      prepareModel(type);
+      Object.assign(entity.body, { x, z, heading, y, speed, bend: key === TATRA_KT4 ? bend ?? 0 : 0 });
+      prepareModel(key);
     }
   }
 
@@ -129,7 +136,7 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
       ?? 'Public transport';
     details.textContent = displayMode ? summary ? `${summary} nearby` : 'No vehicles nearby'
       : availability[state] ?? availability.stale;
-    status.title = displayMode === 'scheduled' ? 'Vehicles simulated from Belgrade’s published routes and timetable'
+    status.title = displayMode === 'scheduled' ? 'Positions follow Belgrade’s published timetable. Tram models are inferred.'
       : displayMode ? 'Simulated traffic based on the configured GTFS Realtime vehicle reports' : '';
     if (!timetable) return;
     const clock = timetableClock(now);
@@ -153,18 +160,19 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
       const now = Date.now();
       if (now >= labelAt) updateStatus(now, player);
       for (const entry of pool) {
-        if (vehicles.get(entry.id)?.next[5] === entry.type) continue;
+        if (vehicles.get(entry.id)?.key === entry.key) continue;
         entry.id = undefined;
         entry.body.visible = false;
       }
       markers.length = 0;
       for (const [id, entity] of vehicles) {
         const [, , , , , type, line, destination] = entity.next;
-        const source = sources.get(type);
+        const source = sources.get(entity.key);
         if (!source) continue;
-        let entry = pool.find(item => item.id === id) ?? pool.find(item => !item.id && item.type === type);
+        let entry = pool.find(item => item.id === id) ?? pool.find(item => !item.id && item.key === entity.key);
         if (!entry) {
-          entry = makeTransitVehicle(scene, source, type);
+          entry = makeTransitVehicle(scene, source, type, type === 0 ? entity.key : undefined);
+          entry.key = entity.key;
           pool.push(entry);
         }
         entry.id = id;
@@ -173,13 +181,17 @@ export function createTransit(scene, terrain, status, afterFirstControl) {
             entry.sign.map.dispose();
             entry.sign.dispose();
           }
-          entry.sign = transitSign(line, destination);
+          entry.sign = transitSign(line, destination, entry.fleetModel);
           entry.front.material = entry.rear.material = entry.sign;
           entry.line = line;
           entry.destination = destination;
         }
-        const [x, z, yaw, speed, y] = sampleMovement(entity, tick, dt);
-        terrain.place(entry.body, x, z, yaw, transitDimensions(type).halfAxle, 0, 0, 0, y);
+        const [x, z, yaw, speed, y, bend] = sampleMovement(entity, tick, dt);
+        terrain.place(entry.body, x, z, yaw, entity.body.halfAxle, 0, 0, 0, y);
+        if (entry.sections) {
+          entry.sections[0].rotation.y = -bend;
+          entry.sections[1].rotation.y = bend;
+        }
         entry.body.visible = true;
         Object.assign(entry.marker, { x, z, yaw, speed, line });
         markers.push(entry.marker);

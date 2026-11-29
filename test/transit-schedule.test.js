@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { belgradeTime } from '../src/city-time.js';
+import { CAF_URBOS, kt4MaxBend, TATRA_KT4 } from '../src/transit-dimensions.js';
 import { createScheduledFleet, scheduledPose, serviceDates } from '../src/transit-schedule.js';
 
 test('scheduled vehicles move along the route shape and wait at stops', () => {
@@ -46,6 +47,27 @@ test('the bundled Belgrade schedule puts buses, trolleybuses and trams on city s
   const clock = belgradeTime(now);
   const dates = serviceDates(timetable, clock);
   const districts = [{ x: 0, z: 0 }, { x: 1450, z: 1650 }];
-  const types = new Set(districts.flatMap(player => fleet(clock, dates, now, player, 470).map(({ fix }) => fix.type)));
+  const fixes = player => fleet(clock, dates, now, player, 470).map(({ fix }) => fix);
+  const all = districts.flatMap(fixes);
+  const types = new Set(all.map(fix => fix.type));
   assert.deepEqual(types, new Set([0, 3, 11]));
+  assert.deepEqual(new Set(all.filter(fix => fix.type === 0).map(fix => fix.model)), new Set([CAF_URBOS, TATRA_KT4]));
+  assert.deepEqual(districts.flatMap(fixes).map(fix => [fix.id, fix.model]), all.map(fix => [fix.id, fix.model]));
+  assert.ok(all.every(fix => fix.type === 0 || fix.model === undefined));
+});
+
+test('scheduled KT4 bogie chords bend across a curve and stay safe at its endpoints', () => {
+  const radius = 20;
+  const shape = Array.from({ length: 61 }, (_, i) => {
+    const t = (i - 30) / 50;
+    return [radius * (1 - Math.cos(t)), radius * Math.sin(t), i * radius / 50];
+  });
+  const trip = { shape, stops: [0, 24], calls: [0, 24], model: TATRA_KT4 };
+  const center = scheduledPose(trip, 12);
+  assert.ok(Math.abs(center.yaw) < .01);
+  assert.ok(center.bend > .1 && center.bend < kt4MaxBend);
+  assert.equal(scheduledPose(trip, 0).bend, 0);
+  assert.equal(scheduledPose(trip, 23.9).bend, 0);
+  const reversal = { ...trip, shape: [[0, -12, 0], [0, 0, 12], [0, -12, 24]] };
+  assert.equal(scheduledPose(reversal, 12).bend, 0);
 });
