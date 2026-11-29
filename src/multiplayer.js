@@ -796,7 +796,7 @@ export function createMultiplayer({ scene, assets, profile, saveGarageModel, fir
       terrain.place(entity.visual.car,x,z,h,entity.spec.wheelbase/2,localDrive?.pitch??pitch,localDrive?.roll??roll,0,y,entity.renderDeck);
       entity.visual.car.visible=true;
       entity.visual.setBraking(Boolean(localDrive?.brakeLights??brakes));
-      if (Math.abs(speed)>.1) movingCars.push({id:carId,car:entity.visual.car,speed:Math.abs(speed),spec:entity.spec});
+      if (Math.abs(speed)>.1) movingCars.push({id:carId,car:entity.visual.car,speed:Math.abs(speed),reversing:speed<0,spec:entity.spec});
       for (const wheel of entity.visual.wheels) {
         wheel.rotation.x+=speed*dt/(entity.visual.wheelRadius??.275);
         if (wheel.name.startsWith('wheel-front-')) {

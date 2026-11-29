@@ -737,3 +737,9 @@ https://fsi-languages.yojik.eu/languages/oldfsi/languages/Serbo-Croatian/Basic/V
 parliament/caci-pozdrav | Aleksandar Martinović | ParlaMint-RS_2017-10-26-0.u23557_63-98 | https://www.youtube.com/watch?v=RfaWFHmpQdg&t=8950s
 parliament/miki-hvala | Marko Atlagić | ParlaMint-RS_2015-12-10-0.u41409_4605-4619 | https://www.youtube.com/watch?v=XfT0V2HgQ3Y&t=4222s
 parliament/student-razumem | Aleksandra Jerkov | ParlaMint-RS_2018-06-12-0.u38993_5009-5054 | https://www.youtube.com/watch?v=bAbKI6aK2IY&t=2482s
+
+Komšija’s street and driving remarks use Marko Atlagić’s recorded voice. Source collection and CC BY 4.0 license as above. Excerpts were trimmed, level-matched and encoded to MP3. In the 14 February 2022 sitting, Atlagić is reading a quotation. The fictional character supplies the gameplay context.
+parliament/miki-dalje | Marko Atlagić | ParlaMint-RS_2021-07-28-0.u8669_12464-12475 | https://www.youtube.com/watch?v=YSE-x5m2HY4&t=6574s
+parliament/miki-kvar | Marko Atlagić | ParlaMint-RS_2019-12-02-0.u65314_3824-3842 | https://www.youtube.com/watch?v=AAGBNag42vo&t=5044s
+parliament/miki-sudar | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395, first sentence of the quotation | https://www.youtube.com/watch?v=mYozSDOXkog&t=6737s
+parliament/miki-budaletino | Marko Atlagić | ParlaMint-RS_2022-02-14-1.u12395, second sentence of the quotation | https://www.youtube.com/watch?v=mYozSDOXkog&t=6740s

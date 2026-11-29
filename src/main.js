@@ -41,7 +41,7 @@ import { advancePolice, dispatchPolice, policeWarning } from './police-response.
 import { crossingThreat } from './pedestrian-route.js';
 import { createPhone } from './phone.js';
 import { makePlayerAvatar } from './player-avatars.js';
-import { createRemarkReactions, getPlayerRemark, playerRemarks } from './player-remarks.js';
+import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker } from './player-remarks.js';
 import { playerCharacters } from './player-identity.js';
 import { createPlayerSetup } from './player-setup.js';
 import { createRadio } from './radio.js';
@@ -459,7 +459,10 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function takeHit(down, now, heading, blocked, attacker, hitAt, force, heavy, guardBroken) {
     frameOpponent(attacker?.pedestrian?.position ?? multiplayer.markers.people.get(attacker)?.actor.pedestrian.position, now);
     const kind = blocked ? 'block' : down ? 'down' : 'hit';
-    if (!blocked) lastHurt = now;
+    if (!blocked) {
+      lastHurt = now;
+      lastHitWasHeavy = heavy || down;
+    }
     const accent = guardBroken ? 'break' : heavy && !down ? 'heavy' : kind;
     if (blocked) {
       counterUntil = hitAt + counterWindow;
@@ -560,6 +563,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   const subtitle = document.getElementById('player-remark');
   const notebook = pedestrian.getObjectByName('Plenum notebook');
   let lastHurt = -Infinity;
+  let lastHitWasHeavy = false;
+  let lastCrash = -Infinity, lastClosePass = -Infinity, lastCarFault = -Infinity;
   let remarkUntil = 0;
   let localTopic;
   const remarks = playerRemarks[profile.character];
@@ -574,10 +579,11 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     function caption(seconds) {
       localTopic = onStart ? line.topic : undefined;
       onStart?.(seconds);
-      subtitle.firstElementChild.textContent = name;
+      const characterName = playerCharacters[character].label;
+      subtitle.firstElementChild.textContent = onStart || name === characterName ? characterName : `${name} · ${characterName}`;
       subtitle.lastElementChild.textContent = line.text;
       subtitle.hidden = false;
-      remarkUntil = performance.now() + (seconds + .35) * 1000;
+      remarkUntil = performance.now() + Math.max(2200, (seconds + .35) * 1000);
     }
     if (sound.muted) caption(line.seconds);
     else if (!sound.speak(line.clip, 'player-remark', mouth, origin, caption, canStart)) return false;
@@ -592,7 +598,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
         const loyal = topic.startsWith('ana') || topic === 'vucic';
         const cordial = topic === 'seat' || topic === 'greeting';
         const moods = {
-          miki: loyal ? 'amused' : cordial ? 'softened' : topic === 'hurt' || topic === 'students' ? 'annoyed' : 'skeptical',
+          miki: loyal ? 'amused' : cordial ? 'softened' : ['hurt', 'heavy-hit', 'students', 'crash', 'close-pass', 'car-fault'].includes(topic) ? 'annoyed' : 'skeptical',
           caci: loyal ? 'amused' : cordial ? 'softened' : 'annoyed',
           student: loyal ? 'skeptical' : topic === 'hurt' ? 'worried' : 'softened',
         };
@@ -744,6 +750,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function setMode(driving, useDoor = false) {
     if (skyTrack) setSkyTrack();
     state.driving = driving;
+    lastCrash = lastClosePass = lastCarFault = -Infinity;
     for (const button of fightButtons) button.disabled = driving;
     if (driving) {
       pedestrian.rotation.x = 0;
@@ -1375,6 +1382,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     if (inside) {
       Object.assign(state,net.drive);
+      if (!paused && net.role === 'driver' && state.cameraJolt > .065) lastCrash = now;
       if (net.role==='passenger' && net.speed!==undefined) state.speed=net.speed;
       const axle=vehicleSpecs(net.model).wheelbase/2;
       terrain.place(car,net.x,net.z,net.heading,axle,state.pitch,state.roll,0,net.y,net.deck);
@@ -1395,7 +1403,16 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
   function cityTopics(position, now) {
     const topics = [];
     if (!state.driving && (localPolice?.warned || multiplayer.own.police === 'warning')) topics.push('police');
-    if (!state.driving && now - lastHurt < 2400) topics.push('hurt');
+    if (!state.driving && now - lastHurt < 4000) topics.push(profile.character === 'miki' && lastHitWasHeavy ? 'heavy-hit' : 'hurt');
+    if (profile.character === 'miki') {
+      if (multiplayer.role === 'driver') {
+        if (now - lastCrash < 5500) topics.push('crash');
+        if (multiplayer.own.model === 'yugo' && now - lastCarFault < 5000) topics.push('car-fault');
+      } else if (!state.driving) {
+        if (multiplayer.movingCars.some(vehicle => trafficThreatensWalker(position, vehicle))) lastClosePass = now;
+        if (now - lastClosePass < 5000) topics.push('close-pass');
+      }
+    }
     if (addressed && now >= addressed.at) {
       const { actor, route, topic, at } = addressed;
       const present = route ? actor.route === route : cafePatrons.patrons.includes(actor);
@@ -1419,6 +1436,8 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
           clearSight(eye, front, cityWorld.blocked);
       })) topics.push(site.kind === 'rectorate' ? 'campus' : 'museum');
     }
+    if (profile.character === 'miki' && (multiplayer.role === 'foot' && footSpeed > .55 ||
+        multiplayer.role === 'driver' && Math.abs(state.speed) > 1.8)) topics.push('setting-out');
     return topics;
   }
 
@@ -1473,7 +1492,7 @@ async function launch({ map, manifest, cityWorld, terrain, groundLevel, worldBlo
     }
     phone.update(dt, state.driving);
     const warning = warningLights.update(dt, { driving: state.driving && multiplayer.own?.model === 'yugo', paused, revs: state.revs, handbrake,
-      serviced: wallet.owns('service') }, () => {});
+      serviced: wallet.owns('service') }, () => { lastCarFault = now; });
     cityWorld.update(player.position.x, player.position.z);
     weather.updateClock();
     rail.update(player.position);

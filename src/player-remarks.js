@@ -1,6 +1,10 @@
 // IDs travel over multiplayer. Keep a recording’s ID stable when editing the selection.
 export const playerRemarks = {
   miki: [
+    { id: 19, topic: 'setting-out', clip: 'parliament/miki-dalje', seconds: 1.01, text: 'Idemo dalje.' },
+    { id: 20, topic: 'crash', clip: 'parliament/miki-sudar', seconds: 3.06, text: 'P… ti materina ona odvratna!' },
+    { id: 21, topic: 'close-pass', clip: 'parliament/miki-budaletino', seconds: 1.39, text: 'Budaletino jedna!' },
+    { id: 22, topic: 'car-fault', clip: 'parliament/miki-kvar', seconds: 2.08, text: 'Ja ne mogu da verujem.' },
     { id: 17, topic: 'seat', clip: 'parliament/miki-hvala', seconds: 1.35, text: 'Hvala vam lijepo.' },
     { id: 13, topic: 'ana', clip: 'parliament/miki-vlada', seconds: 2.81, text: 'Zato je Vlada na dobrom putu.' },
     { id: 2, topic: 'vucic', clip: 'parliament/miki-vucic', seconds: 5.24, text: 'Tako to radi predsednik Vlade Republike Srbije, gospodin Vučić.' },
@@ -8,6 +12,7 @@ export const playerRemarks = {
     { id: 14, topic: 'campus', clip: 'parliament/miki-obrazovanje', seconds: 2.5, text: 'Nama će obrazovanje biti na prvom mjestu.' },
     { id: 15, topic: 'museum', clip: 'parliament/miki-muzej', seconds: 4.69, text: 'Sanirali smo, adaptirali i rekonstruisali Narodni muzej Srbije.' },
     { id: 4, topic: 'works', clip: 'parliament/miki-works', seconds: 1.55, text: 'E, to je problem.' },
+    { id: 8, topic: 'heavy-hit', clip: 'parliament/miki-hurt', seconds: 1.56, text: 'Znate šta je govnar?' },
     { id: 11, topic: 'hurt', clip: 'parliament/miki-fight-sramota', seconds: 1.45, text: 'To je sramota.' },
   ],
   caci: [
@@ -34,6 +39,16 @@ export const playerRemarks = {
 
 export const remarkRadius = 18;
 export const remarkCooldownMs = 3600;
+const eventTopics = new Set(['hurt', 'heavy-hit', 'police', 'greeting', 'seat', 'crash', 'close-pass', 'car-fault']);
+
+export function trafficThreatensWalker(position, { car, speed, reversing, spec }) {
+  if (speed < 4 || Math.abs(position.y - car.position.y) > 2) return false;
+  const dx = position.x - car.position.x, dz = position.z - car.position.z;
+  const sin = Math.sin(car.rotation.y), cos = Math.cos(car.rotation.y);
+  const bumperGap = (dx * sin + dz * cos) * (reversing ? -1 : 1) - spec.length / 2;
+  return bumperGap >= -.7 && bumperGap <= Math.min(5, speed * .65) &&
+    Math.abs(dx * cos - dz * sin) <= spec.width / 2 + .85;
+}
 
 export function getPlayerRemark(character, id) {
   if (Object.hasOwn(playerRemarks, character)) return playerRemarks[character].find(line => line.id === id);
@@ -47,17 +62,22 @@ export function createRemarkReactions(lines) {
   return function react(topics, now, say, manual = false) {
     for (const topic of presentSince.keys()) if (!topics.includes(topic)) presentSince.delete(topic);
     for (const topic of topics) if (!presentSince.has(topic)) presentSince.set(topic, now);
-    const topic = topics.find(topic => byTopic.has(topic));
-    if (!topic) return false;
-    const last = heard.get(topic) ?? -Infinity;
-    const since = presentSince.get(topic);
-    const urgent = ['hurt', 'police', 'greeting', 'seat'].includes(topic);
-    const cooldown = manual || urgent ? remarkCooldownMs : 10000;
-    if (now - lastSpoken < cooldown || (!manual && (last >= since || now - last < 180000 ||
-        (!urgent && now - since < 1000)))) return false;
-    return say(byTopic.get(topic).id, at => {
-      heard.set(topic, at);
-      lastSpoken = at;
-    });
+    for (const topic of topics) {
+      if (!byTopic.has(topic)) continue;
+      const urgent = eventTopics.has(topic);
+      if (now - lastSpoken < (manual || urgent ? remarkCooldownMs : 10000)) continue;
+      const since = presentSince.get(topic);
+      const last = heard.get(topic);
+      if (!manual) {
+        if (!urgent && now - since < 1000) continue;
+        if (last !== undefined && (topic === 'setting-out' || last >= since ||
+            now - last < (urgent ? 45000 : 180000))) continue;
+      }
+      return say(byTopic.get(topic).id, at => {
+        heard.set(topic, at);
+        lastSpoken = at;
+      });
+    }
+    return false;
   };
 }

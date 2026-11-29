@@ -29,7 +29,17 @@ function openAudioContext() {
 export function prepareWorldAudio() {
   let muted = false;
   try { muted = localStorage.getItem(muteKey) === 'off'; } catch { /* Session setting still works. */ }
-  return { context: muted ? undefined : openAudioContext(), muted };
+  const context = muted ? undefined : openAudioContext();
+  const setupGestures = new AbortController();
+  if (context && context.state !== 'running') {
+    const resume = event => {
+      if (event.isTrusted && context.state !== 'running') void context.resume().catch(() => {});
+    };
+    const options = { capture: true, signal: setupGestures.signal };
+    window.addEventListener('keydown', resume, options);
+    window.addEventListener('pointerup', resume, options);
+  }
+  return { context, muted, setupGestures };
 }
 
 export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafePatrons, cityWorld, groundLevel, onSpeech, onStreetLine }, prepared) {
@@ -124,6 +134,8 @@ export function createWorldAudio({ button, car, traffic, transit, sidewalk, cafe
   }, { capture: true });
   window.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') unlock(); }, { capture: true });
   window.addEventListener('pointerup', unlock, { capture: true });
+  prepared.setupGestures?.abort();
+  if (prepared.context?.state === 'running' || navigator.userActivation?.hasBeenActive) unlock();
   document.addEventListener('visibilitychange', applyMaster);
   applyMaster();
   void fetchClip('door-open');

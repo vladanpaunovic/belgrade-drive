@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createRemarkReactions, getPlayerRemark, playerRemarks } from '../src/player-remarks.js';
+import { createRemarkReactions, getPlayerRemark, playerRemarks, trafficThreatensWalker } from '../src/player-remarks.js';
 import { nearRoadwork } from '../src/roadworks.js';
 
 test('every playable line has a stable network ID, a recording and a credited source', () => {
@@ -9,7 +9,7 @@ test('every playable line has a stable network ID, a recording and a credited so
   for (const [character, lines] of Object.entries(playerRemarks)) {
     for (const line of lines) {
       assert.equal(getPlayerRemark(character, line.id), line);
-      assert.match(line.text, /[.?]$/);
+      assert.match(line.text, /[.!?]$/);
       assert.ok(readFileSync(new URL(`../public/audio/voices/${line.clip}.mp3`, import.meta.url)).length > 1000);
       assert.ok(credits.includes(`${line.clip.split('/').at(-1)} | `));
     }
@@ -43,6 +43,40 @@ test('a busy voice does not consume an encounter or replace it with a lower prio
   const topics = ['hurt', 'students'];
   assert.equal(react(topics, 1, () => false), false);
   assert.equal(react(topics, 400, id => getPlayerRemark('caci', id).topic === 'hurt'), true);
+});
+
+test('Komšija sets off once and a poster already heard leaves new reactions eligible', () => {
+  const react = createRemarkReactions(playerRemarks.miki);
+  const heard = [];
+  const encounter = (topics, time) => react(topics, time, (id, started) => {
+    started(time);
+    heard.push(getPlayerRemark('miki', id).topic);
+    return true;
+  });
+  encounter(['vucic'], 0);
+  encounter(['vucic'], 1000);
+  encounter(['vucic', 'setting-out'], 3000);
+  encounter(['vucic', 'setting-out'], 12000);
+  encounter(['crash', 'vucic'], 17000);
+  encounter([], 18500);
+  encounter(['car-fault'], 24000);
+  encounter(['close-pass'], 29000);
+  encounter(['setting-out'], 220000);
+  encounter(['setting-out'], 222000);
+  assert.deepEqual(heard, ['vucic', 'setting-out', 'crash', 'car-fault', 'close-pass']);
+});
+
+test('a close pass requires a moving bumper to approach the walker at street level', () => {
+  const vehicle = { car: { position: { x: 0, y: 0, z: 0 }, rotation: { y: Math.PI / 2 } },
+    spec: { width: 2, length: 4 }, speed: 7 };
+  const threatened = (x, y, z) => trafficThreatensWalker({ x, y, z }, vehicle);
+  assert.ok(threatened(4, 0, .8));
+  for (const point of [[-3, 0, 0], [4, 0, 3], [4, 5, 0], [12, 0, 0]]) assert.equal(threatened(...point), false);
+  vehicle.reversing = true;
+  assert.ok(threatened(-4, 0, .8));
+  assert.equal(threatened(4, 0, .8), false);
+  vehicle.speed = 2;
+  assert.equal(threatened(-4, 0, .8), false);
 });
 
 test('road closure speech works along a closed section and misses adjacent streets', () => {
