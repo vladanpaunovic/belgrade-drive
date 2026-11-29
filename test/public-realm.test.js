@@ -54,11 +54,14 @@ test('a parked car beside a negative-world seam blocks the same probes on both s
 test('parked wheels and paint follow the terrain triangle slope in one street cell', () => {
   const row = [-4,7,12,1,1];
   const vertices = [], cells = [];
-  const receive = (...args)=>vertices.push(...args.slice(0,-1));
+  const body = {
+    tri: (a,b,c)=>vertices.push(a,b,c),
+    quad: (a,b,c,d)=>vertices.push(a,b,c,d),
+  };
   const height = (x,z) => 151 + x*.11 - z*.13;
   addParkingMeshes((x,z)=>{
     cells.push([x,z]);
-    return {body:{quad:receive,tri:receive}};
+    return {body};
   },[row],height,48);
   assert.deepEqual(cells,[[-1,1.75]]);
   const wheelClearance = vertices.map(([x,y,z])=>y-height(x,z));
@@ -66,7 +69,7 @@ test('parked wheels and paint follow the terrain triangle slope in one street ce
   assert.ok(Math.max(...wheelClearance) > 1.4);
   assert.ok(vertices.filter(([x,y,z])=>Math.abs(y-height(x,z)-.068) < 1e-7).length >= 8);
   vertices.length = 0;
-  addParkingMeshes(()=>({body:{quad:receive,tri:receive}}),[[...row.slice(0,4),0,2]],height,48);
+  addParkingMeshes(()=>({body}),[[...row.slice(0,4),0,2]],height,48);
   const minimum = Math.min(...vertices.map(([x,y,z])=>y-height(x,z)));
   assert.ok(minimum > .158 && minimum < .169);
 });
