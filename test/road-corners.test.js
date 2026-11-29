@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {drawRoadCorner,roadCorners} from '../src/road-corners.js';
+import {roadBed} from '../src/road-bed.js';
 import {asphaltProfile} from '../src/road-surface.js';
 
 const segment = (a,b,width=6,layer=0) => {
@@ -60,4 +61,28 @@ test('a nearly straight width transition tapers both exterior edges', () => {
       assert((bz-z)*(cx-x) - (cz-z)*(bx-x) > 0);
     });
   }
+});
+
+test('mapped bends carry the centerline through a shared node and keep both curb edges attached', () => {
+  const first = segment([10,12],[60,12]), second = segment([60,12],[108,28]);
+  const {bends,junctions} = roadCorners([first,second],paved,()=>false);
+  const bed = roadBed(first,bends.get(first),junctions);
+  const reverse = segment(first.b,first.a);
+  const flipped = roadCorners([reverse,second],paved,()=>false);
+  const reverseBed = roadBed(reverse,flipped.bends.get(reverse),flipped.junctions);
+  for (const side of [-4.8,-3,0,3,4.8]) {
+    assert.equal(bed.lateral(0,side),side);
+    assert.equal(bed.lateral(50,side),side);
+    for (let m=0;m<=50;m++) {
+      assert(Math.abs(bed.lateral(m,side)+reverseBed.lateral(50-m,-side)) < 1e-6);
+      assert(Math.abs(bed.lateral(m,side)-side) < 1);
+    }
+  }
+  assert(bed.lateral(46,0)<-.05);
+  assert(roadBed(second,bends.get(second),junctions).lateral(4,0)<-.05);
+  assert.notEqual(bed.lateral(25,3),3);
+  assert(Math.abs(bed.lateral(25,4.8)-bed.lateral(25,3)-1.8)<1e-8);
+  assert.equal(bed.lateral(3,3),3);
+  const tee = roadCorners([first,second,segment(first.b,[60,55])],paved,()=>false);
+  assert(!tee.bends.has(first));
 });

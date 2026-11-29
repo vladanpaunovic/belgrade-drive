@@ -25,20 +25,29 @@ function surfaceDetails(material, key, fragment, configure) {
   return material;
 }
 
-export function asphaltProfile(road, junctions, {edge = !road.curbParking?.length, site} = {}) {
+export function asphaltProfile(road, junctions, options = {}) {
+  const {edge = !road.curbParking?.length, site} = options;
   if (road.startY !== undefined) return (_,uv) => uv.push(0,0);
   const {a,b,dx,dz,length,width,form = 0} = road;
   const condition = form & 64 ? .23 : width >= 9 ? .49 : width <= 4.5 ? .78 : 1;
-  if (!edge && !site) return (_,uv) => uv.push(0,condition);
+  // Junction fans overlap differently oriented arms. Only world-space patina crosses that join.
+  if (options.edge === false && !site) return (_,uv) => uv.push(0,condition);
   const atStart = junctions.has(a), atEnd = junctions.has(b);
   const scale = 2/width, fadeLength = Math.min(6,length*.55);
-  const angle = site && Math.atan2(dz,dx);
+  const angle = Math.atan2(dz,dx);
   return ([x,,z],uv,detail) => {
     const px = x-a[0], pz = z-a[1];
     const across = dx*pz-dz*px;
     const lateral = Math.min(1,Math.max(-1,across*scale));
     const along = px*dx+pz*dz;
-    if (site && detail) detail.push(along-site.meter,across-site.side,angle,1+site.seed);
+    if (detail) {
+      if (site) detail.push(along-site.meter,across-site.side,angle,1+site.seed);
+      else {
+        const clearance = Math.min(atStart ? along : Infinity, atEnd ? length-along : Infinity);
+        const stamp = Math.max(0,Math.min(1,(clearance-width/2-2.8)/4));
+        detail.push(0,0,angle,-stamp);
+      }
+    }
     if (!edge) {
       uv.push(0,condition);
       return;
@@ -82,34 +91,47 @@ export function roadSurface(textures, wetness, repeat = 5) {
     float repair = 0.0, cavity = 0.0;
     vec2 potholeSlope = vec2(0.0);
     float localDetail = 1.0 - smoothstep(.16, .55, footprint);
-    if (condition > .01 && localDetail > 0.0) {
-      vec2 cell = floor(street / 7.5);
+    // Wheel paths polish the aggregate on narrow two-way streets. Junction UVs fade to zero.
+    float side = abs(roadProfile.x);
+    vec2 wheels = vec2(side-.25,side-.74);
+    vec2 polish = exp(-90.0*wheels*wheels);
+    float tracks = polish.x + polish.y;
+    float olderBed = pavementNoise(groundPosition*.053 + vec2(7.1,13.6));
+    float lane = smoothstep(.025,.085,roadProfile.x + (grit-.5)*.025);
+    float resurfaced = lane * smoothstep(.52,.75,olderBed) * condition;
+    diffuseColor.rgb *= 1.0 - tracks * smoothstep(.70,.99,condition)*.19 - resurfaced*.34;
+    float patina = smoothstep(.29,.72,olderBed) * weathered;
+    diffuseColor.rgb += vec3(.053,.047,.039)*patina*(1.0-damp)*(.65+.35*grit);
+
+    // A continuous scan carries larger areas of ravelled aggregate through bends and junctions.
+    // Local offsets and the gradual condition mask keep individual repairs from repeating in rows.
+    vec2 wornUv = groundPosition/6.1 + vec2(olderBed,wear*.18);
+    float exposed = texture2D(roadWear,wornUv).a - .5;
+    float ravel = smoothstep(.26,.65,olderBed) * condition;
+    diffuseColor.rgb *= 1.0 + exposed*ravel*1.35;
+    diffuseColor.rgb += vec3(.053,.050,.045)*ravel*max(0.0,exposed)*(1.0-damp);
+
+    // Each photo has a neutral midpoint. Preserve the photographed tar and exposed stone
+    // at street scale, and fade to the underlying material at the perimeter of each sample.
+    vec2 streetDx = dFdx(street), streetDy = dFdy(street);
+    float stamp = distress.w > .5 ? 1.0 : clamp(-distress.w,0.0,1.0);
+    if (condition > .01 && localDetail*stamp > 0.0) {
+      vec2 cell = floor(street / 8.5);
       vec3 seed = roadHash(cell);
-      vec2 p = mod(street, 7.5) - mix(vec2(2.15), vec2(5.35), seed.yz);
-      float angle = seed.y * 3.14159;
-      float sn = sin(angle), cs = cos(angle);
-      vec2 q = mat2(cs,sn,-sn,cs) * p;
-      float repaired = step(.80 - .27 * condition * (.63 + .37 * wear), seed.x);
-      // Trench repairs have saw-cut edges. Older patches fray into the surrounding aggregate.
-      vec2 size = vec2(mix(.72, 1.9, seed.z), mix(.21, .77, seed.y));
-      float cut = max(abs(q.x) - size.x, abs(q.y + q.x*.07) - size.y);
-      cut += (grit - .5) * .12 + (aggregate - .5) * .05;
-      float aa = max(.025, footprint * .64);
-      float repairFill = 1.0 - smoothstep(-aa, aa, cut);
-      float joint = 1.0 - smoothstep(.012, .046 + aa, abs(cut));
-      repair = repaired * repairFill * localDetail;
-      float darkPatch = mix(.28, .57, seed.z);
-      diffuseColor.rgb *= 1.0 - repair * (1.0-darkPatch) - repaired * joint * .16 * localDetail;
-
-      // Keep branched cracks narrow, with coverage fading as they fall below a pixel.
-      vec2 crack = q - vec2(.2, -.72);
-      float split = abs(crack.y + .13 * crack.x + .08 * sin(crack.x*10.0) + .026*sin(crack.x*35.0));
-      float branch = abs(crack.y - .48 * crack.x + .08*sin(crack.x*14.0));
-      float seam = min(split, branch + step(crack.x, 0.0));
-      float line = (1.0 - smoothstep(.009, .022 + aa, seam)) * min(1.0, .038 / aa);
-      line *= 1.0 - smoothstep(.51, 1.46, abs(crack.x));
-      diffuseColor.rgb *= 1.0 - line * step(.58, seed.x) * condition * localDetail * .52;
-
+      vec2 p = mod(street, 8.5) - mix(vec2(2.75), vec2(5.75), seed.yz);
+      float angle = distress.z + .349 + (seed.z-.5)*.58;
+      vec2 axis = vec2(cos(angle),sin(angle));
+      mat2 align = mat2(axis.x,-axis.y,axis.y,axis.x);
+      vec2 scale = vec2(mix(3.0,5.3,seed.z),mix(2.3,3.9,seed.y));
+      vec2 local = (align*p)/scale;
+      float border = max(abs(local.x),abs(local.y));
+      float coverage = (1.0-smoothstep(.36,.50,border)) * localDetail * condition * stamp;
+      if (coverage > 0.0) {
+        vec3 sampleWear = textureGrad(roadWear, local+.5, (align*streetDx)/scale, (align*streetDy)/scale).rgb;
+        float tone = seed.x < .28 ? sampleWear.r : seed.x < .55 ? sampleWear.g : sampleWear.b;
+        repair = coverage * (1.0-smoothstep(.30,.57,tone));
+        diffuseColor.rgb *= 1.0 + (tone-.50)*coverage*1.65;
+      }
     }
 
     vec2 damage = distress.xy;
@@ -167,6 +189,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
 
   `, shader => {
     shader.uniforms.cityWetness = wetness;
+    shader.uniforms.roadWear = {value:textures.roadWear};
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 surfaceDetail;
@@ -188,6 +211,7 @@ export function roadSurface(textures, wetness, repeat = 5) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float cityWetness;
+        uniform sampler2D roadWear;
         varying vec2 roadProfile;
         varying vec4 distress;
         float cavityEdge(vec2 point, vec2 radius, float seed) {

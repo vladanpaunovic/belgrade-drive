@@ -4,7 +4,6 @@ import { spatialIndex } from './spatial-index.js';
 const spacing = 20;
 const shoulder = 3.35;
 export const distressAttributeScale = 128;
-export const maxDistressOffset = 32767 / distressAttributeScale;
 const hash = (x,z,salt) => {
   let n = Math.imul(x,0x1f123bb5) ^ Math.imul(z,0x5f356495) ^ salt;
   n = Math.imul(n ^ (n >>> 16),0x7feb352d);

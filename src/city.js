@@ -7,8 +7,9 @@ export { signedDistance, polygonCollider, staticColliders } from './world-collis
 import { addMonument } from './monument.js';
 import { isFortressBuilding, isThroughGate } from './fortress.js';
 import { asphaltProfile, lawnSurface, pavementSurface, roadPaint, roadSurface } from './road-surface.js';
+import { roadBed } from './road-bed.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
-import { distressAttributeScale, maxDistressOffset, roadDistressSites } from './road-distress.js';
+import { distressAttributeScale, roadDistressSites } from './road-distress.js';
 import { aroundOpening } from './facade-openings.js';
 import { locateStorefronts } from './storefront-layout.js';
 import { spatialIndex } from './spatial-index.js';
@@ -394,69 +395,87 @@ function addPaving(paving, setts, streets, markings, paint, map) {
       const b = points[i];
       const length = distance(a, b);
       if (!length) continue;
-      segments.push({ a, b, width, length, name, along:offset, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
+      segments.push({ a, b, width, length, name, marked, index:i, along:offset, dx:(b[0]-a[0])/length, dz:(b[1]-a[1])/length });
       offset += length;
-      if (width < 6) continue;
-      const along = d => [THREE.MathUtils.lerp(a[0], b[0], d / length), THREE.MathUtils.lerp(a[1], b[1], d / length)];
-      if (width >= 8 || marked) {
-        for (let d = 5; d < length - 4; d += 10) ribbons(paint, [along(d), along(d + 3.2)], 0.13, 0.199, centerLine);
-      }
-      if (length > 18) {
-        for (const sign of [-1, 1]) {
-          const dx = (b[0] - a[0]) / length;
-          const dz = (b[1] - a[1]) / length;
-          const edge = width / 2 + 0.06;
-          const offset = (d, lateral, y) => [
-            a[0] + dx * d - dz * lateral * sign, y, a[1] + dz * d + dx * lateral * sign,
-          ];
-          const start = 2.3;
-          const end = length - 2.3;
-          const top = 0.26;
-          paving.quad(offset(start, edge + 0.19, top - 0.01), offset(end, edge + 0.19, top - 0.01),
-            offset(end, edge + 1.8, top - 0.01), offset(start, edge + 1.8, top - 0.01), sidewalk);
-          markings.quad(offset(start, edge, top - 0.012), offset(end, edge, top - 0.012),
-            offset(end, edge + 0.19, top - 0.012), offset(start, edge + 0.19, top - 0.012), grout);
-          markings.quad(offset(start, edge - 0.23, 0.177), offset(end, edge - 0.23, 0.177),
-            offset(end, edge, 0.184), offset(start, edge, 0.184), gutter);
-          const stones = Math.ceil((end - start) / 1.18);
-          for (let stone = 0; stone < stones; stone++) {
-            const left = THREE.MathUtils.lerp(start, end, stone / stones) + 0.012;
-            const right = THREE.MathUtils.lerp(start, end, (stone + 1) / stones) - 0.012;
-            const color = curbstones[(stone * 11 + i + (sign > 0 ? 2 : 0)) % curbstones.length];
-            markings.quad(offset(left, edge, top), offset(right, edge, top),
-              offset(right, edge + 0.19, top), offset(left, edge + 0.19, top), color);
-            markings.quad(offset(left, edge, 0.16), offset(right, edge, 0.16),
-              offset(right, edge, top), offset(left, edge, top), color);
-          }
-          if ((i + sign) % 2 === 0 || length > 36) {
-            const middle = length * (sign > 0 ? 0.25 : 0.72);
-            const grate = (from, to, near, far, y, color) => markings.quad(
-              offset(middle + from, edge + near, y), offset(middle + to, edge + near, y),
-              offset(middle + to, edge + far, y), offset(middle + from, edge + far, y), color);
-            grate(-0.32, 0.32, -0.35, -0.015, 0.185, drain);
-            for (let d = -0.27; d < 0.29; d += 0.09) grate(d, d + 0.034, -0.325, -0.036, 0.188, drainBars);
-          }
-        }
-      }
-      if (length > 34) {
-        const angle = Math.atan2(b[0] - a[0], b[1] - a[1]);
-        for (let d = 15; d < length - 12; d += 32) posts.push([...along(d), angle, width]);
-      }
     }
   }
-  const {corners,junctions} = roadCorners(segments,()=>true,()=>false);
+  const {corners,junctions,bends} = roadCorners(segments,()=>true,()=>false);
+  for (const road of segments) {
+    const {a,b,width,length,marked,index:i,dx,dz} = road;
+    const bed = road.bed = roadBed(road,bends.get(road),junctions);
+    if (width < 6) continue;
+    const along = d => [a[0]+dx*d-dz*bed.lateral(d,0), a[1]+dz*d+dx*bed.lateral(d,0)];
+    if (width >= 8 || marked) {
+      for (let mark = Math.floor((road.along-5)/10)*10+5; mark < road.along+length; mark += 10) {
+        const start = Math.max(0,mark-road.along), end = Math.min(length,mark+3.2-road.along);
+        if (end > start) ribbons(paint,[along(start),along(end)],.13,.199,centerLine);
+      }
+    }
+    if (length > 18) {
+      for (const sign of [-1, 1]) {
+        const edge = width / 2 + 0.06;
+        const offset = (d, lateral, y) => {
+          const side = bed.lateral(d,sign*lateral);
+          return [a[0]+dx*d-dz*side, y, a[1]+dz*d+dx*side];
+        };
+        const start = 2.3;
+        const end = length - 2.3;
+        const top = 0.26;
+        for (let strip = 0; strip < bed.steps; strip++) {
+          const left = Math.max(start,length*strip/bed.steps), right = Math.min(end,length*(strip+1)/bed.steps);
+          if (right <= left) continue;
+          paving.quad(offset(left, edge + 0.19, top - 0.01), offset(right, edge + 0.19, top - 0.01),
+            offset(right, edge + 1.8, top - 0.01), offset(left, edge + 1.8, top - 0.01), sidewalk);
+          markings.quad(offset(left, edge, top - 0.012), offset(right, edge, top - 0.012),
+            offset(right, edge + 0.19, top - 0.012), offset(left, edge + 0.19, top - 0.012), grout);
+          markings.quad(offset(left, edge - 0.23, 0.177), offset(right, edge - 0.23, 0.177),
+            offset(right, edge, 0.184), offset(left, edge, 0.184), gutter);
+        }
+        const stones = Math.ceil((end - start) / 1.18);
+        for (let stone = 0; stone < stones; stone++) {
+          const left = THREE.MathUtils.lerp(start, end, stone / stones) + 0.012;
+          const right = THREE.MathUtils.lerp(start, end, (stone + 1) / stones) - 0.012;
+          const color = curbstones[(stone * 11 + i + (sign > 0 ? 2 : 0)) % curbstones.length];
+          markings.quad(offset(left, edge, top), offset(right, edge, top),
+            offset(right, edge + 0.19, top), offset(left, edge + 0.19, top), color);
+          markings.quad(offset(left, edge, 0.16), offset(right, edge, 0.16),
+            offset(right, edge, top), offset(left, edge, top), color);
+        }
+        if ((i + sign) % 2 === 0 || length > 36) {
+          const middle = length * (sign > 0 ? 0.25 : 0.72);
+          const grate = (from, to, near, far, y, color) => markings.quad(
+            offset(middle + from, edge + near, y), offset(middle + to, edge + near, y),
+            offset(middle + to, edge + far, y), offset(middle + from, edge + far, y), color);
+          grate(-0.32, 0.32, -0.35, -0.015, 0.185, drain);
+          for (let d = -0.27; d < 0.29; d += 0.09) grate(d, d + 0.034, -0.325, -0.036, 0.188, drainBars);
+        }
+      }
+    }
+    if (length > 34) {
+      const angle = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      for (let d = 15; d < length - 12; d += 32) posts.push([...along(d), angle, width]);
+    }
+  }
   // Track beds on these central corridors share the carriageway.
   const tramStreets = new Set(['Bulevar vojvode Bojovića','Cara Dušana','Karađorđeva','Pariska','Zeleni venac']);
   const clear = (x,z) => !map.crossings.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<5.5);
   for (const road of segments) {
-    const {a,b,dx,dz,width} = road;
+    const {a,dx,dz,width,length,bed} = road;
     const half = width/2;
-    const point = ([x,z],side,y)=>[x-dz*side,y,z+dx*side];
-    paving.quad(point(a,-half-1.8,.115),point(a,half+1.8,.115),
-      point(b,half+1.8,.115),point(b,-half-1.8,.115),sidewalk);
-    const site = road.length < maxDistressOffset && !tramStreets.has(road.name) && roadDistressSites(road,{clear,junctions})[0];
-    streets.quad(point(a,-half,.17),point(a,half,.17),point(b,half,.17),point(b,-half,.17),
-      asphalt,asphaltProfile(road,junctions,{site}));
+    const point = (d,side,y) => {
+      const lateral = bed.lateral(d,side);
+      return [a[0]+dx*d-dz*lateral, y, a[1]+dz*d+dx*lateral];
+    };
+    const sites = tramStreets.has(road.name) ? [] : roadDistressSites(road,{clear,junctions});
+    const profile = asphaltProfile(road,junctions);
+    for (let i=0; i<bed.steps; i++) {
+      const t0 = i/bed.steps, t1 = (i+1)/bed.steps, start = length*t0, end = length*t1;
+      paving.quad(point(start,-half-1.8,.115),point(start,half+1.8,.115),
+        point(end,half+1.8,.115),point(end,-half-1.8,.115),sidewalk);
+      const site = sites.find(site=>site.from < t1 && site.to > t0);
+      streets.quad(point(start,-half,.17),point(start,half,.17),point(end,half,.17),point(end,-half,.17),
+        asphalt,site ? asphaltProfile(road,junctions,{site}) : profile);
+    }
   }
   for (const corner of corners) {
     const uv = asphaltProfile(corner.a.road,junctions,{edge:false});
@@ -538,12 +557,12 @@ function groundLevels(map, layout) {
   const roads = [...layout.segments.map(road => ({
     ...road, width: road.width + 3.6, asphalt: road.width / 2, level: 0.115,
   })), ...layout.promenades.map(path => ({ ...path, level: 0.13 })), ...surface]
-    .map(({ a, b, length, width, level, asphalt }) => ({
-      a, b, length, half: width / 2, level, asphalt,
+    .map(({ a, b, length, width, level, asphalt, bed }) => ({
+      a, b, length, half: width / 2, level, asphalt, bed,
       dx: (b[0] - a[0]) / length, dz: (b[1] - a[1]) / length,
     }));
   const roadIndex = spatialIndex(32);
-  for (const road of roads) roadIndex.insert(road, [road.a, road.b], road.half);
+  for (const road of roads) roadIndex.insert(road, [road.a, road.b], road.half + 1);
   const greens = map.greens.map(ring => {
     const xs = ring.map(([x]) => x);
     const zs = ring.map(([, z]) => z);
@@ -552,12 +571,15 @@ function groundLevels(map, layout) {
   return (x, z) => {
     let level = 0;
     let onRoad = false;
-    for (const { a, b, length, half, level: base, asphalt, dx, dz } of roadIndex.at(x, z)) {
-      if (x < Math.min(a[0], b[0]) - half || x > Math.max(a[0], b[0]) + half ||
-          z < Math.min(a[1], b[1]) - half || z > Math.max(a[1], b[1]) + half) continue;
+    for (const { a, b, length, half, level: base, asphalt, bed, dx, dz } of roadIndex.at(x, z)) {
+      const reach = half + (bed ? 1 : 0);
+      if (x < Math.min(a[0], b[0]) - reach || x > Math.max(a[0], b[0]) + reach ||
+          z < Math.min(a[1], b[1]) - reach || z > Math.max(a[1], b[1]) + reach) continue;
       const along = (x - a[0]) * dx + (z - a[1]) * dz;
       if (along < 0 || along > length) continue;
-      const across = Math.abs((x - a[0]) * dz - (z - a[1]) * dx);
+      const side = (z - a[1])*dx - (x - a[0])*dz;
+      const edgeShift = bed ? bed.lateral(along,side < 0 ? -half : half) - (side < 0 ? -half : half) : 0;
+      const across = Math.abs(side-edgeShift);
       if (across > half) continue;
       if (asphalt && across <= asphalt) onRoad = true;
       if (asphalt && across > asphalt && length > 18 && along > 2.3 && along < length - 2.3) level = 0.25;

@@ -158,7 +158,7 @@ async function replaceTexture(renderer, preview, bitmap, url) {
 function loadMaterials(renderer, scene, onProgress) {
   const loader = new THREE.TextureLoader();
   const names = {
-    asphalt: 'asphalt.jpg', asphaltNormal: 'asphalt-normal.jpg',
+    asphalt: 'asphalt.jpg', asphaltNormal: 'asphalt-normal.jpg', roadWear: 'road-wear.webp',
     paving: 'paving.jpg', pavingNormal: 'paving-normal.jpg',
     setts: 'sett-paving.jpg', settsNormal: 'sett-paving-normal.jpg',
     stucco: 'stucco.jpg', stuccoNormal: 'stucco-normal.jpg', tiles: 'tiles.webp', grass: 'grass.jpg',
@@ -201,7 +201,7 @@ function loadMaterials(renderer, scene, onProgress) {
     texture.name = texturePath + file;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    if (!key.endsWith('Normal')) texture.colorSpace = THREE.SRGBColorSpace;
+    if (!key.endsWith('Normal') && key !== 'roadWear') texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   }
   const images = Object.entries(names).map(([key, original]) => new Promise((resolve, reject) => {

@@ -59,7 +59,7 @@ export function roadCorners(roads, asphalt, atBoundary) {
       nodes.get(key).arms.push({road,t,dx,dz,angle,half:road.width/2,paved:asphalt(road)});
     }
   }
-  const corners = [], junctions = new Set();
+  const corners = [], junctions = new Set(), bends = new Map();
   for (const {point,arms:entries} of nodes.values()) {
     if (!entries.some(arm=>arm.paved)) continue;
     const arms = [];
@@ -69,6 +69,15 @@ export function roadCorners(roads, asphalt, atBoundary) {
     if (arms.length>1 && arms[0].angle+tau-arms.at(-1).angle <= .002) arms.pop();
     const bend = arms.length===2 && Math.abs(arms[1].angle-arms[0].angle-Math.PI) > .41;
     const taper = arms.length===2 && Math.abs(arms[0].half-arms[1].half) >= .18;
+    if (arms.length === 2 && !bend && !taper && arms.every(arm => arm.paved)) {
+      for (const [arm, other] of [[arms[0], arms[1]], [arms[1], arms[0]]]) {
+        const dot = arm.dx * other.dx + arm.dz * other.dz;
+        const slope = cross(arm.dx,arm.dz,other.dx,other.dz) / (1 - dot);
+        if (Math.abs(slope) < .01) continue;
+        if (!bends.has(arm.road)) bends.set(arm.road,[0,0]);
+        bends.get(arm.road)[arm.t] = (arm.t ? 1 : -1) * Math.max(-.36, Math.min(.36, slope));
+      }
+    }
     if (arms.length>=3 || bend || taper || arms.length===1) {
       for (const {road,t} of entries) junctions.add(t ? road.b : road.a);
     }
@@ -82,7 +91,7 @@ export function roadCorners(roads, asphalt, atBoundary) {
       if (shape) corners.push({point,a,b,outer,...shape});
     }
   }
-  return {corners,junctions};
+  return {corners,junctions,bends};
 }
 
 export function drawRoadCorner({point:[x,z],pivot,rim}, pointAt, tri) {

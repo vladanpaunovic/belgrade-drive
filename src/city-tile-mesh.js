@@ -8,6 +8,7 @@ import { hippedRoof, panelLayer } from './architecture.js';
 import { batch } from './city.js';
 import { parkInterior } from './park-interior.js';
 import { asphaltProfile, roadPaint, roadSurface } from './road-surface.js';
+import { roadBed } from './road-bed.js';
 import { drawRoadCorner, roadCorners } from './road-corners.js';
 import { clearOfTramTracks, roadDistressSites } from './road-distress.js';
 import { facadeBatch, facadeLayout, facadeMaterial, facadeNeighbor, facadeProfile, loggiaBay, primaryStreetWall, streetFront } from './streamed-facades.js';
@@ -689,7 +690,7 @@ function walkWidth(road, walks, side, t) {
   return walks?.[side < 0 ? 0 : 1].some(([from,to])=>t>=from && t<=to) ? (road.width >= 7.3 ? 1.75 : 1.25) : 0;
 }
 
-function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surface, shade, paths, pathShade, details) {
+function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surface, shade, paths, pathShade) {
   const {direction,next,nextDirection} = join;
   const walks = sidewalks.get(road), nextWalks = sidewalks.get(next);
   if (!walks && !nextWalks) return;
@@ -721,7 +722,7 @@ function joinRoadEdge(join, road, sidewalks, pieces, point, height, step, surfac
   };
   if (outerWidth) {
     band(paths,outerWidth,-.05,pathShade);
-    band(details,.16,-.012,curb);
+    band(paths,.16,-.012,curb);
   }
 }
 
@@ -737,7 +738,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     x>=core[0] && x<=core[1] && z>=core[2] && z<=core[3];
   const isAsphalt = road => !(road.form & 48) && road.name !== 'Magistratski trg';
   const clear = tile.tramTracks.length ? clearOfTramTracks(tile.tramTracks) : undefined;
-  const {corners,junctions} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
+  const {corners,junctions,bends} = roadCorners(tile.segments.filter(road=>road.mode===0 && road.startY===undefined),
     isAsphalt,atBoundary);
   for (const road of tile.segments) {
     if (road.branko && road.branko !== 'approach') {
@@ -755,7 +756,14 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     // Mapped footways can overlap the carriageway. Their common terrain plane needs distinct lifts.
     const base = (mode === 1 && !over && !layer ? .144 : .168) + Math.max(0,layer)*.006;
     const uv = surface === asphalt ? asphaltProfile(road,junctions) : undefined;
+    const pieces = road.branko === 'approach' ? [[0,1]] : outsidePieces(a,b,core);
+    if (!pieces.length) continue;
+    const entire = pieces.length === 1 && pieces[0][0] === 0 && pieces[0][1] === 1;
+    const turn = bends.get(road);
+    const bed = surface === asphalt && !over && !layer && !road.branko && !(form & 64) && entire
+      ? roadBed(road,turn,junctions,turn ? 5 : 8) : undefined;
     const point = (t, side, lift = 0) => {
+      if (bed) side = bed.lateral(t*length,side);
       const x = lerp(a[0], b[0], t) - dz * side;
       const z = lerp(a[1], b[1], t) + dx * side;
       const y = over ? lerp(startY, endY, t) : height(x,z);
@@ -766,8 +774,6 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
       if (over) mesh.quad(...corners,color,surfaceUV);
       else drapePolygon(mesh,corners,height,base+lift,color,step,surfaceUV);
     };
-    const pieces = road.branko === 'approach' ? [[0,1]] : outsidePieces(a,b,core);
-    if (!pieces.length) continue;
     const walks = sidewalks.get(road);
     const town = nearbyTown(a[0],a[1]);
     const highStreet = town === 'obrenovac' && name === 'Miloša Obrenovića';
@@ -777,9 +783,9 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
     const edgeWidth = shoulder ? .61 : surcinArterial && !over ? .48 : 0;
     const parking = road.curbParking ?? [];
     const join = joins.get(road);
-    if (join && surface !== asphalt) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade,details);
+    if (join && surface !== asphalt) joinRoadEdge(join,road,sidewalks,pieces,point,height,step,surface,shade,paths,pathShade);
     for (const [from,to] of pieces) {
-      const steps = Math.max(1, Math.ceil((to-from)*length/9));
+      const steps = bed?.steps ?? Math.max(1, Math.ceil((to-from)*length/9));
       let cuts = parking.length ? [] : null;
       if (walks) for (const intervals of walks) for (const [start,end] of intervals) {
         if (start > from+1e-8 && start < to-1e-8) (cuts ??= []).push(start);
@@ -829,8 +835,8 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
         ribbon(surface,first,last,-half,half,0,shade,-half,half,wornProfiles[i]);
         if (leftBay) ribbon(surface,first,last,-half-l0,-half,0,leftBay.bay ? parkingBayColor : parkingLaneColor,-half-l1,-half);
         if (rightBay) ribbon(surface,first,last,half,half+r0,0,rightBay.bay ? parkingBayColor : parkingLaneColor,half,half+r1);
-        if (left) ribbon(details,first,last,-half-l0-.16,-half-l0,-.012,curb,-half-l1-.16,-half-l1);
-        if (right) ribbon(details,first,last,half+r0,half+r0+.16,-.012,curb,half+r1,half+r1+.16);
+        if (left) ribbon(paths,first,last,-half-l0-.16,-half-l0,-.012,curb,-half-l1-.16,-half-l1);
+        if (right) ribbon(paths,first,last,half+r0,half+r0+.16,-.012,curb,half+r1,half+r1+.16);
         if (over) {
           for (const side of [-half,half]) {
             details.quad(point(first,side,-0.8),point(last,side,-0.8),point(last,side),point(first,side),concrete);
@@ -894,7 +900,7 @@ function roadMeshes(group, tile, height, materials, core, step, size) {
         height,base+lift,shade,step);
     };
     band(paths,width,-.05,pathShade);
-    band(details,.16,-.012,curb);
+    band(paths,.16,-.012,curb);
   }
   const oldTown = tile.key === '-3_-2' || tile.key === '-3_-3';
   addTramTracks(tile.tramTracks,paths,details,height,step,core);

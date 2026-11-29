@@ -103,6 +103,16 @@ https://polyhaven.com/license
 - Grey Plaster 02 (color and normal): https://polyhaven.com/a/grey_plaster_02
 - Cobblestone Square (color and normal): https://polyhaven.com/a/cobblestone_square
 
+Road wear (textures/road-wear.webp), CC BY-SA 4.0
+- BrackoNe, Obrenovac, 27 August 2024, and Borča, 7 October 2024, via Panoramax OSM-HR. Pavement-only crops from these panoramas were projected onto a level road plane, converted to grayscale and contrast-adjusted.
+  https://api.panoramax.xyz/api/collections/9ab3f6c6-d700-4885-83ea-14e1747c6319/items/4ddaf5cc-f029-4352-bf4e-a60053857647
+  https://api.panoramax.xyz/api/collections/bdeb58b6-1324-42a6-8702-b7444288ad22/items/520e3114-c97f-465b-86fb-6aa1af6962f2
+- Asphalt 02 by Rob Tuytel, Poly Haven, CC0. A grayscale channel supplies fine branching fissures. Repairs and street-edge wear are distributed by the game.
+  https://polyhaven.com/a/asphalt_02
+- Road Damaged by Dimitrios Savva, Poly Haven, CC0. The fourth channel supplies patches of eroded aggregate.
+  https://polyhaven.com/a/road_damaged
+- The combined texture and adapted photographs are shared under https://creativecommons.org/licenses/by-sa/4.0/
+
 Sourced 3D models (CC BY 4.0)
 - Yugo Koral 55 by 3DDomino. Doors and hatch closed, geometry optimized, paint and cabin glass separated, and the original steering wheel isolated to animate it with the front wheels. The game adds faded red paint, dull steel wheels, body wear and an original roof rack.
   https://sketchfab.com/3d-models/yugo-koral-55-a4214417f87f4c8abe1c01cb330717cd
