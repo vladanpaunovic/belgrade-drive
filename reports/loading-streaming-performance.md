@@ -1,5 +1,17 @@
 # Belgrade Drive loading and streaming benchmark
 
+## Fleet and road surface verification at `6700726`
+
+On the single local preview, the median cold first controllable frame was 1.554 s locally and 10.370 s under the same 10 Mbit/s, 50 ms and 4× CPU profile (three returning-profile runs each). The throttled run completed 10.50 MB before control. The original medians were 2.802 and 35.326 s.
+
+The cold 1,646 m Tašmajdan–Đeram keyboard drive on this revision drew two of three fetched tiles, including the 57,204-triangle façade batch on dense tile `1_1`. All 7,861 measured frames were at or below 16.8 ms. The tile uploaded 15.04 MB in 101 GPU buffer calls. The drive ended at 347 MB JS heap. The browser used a 1440 × 900 viewport on an M5 Mac.
+
+## Bridge, roads and transit at `0b89900`
+
+Three cold starts per profile reached first control in a median of 1.516 s locally and 10.369 s at 10 Mbit/s, 50 ms latency and 4× CPU throttling. Original medians on the same server were 2.802 s and 35.326 s. The tests used a returning profile.
+
+The muted, cold Tašmajdan–Đeram keyboard drive at 1440 × 900 covered 1,646 m. Two of the three fetched tiles drew, including the 57,204-triangle façade batch of tile `1_1`. All 7,861 measured frame intervals were at or below 16.8 ms on the M5 GPU. The run transferred 1.10 MB during the drive and ended at 321 MB JS heap.
+
 ## Road and pavement detail at first control
 
 Four surface normal maps now start with a quarter-width copy. Each preview averages a 4 × 4 block of the source, normalizes its direction and stores the result as lossless WebP. The existing streaming loader restores the original normal maps after control. Colors and base geometry are present throughout. In a muted Chrome replay the reduced paving normal rendered at 1.55 s, the player had control at 1.64 s, and the original normal rendered at 3.50 s.

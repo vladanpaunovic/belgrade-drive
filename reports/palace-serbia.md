@@ -13,4 +13,4 @@ Use the stock chase camera from Bulevar Mihajla Pupina in daylight. With the rep
 | Axial, toward central glazing | `-2518.9,-112.1` | `-2428.3,-253.2` |
 | Oblique, toward the east wing and hall | `-2454.4,-55.2` | `-2425,-266` |
 
-The offline front, oblique and elevated projections checked the landmark meshes against the references. Collision tests covered the open courts, road and footway clearance, and front projection headroom. The model has 12 mesh batches and 34,540 triangles, including instanced windows and columns. Browser framing and in-game lighting remain unverified.
+The offline front, oblique and elevated projections checked the landmark meshes against the references. Collision tests covered the open courts, road and footway clearance, and front projection headroom. The model has 12 mesh batches and 34,540 triangles, including instanced windows and columns. On game revision `0b89900`, the oblique stock chase view from the boulevard showed the central glazing and flanking wings in daylight.

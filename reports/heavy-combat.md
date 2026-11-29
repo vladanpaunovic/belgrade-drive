@@ -2,7 +2,7 @@
 
 ## Visibility from the player's camera
 
-The 390 × 690 touch replay used the stock on-foot HUD and a room-confirmed NPC knockdown. In 364 sampled combat frames the invite prompt stayed out of the encounter. Across 219 frames of combat feedback, its readout stayed clear of both projected heads with a 12-pixel margin. The recording includes the fall and recovery. A stationary fighter now carries their weight and hand position through the pause after a swing. All eight rigs return to their ordinary idle after the exchange. [Touch fight and recovery](touch-fight.mp4)
+The 390 × 690 touch replay used the stock on-foot HUD and a room-confirmed NPC knockdown. Across 336 sampled combat frames the invite prompt, idle seating objective and minimap canvas stayed out of the encounter. The Map button stayed accessible. Its remaining footer and the 205 frames of combat feedback kept a 12-pixel margin around both projected heads. The recording includes the fall and recovery. A stationary fighter carries their weight and hand position through the pause after a swing. All eight rigs return to their ordinary idle after the exchange. [Touch fight and recovery](touch-fight.mp4)
 
 The normal on-foot camera follows the head and pelvis through a fall and get-up. In matched 1024 × 640 curb replays, the fallen player's head moved from y=627 to y=498. The key legend begins at y=557. Against a wall the corresponding position moved from y=749 to y=498. At 390 × 690 the head moved from y=542 to y=402, above the legend at y=459. The replay used automated inputs. [Silent fall and recovery](knockdown-camera.mp4)
 
