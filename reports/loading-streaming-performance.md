@@ -6,6 +6,8 @@ Four surface normal maps now start with a quarter-width copy. Each preview avera
 
 Three consecutive cold starts on each build used the same production server, M5, Chrome 158, 10 Mbit/s connection, 50 ms latency and 4× CPU throttle. The median time to control fell from 10.627 s to 10.333 s. Completed transfer fell from 10.917 MB to 10.458 MB. A session that receives every refinement downloads about 142 KB more in total. These comparisons isolate the texture change on the integrated street-garden build.
 
+A cold keyboard drive on `82d1a87` reached control in 10.277 s and covered 1,646 m from Tašmajdan to Đeram. Two of three fetched tiles reached the renderer, including the 52,856-triangle façade batch on dense tile `1_1`. Across 7,859 frames the p99 interval was 16.8 ms and the longest was 33.4 ms. This single run used a phone viewport on the M5 GPU.
+
 ## Integrated street survey and camera build
 
 On game revision `c9450c4`, three cold runs per profile on the same shared production server reached first control in **1.497 s** locally and **10.699 s** under 4× CPU throttling and a 10 Mbit/s connection. The corresponding original medians were 2.802 and 35.326 s. The constrained median downloaded 10.92 MB before control. The 1,646 m keyboard drive from Tašmajdan to Đeram drew both the facade and street geometry of dense tile `1_1`. Two of three new tiles reached the renderer. One constrained run at 1440 × 900 averaged 60 FPS with a 16.8 ms p99, a 33.4 ms maximum and zero frames over 50 ms. Chrome ran on an Apple M5. Physical phone performance remains unmeasured.
